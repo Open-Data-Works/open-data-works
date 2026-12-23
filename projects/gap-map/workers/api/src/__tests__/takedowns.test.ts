@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { app } from "../index.js";
+import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
+
+const AUTH = { Authorization: `Bearer ${TEST_ADMIN_KEY}` };
+
+type Stmt = { sql: string; binds: unknown[] };
+/** One meeting (1) whose only item (3) has `title`; writes are kept, nothing else is modelled. */
+function env(title: string) {
+  const writes: Stmt[] = [];
+  const answer = ({ sql, binds }: Stmt) => {
+    if (/^\s*(?:INSERT|UPDATE)/.test(sql)) writes.push({ sql, binds });
+    if (/FROM flow_runs/.test(sql) && /LIMIT 200/.test(sql))
+      return [{ subject_id: "4", ran_at: "2026-12-24", detail: '{"words":["Frayne"]}' }];
+    if (/UNION/.test(sql)) return [{ id: 9 }];
+    if (/FROM meetings/.test(sql)) return [{ body: "Council", title: null }];
+    if (/SELECT meeting_id/.test(sql)) return binds[0] === 3 ? [{ meeting_id: 1 }] : [];
+    return /outcome_raw/.test(sql) ? [{ title }] : [];
+  };
+  const stmt = (s: Stmt) => ({
+    ...s,
+    bind: (...binds: unknown[]) => stmt({ ...s, binds }),
+    all: () => Promise.resolve({ results: answer(s) }),
+    first: () => Promise.resolve(answer(s)[0] ?? null),
+    run: () => Promise.resolve({ results: answer(s), meta: { changes: 1 } }),
+  });
+  const db = {
+    prepare: (sql: string) => stmt({ sql, binds: [] }),
+    batch: (list: Stmt[]) => Promise.resolve(list.map((s) => ({ results: answer(s) }))),
+  } as unknown as D1Database;
+  return { e: { ADMIN_KEY_SHA256: TEST_ADMIN_KEY_SHA256, GAPMAP_DB: db }, writes };
+}
+const post = (body: unknown, headers: Record<string, string> = AUTH) => ({
+  method: "POST",
+  headers,
+  body: JSON.stringify(body),
+});
+
+describe("/admin/takedowns", () => {
+  it("needs the admin key", async () => {
+    const { e } = env("");
+    expect((await app.request("/admin/takedowns", {}, e)).status).toBe(401);
+    expect((await app.request("/admin/takedowns", post({}, {}), e)).status).toBe(401);
+  });
+
+  it("lists meeting ids, dates and counts only", async () => {
+    const res = await app.request("/admin/takedowns", { headers: AUTH }, env("Frayne").e);
+    expect(await res.json()).toEqual({
+      takedowns: [{ meeting_id: 4, since: "2026-12-24", words: 1, places: 1, missed: 0 }],
+    });
+  });
+
+  it("adds one, answering counts, and lifts it", async () => {
+    const { e, writes } = env("Appeal of Quillon Frayne"); // pr-gate: allow (invented name)
+    const words = ["frayne", "Quillon Frayne"]; // pr-gate: allow (invented name)
+    const res = await app.request("/admin/takedowns", post({ item_id: 3, words }), e);
+    expect(await res.json()).toEqual({
+      meeting_id: 1,
+      words: 4, // each as spelled and in capitals
+      places: 1,
+      other_meetings: [9],
+    });
+    // The longest first, so the surname does not break up the full name.
+    const full = "Quillon Frayne"; // pr-gate: allow (invented name)
+    const stored = { words: [full, full.toUpperCase(), "Frayne", "FRAYNE"] };
+    expect(writes.at(-1)!.binds).toContain(JSON.stringify(stored));
+    const lift = await app.request("/admin/takedowns", post({ meeting_id: 1, lift: true }), e);
+    expect(await lift.json()).toEqual({ meeting_id: 1, lifted: 1 });
+  });
+
+  it("answers 400 for a bad request and writes nothing", async () => {
+    const { e, writes } = env("Approve the budget");
+    const bad = [
+      [],
+      { item_id: 3 },
+      { words: ["budget"] },
+      { item_id: 3, words: ["Frayne"] },
+      { item_id: 3, words: ["budget"], lift: true },
+      { item_id: 3, lift: "yes" },
+    ];
+    for (const body of bad) {
+      const res = await app.request("/admin/takedowns", post(body), e);
+      expect(res.status).toBe(400);
+      expect(await res.text()).not.toContain("Frayne");
+    }
+    expect(writes).toEqual([]);
+  });
+});

@@ -158,6 +158,11 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
           the Census of Governments unit id; the directory also has the FIPS codes. Only published
           rows are included.
         </p>
+        <p>
+          Agenda item titles, sections, actions, motions, file numbers and meeting names are the
+          words the government published, unchanged, so some of them name people. To have a name
+          removed, see <a href="/privacy#names">People named in public records</a>.
+        </p>
         <p id="bulk-status" aria-live="polite">
           Row counts, sizes and the date of the last change load with JavaScript. They are also in
           <a href="/data/latest/manifest.json">manifest.json</a>, which lists every file with its
@@ -192,6 +197,12 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
                   <a href="/data/latest/odw-meetings-parquet.zip">odw-meetings-parquet.zip</a>
                 </td>
               </tr>
+              <tr data-pack="links">
+                <td><b>Document links</b></td>
+                <td>Links to meeting documents and to the files attached to agenda items.</td>
+                <td><a href="/data/latest/odw-links-csv.zip">odw-links-csv.zip</a></td>
+                <td><a href="/data/latest/odw-links-parquet.zip">odw-links-parquet.zip</a></td>
+              </tr>
               <tr data-pack="finance">
                 <td><b>Finance</b></td>
                 <td>Census revenue, expenditure and debt totals per government.</td>
@@ -205,6 +216,30 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
                 <td>
                   <a href="/data/latest/odw-officials-parquet.zip">odw-officials-parquet.zip</a>
                 </td>
+              </tr>
+              <tr data-pack="jobs">
+                <td><b>Public jobs</b></td>
+                <td>Employees and March pay by job function, for each county, city and township (Census, 2022).</td>
+                <td><a href="/data/latest/odw-jobs-csv.zip">odw-jobs-csv.zip</a></td>
+                <td><a href="/data/latest/odw-jobs-parquet.zip">odw-jobs-parquet.zip</a></td>
+              </tr>
+              <tr data-pack="permits">
+                <td><b>Building permits</b></td>
+                <td>New homes authorized by building permits, by place and county (Census).</td>
+                <td><a href="/data/latest/odw-permits-csv.zip">odw-permits-csv.zip</a></td>
+                <td><a href="/data/latest/odw-permits-parquet.zip">odw-permits-parquet.zip</a></td>
+              </tr>
+              <tr data-pack="water">
+                <td><b>Drinking water</b></td>
+                <td>Community water systems with their violations and newest lead result (EPA).</td>
+                <td><a href="/data/latest/odw-water-csv.zip">odw-water-csv.zip</a></td>
+                <td><a href="/data/latest/odw-water-parquet.zip">odw-water-parquet.zip</a></td>
+              </tr>
+              <tr data-pack="opioid">
+                <td><b>Opioid settlement money</b></td>
+                <td>Payments to local governments in Minnesota, New York and Ohio. Projected amounts are marked.</td>
+                <td><a href="/data/latest/odw-opioid-csv.zip">odw-opioid-csv.zip</a></td>
+                <td><a href="/data/latest/odw-opioid-parquet.zip">odw-opioid-parquet.zip</a></td>
               </tr>
             </tbody>
           </table>
@@ -228,6 +263,20 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
             date or "Agenda". Fewer than 3 in 10 meetings have a <code>body</code>.
           </li>
           <li>
+            <b>December 25, 2026, four new files.</b> Public jobs, building permits, drinking water
+            and opioid settlement money, each as one whole file. They keep the rows we could not
+            match to a government: those have an empty <code>government_id</code>. In the jobs file,
+            <code>function_code</code> 000 is already the total. In the permits file, county rows
+            already include their places. In the opioid file, <code>projected</code> rows are not
+            money received.
+          </li>
+          <li>
+            <b>December 25, 2026, Document links.</b> New files: one row for each agenda, packet,
+            set of minutes or recording a meeting platform lists, and one for each file attached to
+            an agenda item. Names and links are as the platform gives them. We have not opened every
+            link. Some attachments have a name and no link, because the platform gives none.
+          </li>
+          <li>
             <b>December 24, 2026, Meetings.</b> The agenda items file has a new last column,
             <code>agenda_check</code>, and about 141,000 more items, with their votes. Files built
             before this date left out every CivicClerk meeting with even one item that did not match
@@ -240,9 +289,14 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
             column, <code>reading</code>, tells them apart: <code>document_read</code> means we
             opened the document and its first page fits the date.
             <code>document_not_opened</code> means the links work and the date was read from the
-            website's own text. We checked 138 of those rows by hand on December 23, 2026: 126 of
+            website's own text. We checked 138 of those rows on December 23, 2026: 126 of
             the 132 we could settle were right (95% interval 90% to 98%). Keep only
             <code>document_read</code> for the stricter set the file held before.
+          </li>
+          <li>
+            <b>December 24, 2026, Meetings.</b> Agenda item titles, sections, actions, motions, file
+            numbers and meeting names are now exactly as the government published them. Earlier
+            files hid some words, shown as <code>[name withheld]</code>, or a whole title.
           </li>
           <li>
             <b>December 24, 2026, Finance.</b> An amount Census does not list is now an empty cell.

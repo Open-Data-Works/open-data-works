@@ -4,6 +4,7 @@
 // Nothing is typed into HTML by hand: scripts/release-v1-docs.mjs writes
 // workers/site/public/accuracy.html from renderAccuracyPage, and a test fails when it is stale.
 
+import { SCREEN_MODE } from "./screen-mode.js";
 import { ACCURACY_MIN_JUDGED, accuracyBenchmarksOf, type AccuracyBenchmark } from "./release-v1.js";
 import { wilson } from "./trust.js";
 import { SITE_FOOTER_HTML, SITE_HEAD_FONTS_HTML, SITE_HEADER_HTML } from "./site-chrome.js";
@@ -73,8 +74,7 @@ export const ACCURACY_EXTRAS: readonly AccuracyExtra[] = [
   {
     id: "name-screen-rules-v2",
     group: "Private-name screen",
-    scope:
-      "Rule screen (names-v2, still the name rules inside names-v3) masking private individuals' names in agenda item titles",
+    scope: `Rule screen (names-v2, ${SCREEN_MODE === "full" ? "no longer used: titles show as published" : "an earlier version of the rules"}) masking private individuals' names in agenda item titles`,
     measure: "Share of the titles judged to hold a private name that the screen masked (recall)",
     sample:
       "Held-out titles from live agenda items; re-scored once after an independent review changed the rules, so no longer a pristine holdout",
@@ -121,7 +121,7 @@ export const ACCURACY_EXTRAS_EARLIER: readonly {
 export const ACCURACY_UNMEASURED: readonly { field: string; why: string; where: string }[] = [
   {
     field: "Agenda items read by an AI model (AgendaCenter agendas)",
-    why: "No hand check has been run, so these values are not published.",
+    why: "No check has been run, so these values are not published.",
     where: ".claude/rules/ai-readers.md",
   },
 ];
@@ -267,7 +267,7 @@ export function renderAccuracyPage(benchmarks: readonly { file: string; json: un
     ),
     `<li><b>What an agenda item's outcome means.</b> The outcome is the result of the recorded motion, not of the item: a motion to deny that passes is “passed”. Our checks compare it with the platform's own flag. The bulk file's <code>outcome_reading</code> column marks such items from the action's wording. <a href="${ACCURACY_REPO_BLOB}/docs/audits/agenda-outcome-2026-12-23/README.md" rel="noopener noreferrer">What we found on 2026-12-23</a></li>`,
     "<li><b>CivicClerk agenda items whose meeting does not match its agenda as a whole.</b> The CivicClerk item and vote checks above were drawn from meetings that match. The files now hold the others too, each with an <code>agenda_check</code> label; a first check of 160 of them asked only whether they are on the printed agenda (156 are).</li>",
-    "<li><b>Other fields.</b> A check covers only the fields named in its row. Agenda item section headings on the vendor-platform check, CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403 to our crawler), meeting titles and types, matter fields, item types and topics have no hand check yet.</li>",
+    "<li><b>Other fields.</b> A check covers only the fields named in its row. Agenda item section headings on the vendor-platform check, CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403 to our crawler), meeting titles and types, matter fields, item types and topics have no check yet.</li>",
     "</ul>",
   ].join("\n");
   const title = "Accuracy · Open Data Works";
@@ -304,7 +304,7 @@ export function renderAccuracyPage(benchmarks: readonly { file: string; json: un
       <main id="main" class="doc" tabindex="-1">
         <h1 class="page">Accuracy</h1>
         <p class="lead">What we measured, how, and where it falls short. Failures are listed with the passes.</p>
-        <p>Questions answered from this data, with their own hand checks, are on the <a href="/findings">Findings page</a>.</p>
+        <p>Questions answered from this data, with their own checks, are on the <a href="/findings">Findings page</a>.</p>
         <h2 id="how">How to read this</h2>
         <ul class="ol">
           <li>Each result is a seeded random sample of stored rows, each compared with an official source or the platform record, by a person or, where a row says so, by a script or a model. Accuracy is correct / judged; rows that could not be judged are left out.</li>

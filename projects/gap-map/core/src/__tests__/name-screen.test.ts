@@ -1,6 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { agendaCheckSql } from "../agenda-crosscheck.js";
-import { NAME_MASK, officialNameKeys, publicTitleSql, screenTitle } from "../name-screen.js";
+import {
+  NAME_MASK,
+  maskContacts,
+  officialNameKeys,
+  publicTitleSql,
+  screenItemTitle,
+  screenMeetingName,
+  screenPublicText,
+  screenTitle,
+} from "../name-screen.js";
+
+// These rules are for the "names" setting, whichever one ships (screen-mode.ts).
+vi.mock("../screen-mode.js", () => ({ SCREEN_MODE: "names" }));
 
 const mask = (t: string, officials?: string[]) =>
   screenTitle(t, officials ? officialNameKeys(officials) : undefined).masked;
@@ -89,13 +101,13 @@ describe("publicTitleSql", () => {
   it("fails closed for unscreened rows and rejects odd aliases", () => {
     const sql = publicTitleSql("i");
     expect(sql).toContain("[title under review]");
-    expect(sql).toContain("i.name_screen NOT IN ('names-v2', 'names-v3')");
+    expect(sql).toContain("i.name_screen IN ('names-v2', 'names-v3', 'names-v4')");
     expect(() => publicTitleSql("i; DROP")).toThrow();
   });
 });
 
 describe("published surfaces read the screened title", () => {
-  it("the release export's item SQL and the trust receipt never select the raw title", async () => {
+  it("the release export's item SQL never selects the raw title", async () => {
     const { v1PageSql, v1CountSql } = await import("../release-v1.js");
     const sql = v1PageSql("agenda_items");
     expect(sql).toContain(publicTitleSql("i"));
@@ -104,13 +116,6 @@ describe("published surfaces read the screened title", () => {
     const rest = sql.split(publicTitleSql("i")).join("").split(agendaCheckSql("i")).join("");
     expect(rest).not.toMatch(rawTitle);
     expect(v1CountSql("agenda_items")).not.toMatch(rawTitle);
-    // node types are not part of this package: import fs by computed name, as sqlite-d1 does.
-    const { readFileSync } = (await import(/* @vite-ignore */ `node:${"fs"}`)) as {
-      readFileSync: (path: URL, enc: "utf8") => string;
-    };
-    const trust = readFileSync(new URL("../trust.ts", import.meta.url), "utf8");
-    expect(trust).toContain('publicTitleSql("i")');
-    expect(trust.split('${publicTitleSql("i")}').join("")).not.toMatch(rawTitle);
   });
 });
 
@@ -334,5 +339,86 @@ describe("screenTitle names-v2: applicants, letter writers, payroll lines (inven
     expect(screenTitle("Add Torvald Oakes to the payroll as a Deputy").reasons).toContain(
       "payroll",
     );
+  });
+});
+
+describe("names-v4: a docket's own fields and lines (invented names only)", () => {
+  it.each([
+    [
+      "CASE #26 Owner(s): Quillon Frayne Site Address: 12 Elm Street", // pr-gate: allow (invented name)
+      "CASE #26 Owner(s): [name withheld] Site Address: 12 Elm Street",
+    ],
+    [
+      "PARCEL: 07 ~ OWNER: FRAYNE, QUILLON R & ZINA ~ ASSESSMENT: $5", // pr-gate: allow (invented name)
+      "PARCEL: 07 ~ OWNER: [name withheld] ~ ASSESSMENT: $5",
+    ],
+    [
+      "Liquor license, Elm Grill LLC • Agent: Quillon Frayne Class A Beer", // pr-gate: allow (invented name)
+      "Liquor license, Elm Grill LLC • Agent: [name withheld] Class A Beer",
+    ],
+    [
+      "(AB), Quillon Frayne, 12 Elm Street 42-23 Debris", // pr-gate: allow (invented name)
+      "(AB), [name withheld], [address withheld] 42-23 Debris",
+    ],
+    ["10:30am - Quillon Frayne - 12 Elm Street", "10:30am - [name withheld] - [address withheld]"], // pr-gate: allow (invented name)
+    [
+      "UC-26-0059-FRAYNE, QUILLON: USE PERMIT for a shed", // pr-gate: allow (invented name)
+      "UC-26-0059-[name withheld]: USE PERMIT for a shed",
+    ],
+    [
+      "Lawsuit styled Frayne v. City of Elmville", // pr-gate: allow (invented name)
+      "Lawsuit styled [name withheld] v. City of Elmville",
+    ],
+    [
+      "1. QUILLON FRAYNE 2. JANE ROE 3. ZEB OAKES", // pr-gate: allow (invented name)
+      "1. [name withheld] 2. [name withheld] 3. [name withheld]",
+    ],
+    [
+      "COA-26-000123 Quillon Frayne Request 1. A fence", // pr-gate: allow (invented name)
+      "COA-26-000123 [name withheld] Request 1. A fence",
+    ],
+    [
+      "Appeal of Jane Roe at 12 Elm Street, 555-010-0199", // pr-gate: allow (invented name)
+      "Appeal of [name withheld] at [address withheld], [contact withheld]",
+    ],
+  ])("%s", (title, shown) => {
+    expect(screenItemTitle(title).titlePublic).toBe(shown);
+  });
+
+  it.each([
+    "CASE #26 CODE OFFICER J FRAYNE Owner(s): Elm Shoppes LLC Site Address: 12 Elm Street", // pr-gate: allow (invented name)
+    "Applicant: Elm Grill LLC Representative: Land Design & Development Case Manager: Jane Roe, Planner II", // pr-gate: allow (invented name)
+    "Rezoning at 12 Elm Street. Staff Contact: Jane Roe, 555-010-0199", // pr-gate: allow (invented name)
+    "Presenters: Jane Roe, Behavioral Health Bureau Chief", // pr-gate: allow (invented name)
+    "Agency designated representatives: Quillon Frayne", // pr-gate: allow (invented name)
+    "Questions: email clerk@elmville.example or call 555-010-0199",
+    "City of Elmville v. United States",
+    "Location: 312 E Hollis Ave Owner: Elm Properties Limited",
+    "Exterior alterations (Project Manager, Jane Roe)", // pr-gate: allow (invented name)
+    "RT-12 Streetscape Action Plan Update",
+    "01-23-2026 Auto Debit Paylist",
+    "WS-25-0764-ELM INTERNATIONAL INVEST, LTD: WAIVERS for a shed",
+    "Contract of $388,625 for the floating dock at Elm Harbor",
+    "Variance for a garage at 12 Elm Street, Case No. 26-114",
+  ])("leaves %s", (title) => {
+    expect(screenItemTitle(title).titlePublic).toBeNull();
+  });
+
+  it("masks a contact only beside a masked name, and a plate anywhere", () => {
+    expect(maskContacts("Call 555-010-0199")).toBe("Call 555-010-0199");
+    expect(maskContacts(`${NAME_MASK} (555) 010-0199, a.b@mail.example`)).toBe(
+      `${NAME_MASK} [contact withheld], [contact withheld]`,
+    );
+    expect(maskContacts(`${NAME_MASK} j.roe@elmville.gov`)).toContain("j.roe@elmville.gov"); // pr-gate: allow (invented name)
+    expect(maskContacts("Tow of license plate ABC 1234")).toBe(
+      "Tow of license plate [plate withheld]",
+    );
+  });
+
+  it("a board named after someone keeps its name", () => {
+    const board = "Gerald Voss Public Library Board"; // pr-gate: allow (invented name)
+    expect(screenMeetingName(board)).toBe(board);
+    expect(screenMeetingName("Hearing for Gerald Voss, 12 Elm Street")).not.toContain("Voss"); // pr-gate: allow (invented name)
+    expect(screenPublicText(null)).toBeNull();
   });
 });

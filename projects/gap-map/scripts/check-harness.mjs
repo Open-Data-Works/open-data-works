@@ -15,6 +15,8 @@
 //             fewer rows than asked is refused unless --frame-complete names it)
 //   draw    --dir D --type rows --rows FILE --seed S --n N [--key lcg1|lcg2|knuth] [--id-field id]
 //             (a finding's sample: FILE is its sample SQL's result, a JSON array of objects)
+//   draw    --dir D --type packet_minutes --seed S --n 60 [--controls 12]
+//             (minutes found inside a later packet; controls are further finds claimed for a wrong date, to test the readers)
 //   fetch   --dir D [--min-delay-ms 3000] [--retry] [--stops DIR]   (check-fetch.mjs etiquette; resumable;
 //             --retry asks again for no answer, 5xx, and a host stopped more than a day ago)
 //   triage  --dir D [--as-parsed]            (certain verdicts; packets.jsonl for the readers;
@@ -41,10 +43,12 @@ import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
 import { serviceOf, stopList } from "./lib/stop-list.mjs";
 import {
   CHECK_TYPES,
+  DEFAULT_CONTROLS,
   asParsedRow,
   MAX_CHECK_SAMPLE,
   SEED_KEYS,
   benchmarkOf,
+  checkedIdFieldOf,
   checkedIdOf,
   checkedIds,
   combineVerdicts,
@@ -55,19 +59,26 @@ import {
   evidenceUrlsOf,
   findingSampleOf,
   isMeetingCheckType,
+  packetMinutesPacket,
+  packetPagesOf,
   parseReaderAnswers,
   readerPacket,
   tallyCheck,
+  tallyControls,
   thirdReadingNeeded,
   triageEvidence,
+  triagePacketMinutes,
   triageRow,
   CHECK_TYPE_SPECS,
   seedKeyText,
+  withControls,
 } from "../core/dist/index.js";
-import { pdfPageOneText } from "../core/dist/pdf-text.js";
+import { pdfPageOneText, pdfPagesText } from "../core/dist/pdf-text.js";
 
 /** Sites a fetch reads side by side. */
 const FETCH_SITES = 8;
+/** Agenda packets are large; the finder reads up to this size too. */
+const MAX_PACKET_BYTES = 100_000_000;
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const args = process.argv.slice(2);
@@ -265,7 +276,10 @@ async function draw() {
     const checked = args.includes("--include-checked")
       ? new Set()
       : checkedIds(type, committedBenchmarks());
-    const asked = Math.min(MAX_CHECK_SAMPLE, n + exclude.size + checked.size);
+    const controls =
+      type === "packet_minutes" ? (intArg("controls", { required: false }) ?? DEFAULT_CONTROLS) : 0;
+    const wanted = n + controls;
+    const asked = Math.min(MAX_CHECK_SAMPLE, wanted + exclude.size + checked.size);
     const qs = new URLSearchParams({ type, seed: String(seed), n: String(asked) });
     for (const k of ["category", "platform"]) {
       const v = option(args, k, undefined);
@@ -275,19 +289,24 @@ async function draw() {
     const rows = [];
     const met = [];
     for (const r of res.rows) {
-      if (rows.length === n) break;
+      if (rows.length === wanted) break;
       if (exclude.has(Number(r.row_id))) continue;
       if (checked.has(checkedIdOf(type, r))) met.push(Number(r.row_id));
       else rows.push(r);
     }
-    if (rows.length < n && res.rows.length === asked)
+    if (rows.length < wanted && res.rows.length === asked)
       fail(
         `only ${rows.length} rows left within ${MAX_CHECK_SAMPLE} after leaving out earlier checks' and --exclude ids; ask for fewer`,
       );
     for (const id of met) exclude.add(id);
     if (met.length)
       process.stdout.write(`left out ${met.length} rows earlier checks judged (docs/benchmarks)\n`);
-    out = { ...res, n, rows, ...(rows.length < n ? { exhausted: true } : {}) };
+    out = {
+      ...res,
+      n,
+      rows: controls ? withControls(rows, n, seed) : rows,
+      ...(rows.length < n ? { exhausted: true } : {}),
+    };
   }
   // The packet number is ours: a source column named n is kept as source_n.
   out.rows = out.rows.map(({ n: sourceN, ...r }, i) => ({
@@ -328,6 +347,7 @@ async function fetchAll() {
   const { politeFetch } = createPoliteFetcher({
     minDelayMs: minDelay,
     stopOnRefusal: true,
+    ...(s.type === "packet_minutes" ? { maxBytes: MAX_PACKET_BYTES } : {}),
     serviceOf,
     stopList: refusals,
   });
@@ -376,6 +396,19 @@ async function evidenceOf(dir, e, f) {
   return { ...e, ...f, pdfText };
 }
 
+/** The pages of a saved packet, for triagePacketMinutes. */
+async function packetRead(file, pages) {
+  const bytes = readFileSync(file);
+  if (!bytes.subarray(0, 1024).includes("%PDF-")) return { pdf: false };
+  return pdfPagesText(bytes, pages).then(
+    (r) => ({ pdf: true, ...r }),
+    () => null,
+  );
+}
+
+/** Controls test the readers; they are no part of the sample. */
+const controlsOf = (s) => new Set(s.rows.filter((r) => r.control).map((r) => r.n));
+
 async function triage() {
   const dir = workDir();
   const asParsed = args.includes("--as-parsed");
@@ -398,6 +431,15 @@ async function triage() {
       continue;
     }
     const url = evidenceUrlsOf(s.type, row)[0]?.url ?? null;
+    if (s.type === "packet_minutes") {
+      const f = fetched.get(url);
+      if (!f) fail(`row ${row.n}: ${url} not fetched yet; run fetch first`);
+      const read = f.file ? await packetRead(join(dir, f.file), packetPagesOf(row)) : null;
+      const t = triagePacketMinutes(row, f, read);
+      if (!t.decided) packets.push(packetMinutesPacket(row.n, row, read.texts));
+      out.push({ n: row.n, row_id: row.row_id, triage: t });
+      continue;
+    }
     const f = url ? fetched.get(url) : undefined;
     if (url && !f) fail(`row ${row.n}: ${url} not fetched yet; run fetch first`);
     const got = f
@@ -451,7 +493,10 @@ function readers(dir) {
 function third() {
   const dir = workDir();
   const { A, B } = readers(dir);
-  const need = thirdReadingNeeded(A, B, { onFail: args.includes("--on-fail") });
+  const isControl = controlsOf(sample(dir));
+  const need = thirdReadingNeeded(A, B, { onFail: args.includes("--on-fail") }).filter(
+    (n) => !isControl.has(n),
+  );
   const packets = readFileSync(join(dir, "packets.jsonl"), "utf8")
     .split("\n")
     .filter(Boolean)
@@ -482,15 +527,28 @@ function tally() {
   const needed = existsSync(neededFile) ? readJson(neededFile) : [];
   const unread = needed.filter((n) => !T.some((x) => x.n === n));
   if (unread.length) fail(`third reading missing for rows: ${unread.join(", ")}`);
-  const verdicts = combineVerdicts({ rows: t, readerA: A, readerB: B, third: T });
+  const isControl = controlsOf(s);
+  const own = (list) => list.filter((x) => !isControl.has(x.n));
+  const controls = tallyControls(isControl, A, B);
+  const verdicts = combineVerdicts({ rows: own(t), readerA: A, readerB: B, third: own(T) });
   // A pre-deploy check (triage --as-parsed) judged this branch's parse, not the stored data: it
   // is no benchmark, and its shadow calls compare the parser with itself, so they do not count.
   const asParsed = t.some((x) => x.as_parsed !== undefined);
   const shadows = asParsed
     ? []
     : t.filter((x) => x.triage.shadow).map((x) => ({ n: x.n, shadow: x.triage.shadow }));
-  const result = tallyCheck(verdicts, { a: A, b: B, thirdCount: T.length }, shadows);
-  writeJson(join(dir, "tally.json"), { ...result, verdicts });
+  const result = tallyCheck(verdicts, { a: own(A), b: own(B), thirdCount: own(T).length }, shadows);
+  writeJson(join(dir, "tally.json"), {
+    ...result,
+    ...(isControl.size ? { controls } : {}),
+    verdicts,
+  });
+  if (isControl.size)
+    process.stdout.write(
+      `controls: reader a caught ${controls.caught[0]} of ${controls.of}, reader b ${controls.caught[1]}` +
+        controls.missed.map((m) => `; MISSED by ${m.reader}: row ${m.n}`).join("") +
+        "\n",
+    );
   if (s.type === "rows")
     writeJson(join(dir, "finding-sample.json"), { seed: s.seed, ...findingSampleOf(result) });
   const out = option(args, "benchmark", undefined);
@@ -504,8 +562,14 @@ function tally() {
   if (out) {
     if (s.type === "rows")
       fail("--benchmark is for the routed check types; a finding takes finding-sample.json");
+    if (s.type === "packet_minutes") {
+      if (controls.missed.length)
+        fail("--benchmark: a reader called a control correct; give the sheets to two new readers");
+      if (Math.min(...controls.caught) === 0)
+        fail("--benchmark: a reader caught no control, so nothing shows they read; draw again");
+    }
     const need = (k) => option(args, k, undefined) ?? fail(`--${k} is required with --benchmark`);
-    const idName = option(args, "id-name", "row_id");
+    const idName = option(args, "id-name", checkedIdFieldOf(s.type));
     const b = benchmarkOf({
       type: s.type,
       seed: s.seed,
@@ -525,6 +589,7 @@ function tally() {
         : {}),
       ...(s.since ? { since: s.since } : {}),
       ...(s.strata ? { strata: s.strata } : {}),
+      ...(isControl.size ? { controls } : {}),
     });
     writeJson(out, b);
     process.stdout.write(`benchmark written to ${out}\n`);

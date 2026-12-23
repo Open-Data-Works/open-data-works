@@ -12,8 +12,10 @@ import { AGENDA_CHECK_VERSION } from "./agenda-crosscheck.js";
 import { officialPublishedSql } from "./officials-public.js";
 import { isD1Overloaded } from "./d1-overload.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
+import { TAKEDOWN_FLOW } from "./takedowns.js";
 import { FINANCE_BLANK_VERSION } from "./census-finance.js";
 import { OUTCOME_READING_VERSION } from "./agenda-outcome.js";
+import { datasetFingerprint, type V1DatasetName } from "./release-datasets.js";
 
 /** Bumped when a published column is renamed or removed (adding one at the end is not a break). */
 export const NIGHTLY_SCHEMA_VERSION = "1";
@@ -27,6 +29,11 @@ export const NIGHTLY_EXPORT_RULES = {
   meetings: "5",
   finance: "1",
   officials: "1",
+  links: "1",
+  jobs: "1",
+  permits: "1",
+  water: "1",
+  opioid: "1",
 } as const;
 /** Dated nightly folders kept in R2 (the latest is one of them). */
 export const NIGHTLY_KEEP = 30;
@@ -56,8 +63,50 @@ export const NIGHTLY_PACKS = [
     what: "People in office by name, with each office and term a source states.",
     tables: ["officials", "official_terms"],
   },
+  {
+    id: "links",
+    label: "Document links",
+    what: "Links to meeting documents and to the files attached to agenda items.",
+    tables: ["meeting_documents", "agenda_item_attachments"],
+  },
+  {
+    id: "jobs",
+    label: "Public jobs",
+    what: "Employees and March pay by job function, for each county, city and township (Census, 2022).",
+    tables: ["census_employment"],
+  },
+  {
+    id: "permits",
+    label: "Building permits",
+    what: "New homes authorized by building permits, by place and county (Census).",
+    tables: ["census_building_permits"],
+  },
+  {
+    id: "water",
+    label: "Drinking water",
+    what: "Community water systems with their violations and newest lead result (EPA).",
+    tables: ["epa_water_systems"],
+  },
+  {
+    id: "opioid",
+    label: "Opioid settlement money",
+    what: "Payments to local governments in Minnesota, New York and Ohio. Projected amounts are marked.",
+    tables: ["opioid_payments"],
+  },
 ] as const;
 export type NightlyPackId = (typeof NIGHTLY_PACKS)[number]["id"];
+/**
+ * Packs that fail alone: when one cannot be built, the others are published without waiting for it,
+ * its files stay the last ones built, and the next night tries again. They come last in
+ * NIGHTLY_PACKS and V1_TABLES, so nothing else is still to do when one fails (tested).
+ */
+export const NIGHTLY_ALONE_PACKS: readonly NightlyPackId[] = [
+  "links",
+  "jobs",
+  "permits",
+  "water",
+  "opioid",
+];
 export const NIGHTLY_FORMATS = ["csv", "parquet"] as const;
 export type NightlyFormat = (typeof NIGHTLY_FORMATS)[number];
 
@@ -109,6 +158,15 @@ const weekly = (): FingerprintSource => ({
   sql: "SELECT 0 AS n, strftime('%Y-%W', 'now') AS latest",
 });
 
+const dataset = (
+  pack: keyof typeof NIGHTLY_EXPORT_RULES,
+  name: V1DatasetName,
+): FingerprintSource[] => [
+  ...datasetFingerprint(name).map((f) => src(f.key, f.table, f.column)),
+  rule("export_rules", NIGHTLY_EXPORT_RULES[pack]),
+  weekly(),
+];
+
 /** A rule's version as a source: it changes only when the version does. */
 const rule = (key: string, version: string): FingerprintSource => ({
   key,
@@ -153,6 +211,8 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("page_meeting_extractions", "page_meeting_extractions", "created_at"),
     src("meeting_checks", "meeting_checks", "checked_at"),
     src("agenda_items", "agenda_items", "updated_at"),
+    // A takedown, or one lifted, changes no row of its own table.
+    src("takedowns", `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
     // The screen writes titles without touching updated_at, so new rules must show here.
     rule("name_screen_rules", NAME_SCREEN_VERSION),
     // Superseding a row (empty headings, items no longer listed) does not touch updated_at.
@@ -173,6 +233,22 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     rule("agenda_check_rule", AGENDA_CHECK_VERSION),
     rule("export_rules", NIGHTLY_EXPORT_RULES.meetings),
   ],
+  // Their own tables, and what the meetings and agenda-items gates read (the same queries as above:
+  // nightlyFingerprint runs each once).
+  links: [
+    src("takedowns", `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
+    // The "names" setting masks document and attachment names by these rules.
+    rule("name_screen_rules", NAME_SCREEN_VERSION),
+    src("meeting_documents", "meeting_documents", "updated_at"),
+    src("agenda_item_attachments", "agenda_item_attachments", "updated_at"),
+    src("meetings", "meetings", "updated_at"),
+    src("meeting_sources_unshared", "meeting_sources WHERE status <> 'shared'", "created_at"),
+    src("meeting_details", "meeting_details", "updated_at"),
+    src("agenda_items_live", "agenda_items WHERE superseded_at IS NULL", "updated_at"),
+    src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
+    rule("export_rules", NIGHTLY_EXPORT_RULES.links),
+    weekly(),
+  ],
   finance: [
     src("src_census_finance", "src_census_finance WHERE government_id IS NOT NULL", null),
     // The rule that leaves unlisted amounts empty: no row changes when the rule does.
@@ -187,6 +263,10 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     rule("export_rules", NIGHTLY_EXPORT_RULES.officials),
     weekly(),
   ],
+  jobs: dataset("jobs", "census_employment"),
+  permits: dataset("permits", "census_building_permits"),
+  water: dataset("water", "epa_water_systems"),
+  opioid: dataset("opioid", "opioid_payments"),
 };
 
 export interface FingerprintEntry {
@@ -220,7 +300,11 @@ export async function nightlyFingerprint(
   const sleep = opts.sleep ?? wait;
   const now = opts.now ?? Date.now;
   let retries = 0;
+  // A table two packs read is scanned once.
+  const seen = new Map<string, FingerprintEntry>();
   const read = async (source: FingerprintSource): Promise<FingerprintEntry> => {
+    const known = seen.get(source.sql);
+    if (known) return known;
     for (;;) {
       try {
         const started = now();
@@ -229,7 +313,9 @@ export async function nightlyFingerprint(
           .first<{ n: number; latest: string | number | null }>();
         const rest = Math.min((now() - started) * FINGERPRINT_REST_FACTOR, FINGERPRINT_MAX_REST_MS);
         if (rest > 0) await sleep(rest);
-        return { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+        const entry = { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+        seen.set(source.sql, entry);
+        return entry;
       } catch (err) {
         if (!isD1Overloaded(err) || retries >= FINGERPRINT_OVERLOAD_RETRIES) throw err;
         retries++;
@@ -240,9 +326,17 @@ export async function nightlyFingerprint(
   const out = {} as NightlyFingerprint;
   for (const pack of NIGHTLY_PACKS) {
     const entries: Record<string, FingerprintEntry> = {};
-    for (const source of NIGHTLY_FINGERPRINT_SOURCES[pack.id])
-      entries[source.key] = await read(source);
-    out[pack.id] = entries;
+    try {
+      for (const source of NIGHTLY_FINGERPRINT_SOURCES[pack.id])
+        entries[source.key] = await read(source);
+      out[pack.id] = entries;
+    } catch (err) {
+      if (!NIGHTLY_ALONE_PACKS.includes(pack.id)) throw err;
+      // Never equal to an earlier check, so the pack counts as changed.
+      out[pack.id] = {
+        check_failed: { rows: 0, latest: `${new Date(now()).toISOString()} ${String(err)}` },
+      };
+    }
   }
   return out;
 }
@@ -286,6 +380,13 @@ export interface NightlyManifest {
   /** Latest timestamp in the published data, a human "Last changed". */
   files: NightlyFileInfo[];
   fingerprint: NightlyFingerprint;
+  /** Packs this build could not make; absent when it made all of them. */
+  not_rebuilt?: NightlyNotRebuilt[];
+}
+export interface NightlyNotRebuilt {
+  pack: NightlyPackId;
+  /** The build its files in this folder come from; null when there are none, so it has no files. */
+  files_from: string | null;
 }
 
 export class NightlyError extends Error {
@@ -296,12 +397,19 @@ export function buildNightlyManifest(input: {
   builtAt: string;
   files: NightlyFileInfo[];
   fingerprint: NightlyFingerprint;
+  notRebuilt?: NightlyNotRebuilt[];
 }): NightlyManifest {
   const buildDate = input.builtAt.slice(0, 10);
   if (!isNightlyDate(buildDate))
     throw new NightlyError(`builtAt is not a timestamp: ${input.builtAt}`);
   const names = input.files.map((f) => f.name).sort();
-  const want = NIGHTLY_FILE_NAMES.filter((n) => n !== NIGHTLY_MANIFEST).sort();
+  const notRebuilt = input.notRebuilt ?? [];
+  const bad = notRebuilt.find((n) => !NIGHTLY_ALONE_PACKS.includes(n.pack));
+  if (bad) throw new NightlyError(`${bad.pack} may not be missing from a build`);
+  const absent = new Set(notRebuilt.filter((n) => n.files_from === null).map((n) => n.pack));
+  const want = NIGHTLY_PACKS.filter((p) => !absent.has(p.id))
+    .flatMap((p) => NIGHTLY_FORMATS.map((f) => nightlyZipName(p.id, f)))
+    .sort();
   if (JSON.stringify(names) !== JSON.stringify(want))
     throw new NightlyError(
       `manifest files ${names.join(",")} are not the published set ${want.join(",")}`,
@@ -317,6 +425,7 @@ export function buildNightlyManifest(input: {
     built_at: input.builtAt,
     files: [...input.files].sort((a, b) => a.name.localeCompare(b.name)),
     fingerprint: input.fingerprint,
+    ...(notRebuilt.length > 0 ? { not_rebuilt: notRebuilt } : {}),
   };
 }
 

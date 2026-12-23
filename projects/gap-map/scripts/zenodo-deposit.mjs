@@ -6,12 +6,14 @@
 //   ZENODO_TOKEN=... node projects/gap-map/scripts/zenodo-deposit.mjs \
 //     [--bucket civic-exports | --store-dir DIR] [--zenodo-api https://sandbox.zenodo.org/api]
 //     [--force] [--dry-run] [--today YYYY-MM-DD] [--build-date YYYY-MM-DD]
-//     [--privacy-checks FILE]
+//     [--record FILE]
 //
-// A deposit is permanent, so it is refused (exit 1, nothing sent, --force or not) unless a passing
-// privacy check of the exact build is recorded in projects/gap-map/privacy-checks.json (PrivacyCheck
-// in core/src/zenodo.ts). The refusal prints the build_hash to record. --build-date deposits a
-// checked dated build instead of the newest one.
+// A deposit is permanent, so it is refused (exit 1, nothing sent, --force or not) unless the build
+// equals the published record (zenodoRecordGate in core/src/zenodo.ts): every file is the one its
+// manifest lists, a seeded sample of its agenda items says exactly what the stored record says, and
+// no name was removed on request since it was built. The stored record is read from D1 with the
+// Cloudflare token; --record FILE ({items, takedowns}) stands in for it in rehearsals.
+// --build-date deposits a dated build instead of the newest one.
 //
 // Without ZENODO_TOKEN it logs one clear line and exits 0, sending nothing: the workflow is safe
 // to merge before the principal has an account. Use the sandbox (--zenodo-api) to rehearse.
@@ -36,13 +38,19 @@ import { Readable } from "node:stream";
 import "./lib/proxy-relaunch.mjs";
 import {
   NIGHTLY_MANIFEST,
+  SCREEN_MODE,
+  TAKEDOWN_FLOW,
   ZENODO_FILES,
+  ZENODO_RECORD_SAMPLE,
   isNightlyDate,
+  nightlyZipName,
+  zenodoBuildHash,
   zenodoContentHash,
   zenodoDecision,
   zenodoMetadata,
-  zenodoPrivacyGate,
+  zenodoRecordGate,
 } from "../core/dist/index.js";
+import { sampleBuiltItems } from "../core/dist/zenodo-record.js";
 import { option } from "./lib/admin.mjs";
 import { localStore, r2Store } from "./lib/nightly-store.mjs";
 
@@ -70,16 +78,23 @@ const store = storeDir ? localStore(storeDir) : r2Store(option(args, "bucket", "
 const today = option(args, "today", new Date().toISOString().slice(0, 10));
 
 const buildDate = option(args, "build-date", undefined);
-const checksFile = option(
-  args,
-  "privacy-checks",
-  new URL("../privacy-checks.json", import.meta.url).pathname,
-);
+const recordFile = option(args, "record", undefined);
 
-// A rehearsal may bring its own record; the real host takes only the committed one.
-if (args.includes("--privacy-checks") && /^https:\/\/zenodo\.org(?:\/|$)/.test(zenodo)) {
-  process.stderr.write("--privacy-checks is for rehearsals: it cannot be used with zenodo.org\n");
+// A rehearsal may bring its own record; the real host takes only the stored one.
+const realZenodo = /^(?:www\.)?zenodo\.org$/.test(new URL(zenodo).hostname);
+if (recordFile && realZenodo) {
+  process.stderr.write("--record is for rehearsals: it cannot be used with zenodo.org\n");
   process.exit(2);
+}
+
+// A deposit is for good and a name in it cannot be removed on request. The maintainer has yet to
+// decide whether the permanent copy may hold names (2026-12-23); until then set this to null only
+// on that decision. The sandbox still works.
+const HOLD =
+  "agenda text now shows names as published, and whether a permanent copy may hold them is not decided";
+if (HOLD && realZenodo) {
+  process.stderr.write(`REFUSED: ${HOLD}. Nothing was sent, with or without --force.\n`);
+  process.exit(1);
 }
 
 class ZenodoFailure extends Error {}
@@ -121,6 +136,60 @@ async function zen(label, method, url, { json, file, retry = true } = {}) {
   }
 }
 
+/** Runs one read on the live database and returns its rows. */
+async function d1(sql, params = []) {
+  const { CLOUDFLARE_API_TOKEN: cf, CLOUDFLARE_ACCOUNT_ID: account } = process.env;
+  if (!cf || !account)
+    throw new ZenodoFailure("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are needed");
+  const api = `https://api.cloudflare.com/client/v4/accounts/${account}/d1/database`;
+  const call = async (url, init = {}) => {
+    const res = await fetch(url, {
+      ...init,
+      headers: { Authorization: `Bearer ${cf}`, "Content-Type": "application/json" },
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok || body?.success !== true)
+      throw new ZenodoFailure(`reading the stored record failed (HTTP ${res.status})`);
+    return body.result;
+  };
+  d1.id ??= (await call(`${api}?name=civic-directory`)).find(
+    (d) => d.name === "civic-directory",
+  )?.uuid;
+  if (!d1.id) throw new ZenodoFailure("the civic-directory database was not found");
+  const [out] = await call(`${api}/${d1.id}/query`, {
+    method: "POST",
+    body: JSON.stringify({ sql, params }),
+  });
+  return out.results;
+}
+
+/** Active takedowns, and the stored words of the items asked for. */
+const storedRecord = recordFile
+  ? {
+      takedowns: async () => JSON.parse(readFileSync(recordFile, "utf8")).takedowns,
+      items: async () => JSON.parse(readFileSync(recordFile, "utf8")).items,
+    }
+  : {
+      takedowns: async () =>
+        (
+          await d1(
+            `SELECT subject_id, detail, ran_at FROM flow_runs
+             WHERE flow = ?1 AND status = 'active'`,
+            [TAKEDOWN_FLOW],
+          )
+        ).map((r) => ({
+          meeting_id: Number(r.subject_id),
+          since: r.ran_at,
+          words: JSON.parse(r.detail).words,
+        })),
+      items: async (ids) =>
+        d1(
+          `SELECT id item_id, meeting_id, title, section, matter_file, action, updated_at FROM agenda_items
+           WHERE id IN (SELECT value FROM json_each(?1))`,
+          [JSON.stringify(ids)],
+        ),
+    };
+
 try {
   const pointer = buildDate
     ? { date: buildDate }
@@ -138,25 +207,10 @@ try {
   }
   if (!manifest)
     throw new ZenodoFailure("nothing to deposit: no nightly build has been published yet");
-  let checks;
-  try {
-    checks = JSON.parse(readFileSync(checksFile, "utf8"));
-  } catch (err) {
-    throw new ZenodoFailure(
-      `REFUSED: the privacy check record is unreadable (${err instanceof Error ? err.message : String(err)}); nothing was sent`,
-    );
-  }
-  const gate = await zenodoPrivacyGate(checks, manifest);
-  if (!gate.ok) throw new ZenodoFailure(`REFUSED: ${gate.reason}; nothing was sent`);
-  log(`privacy check: ${gate.report}`);
+  // Masked text is not the published record (core/src/screen-mode.ts).
+  if (SCREEN_MODE !== "full")
+    throw new ZenodoFailure("REFUSED: names are masked in this setting; nothing was sent");
   log(`depositing the ${manifest.build_date} build: ${decision.reason}`);
-  if (dryRun) {
-    log(
-      `dry run: would ${state ? `add a version to record ${state.latest_id}` : "create the record"} with ${ZENODO_FILES.length} files; nothing sent`,
-    );
-    process.exit(0);
-  }
-
   // Fetch every file first: a missing one must stop the run before any Zenodo draft exists.
   const dir = mkdtempSync(join(tmpdir(), "odw-zenodo-"));
   try {
@@ -164,15 +218,36 @@ try {
     for (const name of ZENODO_FILES) {
       const buf = await store.get(`${pointer.date}/${name}`);
       if (!buf) throw new ZenodoFailure(`${pointer.date}/${name} is missing from the store`);
-      // The check covers the files the manifest names, so the bytes sent must be those files.
       const listed = manifest.files.find((f) => f.name === name)?.sha256;
       if (name !== NIGHTLY_MANIFEST && createHash("sha256").update(buf).digest("hex") !== listed)
         throw new ZenodoFailure(`${pointer.date}/${name} is not the file its manifest lists`);
       if (name === NIGHTLY_MANIFEST && !buf.equals(manifestBuf))
-        throw new ZenodoFailure(`${pointer.date}/${name} changed since the privacy check was read`);
+        throw new ZenodoFailure(`${pointer.date}/${name} changed while it was read`);
       const path = join(dir, name);
       writeFileSync(path, buf);
       paths.push([name, path]);
+    }
+
+    // What the build says against what the governments published, as stored.
+    const takedowns = await storedRecord.takedowns();
+    const built = sampleBuiltItems(
+      readFileSync(join(dir, nightlyZipName("meetings", "csv"))),
+      await zenodoBuildHash(manifest),
+      ZENODO_RECORD_SAMPLE,
+      new Set(takedowns.map((t) => t.meeting_id)),
+    );
+    const items = await storedRecord.items(built.map((r) => r.item_id));
+    const gate = zenodoRecordGate(built, items, takedowns, manifest.built_at);
+    if (!gate.ok) throw new ZenodoFailure(`REFUSED: ${gate.reason}; nothing was sent`);
+    log(
+      `record check: ${gate.compared} agenda items equal the stored record (${gate.changed} re-read since the build)`,
+    );
+    if (dryRun) {
+      log(
+        `dry run: would ${state ? `add a version to record ${state.latest_id}` : "create the record"} with ${ZENODO_FILES.length} files; nothing sent`,
+      );
+      rmSync(dir, { recursive: true, force: true });
+      process.exit(0);
     }
 
     // A draft: a new version (creating calls are never retried: a lost answer would leave a second draft)

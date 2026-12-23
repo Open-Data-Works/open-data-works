@@ -624,6 +624,8 @@ export {
 export {
   V1_PAGE_MAX,
   V1_SAMPLE_ROWS,
+  V1_ITEM_ATTACHMENTS,
+  V1_MEETING_DOCUMENTS,
   V1_MEETINGS,
   V1_MEETING_PAGES,
   V1_AGENDA_ITEMS,
@@ -652,6 +654,8 @@ export {
   accuracyBenchmarksOf,
   renderTrustPage,
   v1ExportPage,
+  v1ParquetColumns,
+  v1ParquetMismatch,
   v1ExportCount,
 } from "./release-v1.js";
 export {
@@ -2210,9 +2214,24 @@ export {
   purgeExports,
 } from "./explore-requests.js";
 export type { Mailer } from "./explore-requests.js";
-export { CASE_TITLE_WITHHELD, PRIVATE_TITLE_WITHHELD } from "./case-screen.js";
+export { SCREEN_MODE } from "./screen-mode.js";
+export type { ScreenMode } from "./screen-mode.js";
+export { publicTextSql } from "./public-title.js";
+export {
+  MAX_TAKEDOWN_WORDS,
+  TAKEDOWN_FLOW,
+  TAKEDOWN_MASK,
+  TakedownInputError,
+  addTakedown,
+  liftTakedown,
+  listTakedowns,
+  removeWords,
+  withTakedownsSql,
+} from "./takedowns.js";
+export type { TakedownTarget } from "./takedowns.js";
 export {
   ACCEPTED_NAME_SCREENS,
+  ADDRESS_MASK,
   CONTACT_MASK,
   NAME_MASK,
   NAME_SCREEN_REASONS,
@@ -2223,9 +2242,6 @@ export {
   publicTitleSql,
   screenItemTitle,
   screenMeetingName,
-  isTitleHidden,
-  itemTextRule,
-  screenItemText,
   screenPublicText,
   screenTitle,
 } from "./name-screen.js";
@@ -2317,6 +2333,13 @@ export {
   asParsedRow,
   benchmarkOf,
   checkSampleProblems,
+  DEFAULT_CONTROLS,
+  checkedIdFieldOf,
+  packetMinutesPacket,
+  packetPagesOf,
+  tallyControls,
+  triagePacketMinutes,
+  withControls,
   checkedIdOf,
   checkedIds,
   checkSampleSql,

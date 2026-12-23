@@ -19,10 +19,16 @@ import {
 } from "../nightly-fingerprint.js";
 import { releaseExportPage } from "../release-export.js";
 import { V1_TABLES, isV1SqlTable, shapeMeetingPageRows, v1ExportPage } from "../release-v1.js";
+import { SCREEN_MODE } from "../screen-mode.js";
 import { sha256Hex } from "../sources.js";
 import { FORMS } from "./outcome-forms.js";
+import { seedDatasets } from "./dataset-rows.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import lock from "./export-rules.lock.json";
+
+/** The lock's key for a pack: files with platform text have one entry per setting of screen-mode.ts. */
+const lockKey = (pack: NightlyPackId) =>
+  pack === "meetings" || pack === "links" ? (`${pack}_${SCREEN_MODE}` as const) : pack;
 
 const NOW = new Date("2026-12-01T00:00:00Z");
 const RULE_SQL = /^SELECT 0 AS n, '([^']+)' AS latest$/;
@@ -160,6 +166,9 @@ async function seeded() {
         attribution,
       );
   };
+  // Every meeting has a document; every item gets an attachment below.
+  run(`INSERT INTO meeting_documents (meeting_id, kind, label, url, snapshot_id, first_seen_at, updated_at)
+       SELECT id, 'agenda', 'Agenda', 'https://one.example/' || id, 2, 'x', 'y' FROM meetings`);
   for (const outcome of OUTCOMES)
     for (const action of ACTIONS) item(1, "Approve the budget", { action, outcome });
   for (const title of TITLES) for (const meeting of [1, 6]) item(meeting, title);
@@ -188,6 +197,11 @@ async function seeded() {
       }),
     );
   }
+
+  run(`INSERT INTO agenda_item_attachments (agenda_item_id, vendor_attachment_id, label, url,
+                                            snapshot_id, updated_at)
+       SELECT id, 'v', 'Report', CASE WHEN id % 2 THEN 'https://one.example/f' || id END, 2, 'y'
+       FROM agenda_items`);
 
   const measures = FINANCE_MEASURE_KEYS.join(", ");
   const finance = (snapshot: number, unit: string, gov: string | null, amount: number) =>
@@ -236,6 +250,7 @@ async function seeded() {
                                         match_rule, updated_at)
        VALUES ('1', 'legistar', 'one', 'Member 0', 1, 'vendor_id', 'y'),
               ('1', 'legistar', 'one', 'Member 1', 4, 'vendor_id', 'y')`);
+  seedDatasets((sql) => run(sql));
 
   // Page meetings: [link check, checked at, document text].
   const pages: [string | null, string, string | null][] = [
@@ -305,12 +320,12 @@ const hash = async (v: unknown) =>
     16,
   );
 
-const HOW = (pack: string, tables: string[], now: unknown) =>
+const HOW = (pack: string, key: string, tables: string[], now: unknown) =>
   `The public "${pack}" files would change (${tables.join(", ")}), but its rule versions have not, ` +
   "so the nightly job would keep the old files. Bump the version of the rule you changed " +
   "(OUTCOME_READING_VERSION, NAME_SCREEN_VERSION, FINANCE_BLANK_VERSION, AGENDA_CHECK_VERSION; for anything else " +
   `NIGHTLY_EXPORT_RULES.${pack}), then put this in export-rules.lock.json. Do not update the lock ` +
-  `alone, unless you only added a case to this test.\n${JSON.stringify({ [pack]: now }, null, 2)}`;
+  `alone, unless you only added a case to this test.\n${JSON.stringify({ [key]: now }, null, 2)}`;
 
 describe("a changed export rule changes its pack's rule version", () => {
   it("seeds both sides of the gates, so a gate change shows", async () => {
@@ -325,9 +340,18 @@ describe("a changed export rule changes its pack's rule version", () => {
     expect(new Set(items.map((r) => r["agenda_check"]))).toEqual(
       new Set(Object.keys(AGENDA_CHECKS)),
     );
+    expect(await count("meeting_documents")).toBe(7);
+    expect(await count("agenda_item_attachments")).toBe(OUTCOMES.length * ACTIONS.length + 21);
     expect(await count("census_finance")).toBe(2);
     expect(await count("officials")).toBe(3);
     expect(await count("official_terms")).toBe(4);
+    for (const [t, n] of [
+      ["census_employment", 3],
+      ["census_building_permits", 3],
+      ["epa_water_systems", 2],
+      ["opioid_payments", 3],
+    ] as const)
+      expect(await count(t), t).toBe(n);
   });
 
   it("every published table is in a pack", () => {
@@ -340,13 +364,14 @@ describe("a changed export rule changes its pack's rule version", () => {
     const tables: Record<string, string> = {};
     for (const t of NIGHTLY_PACKS.find((p) => p.id === pack)!.tables)
       tables[t] = await hash(await exported(db, t));
+    const key = lockKey(pack);
     const now = { rules: ruleVersions(pack), tables };
-    const recorded: { rules: string; tables: Record<string, string> } = lock[pack];
+    const recorded: { rules: string; tables: Record<string, string> } = lock[lockKey(pack)];
     const changed = Object.keys(tables).filter((t) => tables[t] !== recorded.tables[t]);
     if (now.rules === recorded.rules) {
-      expect(changed, HOW(pack, changed, now)).toEqual([]);
+      expect(changed, HOW(pack, key, changed, now)).toEqual([]);
     }
-    const entry = JSON.stringify({ [pack]: now }, null, 2);
+    const entry = JSON.stringify({ [key]: now }, null, 2);
     expect(now, `Record the new version in export-rules.lock.json:\n${entry}`).toEqual(recorded);
   });
 });

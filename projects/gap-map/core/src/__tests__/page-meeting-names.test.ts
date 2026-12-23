@@ -69,7 +69,6 @@ describe("publicPageBody", () => {
 
 it("publicPageTitle keeps the text as published, on one line", () => {
   expect(publicPageTitle(" ↓  Agenda\n(PDF, 18KB) ")).toBe("↓ Agenda (PDF, 18KB)");
-  expect(publicPageTitle("Minutes, clerk@example.gov")).not.toContain("clerk@example.gov");
   expect(publicPageTitle(" ")).toBeNull();
   expect(publicPageTitle(null)).toBeNull();
 });

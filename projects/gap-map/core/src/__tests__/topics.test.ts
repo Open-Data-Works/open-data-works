@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   TOPICS,
   TOPIC_MIN_SAMPLE,
@@ -28,6 +28,9 @@ import {
 import { parseCsv } from "../csv.js";
 import { screenTitle } from "../name-screen.js";
 import { sha256Hex } from "../sources.js";
+
+// These rules are for the "names" setting, whichever one ships (screen-mode.ts).
+vi.mock("../screen-mode.js", () => ({ SCREEN_MODE: "names" }));
 
 const topicOf = (id: string) => TOPICS.find((t) => t.id === id)!;
 const surveillance = topicOf("surveillance-technology");
@@ -353,12 +356,6 @@ describe("the pages' own privacy guard", () => {
     const marked = shape(row({ quote: "Hearing for [name removed] on cameras" }));
     expect(marked.rows[0]!.quote).toBe("Hearing for [name withheld] on cameras");
     expect(marked.masked).toEqual([]);
-  });
-
-  it("leaves out a case about a private person, whatever its hand check says", () => {
-    const s = shape(row(), row({ id: "st-0002", body: "Code Enforcement Board" }));
-    expect(s.rows.map((r) => r.id)).toEqual(["st-0001"]);
-    expect(s.cases).toEqual(["st-0002"]);
   });
 
   it("leaves out a row that only reports a resident's words, and keeps the government's own", () => {

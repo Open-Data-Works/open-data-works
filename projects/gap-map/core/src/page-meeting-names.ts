@@ -1,7 +1,7 @@
 // The board and the link text of an own-website meeting, as shown to the public: the one reading of
 // page_meeting_extractions.body and .title every public surface uses. The board is what the page's
 // heading names, so it can differ from the document's (PAGE_BODY_CHECK).
-import { maskContacts } from "./name-screen.js";
+import { screenMeetingName, screenPublicText } from "./name-screen.js";
 
 /**
  * The check behind showing the board: 80 rows with a board drawn from all page-v18 rows with an
@@ -131,10 +131,10 @@ export function publicPageBody(body: string | null, title: string | null): strin
   }
   if (name === "" || /^(?:archived|archives|approved)$/i.test(name) || DOCUMENT_WORD_RE.test(name))
     return null;
-  return namesAnother(name, title ?? "") ? null : name;
+  return namesAnother(name, title ?? "") ? null : screenMeetingName(name);
 }
 
-/** The text of the row's link as the page shows it, on one line, without contact details. */
+/** The text of the row's link as the page shows it, on one line (screen-mode.ts decides on names). */
 export function publicPageTitle(title: string | null): string | null {
-  return maskContacts((title ?? "").replace(/\s+/g, " ").trim()) || null;
+  return screenPublicText((title ?? "").replace(/\s+/g, " ").trim()) || null;
 }

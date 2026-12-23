@@ -24,9 +24,9 @@ import {
   v1PageSql,
   v1ExportCount,
   v1ExportPage,
-  screenV1Row,
   type MeetingPageItem,
 } from "../release-v1.js";
+import { seedDatasets } from "./dataset-rows.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { voteReceipt, wilson } from "../trust.js";
 import { MEETING_READINGS, type MeetingReading } from "../meetings-links.js";
@@ -148,6 +148,28 @@ async function seeded() {
       name,
       attribution,
     );
+  const link = (table: "doc" | "file", id: number, parent: number, url: string | null) =>
+    run(
+      table === "doc"
+        ? `INSERT INTO meeting_documents (id, meeting_id, kind, label, url, format, snapshot_id,
+                                          first_seen_at, updated_at)
+           VALUES (?, ?, 'agenda', 'Agenda (PDF)', ?, 'pdf', 2, 'x', 'x')`
+        : `INSERT INTO agenda_item_attachments (id, agenda_item_id, vendor_attachment_id, label, url,
+                                                snapshot_id, updated_at)
+           VALUES (?, ?, 'v' || ?1, 'Staff report.pdf', ?, 2, 'x')`,
+      id,
+      parent,
+      url,
+    );
+  link("doc", 30, 1, "https://one.example/a.pdf"); // in
+  link("doc", 31, 1, "javascript:alert(1)"); // in, its link empty
+  link("doc", 32, 2, "https://two.example/a.pdf"); // shared source: out
+  link("doc", 33, 3, "https://one.example/w.pdf"); // withdrawn meeting: out
+  link("doc", 34, 4, "https://cc.example/p.pdf"); // in
+  link("file", 40, 10, "https://one.example/r.pdf"); // in
+  link("file", 41, 11, "https://one.example/s.pdf"); // superseded item: out
+  link("file", 42, 12, "https://one.example/t.pdf"); // withdrawn meeting: out
+  link("file", 43, 13, null); // in: the platform names the file and gives no link
   vote(20, 10, "Member A", "direct"); // in
   vote(21, 10, "Member B", null); // in (no attribution recorded)
   vote(22, 10, "Member C", "misattributed"); // out
@@ -163,6 +185,7 @@ async function seeded() {
        data_year, item_count, imputed_item_count, reported_item_count, imputed, total_revenue)
      VALUES (3, '48200000001', '1', '48', 'municipal', 'ONE', 2022, 3, 0, 3, 0, 10)`,
   );
+  seedDatasets((sql) => sqlite.exec(sql));
   return { db, sqlite, run };
 }
 
@@ -208,6 +231,37 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
     expect(rows[0]).toMatchObject({ item_id: 10, meeting_id: 1, government_id: "1" });
     const count = await db.prepare(v1CountSql("agenda_item_votes")).first<Record<string, number>>();
     expect(count).toEqual({ n: 3, governments: 1 });
+  });
+
+  it("documents follow their meeting and attachments their item; a bad link empties one cell", async () => {
+    const { db } = await seeded();
+    const docs = (await v1ExportPage(db, "meeting_documents", 0, 10)).rows;
+    expect(docs.map((r) => [r["document_id"], r["document_url"]])).toEqual([
+      [30, "https://one.example/a.pdf"],
+      [31, null],
+      [34, "https://cc.example/p.pdf"],
+    ]);
+    expect(docs[0]).toMatchObject({ meeting_id: 1, government_id: "1", label: "Agenda (PDF)" });
+    const files = (await v1ExportPage(db, "agenda_item_attachments", 0, 10)).rows;
+    expect(files.map((r) => [r["attachment_id"], r["item_id"], r["attachment_url"]])).toEqual([
+      [40, 10, "https://one.example/r.pdf"],
+      [43, 13, null],
+    ]);
+    for (const [t, n] of [
+      ["meeting_documents", 3],
+      ["agenda_item_attachments", 2],
+    ] as const)
+      expect(await db.prepare(v1CountSql(t)).first()).toEqual({ n, governments: 1 });
+    // Pages walk the links in id order: no sort, and no scan of the meetings or items.
+    for (const t of ["meeting_documents", "agenda_item_attachments"] as const) {
+      const plan = await db
+        .prepare(`EXPLAIN QUERY PLAN ${v1PageSql(t)}`)
+        .bind(0, 10)
+        .all<{ detail: string }>();
+      const steps = plan.results.map((r) => r.detail).join("; ");
+      expect(steps).toMatch(/SEARCH l USING INTEGER PRIMARY KEY/);
+      expect(steps).not.toMatch(/TEMP B-TREE FOR ORDER BY|SCAN (m|i)\b/);
+    }
   });
 
   it("officials: people by name, their terms, and the votes that link to them", async () => {
@@ -285,6 +339,8 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
       const row = { ...(await page(db, t.name))[0]! };
       // The page cursor of a table with no id column is a paging aid, not an exported column.
       delete row["cursor"];
+      // Checked into document_url / attachment_url (publicLinkOrNull).
+      delete row["url"];
       // Read to decide whether the motion may show; not exported.
       delete row["shown_title"];
       delete row["item_section"];
@@ -545,8 +601,8 @@ describe("renderTrustPage", () => {
       { file: "data-wonder.json", json: { tableRows: {} } },
     ]);
     expect(page).not.toContain("data-wonder");
-    expect(page).toContain("**Website directory**: no hand check in docs/benchmarks yet.");
-    expect(page).not.toContain("**Meetings**: no hand check");
+    expect(page).toContain("**Website directory**: no check in docs/benchmarks yet.");
+    expect(page).not.toContain("**Meetings**: no check");
   });
   it("a superseded check is listed under methods but not in the table", () => {
     const page = renderTrustPage([
@@ -554,7 +610,7 @@ describe("renderTrustPage", () => {
     ]);
     expect(page).not.toContain("| 80 / 91 |");
     expect(page).toContain("(superseded)");
-    expect(page).toContain("**Meetings**: no hand check");
+    expect(page).toContain("**Meetings**: no check");
   });
   it("states the directory coverage by count and population when given, else points to the manifest", () => {
     const page = renderTrustPage([{ file: "m.json", json: bench }], {
@@ -599,6 +655,12 @@ describe("renderTrustPage", () => {
       "odw-finance",
       "odw-officials",
       "odw-official-terms",
+      "odw-meeting-documents",
+      "odw-item-attachments",
+      "odw-jobs",
+      "odw-permits",
+      "odw-water",
+      "odw-opioid-payments",
     ]);
     expect(V1_AGENDA_ITEMS.columns.map((c) => c.name)).not.toContain("topic_tag_source");
   });
@@ -731,91 +793,5 @@ describe("spot checks", () => {
       "### Website directory: No website (website_status confirmed_none), both checks combined (superseded)",
     );
     expect(page).not.toContain("a larger sample is needed before it is gated");
-  });
-});
-
-describe("private names in the exported text (invented names only)", () => {
-  it("reads a withheld item's outcome from the action it does not show", () => {
-    const raw = {
-      item_id: 1,
-      title: "[case title withheld]",
-      section: null,
-      matter_file: null,
-      action: "Motion to deny",
-      outcome: "passed",
-      meeting_names: "City Council ; ",
-    };
-    const row = screenV1Row("agenda_items", raw);
-    expect(row).toMatchObject({ action: null, outcome_reading: "against" });
-    const column = V1_AGENDA_ITEMS.columns.find((c) => c.name === "outcome_reading")!;
-    expect(column.compute!(row)).toBe("against");
-  });
-
-  it("leaves a withheld item's other text empty and screens the rest", async () => {
-    const { db, sqlite } = await seeded();
-    sqlite
-      .prepare(
-        `UPDATE agenda_items SET title = 'Voss, 12 Elm St', name_screen = 'names-v3',
-           section = 'Appeal of Gerald Voss', matter_file = 'Voss-1', action = 'Fined Voss'`, // pr-gate: allow (invented name)
-      )
-      .all();
-    // The trigger cleared the screen with the title: under review, so nothing else shows either.
-    const read = async () => (await v1ExportPage(db, "agenda_items", 0, 10)).rows[0]!;
-    expect(await read()).toMatchObject({ section: null, matter_file: null, action: null });
-    sqlite.prepare("UPDATE agenda_items SET name_screen = 'names-v3'").all();
-    expect(await read()).toMatchObject({
-      title: "Voss, 12 Elm St",
-      section: null, // the section names an appellant itself
-      matter_file: null,
-    });
-    sqlite.prepare("UPDATE meetings SET body = 'Special Magistrate'").all();
-    expect(await read()).toMatchObject({
-      title: "[case title withheld]",
-      section: null,
-      matter_file: null,
-      action: null,
-    });
-    // A procedural title shows, but the docket's section and action still name the case.
-    sqlite.prepare("UPDATE agenda_items SET title = 'Continued matters'").all();
-    sqlite.prepare("UPDATE agenda_items SET name_screen = 'names-v3'").all();
-    expect(await read()).toMatchObject({
-      title: "Continued matters",
-      section: null,
-      matter_file: null,
-      action: null,
-    });
-  });
-
-  it("a vote's motion follows its item's title; a meeting's title and body are screened", () => {
-    const motion = "Move to thank Gerald Voss"; // pr-gate: allow (invented name)
-    const vote = (shown_title: string) =>
-      screenV1Row("agenda_item_votes", { motion, shown_title })["motion"];
-    expect(vote("[case title withheld]")).toBeNull();
-    expect(vote("[title under review]")).toBeNull();
-    expect(
-      screenV1Row("agenda_item_votes", {
-        motion,
-        shown_title: "Public hearing",
-        meeting_names: "Special Magistrate ; ",
-      })["motion"],
-    ).toBeNull();
-    // A clean title at an applicant board, or a procedural one in a case section, hides nothing itself.
-    const grant = { motion: "Grant Frayne, 12 Elm Street, as submitted" };
-    for (const at of [
-      { shown_title: "Side yard setback at 12 Elm Street", meeting_names: "Zoning Board ; " },
-      {
-        shown_title: "Public hearing",
-        meeting_names: "City Council ; ",
-        item_section: "Citations",
-      },
-    ])
-      expect(screenV1Row("agenda_item_votes", { ...grant, ...at })["motion"]).toBeNull();
-    expect(
-      screenV1Row("meetings", { body: "Special Magistrate", title: "Frayne - 12 Elm Street" }),
-    ).toMatchObject({ body: "Special Magistrate", title: null });
-    expect(vote("Approve the calendar")).toBe("Move to thank [name withheld]");
-    expect(
-      screenV1Row("meetings", { body: "City Council", title: "Join: 555-010-0199" }),
-    ).toMatchObject({ body: "City Council", title: "Join: [contact withheld]" });
   });
 });

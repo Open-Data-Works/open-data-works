@@ -8,9 +8,10 @@
 //   collect  page every table with the same core reads the admin routes use (release-v1.ts,
 //            release-export.ts, meetings-page.ts) into parts under `work/parts/<table>/`, at most
 //            COLLECT_BUDGET_UNITS of D1 / R2 calls per step, the cursor saved after every part.
-//   pack     one zip per step (4 packs × csv/parquet): parts are streamed, CSV is deflated, Parquet
+//   pack     one zip per step (every pack × csv/parquet): parts are streamed, CSV is deflated, Parquet
 //            is written row group by row group, and the zip goes into an R2 multipart upload
 //            while its sha256 and every member's sha256 are computed on the way.
+//            A pack of NIGHTLY_ALONE_PACKS that fails twice is given up; the others go on.
 //   publish  manifest last, then latest.json / state.json / index.json, retention, clean-up.
 //
 // Exactly one invocation advances a run at a time: the step takes a lease with a conditional R2
@@ -24,6 +25,7 @@ import { listPageExtractions } from "./meetings-page.js";
 import { nameScreenStatus } from "./name-screen-run.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
 import {
+  NIGHTLY_ALONE_PACKS,
   NIGHTLY_FILE_NAMES,
   NIGHTLY_FORMATS,
   NIGHTLY_MANIFEST,
@@ -41,6 +43,7 @@ import {
   type NightlyFingerprint,
   type NightlyFormat,
   type NightlyManifest,
+  type NightlyNotRebuilt,
   type NightlyPackId,
   type NightlyTableInfo,
 } from "./nightly-fingerprint.js";
@@ -64,6 +67,7 @@ import {
   v1CsvHeader,
   v1CsvLines,
   v1ExportPage,
+  v1ParquetColumns,
   type V1Row,
   type V1Table,
 } from "./release-v1.js";
@@ -80,6 +84,8 @@ export const LEASE_MS = 12 * 60 * 1000;
 export const RUN_MAX_AGE_MS = 20 * 60 * 60 * 1000;
 /** A run whose steps keep starting without one finishing (errors, killed isolates) is dropped after this many. */
 export const MAX_STEP_ATTEMPTS = 4;
+/** A pack that may fail alone (NIGHTLY_ALONE_PACKS) is given up after this many. */
+export const ALONE_PACK_ATTEMPTS = 2;
 /** Pages per part object in R2. */
 export const PAGES_PER_PART = 5;
 /** Rows per Parquet write and per CSV chunk while packing. */
@@ -90,7 +96,6 @@ export const DIRECTORY_CHUNK_ROWS = 1_000;
 export const UPLOAD_PART_BYTES = 8 * 1024 * 1024;
 /** Zip bookkeeping stamp: 1980-01-01 00:00 UTC keeps a zip byte-identical per input. */
 const ZIP_EPOCH = Date.UTC(1980, 0, 1);
-const INT32_MAX = 2 ** 31 - 1;
 
 export const NIGHTLY_WORK_STATE_KEY = "work/state.json";
 const PARTS_PREFIX = "work/parts/";
@@ -113,6 +118,24 @@ const SOURCES: readonly TableSource[] = [
     unitsPerPage: table.name === "meeting_pages" ? 40 : 1,
   })),
 ];
+const packOf = (table: string): NightlyPackId =>
+  NIGHTLY_PACKS.find((p) => p.tables.some((t) => t === table))!.id;
+const isFailed = (state: NightlyRunState, pack: NightlyPackId): boolean =>
+  (state.failed ?? []).some((f) => f.pack === pack);
+
+/** Notes which pack is being worked on; its attempts count from here. */
+async function workOn(
+  state: NightlyRunState,
+  pack: NightlyPackId,
+  checkpoint: () => Promise<void>,
+): Promise<boolean> {
+  if (state.working === pack) return false;
+  state.working = pack;
+  state.attempts = 1;
+  await checkpoint();
+  return true;
+}
+
 const sourceOf = (name: string): TableSource => {
   const s = SOURCES.find((x) => x.table.name === name);
   if (!s) throw new NightlyError(`${name}: not a nightly table`);
@@ -208,6 +231,12 @@ export interface NightlyRunState {
   steps: number;
   /** Steps started since one last finished; reset to 0 by every finished step. */
   attempts?: number;
+  /** The pack being collected or packed: what a step that never finished was working on. */
+  working?: NightlyPackId;
+  /** What the last step threw, for `failed`. */
+  last_error?: string;
+  /** Packs given up on in this run, and why; the others are published without them. */
+  failed?: { pack: NightlyPackId; reason: string }[];
 }
 
 export interface NightlyDeps {
@@ -224,7 +253,15 @@ export type NightlyOutcome =
   | { status: "refused"; reason: string }
   | { status: "abandoned"; date: string; reason: string }
   | { status: "step"; stage: string; detail: string; done: boolean }
-  | { status: "published"; date: string; files: number; skipped: boolean; pruned: string[] };
+  | {
+      status: "published";
+      date: string;
+      files: number;
+      skipped: boolean;
+      pruned: string[];
+      /** Packs that failed alone, with the reason; absent when none did. */
+      failed?: { pack: NightlyPackId; reason: string }[];
+    };
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
@@ -321,7 +358,13 @@ export async function runNightlyStep(
   let held = await readWork(bucket);
   if (held && Date.parse(held.state.lease_until) > now.getTime()) return { status: "busy" };
   const tooOld = held && now.getTime() - Date.parse(held.state.built_at) > RUN_MAX_AGE_MS;
-  const tooManyAttempts = held && (held.state.attempts ?? 0) >= MAX_STEP_ATTEMPTS;
+  const attempts = held?.state.attempts ?? 0;
+  // Only while collecting or packing: a publish that fails concerns every pack.
+  const alone =
+    held?.state.working !== undefined &&
+    held.state.stage !== "publish" &&
+    NIGHTLY_ALONE_PACKS.includes(held.state.working);
+  const tooManyAttempts = held && !alone && attempts >= MAX_STEP_ATTEMPTS;
   const oldRules = held && held.state.name_screen !== NAME_SCREEN_VERSION;
   if (held && (tooOld || tooManyAttempts || oldRules)) {
     // Drop the run; its dated files go too unless that date is already the publication.
@@ -352,12 +395,22 @@ export async function runNightlyStep(
     attempts: (held.state.attempts ?? 0) + 1,
     lease_until: new Date(now.getTime() + LEASE_MS).toISOString(),
   };
+  if (alone && attempts >= ALONE_PACK_ATTEMPTS) {
+    // This pack fails alone: go on with what is left.
+    const reason = state.last_error ?? "its steps never finished";
+    state.failed = [...(state.failed ?? []), { pack: state.working!, reason }];
+    delete state.working;
+    state.attempts = 1;
+  }
   let etag = await saveWork(bucket, state, held.etag);
   if (etag === null) return { status: "busy" };
 
   const started = Date.now();
   const release = async (finished = false): Promise<void> => {
-    if (finished) state.attempts = 0;
+    if (finished) {
+      state.attempts = 0;
+      delete state.last_error;
+    }
     state.lease_until = new Date(0).toISOString();
     const next = await saveWork(bucket, state, etag);
     if (next !== null) etag = next;
@@ -368,17 +421,28 @@ export async function runNightlyStep(
     etag = next;
   };
 
+  // A deploy can add a table while a run is under way: collect it before packing goes on.
+  for (const { table } of SOURCES)
+    if (!state.tables[table.name]) {
+      state.tables[table.name] = { cursor: null, parts: 0, rows: 0, done: false };
+      state.stage = "collect";
+    }
+
   try {
     if (state.stage === "collect") {
       const detail = await collectStep(deps, reads, state, started, checkpoint);
-      if (SOURCES.every((s) => state.tables[s.table.name]?.done)) state.stage = "pack";
+      if (
+        SOURCES.every(
+          (s) => state.tables[s.table.name]?.done || isFailed(state, packOf(s.table.name)),
+        )
+      )
+        state.stage = "pack";
       await release(true);
       return { status: "step", stage: "collect", detail, done: false };
     }
     if (state.stage === "pack") {
-      const detail = await packStep(deps, state);
-      if (state.files.length === NIGHTLY_PACKS.length * NIGHTLY_FORMATS.length)
-        state.stage = "publish";
+      const detail = await packStep(deps, state, checkpoint);
+      if (nextZip(state) === null) state.stage = "publish";
       await release(true);
       return { status: "step", stage: "pack", detail, done: false };
     }
@@ -386,6 +450,7 @@ export async function runNightlyStep(
     await cleanUp(bucket, state, false);
     return out;
   } catch (err) {
+    state.last_error = String(err).slice(0, 500);
     await release().catch(() => undefined);
     throw err;
   }
@@ -476,6 +541,9 @@ async function collectStep(
     units + next > COLLECT_BUDGET_UNITS || Date.now() - started > STEP_BUDGET_MS;
   for (const source of SOURCES) {
     const progress = state.tables[source.table.name]!;
+    const pack = packOf(source.table.name);
+    if (progress.done || isFailed(state, pack)) continue;
+    if (await workOn(state, pack, checkpoint)) units += 1;
     while (!progress.done) {
       if (outOfBudget(source.unitsPerPage * PAGES_PER_PART + 2)) {
         return `${pages} pages; budget used at ${source.table.name} (${progress.rows} rows)`;
@@ -568,24 +636,6 @@ class PartBuffer {
     }
     this.length -= n;
     return out;
-  }
-}
-
-function parquetSchemaTypes(table: V1Table): { name: string; type: "INT32" | "STRING" }[] {
-  return table.columns.map((c) => ({
-    name: c.name,
-    type: c.type === "integer" ? "INT32" : "STRING",
-  }));
-}
-
-function checkInt32(table: V1Table, rows: readonly Row[]): void {
-  for (const c of table.columns) {
-    if (c.type !== "integer") continue;
-    for (const r of rows) {
-      const v = r[c.name];
-      if (typeof v === "number" && Math.abs(v) > INT32_MAX)
-        throw new V1ExportError(`${table.name}: ${c.name} ${v} does not fit INT32`);
-    }
   }
 }
 
@@ -699,12 +749,7 @@ export async function buildZip(
         if (format === "csv") {
           push(enc.encode(csvBodyOf(table, chunk)), false);
         } else {
-          checkInt32(table, chunk);
-          const columnData = parquetSchemaTypes(table).map((c) => ({
-            name: c.name,
-            data: chunk.map((r) => r[c.name] ?? null),
-            type: c.type,
-          }));
+          const columnData = v1ParquetColumns(table, chunk);
           writer ??= new ParquetWriter({
             writer: sink,
             schema: schemaFromColumnData({ columnData }),
@@ -721,11 +766,7 @@ export async function buildZip(
         file.push(new Uint8Array(0), true);
       } else {
         if (!writer) {
-          const columnData = parquetSchemaTypes(table).map((c) => ({
-            name: c.name,
-            data: [] as (number | string | null)[],
-            type: c.type,
-          }));
+          const columnData = v1ParquetColumns(table, []);
           writer = new ParquetWriter({
             writer: sink,
             schema: schemaFromColumnData({ columnData }),
@@ -803,34 +844,91 @@ class ParquetSink extends ByteWriter {
   }
 }
 
-async function packStep(deps: NightlyDeps, state: NightlyRunState): Promise<string> {
+/** The next zip to build, or null when every pack that did not fail has both. */
+function nextZip(
+  state: NightlyRunState,
+): { pack: (typeof NIGHTLY_PACKS)[number]; format: NightlyFormat } | null {
   const have = new Set(state.files.map((f) => f.name));
-  for (const pack of NIGHTLY_PACKS) {
-    for (const format of NIGHTLY_FORMATS) {
-      const name = nightlyZipName(pack.id, format);
-      if (have.has(name)) continue;
-      const info = await buildZip(deps, state, pack, format, `${state.date}/${name}`);
-      state.files.push(info);
-      return `${name}: ${info.tables.map((t) => `${t.table} ${t.rows}`).join(", ")}; ${info.bytes} bytes`;
-    }
-  }
-  return "nothing left to pack";
+  for (const pack of NIGHTLY_PACKS)
+    for (const format of NIGHTLY_FORMATS)
+      if (!isFailed(state, pack.id) && !have.has(nightlyZipName(pack.id, format)))
+        return { pack, format };
+  return null;
+}
+
+async function packStep(
+  deps: NightlyDeps,
+  state: NightlyRunState,
+  checkpoint: () => Promise<void>,
+): Promise<string> {
+  const next = nextZip(state);
+  if (!next) return "nothing left to pack";
+  await workOn(state, next.pack.id, checkpoint);
+  const name = nightlyZipName(next.pack.id, next.format);
+  const info = await buildZip(deps, state, next.pack, next.format, `${state.date}/${name}`);
+  state.files.push(info);
+  return `${name}: ${info.tables.map((t) => `${t.table} ${t.rows}`).join(", ")}; ${info.bytes} bytes`;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Publish.
 
+/**
+ * Copies the last build's files of a pack this run could not make into its folder. Any trouble
+ * means the pack has no files in this build: it must not stop the others.
+ */
+async function keepLastFiles(
+  bucket: R2Bucket,
+  date: string,
+  last: NightlyManifest | null,
+  pack: NightlyPackId,
+): Promise<{ files: NightlyFileInfo[]; from: string | null }> {
+  const files = (last?.files ?? []).filter((f) => f.pack === pack);
+  const names = NIGHTLY_FORMATS.map((format) => nightlyZipName(pack, format));
+  try {
+    if (last && files.length === NIGHTLY_FORMATS.length) {
+      if (last.build_date !== date)
+        for (const f of files) {
+          const old = await bucket.get(`${last.build_date}/${f.name}`);
+          if (!old || old.size !== f.bytes) throw new NightlyError(`${f.name}: not as published`);
+          await bucket.put(`${date}/${f.name}`, old.body, {
+            httpMetadata: { contentType: "application/zip" },
+          });
+        }
+      const from = last.not_rebuilt?.find((n) => n.pack === pack)?.files_from ?? last.build_date;
+      return { files, from };
+    }
+  } catch {
+    // Fall through: no files.
+  }
+  await bucket.delete(names.map((n) => `${date}/${n}`));
+  return { files: [], from: null };
+}
+
 async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<NightlyOutcome> {
   const { bucket } = deps;
-  const manifest = buildNightlyManifest({
-    builtAt: state.built_at,
-    files: state.files,
-    fingerprint: state.fingerprint,
-  });
   const lastPointer = await getJson<{ date: string }>(bucket, "latest.json");
   const lastManifest = lastPointer
     ? await getJson<NightlyManifest>(bucket, `${lastPointer.date}/${NIGHTLY_MANIFEST}`)
     : null;
+  const failed = state.failed ?? [];
+  const files = state.files.filter((f) => !isFailed(state, f.pack));
+  const fingerprint = { ...state.fingerprint };
+  const notRebuilt: NightlyNotRebuilt[] = [];
+  for (const { pack } of failed) {
+    // Its old files, and no fingerprint: the next night sees a change and builds it again.
+    const kept = await keepLastFiles(bucket, state.date, lastManifest, pack);
+    files.push(...kept.files);
+    notRebuilt.push({ pack, files_from: kept.from });
+    fingerprint[pack] = {};
+  }
+  const manifest = buildNightlyManifest({
+    builtAt: state.built_at,
+    files,
+    fingerprint,
+    notRebuilt,
+  });
+  const alsoFailed = failed.length > 0 ? { failed } : {};
   const index = (await getJson<{ dates: string[] }>(bucket, "index.json")) ?? { dates: [] };
   // latest.json already naming this date means an earlier try of this very publish got that far
   // (index.json is written after it): the folder is live, so never delete it or skip the pointers.
@@ -843,11 +941,15 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
     if (!wasPublished) {
       await bucket.delete(NIGHTLY_FILE_NAMES.map((n) => `${state.date}/${n}`));
     }
-    await bucket.put(
-      "state.json",
-      json({ fingerprint: state.fingerprint, checked_at: state.built_at }),
-    );
-    return { status: "published", date: state.date, files: 0, skipped: true, pruned: [] };
+    await bucket.put("state.json", json({ fingerprint, checked_at: state.built_at }));
+    return {
+      status: "published",
+      date: state.date,
+      files: 0,
+      skipped: true,
+      pruned: [],
+      ...alsoFailed,
+    };
   }
 
   await bucket.put(`${state.date}/${NIGHTLY_MANIFEST}`, json(manifest), {
@@ -866,10 +968,7 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
   await bucket.put("latest.json", json({ date: state.date, built_at: state.built_at }), {
     httpMetadata: { contentType: "application/json" },
   });
-  await bucket.put(
-    "state.json",
-    json({ fingerprint: state.fingerprint, checked_at: state.built_at }),
-  );
+  await bucket.put("state.json", json({ fingerprint, checked_at: state.built_at }));
   const dates = [...new Set([...index.dates, state.date])].sort();
   const prune = nightlyDatesToPrune(dates);
   for (const d of prune) await bucket.delete(NIGHTLY_FILE_NAMES.map((n) => `${d}/${n}`));
@@ -882,6 +981,7 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
     files: manifest.files.length,
     skipped: false,
     pruned: prune,
+    ...alsoFailed,
   };
 }
 
