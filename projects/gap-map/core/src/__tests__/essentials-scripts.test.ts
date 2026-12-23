@@ -2,18 +2,10 @@
 // scripts/essentials-wave.mjs) and the meetings loader's http fallback (scripts/meetings-load.mjs):
 // run as child processes against a local server or stub children,
 // no network and no admin key. The scripts import core's dist; turbo's `test` builds only the
-// packages core depends on (^build), not core itself, so this file builds core into a temporary
+// packages core depends on (^build), not core itself, so this file puts a build of core in a temporary
 // copy of the tree (never core/dist itself, which other packages' tests may be reading).
 import { spawn, spawnSync } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
@@ -32,22 +24,16 @@ import {
   type RunMarkerInput,
 } from "../run-marker.js";
 import { migratedD1 } from "./sqlite-d1.js";
+import { copyCoreBuild } from "./script-tree.js";
 
 const CORE = resolve(__dirname, "../..");
-/** <tmp>/scripts (a copy of projects/gap-map/scripts) next to <tmp>/core/dist (built here). */
+/** <tmp>/scripts (a copy of projects/gap-map/scripts) next to <tmp>/core/dist (script-tree.ts). */
 const TREE = mkdtempSync(join(tmpdir(), "gapmap-scripts-"));
 const SCRIPTS = join(TREE, "scripts");
 
 beforeAll(() => {
   cpSync(resolve(CORE, "../scripts"), SCRIPTS, { recursive: true });
-  cpSync(join(CORE, "package.json"), join(TREE, "core/package.json"));
-  symlinkSync(join(CORE, "node_modules"), join(TREE, "core/node_modules"), "dir");
-  const tsc = spawnSync(
-    join(CORE, "node_modules/.bin/tsc"),
-    ["--project", "tsconfig.json", "--outDir", join(TREE, "core/dist")],
-    { cwd: CORE, encoding: "utf8" },
-  );
-  if (tsc.status !== 0) throw new Error(`core build failed: ${tsc.stdout}${tsc.stderr}`);
+  copyCoreBuild(join(TREE, "core"));
 }, 120_000);
 
 afterAll(() => rmSync(TREE, { recursive: true, force: true }));
