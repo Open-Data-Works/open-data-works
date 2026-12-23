@@ -34,6 +34,7 @@ export const TOWN_AGENDA_PER_BODY = 2;
  * last HELD_LOOKBACK, since a city's committees can fill weeks. Then the decided items read from each.
  */
 const DECISION_MEETINGS = 30;
+/** Governing body meetings with a clear result, however far back in the lookback. */
 const GOVERNING_MEETINGS = 6;
 const HELD_LOOKBACK = 150;
 const DECISIONS_PER_MEETING = 20;
@@ -179,6 +180,11 @@ const CLEAR_RESULT = `(ai.outcome IN ('passed', 'failed') AND ${SOURCE} <> 'vote
  */
 const HEDGED = `(${[
   "refer",
+  "recommit",
+  "remand",
+  "assign",
+  "sent back",
+  "accepted to",
   "tabl",
   "continu",
   "withdr",
@@ -187,6 +193,12 @@ const HEDGED = `(${[
   "hold",
   "held",
   "laid",
+  "lay",
+  "carried over",
+  "no action",
+  "off ",
+  "removed from",
+  "cycle",
   "amend",
   "fail",
 ]
@@ -327,20 +339,25 @@ function hasOwnSubject(title: string): boolean {
  */
 const HEADING_WORDS = new Set(
   (
-    "a an and of for the from to on by in or approval approve approved " +
+    "an and of for the from in or approval approve approved " +
     "consent agenda calendar item items list other old new unfinished continued general regular special routine " +
     "business matters miscellaneous bill bills claim claims payable accounts warrants warrant vouchers voucher payroll register docket " +
     "monthly weekly quarterly annual report reports treasurers treasurer clerks financial finance personnel " +
     "resolution resolutions ordinance ordinances motion motions reading readings first second third public hearing hearings action " +
     "discussion consideration presentation presentations communications correspondence petitions " +
-    "proclamations appointments contracts department departments committee committees council board commission staff " +
+    "proclamations contracts comments updates announcements adjournment department departments committee committees council board commission staff " +
     "city town village county township"
   ).split(" "),
+);
+/** A date, unless it can be a number: "Resolution 10-26-12" is numbered, not dated. */
+const BARE_DATE = new RegExp(
+  `(?<!\\b(?:resolutions?|ordinances?|bills?|motions?)[ #:.no]{0,8})${DATE}`,
+  "g",
 );
 export function isBareHeading(title: string): boolean {
   const rest = title
     .toLowerCase()
-    .replace(new RegExp(DATE, "g"), " ")
+    .replace(BARE_DATE, " ")
     .replace(/['’]/g, "")
     .replace(/^\W*(?:\d{1,2}|[a-z]|[ivx]{1,4})[.)]\s/, " ");
   // An amount or a number ("Resolution 26-104", "Claims $214,147.13") says which: not bare.
@@ -471,17 +488,24 @@ export async function governmentAgenda(
       .bind(id, today, until),
     db
       .prepare(
-        `SELECT ${MEETING_COLS} ${PUBLISHED_MEETINGS_FROM} AND m.meeting_date <= ?2 AND ${HAS_ITEMS}
+        `SELECT ${MEETING_COLS}, EXISTS (SELECT 1 FROM agenda_items ai WHERE ai.meeting_id = m.id
+             AND ai.superseded_at IS NULL AND NOT ${PROCEDURAL} AND ${CLEAR_RESULT}) decided
+           ${PUBLISHED_MEETINGS_FROM} AND m.meeting_date <= ?2 AND ${HAS_ITEMS}
          ORDER BY ${NEWEST_FIRST} LIMIT ${HELD_LOOKBACK}`,
       )
       .bind(id, today),
   ]);
   const ahead = rowsOf<MeetingRow>(aheadRows).reverse();
-  const lookback = rowsOf<MeetingRow>(heldRows);
+  const lookback = rowsOf<MeetingRow & { decided: number }>(heldRows);
   const governingIds = new Set(
     lookback.filter((m) => isGoverningBody(bodyName(m), gov.gov_type, gov.name)).map((m) => m.id),
   );
-  const governingNewest = new Set([...governingIds].slice(0, GOVERNING_MEETINGS));
+  const governingNewest = new Set(
+    lookback
+      .filter((m) => m.decided && governingIds.has(m.id))
+      .slice(0, GOVERNING_MEETINGS)
+      .map((m) => m.id),
+  );
   const held = lookback.filter((m, i) => i < DECISION_MEETINGS || governingNewest.has(m.id));
   const listed = [...ahead, ...held.slice(0, TOWN_AGENDA_MEETINGS - ahead.length)];
   if (listed.length === 0) return none;
@@ -499,27 +523,35 @@ export async function governmentAgenda(
       )
       .bind(JSON.stringify(listed.map((m) => m.id))),
     // The first few of each meeting, so one long consent agenda cannot crowd out the rest, with the
-    // procedural, the unclear and the put-off counted apart. Of a matter, only its newest meeting with
-    // a result or a put-off (matter_n): an older vote never stands for what happened later.
+    // procedural, the unclear and the put-off counted apart. A matter with a result or a put-off at a
+    // later meeting of the lookback (its place `k` is lower) is left out here: an older vote never
+    // stands for what happened later.
     db
       .prepare(
-        `SELECT ai.id, ai.meeting_id, ai.platform, ai.matter_id, ai.outcome, ${SOURCE} source,
+        `WITH back AS MATERIALIZED (SELECT key k, value id FROM json_each(?2))
+         SELECT ai.id, ai.meeting_id, ai.platform, ai.matter_id, ai.outcome, ${SOURCE} source,
                 ${PROCEDURAL} tagged, ${publicTextSql("item", "ai", "title")} AS title,
                 ${publicTextSql("item", "ai", "action")} AS action
          FROM agenda_items ai JOIN meetings m ON m.id = ai.meeting_id
+         JOIN back b ON b.id = m.id
          WHERE ai.id IN (SELECT id FROM (
-             SELECT ai.id, ai.matter_id, ${CLEAR_RESULT} clear,
+             SELECT ai.id, ${CLEAR_RESULT} clear,
                     ROW_NUMBER() OVER (PARTITION BY ai.meeting_id, ${PROCEDURAL}, ${CLEAR_RESULT}, ${HEDGED}
-                      ORDER BY ${AGENDA_ORDER}) n,
-                    DENSE_RANK() OVER (PARTITION BY m.meeting_source_id, ai.matter_id
-                      ORDER BY ${NEWEST_FIRST}) matter_n
-             FROM agenda_items ai JOIN meetings m ON m.id = ai.meeting_id
+                      ORDER BY ${AGENDA_ORDER}) n
+             FROM agenda_items ai
              WHERE ai.meeting_id IN ${IN_LIST} AND ${agendaItemPublishableSql("ai")}
-               AND (ai.outcome IS NOT NULL OR ${HEDGED}))
-           WHERE clear AND n <= ${DECISIONS_PER_MEETING} AND (matter_id IS NULL OR matter_n = 1))
+               AND ai.outcome IS NOT NULL)
+           WHERE clear AND n <= ${DECISIONS_PER_MEETING})
+           AND (ai.matter_id IS NULL OR NOT EXISTS (
+             SELECT 1 FROM agenda_items later JOIN back lb ON lb.id = later.meeting_id
+               JOIN meetings lm ON lm.id = later.meeting_id
+             WHERE later.platform = ai.platform AND later.matter_id = ai.matter_id
+               AND lb.k < b.k AND lm.meeting_source_id = m.meeting_source_id
+               AND (later.outcome IS NOT NULL OR ${HEDGED.replaceAll("ai.", "later.")})
+               AND ${agendaItemPublishableSql("later")}))
          ORDER BY ${NEWEST_FIRST}, ${AGENDA_ORDER}`,
       )
-      .bind(JSON.stringify(held.map((m) => m.id))),
+      .bind(JSON.stringify(held.map((m) => m.id)), JSON.stringify(lookback.map((m) => m.id))),
   ]);
 
   const places = rowsOf<PlaceRow>(placeRows);
@@ -539,7 +571,12 @@ export async function governmentAgenda(
   });
   const { picked, perBody, governing } = pickDecisions(
     rowsOf<DecidedRow>(decidedRows)
-      .filter((r) => decidesItem(r) && !isRoutineTitle(r.title, r.tagged === 1))
+      .filter(
+        (r) =>
+          decidesItem(r) &&
+          !isRoutineTitle(r.title, r.tagged === 1) &&
+          !/^\W*(?:motion )?(?:to )?adjourn/i.test(r.action ?? ""),
+      )
       .map((r) => {
         const m = byId.get(r.meeting_id)!;
         return {

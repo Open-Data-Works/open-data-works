@@ -470,13 +470,67 @@ describe("governmentAgenda, which meetings", () => {
     expect([a.decisions_governing, a.decisions_per_body]).toEqual([3, 2]);
   });
 
+  /** Newer committee meetings, enough to push meeting ids under 100 out of the newest 30. */
+  const committees = () => {
+    for (let i = 0; i < 40; i++) {
+      meeting(200 + i, `2026-11-${String(1 + (i % 28)).padStart(2, "0")}`, "Parks Committee");
+      item(2000 + i, 200 + i, {});
+    }
+  };
+
+  it("an old council vote gives way to a later meeting between it and the newest 30", async () => {
+    committees();
+    meeting(1, "2026-10-01");
+    item(1, 1, { matter_id: "m1", outcome: "passed", action: "Approved" });
+    item(2, 1, { matter_id: "m2", outcome: "passed", action: "Approved" });
+    meeting(2, "2026-10-06", "Finance Committee");
+    item(3, 2, { matter_id: "m1", outcome: "passed", action: "Referred to Staff" });
+    expect((await read()).decisions.map((d) => d.id)).toEqual([2]);
+  });
+
+  it("council meetings without results do not use up its places", async () => {
+    committees();
+    meeting(1, "2026-10-01");
+    item(1, 1, { outcome: "passed" });
+    for (let i = 2; i <= 12; i++) {
+      meeting(i, `2026-10-${String(i).padStart(2, "0")}`, "City Council Work Session");
+      item(i, i);
+    }
+    expect((await read()).decisions.map((d) => d.id)).toEqual([1]);
+  });
+
+  it.each([
+    "Lay over",
+    "Removed from agenda",
+    "No action taken",
+    "Take no action",
+    "Remanded to committee",
+    "Recommitted",
+    "Carried over",
+    "Off calendar",
+    "Sent back to staff",
+    "Assigned to committee",
+    "Accepted to the agenda and assigned",
+    "Full cycle deferral",
+    "Withdrew",
+    "Indefinite postponement",
+    "Laid on the table",
+  ])("a later put-off with no motion result cancels the older vote: %s", async (action) => {
+    meeting(1, "2026-11-10");
+    item(1, 1, { matter_id: "m", outcome: "passed", action: "Approved" });
+    meeting(2, "2026-11-20");
+    item(2, 2, { matter_id: "m", action });
+    expect((await read()).decisions).toEqual([]);
+  });
+
   it("leaves a bare heading out of the decisions, and in its meeting", async () => {
     meeting(1, "2026-11-01");
     item(1, 1, { title: "Bills & Claims", outcome: "passed" });
     item(2, 1, { title: "Sign Ordinance 12", outcome: "passed" });
+    item(3, 1, { title: "Closing remarks", outcome: "passed", action: "Motion to Adjourn" });
     const a = await read();
     expect(a.decisions.map((d) => d.id)).toEqual([2]);
-    expect(a.meetings[0]!.items).toHaveLength(2);
+    expect(a.meetings[0]!.items).toHaveLength(3);
   });
 
   it("drops a link that holds an email or a token, and keeps the platform's page apart", async () => {
@@ -627,9 +681,17 @@ describe("isBareHeading", () => {
     "Treasurer's Report",
     "May 21, 2026",
     "B. New Business",
+    "Board / Staff Comments / Adjournment",
   ])("bare: %s", (t) => expect(isBareHeading(t)).toBe(true));
   it.each([
     "Resolution 26-104",
+    "Resolution 10-26-12",
+    "Resolution #26-11-104",
+    "Ordinance No. 12-10-2024",
+    "Approve Resolution 9.12.2025",
+    "Ordinance on Payroll",
+    "Ordinance A",
+    "Appointments to City Commission",
     "Claims in the amount of $214,147.13",
     "Election of Chair",
     "Approve Budget",
@@ -644,6 +706,8 @@ describe("isGoverningBody", () => {
     ["City Council Meeting - Second Tuesday - Work Session", "municipal", "CITY OF ONE"],
     ["City Council - Successor Agency - Housing Authority", "municipal", "CITY OF ONE"],
     ["President and Board of Trustees", "municipal", "VILLAGE OF ONE"],
+    ["Board of Mayor and Alderman", "municipal", "TOWN OF ONE"],
+    ["City Council Legislative Session", "municipal", "CITY OF ONE"],
     [
       "Special Limestone County Commissioners' Court Meeting 6-1-26",
       "county",
@@ -652,6 +716,17 @@ describe("isGoverningBody", () => {
     ["Commissioner Court Meeting Special Session", "county", "COUNTY OF ONE"],
     ["Board of Sumter County Commissioners", "county", "COUNTY OF SUMTER"],
     ["Regular Meeting of the Board of Supervisors", "county", "COUNTY OF ONE"],
+    ["BOCC Regular Meeting", "county", "COUNTY OF COBB"],
+    ["Metropolitan King County Council", "county", "COUNTY OF KING"],
+    ["City-County Council", "municipal", "CITY OF ONE"],
+    ["Commission Meeting", "municipal", "CITY OF ONE"],
+    ["Honorable Mayor and City Council", "municipal", "CITY OF ONE"],
+    ["City Council, Successor Agency, Housing Authority", "municipal", "CITY OF ONE"],
+    ["City Council and Redevelopment Agency", "municipal", "CITY OF ONE"],
+    ["City Council - Notice of Potential Quorum", "municipal", "CITY OF ONE"],
+    ["Town Council/Board of Trustees", "municipal", "TOWN OF ONE"],
+    ["Selectmen's Meeting", "township", "TOWN OF ONE"],
+    ["Mayor and Township Committee", "township", "TOWNSHIP OF ONE"],
     ["Town Board", "township", "TOWN OF ONE"],
     ["Select Board", "township", "TOWN OF ONE"],
     ["Township Committee", "township", "TOWNSHIP OF ONE"],
@@ -659,6 +734,14 @@ describe("isGoverningBody", () => {
   it.each([
     ["City Council - Finance Committee", "municipal"],
     ["City Council Rules Committee", "municipal"],
+    ["City Council - Finance", "municipal"],
+    ["City Council - Public Safety", "municipal"],
+    ["Board of Trustees - Police Pension Fund", "municipal"],
+    ["Board of Trustees - Library Meeting", "municipal"],
+    ["Board of Commissioners: Water & Light", "municipal"],
+    ["Board - Zoning Appeals", "township"],
+    ["Board: Planning Commission", "township"],
+    ["County Board - Health", "county"],
     ["Youth Council", "municipal"],
     ["Board of Fire and Police Commissioners", "municipal"],
     ["Library Board of Trustees", "municipal"],

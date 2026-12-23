@@ -4,40 +4,47 @@
 // has its own, reviewed list: governing-bodies.ts.)
 
 const BOARD_MEMBERS =
-  "(?:aldermen|alderpersons|alders|selectmen|selectpersons|trustees|commissioners|supervisors)";
+  "(?:alderm[ae]n|alderpersons|alders|selectmen|selectpersons|trustees|commissioners|supervisors)";
 /** The whole name, once the place's name and the kind of meeting are off (`bareBodyName`). */
 const NAMES: Record<string, RegExp> = {
   municipal: new RegExp(
-    "^(?:(?:(?:city|town|village|borough|common|municipal|metro|metropolitan) )?council|(?:city |borough )?assembly|" +
-      "(?:city|town|village) (?:commission|board)|" +
+    "^(?:(?:(?:city|town|village|borough|common|municipal|metro|metropolitan|city county) )?council|(?:city |borough )?assembly|" +
+      "(?:(?:city|town|village) )?commission|(?:city|town|village) board|" +
       `(?:(?:city|town|village|borough) )?(?:president and |mayor and )?board of (?:mayor and |city )?${BOARD_MEMBERS}(?: and mayor)?|` +
-      "mayor(?: and)? (?:(?:city|town|common) )?council|mayor and (?:aldermen|commissioners)|select ?board)$",
+      "mayor(?: and)? (?:(?:city|town|common) )?council|mayor and (?:alderm[ae]n|commissioners)|select ?board)$",
   ),
   county: new RegExp(
-    "^(?:(?:county )?board of (?:county )?(?:commissioners|supervisors|commission)|" +
-      "(?:county |parish |borough )?(?:council|commissioners|legislature|assembly)|county (?:commission|board)|" +
-      "(?:county )?commissioners? court|fiscal court|quorum court|police jury)$",
+    "^(?:(?:county )?board of (?:county )?(?:commissioners|supervisors|commission|legislators)|" +
+      "(?:metropolitan )?(?:county |parish |borough )?(?:council|commissioners|commission|legislature|assembly)|county board|" +
+      "(?:county )?commissioners? court|county court|fiscal court|quorum court|police jury)$",
   ),
   township: new RegExp(
-    "^(?:(?:(?:town|township|charter township) )?(?:board|council)|legislative council|(?:town|township) (?:commission|committee)|" +
+    "^(?:(?:(?:town|township|charter township) )?(?:board|council)|legislative council|(?:town|township) commission|(?:mayor and )?township committee|" +
+      "mayor and (?:township )?council|(?:board of )?selectmens?|" +
       `(?:(?:town|township) )?board of ${BOARD_MEMBERS}|select ?board)$`,
   ),
 };
 /** Words for the kind of meeting or its date, not for who met. */
 const MEETING_KIND = new Set(
   (
-    "the special regular regularly called scheduled rescheduled emergency organizational reorganizational annual " +
-    "joint concurrent meeting meetings session sessions work worksession workshop workshops formal " +
+    "the honorable special regular regularly called scheduled rescheduled emergency organizational reorganizational annual " +
+    "joint concurrent meeting meetings session sessions pre retreat briefing packet work worksession workshop workshops formal " +
     "stated closed open agenda minutes hearing hearings hybrid virtual with am pm " +
     "january february march april may june july august september october november december " +
     "monday tuesday wednesday thursday friday saturday sunday"
   ).split(" "),
 );
 /** Kinds of meeting only after the body ("Board budget hearing"): a "Budget Board" is another body. */
-const KIND_AFTER = new Set(["budget", "business", "executive", "public", "study"]);
+const KIND_AFTER = new Set(["budget", "business", "executive", "legislative", "public", "study"]);
 const HEAD_WORD = /^(?:council|board|commission|commissioners|court|assembly|legislature)$/;
-/** Another body's name after the council's: a committee of it, or one that advises it. */
-const OTHER_BODY = /committee|\bcmte\b|advisory|youth|task ?force|caucus|appointments|liaison/;
+/**
+ * What may follow the council's name after a dash or a slash: the kind of meeting, or a body that sits
+ * with it. Anything else is another body or a committee of it ("City Council - Finance").
+ */
+const JOINED =
+  /\b(?:meeting|session|workshop|hearing|retreat|briefing|quorum|regular|special|rescheduled|virtual|agenda|rm|wss|housing|successor|redevelopment|financing|(?:planning|public|utility|improvement) (?:agency|authority)|planning commission|school board)/;
+const OTHER_BODY =
+  /committee|\bcmte\b|advisory|youth|task ?force|caucus|appointments|liaison|library|pension|retirement|appeals|police|health/;
 const words = (s: string) =>
   s
     .toLowerCase()
@@ -53,7 +60,7 @@ function bareBodyName(body: string, place: string): string {
     /^(?:(?:city|town|village|borough|county|parish|township|municipality|charter)(?: and (?:borough|county))? )+of /,
     "",
   );
-  let s = ` ${words(body)} `;
+  let s = ` ${words(body).replace(/\bbocc\b/, "board of county commissioners")} `;
   if (own) s = s.replace(` ${own} `, " ");
   const all = s.split(" ").filter((w) => w && !MEETING_KIND.has(w) && !/^\d+$/.test(w));
   const head = all.findIndex((w) => HEAD_WORD.test(w));
@@ -77,12 +84,19 @@ export function isGoverningBody(body: string, govType: string, place: string): b
   const name = body.slice(0, 200);
   if (re.test(bareBodyName(name, place))) return true;
   const [first, ...rest] = name
-    .split(/\s*[/(:;*]\s*|\s+[-–—]+\s+| and (?=housing|authorit|successor)/i)
+    .split(
+      /\s*[/(:;*,]\s*|\s+[-–—]+\s+|-\s+|\s+(?:and|&)\s+(?=housing|authorit|successor|redevelop)/i,
+    )
     .filter(Boolean);
+  if (first === undefined || rest.length === 0) return false;
+  // Its own meeting, or it sits with others: "City Council/Housing Authority", never "Board of
+  // Trustees - Library". A body that has a second name of the same kind keeps it (Westlake TX).
+  const joined = (part: string) =>
+    /^\W*\d/.test(part) || JOINED.test(part.toLowerCase()) || re.test(bareBodyName(part, place));
   return (
-    first !== undefined &&
-    rest.length > 0 &&
+    !/^(?:commission|board)$/.test(bareBodyName(first, place)) &&
     !OTHER_BODY.test(rest.join(" ").toLowerCase()) &&
+    rest.some(joined) &&
     re.test(bareBodyName(first, place))
   );
 }
