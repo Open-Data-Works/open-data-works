@@ -1277,6 +1277,190 @@ describe("parseAgendaPdfLines: rules", () => {
       ]);
       expect(r.doubts).toContain("stray_marker");
     });
+
+    describe("refuses what it cannot place, never drops or bends it", () => {
+      const refused = (lines: PdfLine[]) =>
+        expect(parseAgendaPdfLines(lines).doubts).not.toEqual([]);
+      const end = [L(560, 72, "5. Sewer rates"), L(546, 72, "6. Adjourn")];
+
+      it("a roster in capitals takes no time to read", () => {
+        const t = Date.now();
+        const roster =
+          "COUNCILMEMBERS ANDERSON, RICHARDSON, WASHINGTON, MONTGOMERY, HERNANDEZ (EXCUSED)";
+        read([L(740, 72, "ROLL CALL"), L(726, 72, roster), ...list]);
+        read([L(740, 72, "ROLL CALL"), L(726, 72, `${"A".repeat(5000)}1`), ...list]);
+        expect(Date.now() - t).toBeLessThan(500);
+      });
+
+      it.each([
+        ["a group's entries after the list", ["NEW BUSINESS", "Fence repair at Town Park"]],
+        ["an entry under a comment period", ["PUBLIC COMMENT", "Truck purchase for highway"]],
+        ["the rest of a title", ["Review of the harbor dredging plan", "and the marina budget"]],
+      ])("%s, with no adjournment printed", (_, lines) => {
+        refused([...list, ...lines.map((t, i) => L(630 - i * 14, 72, t))]);
+      });
+
+      it.each([
+        ["entries under a roll call", ["ROLL CALL", "Budget Amendment", "Harbor Truck Purchase"]],
+        [
+          "an entry that reads as a sentence",
+          ["PUBLIC COMMENT", "Discussion of whether the Town should purchase a new fire truck"],
+        ],
+        ["an entry over two lines", ["ADOPTION OF RESOLUTION", "SUPPORTING THE LIBRARY GRANT"]],
+      ])("%s", (_, lines) => {
+        refused([...list, ...lines.map((t, i) => L(640 - i * 14, 72, t)), ...end]);
+      });
+
+      it("an entry after a full line about speaking", () => {
+        refused([
+          ...list,
+          L(640, 72, "PUBLIC COMMENT"),
+          L(626, 72, "Members of the public may speak on any matter not on the agenda", { w: 460 }),
+          L(612, 72, "Truck purchase for highway"),
+          ...end,
+        ]);
+      });
+
+      it("the paragraph about speaking itself is no entry", () => {
+        const r = read([
+          ...list,
+          L(640, 72, "PUBLIC COMMENT"),
+          L(626, 72, "Members of the public may speak on any matter not on the agenda", { w: 460 }),
+          L(612, 72, "for up to three minutes each."),
+          ...end,
+        ]);
+        expect(r.doubts).toEqual([]);
+        expect(r.items[4]).toEqual(["u1", null, null, "PUBLIC COMMENT"]);
+        expect(r.items).toHaveLength(7);
+      });
+
+      it("a group whose first child looks like a known entry", () => {
+        refused([
+          ...list,
+          L(632, 72, "5. New Business"),
+          L(606, 90, "Approval of truck purchase"),
+          L(580, 90, "Fence repair at Town Park"),
+          L(554, 72, "6. Adjourn"),
+        ]);
+      });
+
+      it("an entry at the top of a later page that page 1 names in passing", () => {
+        const r = parseAgendaPdfLines([
+          L(700, 72, "1. Approval of minutes of May 5"),
+          L(686, 72, "2. Public Comment on agenda items"),
+          ...list.slice(2),
+          L(740, 72, "Public Comment", { page: 2 }),
+          ...end.map((l) => ({ ...l, page: 2 })),
+        ]);
+        const titles = r.items.map((i) => i.title);
+        expect(r.doubts.length > 0 || titles.includes("Public Comment")).toBe(true);
+      });
+
+      it("an entry set in under an act is not its child", () => {
+        refused([
+          ...list,
+          L(630, 90, "Public Comment"),
+          L(602, 72, "5. Budget amendment"),
+          L(574, 90, "Executive Session"),
+          L(546, 72, "6. Adjourn"),
+        ]);
+      });
+
+      it.each([
+        ["a heading over numbered items", ["Committee Reports"], 72],
+        ["minutes over numbered dates", ["Approval of Minutes"], 72],
+        ["a comment period in capitals right above an item", ["PUBLIC COMMENT"], 72],
+        ["an attachment's label on the right", ["Staff Report"], 150],
+        [
+          "a hearing under a comment period",
+          ["PUBLIC COMMENT", "Public hearing on zoning at 7"],
+          72,
+        ],
+      ])("%s", (_, lines, x) => {
+        refused([...list, ...lines.map((t, i) => L(630 - i * 14, x, t)), ...end]);
+      });
+
+      it("an entry between the consent items and those taken up apart", () => {
+        refused([
+          L(740, 72, "1. Call to Order"),
+          L(726, 72, "2. Approval of Minutes"),
+          L(700, 72, "CONSENT AGENDA"),
+          L(686, 72, "3. Payment of claims"),
+          L(672, 72, "4. Liquor licence renewal"),
+          L(644, 72, "Public Comment"),
+          L(616, 72, "5. Paving contract"),
+          L(602, 72, "6. Adjourn"),
+        ]);
+      });
+
+      it("a report's title broken by hand, and the steps of a hearing", () => {
+        refused([
+          ...list,
+          L(640, 72, "5. Report of the Planning and Zoning"),
+          L(626, 90, "Commission Updates"),
+          L(612, 72, "6. Adjourn"),
+        ]);
+        refused([
+          ...list,
+          L(640, 72, "5. Public Hearings"),
+          L(626, 90, "• Open public hearing"),
+          L(612, 90, "• Close public hearing"),
+          L(598, 72, "6. Adjourn"),
+        ]);
+      });
+
+      it.each([754, 768])("an unknown line above the first known entry", (y) => {
+        refused([
+          L(y, 72, "SWEARING IN OF THE FIRE CHIEF"),
+          L(740, 72, "PUBLIC COMMENT"),
+          L(726, 72, "ROLL CALL"),
+          ...list,
+          ...end,
+        ]);
+      });
+
+      it("a heading that starts like a known entry", () => {
+        const r = read([...list, L(630, 72, "INTRODUCTION OF ORDINANCES"), ...end]);
+        expect(r.doubts).toEqual([]);
+        expect(r.items[4]).toEqual(["5", "5", "INTRODUCTION OF ORDINANCES", "Sewer rates"]);
+      });
+
+      it.each([
+        [
+          "a wrapped bullet that ends like an entry",
+          "Harbor dredging and the Planning",
+          "Commission Report",
+        ],
+        ["facts about one application", "Applicant: Harbor Foods LLC", "• Location: 12 Elm Street"],
+        ["a rule for speakers", "Three minute limit per speaker", "• Fence repair"],
+      ])("under a group: %s", (_, first, second) => {
+        refused([
+          ...list,
+          L(640, 72, "5. Public Hearings"),
+          L(626, 90, `• ${first}`, { w: 450 }),
+          L(612, second.startsWith("•") ? 90 : 96, second),
+          L(598, 72, "6. Adjourn"),
+        ]);
+      });
+
+      it("facts bulleted under an act stay unread, a footnote under a group is no item", () => {
+        const facts = read([
+          ...list.slice(0, 3),
+          L(658, 72, "4. 12 Elm Street special permit application"),
+          L(644, 90, "• Applicant: Acme LLC"),
+          L(630, 90, "• Zoning district: R-2"),
+          ...end,
+        ]);
+        expect(facts.doubts).toEqual([]);
+        expect(facts.items.map((i) => i[0])).toEqual(["1", "2", "3", "4", "5", "6"]);
+        refused([
+          ...list,
+          L(640, 72, "5. New Business"),
+          L(626, 90, "* Items marked with an asterisk require a roll call vote"),
+          L(612, 72, "6. Adjourn"),
+        ]);
+      });
+    });
   });
 
   it("non-ASCII text is kept as printed", () => {

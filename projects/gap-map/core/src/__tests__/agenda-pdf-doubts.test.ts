@@ -253,7 +253,7 @@ describe("entries the outline does not hold", () => {
     expect(parseMarker("3.III Fence")?.stem).toBe("3.III");
   });
 
-  it("doubts a comment period or an unknown timed entry before the list, reads known ones", () => {
+  it("doubts a comment period or timed entries right above the list, not a pledge", () => {
     const [head, ...rest] = list;
     // It could be the list's heading: refused.
     expect(agenda(head!, L(690, 72, "PUBLIC COMMENT:"), ...rest).doubts).toEqual([
@@ -261,17 +261,9 @@ describe("entries the outline does not hold", () => {
     ]);
     const unknown = [L(690, 72, "6:30 PM Harbor fence"), L(680, 72, "6:50 PM Budget report")];
     expect(agenda(head!, ...unknown, ...rest).doubts).toEqual(["unread_entries"]);
-    const timed = agenda(
-      head!,
-      L(690, 72, "6:30 PM Harbor report"),
-      L(680, 72, "6:50 PM Budget report"),
-      ...rest,
-    );
-    expect(timed.doubts).toEqual([]);
-    expect(timed.items.slice(0, 2).map((i) => [i.itemNumber, i.title])).toEqual([
-      [null, "Harbor report"],
-      [null, "Budget report"],
-    ]);
+    // Reports with a time each, right above the list, may also be its heading.
+    const reports = [L(690, 72, "6:30 PM Harbor report"), L(680, 72, "6:50 PM Budget report")];
+    expect(agenda(head!, ...reports, ...rest).doubts).toEqual(["unread_entries"]);
     expect(agenda(head!, L(690, 72, "PLEDGE OF ALLEGIANCE"), ...rest).doubts).toEqual([]);
   });
 

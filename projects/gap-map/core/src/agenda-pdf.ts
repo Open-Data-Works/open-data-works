@@ -36,7 +36,7 @@ export { MAX_AGENDA_PDF_BYTES };
  * The parser's version, recorded in every AgendaPdfPost: bump it when a change alters what is read
  * from the same PDF, so stored readings can be told apart.
  */
-export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-24.2";
+export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-24.3";
 
 const MAX_TITLE = 2000;
 /** A page's right margin is never taken to be left of this (points; a letter page is 612 wide). */
@@ -1609,13 +1609,15 @@ function agendaPdfDoubts(p: {
 
 /** An agenda's opening and closing lines, often left without a number. */
 const HOUSEKEEPING_RE =
-  /^(?:(?:the )?(?:meeting )?call(?:ing)?(?: the)?(?: meeting)? to order|roll call|(?:the )?pledge(?: of allegiance)?|invocation|moment of silence|salute to the flag|prayer|(?:establish|determin\w+)[\w ]{0,20}quorum|introductions?)\b[^.]{0,60}$/i;
+  /^(?:(?:the )?(?:meeting )?call(?:ing)?(?: the)?(?: meeting)? to order|roll call|(?:the )?pledge(?: of allegiance)?|invocation|moment of silence|salute to the flag|prayer|(?:establish|determin\w+)[\w ]{0,20}quorum|introductions?(?= of (?:guests|visitors|staff|others|members)|\W*$))\b[^.]{0,60}$/i;
 /** A sentence about an entry, not one: "Public Comment may be submitted in the following ways:". */
-const SENTENCE_RE = /\b(?:may|must|shall|will|is|are|can|should|please|welcome[ds]?|following)\b/i;
-/** A numbered entry whose bullets are what the body takes up. */
-const LISTS_RE = /\b(?:business|hearings?|applications?|items|matters)\b[^.]{0,40}$/i;
+const SENTENCE_RE =
+  /\b(?:may|must|shall|will|is|are|can|should|please|welcome[ds]?|following|requires?)\b/i;
 /** "CITY MANAGER'S REPORT", "Planning Commissioner Reports". */
 const SLOT_LINE_RE = /^[A-Za-z&/,'\u2019 -]{3,50}\b(?:reports?|comments|announcements|updates)$/i;
+/** How a paragraph on public comment starts: "Members of the public may speak ...". */
+const HOW_TO_COMMENT_RE =
+  /^(?:\(|\*|note:? )?(?:(?:the |any )?members? of the (?:public|audience)|(?:any |all )?(?:persons?|individuals?|citizens?|residents?|speakers?|those|anyone) (?:who|wishing|may|must|shall|will|should|are asked)|each (?:speaker|person)|(?:public )?comments (?:are|will|may|must|shall)|the public (?:may|is)|at this time|this (?:is|time|portion)|please)\b/i;
 /** Nothing was listed: "None", "Nothing at this time", "N/A". */
 const NOTHING_RE =
   /^(?:[-\u2013\u2014(]\s*)?(?:none\b.{0,20}|nothing\b.{0,30}|n\/?a\.?|no items?\.?)\)?$/i;
@@ -1660,12 +1662,25 @@ function unnumberedEntries(p: {
   const first = items[0]!.at[0]!;
   const end = items[items.length - 1]!;
   const last = end.at[end.at.length - 1]!;
-  const page1 = lines.filter((l) => l.page === lines[first]!.page).map(lineText);
+  const page1 = lines.slice(0, first).map(lineText);
   const skipped = (i: number) =>
     reads[i] === "running" ||
     reads[i] === "file" ||
     PAGE_LINE_RE.test(lineText(lines[i]!)) ||
     lineText(lines[i]!).trim() === "";
+
+  const bare = (i: number) =>
+    stripLeader(lineText(lines[i]!)).replace(BULLET_OR_TIME_RE, "").trim();
+  const isEntry = (i: number) => {
+    const t = bare(i).replace(/[\s:]+$/, "");
+    return (
+      !SENTENCE_RE.test(t) &&
+      (UNREAD_ENTRY_RE.test(t) ||
+        SLOT_LINE_RE.test(t) ||
+        HOUSEKEEPING_RE.test(t) ||
+        ADJOURN_RE.test(t))
+    );
+  };
 
   // Lines that are no entries wherever they stand.
   let inFiles = false;
@@ -1682,10 +1697,18 @@ function unnumberedEntries(p: {
     const nextFile = lines
       .slice(i + 1, i + 3)
       .some((n, k) => !ownerOf.has(i + 1 + k) && FILE_LINE_RE.test(lineText(n)));
-    if (inFiles && (DOCUMENTS_RE.test(text) || FILE_LINE_RE.test(text) || nextFile)) known.add(i);
+    if (inFiles && (DOCUMENTS_RE.test(text) || FILE_LINE_RE.test(text))) known.add(i);
+    // What reads as an entry is one, wherever it stands: nothing below may set it aside.
+    else if (isEntryLine(i)) continue;
+    else if (inFiles && nextFile) known.add(i);
     // A link, and the rest of one.
     else if (/^https?:\/\/\S+$|^www\.\S+$/i.test(text)) known.add(i);
-    else if (/^\S+[/-]\S+$/.test(text) && above && /https?:\/\/\S+$/.test(lineText(above)))
+    else if (
+      text.length < 300 &&
+      /^\S+[/-]\S+$/.test(text) &&
+      above &&
+      /https?:\/\/\S+$/.test(lineText(above))
+    )
       known.add(i);
     else if (/^yes\s+no$/i.test(text)) known.add(i);
     // The head of a later page: the body, the date or "Page Two", as page 1 has them.
@@ -1694,6 +1717,7 @@ function unnumberedEntries(p: {
     else if (
       reads[i] === "loose-heading" &&
       above &&
+      /[a-z]{2}/.test(text) &&
       reads[i - 1] === "text" &&
       Math.abs(above.parts[0]!.x - l.parts[0]!.x) <= 3 &&
       above.y - l.y <= l.h * 1.6 &&
@@ -1720,22 +1744,10 @@ function unnumberedEntries(p: {
       /^page\s+(?:\d+|two|three|four|five)$/i.test(text) ||
       (/\bagenda\b/i.test(text) &&
         /\b(?:20\d\d|page \d+|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})\b/i.test(text) &&
-        !/\bapprov/i.test(text))
+        !/\bapprov|\b(?:discuss|review|consider|adopt)/i.test(text))
     );
   }
 
-  const bare = (i: number) =>
-    stripLeader(lineText(lines[i]!)).replace(BULLET_OR_TIME_RE, "").trim();
-  const isEntry = (i: number) => {
-    const t = bare(i).replace(/[\s:]+$/, "");
-    return (
-      !SENTENCE_RE.test(t) &&
-      (UNREAD_ENTRY_RE.test(t) ||
-        SLOT_LINE_RE.test(t) ||
-        HOUSEKEEPING_RE.test(t) ||
-        ADJOURN_RE.test(t))
-    );
-  };
   /** Whole on its line: it had room to go on and does not end mid-phrase, and stands alone. */
   const whole = (i: number) => {
     const l = lines[i]!;
@@ -1759,10 +1771,7 @@ function unnumberedEntries(p: {
   // Numbered group names with nothing numbered under them: nothing printed, or bullets.
   const bulletLines = new Set<number>();
   for (const it of items) {
-    const strict = p.heading(it);
-    if (it.children > 0 || NONE_RE.test(p.titleOf(it))) continue;
-    // "VI. New Business or Unanticipated Other Business" is an entry itself; its bullets are too.
-    if (!strict && !LISTS_RE.test(p.titleOf(it))) continue;
+    if (it.children > 0 || !p.heading(it) || NONE_RE.test(p.titleOf(it))) continue;
     const from = it.at[it.at.length - 1]!;
     const under: number[] = [];
     for (let j = next(from); j >= 0 && !ownerOf.has(j) && !isEntryLine(j); j = next(j))
@@ -1771,8 +1780,10 @@ function unnumberedEntries(p: {
       // After the last item the page's notices follow: only a list set right under it is its own.
       if (under.length > 0) continue;
     }
-    if (!strict && !under.some((j) => BULLET_RE.test(lineText(lines[j]!)))) continue;
     if (under.length === 0 || (under.length === 1 && NOTHING_RE.test(bare(under[0]!)))) {
+      // An entry set in under it is its list, not the next entry.
+      const n = next(from);
+      if (under.length === 0 && n >= 0 && !ownerOf.has(n) && setIn(n, it)) continue;
       if (under.length === 0) bareSlots.add(it);
       else filled.add(it);
       for (const j of under) bulletLines.add(j);
@@ -1786,6 +1797,12 @@ function unnumberedEntries(p: {
       const open = got[got.length - 1];
       if (BULLET_RE.test(text)) {
         const t = text.replace(BULLET_RE, "").trim();
+        // A note ("Three minute limit") or a fact ("Applicant: ..."), not an entry.
+        if (
+          (SENTENCE_RE.test(t) && !/\?$/.test(t)) ||
+          /\blimit|^[A-Z][\w ]{2,25}:\s|^(?:open|close|staff report)\b/i.test(t)
+        )
+          ok = false;
         // One level of bullets: a list under a bullet is not placed.
         if (open && Math.abs(open.x - l.parts[0]!.x) > 3) ok = false;
         const second = l.parts.length > 1 && BULLET_RE.test(`${l.parts[0]!.s.trim()} `);
@@ -1813,6 +1830,9 @@ function unnumberedEntries(p: {
         open.last = j;
       }
     }
+    // An entry right after the bullets may be the last one's second line.
+    const after = next(under[under.length - 1]!);
+    if (after >= 0 && !ownerOf.has(after)) ok = false;
     if (!ok || got.length === 0) continue;
     filled.add(it);
     for (const j of under) bulletLines.add(j);
@@ -1831,6 +1851,18 @@ function unnumberedEntries(p: {
   for (let i = first - 1; i >= 0 && lines[i]!.page === lines[first]!.page; i--) {
     if (isEntry(i)) from = i;
   }
+  // The line right above the first entry, set as it is, may be an entry we do not know.
+  let headless = false;
+  if (from < first && from > 0) {
+    const [above, l] = [lines[from - 1]!, lines[from]!];
+    headless =
+      above.page === l.page &&
+      Math.abs(above.parts[0]!.x - l.parts[0]!.x) <= 3 &&
+      !known.has(from - 1) &&
+      !DOCUMENT_WORD_RE.test(bare(from - 1)) &&
+      !/\d{4}|\d:\d\d|:$/.test(lineText(above)) &&
+      !/[.!)]$/.test(lineText(above));
+  }
   let to = last;
   if (!ADJOURN_RE.test(p.titleOf(end))) {
     for (let i = last + 1; i < lines.length && lines[i]!.page <= lines[last]!.page + 1; i++) {
@@ -1843,68 +1875,51 @@ function unnumberedEntries(p: {
       if (adjourns) break;
     }
   }
-  // What stands under an entry and is no entry: the names under a roll call, the paragraph that
-  // says how to comment under a comment period.
+  // What stands under a comment period and is no entry: the paragraph that says how to comment.
   const aside = new Set<number>();
   for (let i = from; i <= to; i++) {
-    if (ownerOf.has(i) || !isEntryLine(i)) continue;
-    const t = bare(i);
-    const roll = /\b(?:roll|order|quorum|introductions?)\b/i.test(t);
-    const says = COMMENT_SLOT_RE.test(t) || /\bcomments?|forum|open public meeting/i.test(t);
+    if (ownerOf.has(i) || !isEntryLine(i) || !COMMENT_SLOT_RE.test(bare(i))) continue;
     let full = false;
     for (let j = next(i); j >= 0 && j <= to; j = next(j)) {
       const l = lines[j]!;
-      const text = bare(j);
-      if (ownerOf.has(j) || isEntryLine(j) || lines[i]!.page !== l.page) break;
-      const names =
-        roll && !looksLikeHeading(text) && /^(?:[A-Z][A-Za-z.'\u2019-]*[,;]?\s*){1,14}$/.test(text);
-      // A paragraph: it fills the line or goes on from one that did, and is a sentence.
+      const text = lineText(l).trim();
+      if (ownerOf.has(j) || isEntryLine(j) || BULLET_RE.test(text) || lines[i]!.page !== l.page) {
+        break;
+      }
+      // It starts as a sentence about speaking; a later line goes on in lower case.
+      const starts = HOW_TO_COMMENT_RE.test(text) && SENTENCE_RE.test(text) && text.length > 40;
       const above = lines[j - 1]!;
-      const goesOn: boolean = full && above.y - l.y <= l.h * 1.8;
-      const prose: boolean =
-        says &&
-        !BULLET_RE.test(lineText(l)) &&
-        (goesOn || (SENTENCE_RE.test(text) && text.length > 50));
-      if (!names && !prose) break;
-      full = prose && lineRight(l) >= p.right(l.page) - 90;
+      if (!starts && !(full && above.y - l.y <= l.h * 1.8 && /^[a-z(]/.test(text))) break;
+      full = lineRight(l) >= p.right(l.page) - 90;
       aside.add(j);
     }
   }
-  // Lines set exactly as two known entries or more are entries too ("PUBLIC PORTION" among
-  // "ROLL CALL", "MINUTES" and "ADJOURNMENT").
-  const styled = new Map<string, number>();
-  const style = (i: number) => {
-    const l = lines[i]!;
-    const t = lineText(l);
-    return `${l.page}|${Math.round(l.parts[0]!.x)}|${l.parts[0]!.f}|${Math.round(l.h)}|${/[a-z]/.test(t)}`;
-  };
-  for (let i = from; i <= to; i++) {
-    if (!ownerOf.has(i) && isEntryLine(i)) styled.set(style(i), (styled.get(style(i)) ?? 0) + 1);
-  }
-  const alike = (i: number) => {
-    const t = bare(i).replace(/[\s:]+$/, "");
-    return (
-      (styled.get(style(i)) ?? 0) >= 2 &&
-      !BULLET_RE.test(lineText(lines[i]!)) &&
-      /^[A-Z][A-Za-z&/,'\u2019() -]{3,60}$/.test(t) &&
-      !SENTENCE_RE.test(t) &&
-      !memberLine(t) &&
-      !aside.has(i)
-    );
-  };
-  // "G. Reports to the Select Board" over an indented "Town Manager's Report": its parent entry.
-  const over = (i: number): string | null => {
+  /** Line i is set in under a numbered entry, about where its title or its list would stand. */
+  function setIn(i: number, it: OpenItem): boolean {
     const x = lines[i]!.parts[0]!.x;
+    return x >= it.markerX + 8 && x <= it.markerX + 60;
+  }
+  // Where an entry stands: null at the edge of the numbered list, the group's name when it is set in
+  // right under one ("G. Reports to the Select Board"), undefined anywhere else. A label on the
+  // right ("Staff Report") or a line under an act is no entry we can place.
+  const edge = Math.min(...items.filter((it) => !it.parent).map((it) => it.markerX));
+  const over = (i: number): string | null | undefined => {
+    if (i < first) return null;
     let j = i - 1;
-    while (j > first && !ownerOf.has(j) && Math.abs(lines[j]!.parts[0]!.x - x) <= 3) j--;
-    const above = ownerOf.get(j);
-    if (!above || lines[j]!.page !== lines[i]!.page) return null;
-    for (let it: OpenItem | null = above; it; it = it.parent) {
-      if (x >= it.markerX + 8 && x <= it.markerX + 60) return sectionName(p.titleOf(it)) || null;
+    while (j > first && !ownerOf.has(j)) j--;
+    const it = ownerOf.get(j)!;
+    const t = p.titleOf(it);
+    const bareGroup = it.children === 0 && (p.heading(it) || /^reports\b|\breports$/i.test(t));
+    const opens = HOUSEKEEPING_RE.test(t) && HOUSEKEEPING_RE.test(bare(i));
+    if (setIn(i, it) && lines[j]!.page === lines[i]!.page && (bareGroup || opens)) {
+      return sectionName(t) || null;
     }
-    return null;
+    if (Math.abs(lines[i]!.parts[0]!.x - edge) > 3) return undefined;
+    // At the edge right under a bare group name: one of its entries, or the next one?
+    const own = HOUSEKEEPING_RE.test(bare(i)) || COMMENT_SLOT_RE.test(bare(i));
+    return bareGroup && !own && !GROUP_NAME_RE.test(bare(i)) ? undefined : null;
   };
-  let clean = true;
+  let clean = !headless;
   let unplaced = false;
   const plain: UnnumberedEntry[] = [];
   const plainLines: number[] = [];
@@ -1912,7 +1927,7 @@ function unnumberedEntries(p: {
     if (ownerOf.has(i) || skipped(i) || known.has(i) || bulletLines.has(i) || aside.has(i))
       continue;
     const inside = i > first && i < last;
-    if (!isEntryLine(i) && !alike(i)) {
+    if (!isEntryLine(i)) {
       // A heading over numbered items is their section; text between the items is judged by the
       // doubts; before and after them, anything else may be an entry we do not know.
       const heads = ownerOf.get(next(i));
@@ -1929,32 +1944,33 @@ function unnumberedEntries(p: {
     const group = !slot && (GROUP_NAME_RE.test(t) || headingTitle(t) || looksLikeItemGroup(t));
     // A heading over numbered items.
     if (reads[i] === "heading" && below && below.at[0] === n && !below.parent) {
-      if (below.sectionLine === sectionName(bare(i)) && !HOUSEKEEPING_RE.test(t)) continue;
+      if (below.sectionLine === sectionName(bare(i)) && !slot) continue;
     }
-    // A group's name over text that is not its list: what it lists was not read.
     const nothing = n >= 0 && NOTHING_RE.test(bare(n));
-    const endsHere = n < 0 || i === to || n > to;
-    if (
-      !whole(i) ||
-      (group && !endsHere && !nothing && below === undefined && !isEntryLine(n) && !alike(n))
-    ) {
+    if (!whole(i)) {
       clean = false;
       continue;
     }
     if (group && below && reads[i] !== "heading") clean = false;
-    // Text right under an entry may be the rest of it; the members under a roll call are not.
-    if (
-      n >= 0 &&
-      n <= to &&
-      !below &&
-      !nothing &&
-      !isEntryLine(n) &&
-      !alike(n) &&
-      reads[n] !== "heading" &&
-      lines[n]!.page === lines[i]!.page &&
-      lines[i]!.y - lines[n]!.y <= lines[n]!.h * 1.8 &&
-      !aside.has(n)
-    ) {
+    // Text under an entry may be the rest of it, its list, or an entry we do not know. Only an
+    // adjournment may have anything after it.
+    let m = n;
+    while (m >= 0 && aside.has(m)) m = next(m);
+    if (!ADJOURN_RE.test(t) && m >= 0 && !ownerOf.has(m) && !nothing && !isEntryLine(m)) {
+      clean = false;
+    }
+    const section = ADJOURN_RE.test(t) ? null : over(i);
+    if (section === undefined) clean = false;
+    // Over numbered items it may be their heading; and what the outline took for a heading of
+    // later items is not an entry too.
+    if (!slot && !section && m >= 0 && ownerOf.has(m)) clean = false;
+    // At the edge between two items of one section: does the section go on after it?
+    if (i > first && section === null && !ADJOURN_RE.test(t)) {
+      const after = items.find((it) => !it.parent && it.at[0]! > i);
+      if (after?.sectionLine) clean = false;
+    }
+    const name = sectionName(bare(i));
+    if (!HOUSEKEEPING_RE.test(t) && name && items.some((it) => it.sectionLine === name)) {
       clean = false;
     }
     plainLines.push(i);
@@ -1963,11 +1979,7 @@ function unnumberedEntries(p: {
       continue;
     }
     if (NONE_RE.test(t) || NOTHING_RE.test(t) || /^agenda(?: items?)?$/i.test(t)) continue;
-    plain.push({
-      at: i,
-      title: t,
-      section: ADJOURN_RE.test(t) || GROUP_NAME_RE.test(t) ? null : over(i),
-    });
+    plain.push({ at: i, title: t, section: section ?? null });
   }
   if (clean) {
     entries.push(...plain);

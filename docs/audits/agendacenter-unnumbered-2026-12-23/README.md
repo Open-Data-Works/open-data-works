@@ -1,5 +1,9 @@
 # AgendaCenter agendas: reading the unnumbered entries
 
+> **Outcome: not merged.** The final rules (`2026-12-24.3`) accept 210 agendas against 197 on the five
+> sets used to write them, and 110 against 110 on 565 links never used before (7 gained, 7 lost).
+> See "The final version" at the end.
+
 Counts and ids only (ruling `odw-no-private-names`); agendas, pages and reader sheets stayed outside git.
 Follows `docs/audits/agendacenter-rules-2026-12-23/`. No AI reader, no spend, nothing loaded.
 
@@ -41,7 +45,7 @@ the governments' sites politely. The rules were frozen (`2026-12-24.1`) before i
 - Bullets or lines under a listed entry are left out in 6 agendas (33 of them); a next meeting date in 6.
 - The unnumbered group is small: 20 entries in all, and its interval is wide.
 
-## Changed after the check: `2026-12-24.2` is what ships
+## Changed after the check: `2026-12-24.2`, the version after the check
 
 The check's three wrong rows had simple causes in the section; two
 more faults came from unit tests:
@@ -61,3 +65,19 @@ rates above are `.1`'s; they are not raised for the fixes.
 All five sets are now used. Any later rule change needs a new version and a new set.
 
 `verdicts.json` has every verdict by id.
+
+## The final version, `2026-12-24.3`
+
+Two independent review rounds of `.2` and its successor found layouts where an entry was dropped, cut or
+put under the wrong section with no doubt raised, and one pattern that could hang on a long line. None was
+in the 56 agendas of the blind check. The rules were narrowed until every one of those layouts is refused
+or read right (each is a test), then frozen and run on a new draw: 565 links, one agenda per meeting
+source, no source in any earlier set.
+
+| Set                     | Accepted by `2026-12-23.2` | Accepted by `.3` |
+| ----------------------- | -------------------------- | ---------------- |
+| Five sets the rules saw | 197                        | 210              |
+| 565 new links           | 110                        | 110              |
+
+With no gain, the blind reading was not done, so `.3` has no measured accuracy and must not be published.
+The section fault it shares with `2026-12-23.2` was fixed on its own in `2026-12-24.1`.
