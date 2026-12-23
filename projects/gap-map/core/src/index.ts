@@ -915,6 +915,10 @@ export type {
 } from "./meetings-checks.js";
 
 export {
+  LINK_RECHECK_AGE_DAYS,
+  MAX_EXTRACTION_LINK_IDS,
+  extractionLinks,
+  linksDue,
   LINK_CHECK_MAX_AGE_DAYS,
   LINK_CHECK_REASONS,
   LINK_CHECK_STATUSES,
@@ -957,6 +961,7 @@ export {
   MEETING_DOCUMENT_SOURCE,
   MeetingDocumentError,
   classifyDocText,
+  documentsByGovernment,
   latestDocTexts,
   meetingDocumentFilename,
   parseDocTexts,
@@ -971,6 +976,7 @@ export type {
   DocTextRow,
   DocTextStatus,
   DocTextVerdict,
+  DocumentCandidate,
   LatestDocText,
 } from "./meetings-doc-text.js";
 
@@ -1173,6 +1179,7 @@ export {
   recordAgendaResponse,
   tagAgendaItem,
 } from "./agenda-items.js";
+export * from "./platform-refusal.js";
 export * from "./agenda-reread.js";
 export * from "./meetings-reload.js";
 export * from "./run-marker.js";
@@ -1195,11 +1202,16 @@ export {
   CrosscheckInputError,
   MAX_CROSSCHECK_PAGE,
   MAX_CROSSCHECK_PDF_BYTES,
+  MAX_MISSING_LISTED,
   MAX_CROSSCHECK_TEXT_CHARS,
   agendaCrosscheckStatus,
   agendaItemPublishableSql,
   TEMPLATE_MIN_MEETINGS,
   crosscheckAgenda,
+  crosscheckReport,
+  inCrosscheckQuietHours,
+  isCrosscheckRefusal,
+  CROSSCHECK_QUIET_UTC,
   hasTemplateBlank,
   isTemplateTree,
   listCrosscheckMeetings,
@@ -1511,6 +1523,7 @@ export {
   WaterInputError,
   MAX_WATER_UPSERT_ROWS,
   validateWaterRow,
+  epaAsOfProblem,
   upsertWaterSystems,
   waterStatus,
   WATER_COVERAGE_FROM,
@@ -1533,6 +1546,45 @@ export type {
   WaterCoverage,
   WaterStatus,
 } from "./epa-water.js";
+
+export {
+  BridgeAggregator,
+  NBI_COLUMNS,
+  NBI_DATASET_URL,
+  NBI_LABEL,
+  NBI_MAX_BYTES,
+  NBI_MAX_UNMATCHED_SHARE,
+  NBI_MERGED_GOVERNMENTS,
+  NBI_OWNERS,
+  NBI_SOURCE,
+  NBI_STATE_CODE_STATES,
+  NBI_TOWN_CODES,
+  NBI_UNMATCHED_REASONS,
+  NbiInputError,
+  bridgeFacts,
+  createNbiMatcher,
+  isNbiOwner,
+  nbiInspectionYear,
+  parseNbiRecord,
+} from "./nbi.js";
+export type {
+  BridgeBundle,
+  BridgeFacts,
+  BridgeTotals,
+  NbiBridge,
+  NbiGovernment,
+  NbiMatch,
+  NbiOwner,
+  NbiReport,
+  NbiUnmatchedReason,
+} from "./nbi.js";
+export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
+export type {
+  GuardGovernment,
+  NamedGovernment,
+  SameNameIndex,
+  SameNameResult,
+} from "./same-name-guard.js";
 
 export {
   BPS_BASE_URL,
@@ -1911,6 +1963,7 @@ export {
   foldName,
   governmentMeetings,
   governmentProfile,
+  noBridges,
   isGoverningMeetingBody,
   matchScore,
   profileTopics,
@@ -1925,6 +1978,7 @@ export type {
   Coverage,
   CoverageItem,
   FieldDoc,
+  BundledFiles,
   GovernmentProfile,
   Holding,
   MeetingBody,
@@ -1937,6 +1991,29 @@ export type {
   Topic,
   UpcomingSummary,
 } from "./public-site.js";
+export { NUMBER_BASIS, NUMBER_DATASETS, NUMBER_DRAFTS } from "./numbers.js";
+// The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
+export {
+  NUMBERS_CHECK_BAR,
+  NUMBERS_CHECK_MIN,
+  NUMBER_CHECKS,
+  compareNumbers,
+  numbersDrawRows,
+  numbersDrawSql,
+  numbersSample,
+  passingRecord,
+  questionLeaks,
+  shownNumbers,
+  tallyNumbers,
+} from "./numbers-check.js";
+export type { NumbersRecordRow, NumbersSampleRow, ShownNumber } from "./numbers-check.js";
+export type {
+  NumberBasis,
+  NumberCard,
+  NumberDataset,
+  NumberDetail,
+  NumbersBlock,
+} from "./numbers.js";
 export {
   PLATFORM_NAMES,
   QUIET_DAYS,
@@ -2007,6 +2084,7 @@ export {
   EVENTS_PER_REQUEST,
   EVENT_TYPES,
   EVENT_TYPE_NAMES,
+  EXPORT_KINDS,
   FRUSTRATION_SIGNALS,
   NIGHTLY_FLOW,
   REDACTED,

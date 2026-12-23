@@ -10,7 +10,7 @@ import type {
   MeetingSourceSummary,
   QuietBody,
   UpcomingSummary,
-} from "./public-site.js";
+} from "./profile-section.js";
 
 /** A board with nothing held in this many days, while something else is current, is "quiet". */
 export const QUIET_DAYS = 183;
@@ -24,6 +24,7 @@ export const PLATFORM_NAMES: Readonly<Record<string, string>> = {
   legistar: "Legistar",
   civicclerk: "CivicClerk",
   agendacenter: "AgendaCenter",
+  municode_meetings: "Municode Meetings",
 };
 
 /** One (source, board name) group as read from the database. */

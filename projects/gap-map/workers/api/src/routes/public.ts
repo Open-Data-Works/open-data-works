@@ -26,6 +26,7 @@ import {
   searchGovernments,
 } from "@gap-map/core";
 import type { Env } from "../index.js";
+import { bundledFiles } from "../bundled-files.js";
 import { REPORTS_PER_MINUTE, REPORTS_READ_PER_MINUTE } from "./reports.js";
 import { PUBLIC_WINDOW_MS, publicLimit } from "../middleware/public-limit.js";
 import {
@@ -251,7 +252,7 @@ publicRoute.get(
   async (c) => {
     const id = c.req.param("id");
     if (!GOVERNMENT_ID_RE.test(id)) return c.json({ error: "Government not found." }, 404);
-    const profile = await governmentProfile(c.env.GAPMAP_DB, id);
+    const profile = await governmentProfile(c.env.GAPMAP_DB, id, new Date(), await bundledFiles());
     if (!profile) return c.json({ error: "Government not found." }, 404);
     c.header("Cache-Control", "public, max-age=300");
     return c.json(profile);
@@ -277,7 +278,7 @@ publicRoute.get(
   async (c) => {
     const id = c.req.param("id");
     if (!GOVERNMENT_ID_RE.test(id)) return c.json({ error: "Government not found." }, 404);
-    const file = await exportGovernment(c.env.GAPMAP_DB, id);
+    const file = await exportGovernment(c.env.GAPMAP_DB, id, await bundledFiles());
     if (!file) return c.json({ error: "Government not found." }, 404);
     return new Response(file.zip, {
       headers: {

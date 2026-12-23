@@ -58,7 +58,7 @@ const OUTAGE_SHARE = 0.8;
 const OUTAGE_MIN = 10;
 
 const CHALLENGE_RE =
-  /<title>\s*(access denied|just a moment|attention required|request rejected|you are being redirected|your access to this site has been limited|verifying your browser)|errors\.edgesuite\.net|_incapsula_resource|cf-chl-|sgcaptcha|app\.ddosnull\.com|sucuri_cloudproxy_js|document\.cookie\s*=\s*["']humans_\d+=/i;
+  /<title>\s*(access denied|just a moment|one moment, please|attention required|request rejected|you are being redirected|your access to this site has been limited|verifying your browser)|errors\.edgesuite\.net|_incapsula_resource|cf-chl-|sgcaptcha|app\.ddosnull\.com|sucuri_cloudproxy_js|document\.cookie\s*=\s*["']humans_\d+=/i;
 const SMALL_CHALLENGE_RE = /captcha/i;
 const SMALL_PAGE_CHARS = 10_000;
 

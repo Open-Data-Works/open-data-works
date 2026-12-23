@@ -270,6 +270,30 @@ describe("POST /admin/meetings/complete", () => {
   });
 });
 
+describe("POST /admin/meetings/platform-refusal", () => {
+  it("needs the admin key and a proper body, and writes one flow_runs row and nothing else", async () => {
+    const e = env();
+    const post = (body: unknown, headers: Record<string, string> = AUTH) =>
+      app.request(
+        "/admin/meetings/platform-refusal",
+        { method: "POST", headers, body: JSON.stringify(body) },
+        e.env,
+      );
+    const ok = {
+      platform: "legistar",
+      script: "meetings-load.mjs",
+      refusals: [{ tenant: "a", reason: "wall_403" }],
+    };
+    expect((await post(ok, { "Content-Type": "application/json" })).status).toBe(401);
+    expect((await post({ ...ok, refusals: [] })).status).toBe(400);
+    expect(e.sql).toEqual([]);
+    await post(ok);
+    expect(e.sql.map((s) => s.text.trim().split(/\s+/).slice(0, 3).join(" "))).toEqual([
+      "INSERT INTO flow_runs",
+    ]);
+  });
+});
+
 describe("GET /admin/meetings/due and /busy", () => {
   it("requires the admin key, refuses a bad query, and only reads", async () => {
     const e = env();
@@ -573,5 +597,18 @@ describe("GET /admin/meetings/extractions?with_links=1", () => {
       e.env,
     );
     expect(bad.status).toBe(400);
+  });
+});
+
+describe("GET /admin/meetings/extraction-links", () => {
+  it("takes 1 to 90 row ids", async () => {
+    const e = env();
+    const get = (ids: string) =>
+      app.request(`/admin/meetings/extraction-links?ids=${ids}`, { headers: AUTH }, e.env);
+    const ok = await get("3,5");
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ items: [] });
+    for (const bad of ["", "0", "3,x", "3,", Array(91).fill("1").join(",")])
+      expect((await get(bad)).status).toBe(400);
   });
 });

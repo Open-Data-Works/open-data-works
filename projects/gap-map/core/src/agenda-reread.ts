@@ -3,96 +3,6 @@
 // minutes, so a meeting is read once more AGENDA_SETTLE_DAYS or later after it was held.
 import { AGENDA_ITEMS_FLOW, AGENDA_SETTLE_DAYS } from "./agenda-items.js";
 
-/** Refusals in a row, each from a different client, after which a platform is asked no more. */
-export const REFUSALS_TO_STOP = 5;
-
-/**
- * Platforms read on the condition that the first refusal, or a robots rule that keeps us out, ends
- * the run (Municode Meetings: the chief's decision, 2026-12-23).
- */
-const ONE_REFUSAL_PLATFORMS: ReadonlySet<string> = new Set(["municode_meetings"]);
-/** A refusal under that condition: a wall, or robots.txt disallowing us or asking for more than 30 s. */
-const STRICT_REFUSAL_RE = /^(wall_|robots$|robots_crawl_delay$|robots_changed$)/;
-/** The delay their robots.txt asked for when they were allowed: never less, whatever it says later. */
-export const ONE_REFUSAL_DELAY_MS = 15_000;
-
-/**
- * What a robots.txt answer means on such a platform, which served the file to every tenant when it
- * was allowed: null when the file came back with a Crawl-delay, or for a plain server error (asked
- * again later); else why we stop. `wall`: the answer reads as a bot wall, whatever its status.
- * Elsewhere always null: a site without a robots.txt may be read.
- */
-export function strictRobotsFailure(
-  platform: string,
-  answer: { status: number; isFile: boolean; wall: boolean; body: string },
-): string | null {
-  if (!ONE_REFUSAL_PLATFORMS.has(platform)) return null;
-  // The file itself may name /captcha paths: that is no wall.
-  if (answer.status === 200 && answer.isFile)
-    return /^\s*crawl-delay\s*:/im.test(answer.body) ? null : "robots_changed";
-  if (answer.wall || answer.status < 300) return `wall_${answer.status}`;
-  return answer.status >= 500 ? null : "robots_changed";
-}
-
-/** The delay between two requests to a host of the platform, given what its robots.txt asks. */
-export function platformDelayMs(platform: string, robotsDelayMs: number): number {
-  return ONE_REFUSAL_PLATFORMS.has(platform)
-    ? Math.max(robotsDelayMs, ONE_REFUSAL_DELAY_MS)
-    : robotsDelayMs;
-}
-
-/** Why a run stopped asking these platforms, for the loaders' and the daily reports' lines. */
-export function refusedNote(platforms: string[]): string {
-  const strict = platforms.filter((p) => ONE_REFUSAL_PLATFORMS.has(p));
-  const others = platforms.filter((p) => !ONE_REFUSAL_PLATFORMS.has(p));
-  return [
-    ...(others.length > 0
-      ? [`${others.join(", ")} refused ${REFUSALS_TO_STOP} clients in a row`]
-      : []),
-    ...(strict.length > 0 ? [`${strict.join(", ")} refused us once`] : []),
-  ].join("; ");
-}
-
-/**
- * Counts refusals (403, 429, 401, a challenge page: the loader's `wall_*`) in a row per platform.
- * One city that refuses never stops the others: its second refusal in a row adds nothing, and any
- * page the platform answers starts the count again. Kept per platform, not per host, because
- * CivicClerk and eScribe give every client a host of its own.
- */
-export class RefusalStop {
-  private readonly refused = new Map<string, Set<string>>();
-  private readonly closed = new Set<string>();
-
-  /**
-   * `failure` is null when the platform answered. Any other answer (a 404, a file that is no PDF)
-   * starts the count again too; no answer, a server error or a robots rule says nothing either way.
-   * `known`: this client's last answer was a failure too, so another one is no news about the
-   * platform. A platform of ONE_REFUSAL_PLATFORMS is closed by any refusal, known or not.
-   */
-  note(platform: string, tenant: string, failure: string | null, known = false): void {
-    if (ONE_REFUSAL_PLATFORMS.has(platform)) {
-      if (failure !== null && STRICT_REFUSAL_RE.test(failure)) this.closed.add(platform);
-      return;
-    }
-    if (known && failure !== null) return;
-    if (failure !== null && /^wall_/.test(failure)) {
-      const tenants = this.refused.get(platform) ?? new Set<string>();
-      tenants.add(tenant);
-      this.refused.set(platform, tenants);
-      if (tenants.size >= REFUSALS_TO_STOP) this.closed.add(platform);
-    } else if (failure === null || !/^(no_answer|robots|http_5)/.test(failure))
-      this.refused.delete(platform);
-  }
-
-  stopped(platform: string): boolean {
-    return this.closed.has(platform);
-  }
-
-  platforms(): string[] {
-    return [...this.closed].sort();
-  }
-}
-
 /** Days back the daily re-read looks: older meetings that never answered are left alone. */
 export const REREAD_DAYS_BACK = 42;
 /** A meeting still unread this long after it was held is close to leaving the window: a problem. */
@@ -177,7 +87,7 @@ export function rereadReport(run: RereadRun): { line: string; problem: boolean }
   const n = (x: number) => x.toLocaleString("en-US");
   if (!l) why.push("the loader ended without a summary");
   else {
-    if (l.refusedBy.length > 0) why.push(`${refusedNote(l.refusedBy)}; stopped asking`);
+    if (l.refusedBy.length > 0) why.push(`${l.refusedBy.join(", ")} refused us; stopped asking`);
     else if (run.loaderExit !== 0) why.push(`the loader exited ${run.loaderExit ?? "killed"}`);
     if ((l.failures["script_error"] ?? 0) > 0) why.push("script errors");
     if (l.meetings >= MIN_READS_FOR_SHARE && l.meetingsFailed / l.meetings > MAX_FAILED_SHARE)

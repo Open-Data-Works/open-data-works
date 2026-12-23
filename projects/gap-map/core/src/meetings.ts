@@ -64,9 +64,10 @@ export const MEETING_PLATFORM_VENDOR: Record<MeetingPlatform, string> = {
  * no source for them, so no daily reload, discovery or refresh run loads (and so publishes) one.
  * Meetings re-discovery proposes no location on one either, and layer 2 has no fingerprint for it
  * (vendors.ts), so its pages are still judged by their content. Take a platform off this list, and
- * add its fingerprint, only with a passing check in docs/audits and the chief's go-ahead.
+ * add its fingerprint, only with a passing check in docs/audits and the chief's go-ahead. Empty
+ * since Municode Meetings passed (docs/audits/municode-meetings-check-2026-12-23).
  */
-export const UNCHECKED_MEETING_PLATFORMS: readonly MeetingPlatform[] = ["municode_meetings"];
+export const UNCHECKED_MEETING_PLATFORMS: readonly MeetingPlatform[] = [];
 
 /** What a platform's listing is served as (the loader's Accept, the stored file's extension). */
 export function meetingListingFormat(platform: MeetingPlatform): "html" | "json" {
@@ -1240,16 +1241,15 @@ function groupSlug(name: string): string {
 /**
  * A Municode Meetings front page (`https://<tenant>.municodemeetings.com/`, a Drupal table, checked
  * on Whitewater WI and Madison AL 2026-12-23): one row per meeting, newest first. A row has no id
- * of its own until a document is published, so its "View Details" path is the id: every row has one
- * from the day the meeting is listed. The date is the local wall time in the span's `content`; the
- * clock time is read from what the page shows, since a meeting with no time has midnight there. The
- * body is the meeting group the detail path names, when the page's own group list has it, else what
- * the title states.
+ * of its own, and its "View Details" path follows the title, so the id is the board the path names,
+ * the date and the time (`bc-citycouncil/2026-12-22T17:00`; the date alone when no time is shown):
+ * a retitled or cancelled meeting stays the same row. Two meetings of one board at one time (18
+ * pairs in 1,699 meetings of 17 places) are told apart by their order on the page (`~2`). The date
+ * is the local wall time in the span's `content`; the clock time is read from what the page shows,
+ * since a meeting with no time has midnight there. The body is the meeting group the detail path
+ * names, when the page's own group list has it, else what the title states.
  *
- * The path is built from the title: a retitled meeting ("... - CANCELED") comes back under a new
- * path, as a new meeting, and the complete load that no longer lists the old path withdraws it. The
- * listing holds no permanent id to do better (the documents' own id is missing until one is
- * published).
+ * Known limit: a pair split over two pages gets one id, and the later page's meeting is kept.
  */
 export function parseMunicodeMeetings(html: string, tenant: string): ParsedListing {
   if (!MUNICODE_LISTING_RE.test(html)) {
@@ -1265,6 +1265,7 @@ export function parseMunicodeMeetings(html: string, tenant: string): ParsedListi
   }
   const meetings: ParsedMeeting[] = [];
   const seen = new Set<string>();
+  const sameTime = new Map<string, number>();
   let skipped = 0;
   const table = html.split("<tbody>")[1]?.split("</tbody>")[0] ?? "";
   const rows = table.split(/<tr[\s>]/).slice(1);
@@ -1277,13 +1278,18 @@ export function parseMunicodeMeetings(html: string, tenant: string): ParsedListi
     const when = cells.get("date") ?? "";
     const date = isoDate(/\scontent="([^"]*)"/.exec(when)?.[1]);
     const path = MUNICODE_DETAIL_RE.exec(cells.get("view") ?? "")?.[1];
-    const id = path?.replace(/^\/+|\/+$/g, "");
-    if (!date || !id) {
+    const detailPath = path?.replace(/^\/+|\/+$/g, "");
+    if (!date || !detailPath) {
       skipped++;
       continue;
     }
-    if (seen.has(id)) continue;
-    seen.add(id);
+    if (seen.has(detailPath)) continue;
+    seen.add(detailPath);
+    const shown = htmlText(when);
+    const time = clockTime(/(\d{1,2}:\d{2}\s?[ap]m)/i.exec(shown ?? "")?.[1]);
+    const key = `${detailPath.split("/")[0]}/${date}${time ? `T${time}` : ""}`;
+    const nth = (sameTime.get(key) ?? 0) + 1;
+    sameTime.set(key, nth);
     const detailUrl = new URL(path!, base).toString();
     const title = htmlText(cells.get("meeting") ?? "");
     const documents = documentList(
@@ -1319,14 +1325,15 @@ export function parseMunicodeMeetings(html: string, tenant: string): ParsedListi
       const all = documents.filter((d) => d.kind === kind);
       return (all.find((d) => d.format === "pdf") ?? all[0])?.url ?? null;
     };
-    const group = groups.get(/^bc-([^/]+)\//.exec(id)?.[1]?.replace(/[^a-z0-9]/gi, "") ?? "");
-    const shown = htmlText(when);
+    const group = groups.get(
+      /^bc-([^/]+)\//.exec(detailPath)?.[1]?.replace(/[^a-z0-9]/gi, "") ?? "",
+    );
     meetings.push({
-      vendorEventId: id,
+      vendorEventId: nth > 1 ? `${key}~${nth}` : key,
       body: bodyName(group ?? null) ?? bodyFromTitle(title),
       title,
       meetingDate: date,
-      meetingTime: clockTime(/(\d{1,2}:\d{2}\s?[ap]m)/i.exec(shown ?? "")?.[1]),
+      meetingTime: time,
       cancelled: titleSaysCancelled(title, date),
       agendaUrl: first("agenda") ?? first("packet"),
       minutesUrl: first("minutes"),

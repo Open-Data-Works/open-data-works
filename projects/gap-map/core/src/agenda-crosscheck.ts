@@ -44,6 +44,11 @@ export const TITLE_PREFIX_WORDS = 10;
 export const CROSSCHECK_RETRY_DAYS = 7;
 export const MAX_CROSSCHECK_PAGE = 500;
 const MAX_LISTED = 10;
+/**
+ * Most items not found that a verdict names: all of them for nearly every agenda, so each item can be
+ * told apart from the meeting. Over it only `missingCount` is whole.
+ */
+export const MAX_MISSING_LISTED = 500;
 
 export class CrosscheckInputError extends Error {}
 
@@ -1676,7 +1681,7 @@ export async function recordAgendaCrosscheck(
       treeSnapshotId: tree.snapshotId,
       items: result.items,
       found: result.found,
-      missing: result.missing.slice(0, MAX_LISTED).map((x) => ({
+      missing: result.missing.slice(0, MAX_MISSING_LISTED).map((x) => ({
         number: x.itemNumber,
         title: x.title.slice(0, 120),
         reason: x.reason,
@@ -1871,4 +1876,60 @@ export async function agendaCrosscheckStatus(
       rows(publishable).map((r) => [r.k ?? "unknown", Number(r.n)]),
     ),
   };
+}
+
+/**
+ * The hours (UTC, "HH:MM") the cross-check leaves to the daily backup (04:00, which can take D1
+ * offline for some minutes) and the nightly public files (from 04:45): it neither starts nor goes on.
+ */
+export const CROSSCHECK_QUIET_UTC = { from: "03:45", to: "06:45" } as const;
+
+export function inCrosscheckQuietHours(now: Date): boolean {
+  const at = now.toISOString().slice(11, 16);
+  return at >= CROSSCHECK_QUIET_UTC.from && at < CROSSCHECK_QUIET_UTC.to;
+}
+
+/**
+ * Whether a fetch outcome (scripts/lib/polite-fetch.mjs) is the vendor refusing us: a wall, or a
+ * 401, 403 or 429. A URL robots.txt disallows was never asked for, so it is recorded, not a refusal.
+ */
+export function isCrosscheckRefusal(outcome: string): boolean {
+  return /^(wall_.*|http_(401|403|429))$/.test(outcome);
+}
+
+export interface CrosscheckRunTotals {
+  meetings: number;
+  match: number;
+  mismatch: number;
+  template?: number;
+  unreadable: number;
+  noAnswer: number;
+  failures: Record<string, number>;
+}
+
+/** The last line a cross-check run prints. A problem: refused, the vendor down, or our own errors. */
+export function crosscheckReport(run: {
+  now: Date;
+  minutes: number;
+  due: number;
+  totals: CrosscheckRunTotals;
+  /** Why it ended early: max_minutes, quiet_hours, vendor_down, refused:<outcome>. */
+  stopped: string | null;
+}): { line: string; problem: boolean } {
+  const { totals: t, stopped } = run;
+  const errors = t.failures["script_error"] ?? 0;
+  const problems = [
+    ...(stopped?.startsWith("refused:") ? [`the vendor refused us (${stopped.slice(8)})`] : []),
+    ...(stopped === "vendor_down" ? ["the vendor did not answer"] : []),
+    ...(errors > 0 ? [`${errors} meetings failed in our own code or api`] : []),
+  ];
+  const failed = Object.entries(t.failures).map(([k, n]) => `${k} ${n}`);
+  const line =
+    `${problems.length > 0 ? `PROBLEM ${problems.join("; ")}. ` : ""}` +
+    `agenda check ${run.now.toISOString().slice(0, 16)}Z, ${Math.round(run.minutes)} min: ` +
+    `${t.meetings} of ${run.due} due read; match ${t.match}, mismatch ${t.mismatch}, ` +
+    `template ${t.template ?? 0}, unreadable ${t.unreadable}, no answer ${t.noAnswer}` +
+    `${failed.length > 0 ? `; not read: ${failed.join(", ")}` : ""}` +
+    `${stopped === "max_minutes" || stopped === "quiet_hours" ? `; stopped at ${stopped}, the rest is due next time` : ""}`;
+  return { line, problem: problems.length > 0 };
 }

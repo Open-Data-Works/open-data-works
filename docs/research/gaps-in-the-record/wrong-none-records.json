@@ -1,0 +1,101 @@
+{
+  "items": [
+    {
+      "government_id": "102749",
+      "website_candidate_id": 79833,
+      "category": "ordinances_code",
+      "url": "https://www.villageoflee.com/uploads/1/1/8/8/118862492/codes_last_amended_9.14.2026.docx",
+      "evidence": [
+        {
+          "url": "https://www.villageoflee.com/uploads/1/1/8/8/118862492/codes_last_amended_9.14.2026.docx",
+          "note": "The whole Village of Lee Municipal Code, updated September 14, 2026 (Word file)"
+        }
+      ]
+    },
+    {
+      "government_id": "125325",
+      "website_candidate_id": 3208,
+      "category": "ordinances_code",
+      "url": "https://stclairtownship.com/documents/",
+      "evidence": [
+        {
+          "url": "https://stclairtownship.com/documents/",
+          "note": "Documents page with a list headed Wastewater Ordinances: ten numbered ordinances, 2016 to 2026"
+        }
+      ]
+    },
+    {
+      "government_id": "163156",
+      "website_candidate_id": 41181,
+      "category": "ordinances_code",
+      "url": "https://www.collinsvilletownship.org/transparency.html",
+      "evidence": [
+        {
+          "url": "https://www.collinsvilletownship.org/transparency.html",
+          "note": "Transparency page lists the township's by-laws and its ethics, harassment and yearly appropriation ordinances"
+        }
+      ]
+    },
+    {
+      "government_id": "175922",
+      "website_candidate_id": 13551,
+      "category": "ordinances_code",
+      "url": "https://www.medinatx.gov/upload/page/0071/docs/Subdivision%20Rules%20-%202-10-25.pdf",
+      "evidence": [
+        {
+          "url": "https://www.medinatx.gov/upload/page/0071/docs/Subdivision%20Rules%20-%202-10-25.pdf",
+          "note": "Medina County Subdivision Rules and Regulations, the county's land rules (PDF)"
+        }
+      ]
+    },
+    {
+      "government_id": "164633",
+      "website_candidate_id": 4069,
+      "category": "ordinances_code",
+      "url": "https://www.garden-city.org/DocumentCenter/View/363/Finney-County-Zoning-Regulations-PDF",
+      "evidence": [
+        {
+          "url": "https://www.garden-city.org/DocumentCenter/View/363/Finney-County-Zoning-Regulations-PDF",
+          "note": "Finney County Zoning Regulations, kept by Garden City, whose planning office the county page sends readers to (PDF)"
+        }
+      ]
+    },
+    {
+      "government_id": "172277",
+      "website_candidate_id": 10584,
+      "category": "ordinances_code",
+      "url": "https://www.washingtongov.org/DocumentCenter/View/10/Planning-Commission-Regulations-PDF",
+      "evidence": [
+        {
+          "url": "https://www.washingtongov.org/DocumentCenter/View/10/Planning-Commission-Regulations-PDF",
+          "note": "Washington County Subdivision Regulations; the Planning Commission page links a newer copy, View/9151, not opened (PDF)"
+        }
+      ]
+    },
+    {
+      "government_id": "172246",
+      "website_candidate_id": 39861,
+      "category": "ordinances_code",
+      "url": "https://co.clinton.oh.us/Regulations",
+      "evidence": [
+        {
+          "url": "https://co.clinton.oh.us/Regulations",
+          "note": "Regulations page links the county's zoning resolution, subdivision, access and stormwater regulations"
+        }
+      ]
+    },
+    {
+      "government_id": "101813",
+      "website_candidate_id": 95896,
+      "category": "budget_finance",
+      "url": "https://leipsic.delaware.gov/files/2025/01/Treasurer-Reports-03.2025.pdf",
+      "evidence": [
+        {
+          "url": "https://leipsic.delaware.gov/files/2025/01/Treasurer-Reports-03.2025.pdf",
+          "note": "Town treasurer's balance sheet of March 31, 2025; weak: a finance report, no budget or audit seen (PDF)"
+        }
+      ]
+    }
+  ],
+  "none": []
+}

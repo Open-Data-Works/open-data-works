@@ -14,7 +14,7 @@ import {
   refreshMeetingSources,
   urlMatchesTenant,
 } from "../meetings.js";
-import { platformDelayMs, strictRobotsFailure } from "../agenda-reread.js";
+import { platformDelayMs, strictRobotsFailure } from "../platform-refusal.js";
 import { checkPage } from "../essentials-verify.js";
 import { tenantOfOtherState } from "../meeting-ownership.js";
 import { platformLinksOn, unreadPlatformsOn } from "../meetings-rediscover.js";
@@ -30,14 +30,14 @@ const next = (since: string, body = PAGE) => nextListingUrl("municode_meetings",
 
 describe("parseMunicodeMeetings", () => {
   const listing = parseMunicodeMeetings(PAGE, T);
-  const byId = (part: string) => listing.meetings.find((m) => m.vendorEventId.includes(part))!;
+  const byId = (part: string) => listing.meetings.find((m) => m.detailUrl!.includes(part))!;
 
   it("reads a meeting with its documents, PDF first", () => {
     const m = byId("regular-meeting-46");
     const blob = "https://mccmeetings.blob.core.usgovcloudapi.net/sampletnca-pubu/MEET-";
     const id = `a${"0".repeat(30)}1`; // the document id: 32 characters
     expect(m).toMatchObject({
-      vendorEventId: "bc-citycouncil/page/city-council-regular-meeting-46",
+      vendorEventId: "bc-citycouncil/2026-12-22T17:00",
       body: "City Council",
       title: "City Council Regular Meeting",
       meetingDate: "2026-12-22",
@@ -155,7 +155,7 @@ describe("Municode Meetings tenants", () => {
     expect(tenantOfOtherState("bristol-xx", "IN")).toBe(false);
   });
 
-  it("makes no source until the platform's check passes, then holds another's portal", async () => {
+  it("makes no source of a platform on the unchecked list; off it, holds another's portal", async () => {
     const { db, sqlite } = await migratedD1();
     seedGovernments(sqlite, [
       { id: "1", name: "TOWN OF BRISTOL", status: "found" },
@@ -188,11 +188,12 @@ describe("Municode Meetings tenants", () => {
     const sources = () =>
       sqlite.prepare(`SELECT government_id AS g, status FROM meeting_sources ORDER BY 1`).all();
 
-    expect(UNCHECKED_MEETING_PLATFORMS).toContain("municode_meetings");
-    expect(await refreshMeetingSources(db)).toMatchObject({ unchecked: 2, changed: 0 });
+    const held = await refreshMeetingSources(db, { unchecked: ["municode_meetings"] });
+    expect(held).toMatchObject({ unchecked: 2, changed: 0 });
     expect(sources()).toEqual([]);
 
-    const r = await refreshMeetingSources(db, { unchecked: [] });
+    expect(UNCHECKED_MEETING_PLATFORMS).toEqual([]);
+    const r = await refreshMeetingSources(db);
     expect(r.holds).toMatchObject([
       { governmentId: "1", reason: "tenant_state", otherGovernmentId: null },
     ]);
@@ -203,7 +204,7 @@ describe("Municode Meetings tenants", () => {
   });
 });
 
-describe("Municode Meetings, held and strict", () => {
+describe("Municode Meetings, read and strict", () => {
   const rows = (n: number) =>
     `<table><caption>Meetings Directory</caption><tbody>${Array.from(
       { length: n },
@@ -217,6 +218,26 @@ describe("Municode Meetings, held and strict", () => {
       '<li class="pager__item pager__item--new"><a href="/meetings3?page=1">More</a></li>';
     expect(parseMunicodeMeetings(rows(25) + changed, T).nextRefused).toBe(true);
     expect(parseMunicodeMeetings(rows(24), T).nextRefused).toBe(false);
+  });
+
+  it("keys a meeting on board, date and time, so a retitled one stays the same row", () => {
+    const row = (path: string, title: string, shown = "10/01/2026 - 7:00pm") =>
+      `<tr><td data-th="Date"><span content="2026-10-01T19:00:00-04:00">${shown}</span></td><td data-th="Meeting">${title}</td><td data-th="View"><a href="${path}">View Details</a></td></tr>`;
+    const ids = (...r: string[]) =>
+      parseMunicodeMeetings(
+        `<table><caption>Meetings Directory</caption><tbody>${r.join("")}</tbody></table>`,
+        T,
+      ).meetings.map((m) => m.vendorEventId);
+    const council = row("/bc-cc/page/council-4", "Council");
+    expect(ids(council)).toEqual(["bc-cc/2026-10-01T19:00"]);
+    expect(ids(row("/bc-cc/page/council-canceled", "Council - CANCELED"))).toEqual(ids(council));
+    // Another board at the same time, a true double, and one row listed twice.
+    expect(
+      ids(council, row("/bc-pz/page/zoning", "Zoning"), row("/bc-cc/page/work", "Work"), council),
+    ).toEqual(["bc-cc/2026-10-01T19:00", "bc-pz/2026-10-01T19:00", "bc-cc/2026-10-01T19:00~2"]);
+    expect(ids(row("/bc-cc/page/council-5", "Council", "10/01/2026"))).toEqual([
+      "bc-cc/2026-10-01",
+    ]);
   });
 
   it("follows the next link of a portal with numbered pages", () => {
@@ -237,7 +258,7 @@ describe("Municode Meetings, held and strict", () => {
     expect(m.documents.map((d) => [d.kind, d.label])).toEqual([["other", "Agenda Summary (PDF)"]]);
   });
 
-  it("layer 2 judges a portal by its content, not by its address", () => {
+  it("layer 2 confirms a tenant's portal by its address, never the vendor's own site", () => {
     const page = {
       category: "meetings",
       url: `https://${T}.municodemeetings.com/`,
@@ -245,14 +266,18 @@ describe("Municode Meetings, held and strict", () => {
       access: "ok",
       status: 200,
     } as const;
-    const nothing = `<title>Portal</title><p>${"Nothing here to read. ".repeat(20)}</p>`;
-    expect(checkPage({ ...page, body: nothing }).verdict).not.toBe("confirmed");
+    const body = `<title>Portal</title><p>${"Nothing here to read. ".repeat(20)}</p>`;
+    expect(checkPage({ ...page, body }).verdict).toBe("confirmed");
+    const vendor = { ...page, url: "https://www.municodemeetings.com/", body };
+    expect(checkPage(vendor).verdict).not.toBe("confirmed");
   });
 
-  it("proposes no location and says the platform is not read yet", () => {
+  it("proposes a government's portal as a location, and no longer calls it unread", () => {
     const html = `<a href="https://${T}.municodemeetings.com/">Agendas</a>`;
-    expect(platformLinksOn(html, "https://www.sampletown.gov/")).toEqual([]);
-    expect(unreadPlatformsOn(html, "https://www.sampletown.gov/")).toEqual(["municode_meetings"]);
+    expect(platformLinksOn(html, "https://www.sampletown.gov/")).toMatchObject([
+      { platform: "municode_meetings", tenant: T },
+    ]);
+    expect(unreadPlatformsOn(html, "https://www.sampletown.gov/")).toEqual([]);
   });
 
   it.each([

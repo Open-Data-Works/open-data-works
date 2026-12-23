@@ -32,6 +32,7 @@ export const SECTION_LABELS = {
   finance: "Finance",
   employment: "Employment",
   building_permits: "Building permits",
+  bridges: "Bridges",
   drinking_water: "Drinking water",
   opioid_payments: "Opioid settlement payments",
   page: "The whole page",

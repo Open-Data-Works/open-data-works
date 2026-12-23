@@ -1,0 +1,872 @@
+[
+  {
+    "n": 1,
+    "dataset": "money",
+    "stratum": "any",
+    "government_id": "161655",
+    "value": "Total spending",
+    "shown": "$7,285,000",
+    "read": "7285000",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "money",
+    "stratum": "any",
+    "government_id": "162006",
+    "value": "From other governments",
+    "shown": "$178,000",
+    "read": "178000",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "money",
+    "stratum": "any",
+    "government_id": "173658",
+    "value": "Taxes",
+    "shown": "$9,640,000",
+    "read": "9640000",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "money",
+    "stratum": "any",
+    "government_id": "166057",
+    "value": "Buildings and equipment, part of spending",
+    "shown": "None listed",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "money",
+    "stratum": "any",
+    "government_id": "183836",
+    "value": "From other governments",
+    "shown": "$228,673,000",
+    "read": "228673000",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "money",
+    "stratum": "any",
+    "government_id": "184106",
+    "value": "Buildings and equipment, part of spending",
+    "shown": "$15,167,000",
+    "read": "15167000",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "money",
+    "stratum": "zero or missing",
+    "government_id": "102968",
+    "value": "Debt at year end",
+    "shown": "None listed",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "money",
+    "stratum": "zero or missing",
+    "government_id": "162902",
+    "value": "Debt at year end",
+    "shown": "None listed",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "money",
+    "stratum": "zero or missing",
+    "government_id": "109324",
+    "value": "Debt at year end",
+    "shown": "None listed",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "money",
+    "stratum": "zero or missing",
+    "government_id": "177834",
+    "value": "Debt at year end",
+    "shown": "None listed",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "money",
+    "stratum": "zero or missing",
+    "government_id": "209050",
+    "value": "Debt at year end",
+    "shown": "None listed",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "money",
+    "stratum": "zero or missing",
+    "government_id": "166057",
+    "value": "Buildings and equipment, part of spending",
+    "shown": "None listed",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "money",
+    "stratum": "zero or missing",
+    "government_id": "207703",
+    "value": "Buildings and equipment, part of spending",
+    "shown": "None listed",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "money",
+    "stratum": "fiscal year end",
+    "government_id": "173658",
+    "value": "Fiscal year end",
+    "shown": "Year ended Jun 30, 2024",
+    "read": "2024-06-30",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "money",
+    "stratum": "fiscal year end",
+    "government_id": "183836",
+    "value": "Fiscal year end",
+    "shown": "Year ended Jun 30, 2024",
+    "read": "2024-06-30",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "money",
+    "stratum": "fiscal year end",
+    "government_id": "162006",
+    "value": "Fiscal year end",
+    "shown": "Year ended Dec 31, 2021",
+    "read": "2021-12-31",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "money",
+    "stratum": "fiscal year end",
+    "government_id": "184106",
+    "value": "Fiscal year end",
+    "shown": "Year ended Dec 31, 2023",
+    "read": "2023-12-31",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "money",
+    "stratum": "fiscal year end",
+    "government_id": "134632",
+    "value": "Fiscal year end",
+    "shown": "Year ended Feb 28, 2022",
+    "read": "2022-02-28",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "money",
+    "stratum": "fiscal year end",
+    "government_id": "166654",
+    "value": "Fiscal year end",
+    "shown": "Year ended Feb 28, 2022",
+    "read": "2022-02-28",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "money",
+    "stratum": "fiscal year end",
+    "government_id": "225801",
+    "value": "Fiscal year end",
+    "shown": "Year ended Sep 30, 2023",
+    "read": "2023-09-30",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "money",
+    "stratum": "fiscal year end",
+    "government_id": "162052",
+    "value": "Fiscal year end",
+    "shown": "Year ended Sep 30, 2021",
+    "read": "2021-09-30",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "money",
+    "stratum": "estimated items",
+    "government_id": "175856",
+    "value": "Estimated items",
+    "shown": "Census estimated all 39 figures in this record. The county did not report any of them itself.",
+    "read": "39 of 39",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "money",
+    "stratum": "estimated items",
+    "government_id": "169208",
+    "value": "Estimated items",
+    "shown": "Census estimated all 18 figures in this record. The town did not report any of them itself.",
+    "read": "18 of 18",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "money",
+    "stratum": "estimated items",
+    "government_id": "161655",
+    "value": "Estimated items",
+    "shown": "Census estimated 1 of the 29 figures in this record.",
+    "read": "1 of 29",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "money",
+    "stratum": "estimated items",
+    "government_id": "136132",
+    "value": "Estimated items",
+    "shown": "Census estimated 1 of the 39 figures in this record.",
+    "read": "1 of 39",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "204222",
+    "value": "Full time",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "202015",
+    "value": "Payroll for March 2022",
+    "shown": "$1,328",
+    "read": "1328",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "173658",
+    "value": "Part time",
+    "shown": "10",
+    "read": "10",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "136535",
+    "value": "Basis tag",
+    "shown": "Reported",
+    "read": "Reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "130182",
+    "value": "Full time",
+    "shown": "132",
+    "read": "132",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "161742",
+    "value": "Payroll for March 2022",
+    "shown": "$329,305",
+    "read": "329305",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "161655",
+    "value": "Part time",
+    "shown": "9",
+    "read": "9",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "162594",
+    "value": "Basis tag",
+    "shown": "Reported",
+    "read": "Reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "208288",
+    "value": "Full time",
+    "shown": "4",
+    "read": "4",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "174574",
+    "value": "Payroll for March 2022",
+    "shown": "$399,003",
+    "read": "399003",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "194494",
+    "value": "Part time",
+    "shown": "25",
+    "read": "25",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "jobs",
+    "stratum": "any",
+    "government_id": "175856",
+    "value": "Basis tag",
+    "shown": "Reported",
+    "read": "Reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "permits",
+    "stratum": "county",
+    "government_id": "175856",
+    "value": "Homes approved, 2025",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "permits",
+    "stratum": "county",
+    "government_id": "161321",
+    "value": "Homes approved, 2025",
+    "shown": "15",
+    "read": "15",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "permits",
+    "stratum": "county",
+    "government_id": "173719",
+    "value": "Homes approved, 2025",
+    "shown": "75",
+    "read": "75",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "permits",
+    "stratum": "county",
+    "government_id": "177834",
+    "value": "Homes approved, 2025",
+    "shown": "17",
+    "read": "17",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "permits",
+    "stratum": "county",
+    "government_id": "126854",
+    "value": "Homes approved, 2025",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "permits",
+    "stratum": "county",
+    "government_id": "164649",
+    "value": "Homes approved, 2025",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "permits",
+    "stratum": "county",
+    "government_id": "106740",
+    "value": "Outside its cities and towns, 2025",
+    "shown": "80",
+    "read": "80",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "permits",
+    "stratum": "split place",
+    "government_id": "170693",
+    "value": "Homes approved, 2025",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "permits",
+    "stratum": "split place",
+    "government_id": "171155",
+    "value": "Homes approved, 2025",
+    "shown": "9",
+    "read": "9",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "permits",
+    "stratum": "split place",
+    "government_id": "194805",
+    "value": "Homes approved, 2025",
+    "shown": "19,763",
+    "read": "19763",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "permits",
+    "stratum": "split place",
+    "government_id": "194805",
+    "value": "Building value on the permits",
+    "shown": "$3,469,741,771",
+    "read": "3469741771",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "dataset": "permits",
+    "stratum": "place",
+    "government_id": "161655",
+    "value": "In buildings with 5 or more homes",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "permits",
+    "stratum": "place",
+    "government_id": "173658",
+    "value": "In buildings with 5 or more homes",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "dataset": "permits",
+    "stratum": "place",
+    "government_id": "183836",
+    "value": "In buildings with 5 or more homes",
+    "shown": "70",
+    "read": "70",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "permits",
+    "stratum": "place",
+    "government_id": "184106",
+    "value": "Homes approved, 2025",
+    "shown": "31",
+    "read": "31",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "permits",
+    "stratum": "unreported months",
+    "government_id": "162052",
+    "value": "Basis tag",
+    "shown": "Estimated",
+    "read": "Estimated",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "permits",
+    "stratum": "unreported months",
+    "government_id": "172131",
+    "value": "Basis tag",
+    "shown": "Estimated",
+    "read": "Estimated",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "permits",
+    "stratum": "unreported months",
+    "government_id": "170137",
+    "value": "Basis tag",
+    "shown": "Partly estimated",
+    "read": "Partly estimated",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "permits",
+    "stratum": "unreported months",
+    "government_id": "170122",
+    "value": "Basis tag",
+    "shown": "Partly estimated",
+    "read": "Partly estimated",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "water",
+    "stratum": "violations",
+    "government_id": "162006",
+    "value": "Violations, five years",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "water",
+    "stratum": "violations",
+    "government_id": "173658",
+    "value": "Violations, five years",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "water",
+    "stratum": "violations",
+    "government_id": "207703",
+    "value": "Violations, five years",
+    "shown": "25",
+    "read": "25",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "water",
+    "stratum": "no violations",
+    "government_id": "170137",
+    "value": "Violations, five years",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "water",
+    "stratum": "no violations",
+    "government_id": "173644",
+    "value": "Violations, five years",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "water",
+    "stratum": "no violations",
+    "government_id": "183960",
+    "value": "Violations, five years",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "water",
+    "stratum": "health-based",
+    "government_id": "225801",
+    "value": "Health-based, five years",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "water",
+    "stratum": "health-based",
+    "government_id": "131713",
+    "value": "Health-based, five years",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "water",
+    "stratum": "health-based",
+    "government_id": "190188",
+    "value": "Health-based, five years",
+    "shown": "4",
+    "read": "4",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "water",
+    "stratum": "open",
+    "government_id": "109324",
+    "value": "Health-based, any year, still open",
+    "shown": "2",
+    "read": "2",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "water",
+    "stratum": "open",
+    "government_id": "166645",
+    "value": "Health-based, any year, still open",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "water",
+    "stratum": "open",
+    "government_id": "187964",
+    "value": "Health-based, any year, still open",
+    "shown": "2",
+    "read": "2",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "water",
+    "stratum": "lead",
+    "government_id": "211364",
+    "value": "Lead, period ending Dec 31, 2024",
+    "shown": "0.001 mg/L",
+    "read": "0.001",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "water",
+    "stratum": "lead",
+    "government_id": "167502",
+    "value": "Lead, period ending Dec 31, 2025",
+    "shown": "0.003 mg/L",
+    "read": "0.003",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "water",
+    "stratum": "lead",
+    "government_id": "129328",
+    "value": "Lead, period ending Dec 31, 2023",
+    "shown": "0.001 mg/L",
+    "read": "0.001",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "water",
+    "stratum": "lead",
+    "government_id": "166057",
+    "value": "Lead, period ending Dec 31, 2024",
+    "shown": "0 mg/L",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "water",
+    "stratum": "lead",
+    "government_id": "122902",
+    "value": "Lead, period ending Dec 31, 2014",
+    "shown": "0.047 mg/L",
+    "read": "0.047",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "dataset": "water",
+    "stratum": "lead",
+    "government_id": "170042",
+    "value": "Lead, period ending Dec 31, 2006",
+    "shown": "0.032 mg/L",
+    "read": "0.032",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "water",
+    "stratum": "lead",
+    "government_id": "173836",
+    "value": "Lead, period ending Dec 31, 1998",
+    "shown": "0.0172 mg/L",
+    "read": "0.0172",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "184141",
+    "value": "Total",
+    "shown": "$472,115",
+    "read": "472115",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "106732",
+    "value": "Total",
+    "shown": "$201,097",
+    "read": "201097",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "208446",
+    "value": "Total",
+    "shown": "$290,118",
+    "read": "290118",
+    "verdict": "correct"
+  },
+  {
+    "n": 79,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "106731",
+    "value": "Total",
+    "shown": "$139,940",
+    "read": "139940",
+    "verdict": "correct"
+  },
+  {
+    "n": 80,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "131194",
+    "value": "Total",
+    "shown": "$23,373",
+    "read": "23373",
+    "verdict": "correct"
+  },
+  {
+    "n": 81,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "170438",
+    "value": "Total",
+    "shown": "$229,242",
+    "read": "229242",
+    "verdict": "correct"
+  },
+  {
+    "n": 82,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "186628",
+    "value": "Total",
+    "shown": "$38,315",
+    "read": "38315",
+    "verdict": "correct"
+  },
+  {
+    "n": 83,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "194484",
+    "value": "Total",
+    "shown": "$62,449",
+    "read": "62449",
+    "verdict": "correct"
+  },
+  {
+    "n": 84,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "110680",
+    "value": "Total",
+    "shown": "$15,816",
+    "read": "15816",
+    "verdict": "correct"
+  },
+  {
+    "n": 85,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "172253",
+    "value": "Total",
+    "shown": "$25,329",
+    "read": "25329",
+    "verdict": "correct"
+  },
+  {
+    "n": 86,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "172354",
+    "value": "Total",
+    "shown": "$2,083",
+    "read": "2083",
+    "verdict": "correct"
+  },
+  {
+    "n": 87,
+    "dataset": "opioid",
+    "stratum": "total",
+    "government_id": "132482",
+    "value": "Total",
+    "shown": "$7,354",
+    "read": "7354",
+    "verdict": "correct"
+  }
+]

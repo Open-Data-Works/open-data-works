@@ -5,6 +5,8 @@
 // (core/src/meetings.ts) plus the shared snapshot and run logs. GET /status is read-only.
 import { Hono } from "hono";
 import {
+  parsePlatformRefusal,
+  recordPlatformRefusal,
   AGENDA_BUSY_MINUTES,
   AGENDA_ITEMS_FLOW,
   MAX_DUE_SOURCES_PAGE,
@@ -24,6 +26,8 @@ import {
   meetingsIndexStatus,
   parseMeetingComplete,
   extractStateMeetingPages,
+  MAX_EXTRACTION_LINK_IDS,
+  extractionLinks,
   listPageExtractions,
   parseLinkChecks,
   parseMeetingChecks,
@@ -186,6 +190,20 @@ meetings.post("/responses", async (c) => {
   }
 });
 
+// POST /admin/meetings/platform-refusal {platform, script, refusals: [{tenant, reason}]} — a run
+// stopped asking a platform that refused us: one flow_runs row (platform_refusal), no source touched.
+meetings.post("/platform-refusal", async (c) => {
+  const input = parsePlatformRefusal(await readBody(c.req));
+  if ("error" in input) return c.json(input, 400);
+  await recordPlatformRefusal(c.env.GAPMAP_DB, input, new Date());
+  log.warn("a platform refused us", {
+    error_kind: "platform_refused",
+    platform: input.platform,
+    count: input.refusals.length,
+  });
+  return c.json({ recorded: true });
+});
+
 // POST /admin/meetings/complete {meeting_source_id, since, until, loaded_from, loaded_through,
 // listed_ids, snapshot_id} — the loader read a source's whole listing: recorded as a complete load
 // (flow_runs meetings_complete), and meetings in the window that are not in listed_ids are marked
@@ -285,6 +303,16 @@ meetings.get("/extractions", async (c) => {
     return c.json({ items: await withPublishDecisions(c.env.GAPMAP_DB, items) });
   }
   return c.json({ items });
+});
+
+// GET /admin/meetings/extraction-links?ids=1,2,3 — read-only: every link of these extraction rows
+// with its latest check's time,
+// ≤ MAX_EXTRACTION_LINK_IDS ids, by primary key (scripts/meetings-link-recheck.mjs).
+meetings.get("/extraction-links", async (c) => {
+  const ids = (c.req.query("ids") ?? "").split(",");
+  if (ids.length > MAX_EXTRACTION_LINK_IDS || !ids.every((id) => /^[1-9]\d{0,9}$/.test(id)))
+    return c.json({ error: `ids must be 1 to ${MAX_EXTRACTION_LINK_IDS} row ids` }, 400);
+  return c.json({ items: await extractionLinks(c.env.GAPMAP_DB, ids.map(Number)) });
 });
 
 // POST /admin/meetings/link-checks {checks: [{url, status, reason, http_status?, final_url?,

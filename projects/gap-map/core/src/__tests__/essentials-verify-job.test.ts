@@ -443,6 +443,7 @@ describe("polite fetch helpers", () => {
   it("reads a wall by status or challenge page, but not a form's captcha on a real page", () => {
     expect(isWall({ status: 403, body: "" })).toBe(true);
     expect(isWall({ status: 200, body: "<title>Just a moment...</title>" })).toBe(true);
+    expect(isWall({ status: 200, body: "<title>One moment, please...</title>" })).toBe(true);
     expect(
       isWall({ status: 200, body: `<p>${"x".repeat(20_000)}</p><div class="captcha"></div>` }),
     ).toBe(false);

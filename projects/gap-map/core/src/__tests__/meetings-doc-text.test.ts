@@ -12,6 +12,7 @@ import {
   MEETING_DOCUMENTS_BUDGET_BYTES,
   MEETING_DOCUMENT_SOURCE,
   classifyDocText,
+  documentsByGovernment,
   latestDocTexts,
   meetingDocumentFilename,
   parseDocTexts,
@@ -529,6 +530,7 @@ describe("classifyDocText not_held: a notice is no meeting's agenda or minutes (
       "other_type",
       "not_held",
       "other_kind",
+      "not_a_meeting",
     ]);
   });
 
@@ -909,5 +911,105 @@ describe("classifyDocText other_kind: minutes linked as the agenda (Cressona PA,
       "CRESSONA BOROUGH COUNCIL BUSINESS MEETING OCTOBER 7, 2025 1. Call to Order 2. Roll " +
       "Call - Present: 3. Approval of Minutes";
     expect(classifyDocText(r, cressona, text, "agenda")).toEqual({ verdict: "fits" });
+  });
+});
+
+describe("documentsByGovernment", () => {
+  const row = (governmentId: string, meetingDate: string, urls: string[], opened = false) => ({
+    governmentId,
+    meetingDate,
+    urls,
+    opened,
+  });
+  const plan = (rows: ReturnType<typeof row>[], n = 2) =>
+    Object.fromEntries(documentsByGovernment(rows, n, "2026-12-23"));
+
+  it("leaves out a government with any document opened before, readable or not", () => {
+    expect(
+      plan([row("1", "2026-10-01", ["a.pdf"], true), row("1", "2026-11-01", ["b.pdf"])]),
+    ).toEqual({});
+  });
+
+  it("takes PDFs first, then the newest meetings held, one document a meeting", () => {
+    expect(
+      plan([
+        row("2", "2027-01-05", ["future.pdf"]),
+        row("2", "2026-12-01", ["page", "dec-minutes.pdf?v=2"]),
+        row("2", "2026-12-01", ["dec-other.pdf"]),
+        row("2", "2026-12-10", ["newest-page"]),
+        row("2", "2026-11-01", ["nov.pdf"]),
+        row("1", "2026-11-01", ["page-only"]),
+        row("3", "2026-11-01", []),
+      ]),
+    ).toEqual({ "1": ["page-only"], "2": ["dec-minutes.pdf?v=2", "nov.pdf"] });
+  });
+
+  it("never plans one file twice, nor more than asked", () => {
+    const same = [row("1", "2026-11-01", ["a.pdf"]), row("1", "2026-10-01", ["a.pdf"])];
+    expect(plan(same)).toEqual({ "1": ["a.pdf"] });
+    expect(plan([...same, row("1", "2026-09-01", ["c.pdf"])], 1)).toEqual({ "1": ["a.pdf"] });
+  });
+});
+
+describe("classifyDocText: school districts and quorum notices (27-state blind check, 2026-12-23)", () => {
+  const sandgate: DocTextGovernment = {
+    name: "TOWN OF SANDGATE",
+    gov_type: "township",
+    state: "VT",
+  };
+  const tijeras: DocTextGovernment = {
+    name: "VILLAGE OF TIJERAS",
+    gov_type: "municipal",
+    state: "NM",
+  };
+  const march3 = row({ meeting_date: "2026-03-03", title: "Minutes", body: null });
+  const feb28 = row({ meeting_date: "2024-02-28", title: null, body: null });
+
+  it("a school district's own meeting is another government's (Sandgate VT)", () => {
+    const text =
+      "Page1 SANDGATE, VERMONT TOWN SCHOOL DISTRICT MEETING -- March 3, 2026 10 am Call to " +
+      "Order: 10:03am Attendance : School Moderator presiding";
+    expect(classifyDocText(march3, sandgate, text, "minutes")).toEqual({
+      verdict: "contradicts",
+      reason: "other_government",
+      detail: "school district",
+    });
+  });
+
+  it.each([
+    [
+      "a joint meeting",
+      "SANDGATE SELECTBOARD AND SCHOOL DISTRICT MEETING March 3, 2026 Call to Order",
+    ],
+    [
+      "a presentation by the district",
+      "March 3, 2026 MONTHLY TOWN BOARD MEETING AGENDA Pledge School District presentation. Minutes: Town of Sandgate",
+    ],
+    ["a school committee", "TOWN OF SANDGATE SCHOOL COMMITTEE MEETING March 3, 2026 Agenda"],
+    [
+      "a meeting held in a school",
+      "TOWN OF SANDGATE Annual Meeting March 3, 2026 at the Sandgate School District office",
+    ],
+  ])("%s is still the town's", (_name, text) => {
+    expect(classifyDocText(march3, sandgate, text)).toEqual({ verdict: "fits" });
+  });
+
+  it("a notice that a quorum may attend an event is no meeting (Tijeras NM)", () => {
+    const text =
+      "VILLAGE OF TIJERAS, NEW MEXICO NOTICE OF POTENTIAL QUORUM Notice is hereby given that the " +
+      "members of the Village of Tijeras Governing Body have been invited to participate in an " +
+      "event and their presence may constitute a quorum. This event shall take place on " +
+      "2/28/2024 from 1:00 PM – 2:00 PM.";
+    expect(classifyDocText(feb28, tijeras, text, "agenda")).toMatchObject({
+      verdict: "contradicts",
+      reason: "not_a_meeting",
+    });
+  });
+
+  it("a committee's agenda that warns of a council quorum is still a meeting", () => {
+    const text =
+      "NOTICE OF POSSIBLE QUORUM A quorum of the Village Council may attend. VILLAGE OF TIJERAS " +
+      "Parks Committee February 28, 2024 1. Call to order 2. Roll call";
+    expect(classifyDocText(feb28, tijeras, text, "agenda")).toEqual({ verdict: "fits" });
   });
 });

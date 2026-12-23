@@ -14,6 +14,9 @@
 // seeded order until --max-docs documents (at most MAX_DOCS, the chief's cap) are planned. --ids
 // FILE limits the rows to those extraction ids (a JSON array, e.g. a hand-check sample). A
 // document already read is skipped unless --recheck.
+// --per-government N (1 or 2) picks by government instead of by row: up to N documents for each
+// government none of whose documents was ever opened (core documentsByGovernment), so a run adds
+// governments, not more meetings of one.
 // --dry-run stores and posts nothing: it reads each document in memory, judges it locally with
 // core classifyDocText against its row and government, and writes everything to --out (the
 // projection before the api routes are deployed).
@@ -42,6 +45,7 @@ import {
   MAX_DOC_TEXTS_POST,
   MAX_MEETING_DOCUMENT_BYTES,
   classifyDocText,
+  documentsByGovernment,
 } from "../core/dist/index.js";
 import { pdfPageOneText } from "../core/dist/pdf-text.js";
 
@@ -61,6 +65,11 @@ const maxDocs = Number(option(args, "max-docs", String(MAX_DOCS)));
 const seed = Number(option(args, "seed", "20261205"));
 const concurrency = Number(option(args, "concurrency", "6"));
 const recheck = args.includes("--recheck");
+const perGovernment = Number(option(args, "per-government", "0"));
+if (![0, 1, 2].includes(perGovernment) || (perGovernment > 0 && (idsFile || recheck))) {
+  process.stderr.write("--per-government must be 1 or 2, without --ids or --recheck\n");
+  process.exit(2);
+}
 const dryRun = args.includes("--dry-run");
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_REDIRECTS = 5;
@@ -86,6 +95,8 @@ const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 // ── Rows, their governments, and which documents to read ────────────────────────────────────
 const rows = [];
 const govIds = new Set();
+/** Governments with a document opened before, on any row: a row's own links may fail the gate now. */
+const openedGovs = new Set();
 for (const state of states) {
   let afterId = 0;
   for (;;) {
@@ -100,6 +111,7 @@ for (const state of states) {
       call("GET", `/admin/meetings/extractions?${q}`),
     );
     for (const r of items) {
+      if (Object.keys(r.publish?.docText ?? {}).length > 0) openedGovs.add(r.government_id);
       if (onlyIds && !onlyIds.has(r.id)) continue;
       // Rows whose links pass (linksOk): the ones a read document can make publishable (ruling B,
       // 2026-12-05). An api from before linksOk answers publishable, which was the link gate.
@@ -144,6 +156,27 @@ function shuffled(list, s) {
   return out;
 }
 
+/** --per-government: the links to open; a row's other links are left alone. */
+const chosen =
+  perGovernment > 0
+    ? new Set(
+        [
+          ...documentsByGovernment(
+            rows.map((r) => ({
+              governmentId: r.government_id,
+              meetingDate: r.meeting_date,
+              opened: openedGovs.has(r.government_id),
+              urls: [
+                r.publish.links.agenda === "live" ? r.publish.agendaUrl : null,
+                r.publish.links.minutes === "live" ? r.publish.minutesUrl : null,
+              ].filter(Boolean),
+            })),
+            perGovernment,
+            new Date().toISOString().slice(0, 10),
+          ).values(),
+        ].flat(),
+      )
+    : null;
 const planned = new Map(); // url → [{row, kind}]
 const sampledRows = [];
 for (const r of onlyIds ? rows : shuffled(rows, seed)) {
@@ -152,8 +185,10 @@ for (const r of onlyIds ? rows : shuffled(rows, seed)) {
     const url = kind === "agenda" ? r.publish.agendaUrl : r.publish.minutesUrl;
     if (!url || r.publish.links[kind] !== "live") continue;
     if (!recheck && r.publish.docText?.[kind]) continue; // already read
+    if (chosen && !chosen.has(url)) continue;
     links.push({ kind, url });
   }
+  if (chosen && links.length === 0) continue;
   const fresh = links.filter((l) => !planned.has(l.url)).length;
   if (planned.size + fresh > maxDocs) break;
   sampledRows.push(r);

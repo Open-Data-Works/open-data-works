@@ -25,13 +25,16 @@
 // Etiquette, never relaxed (as agenda-items-load.mjs): our real User-Agent; robots.txt read before
 // the first request and again every hour, obeyed (Crawl-delay, at least 2 s between requests: all
 // tenants share one host, so the pass is one request at a time); no cookie or credential sent. A
-// wall (401/403/429 or a challenge page) or a robots.txt that now disallows us stops the whole
-// pass: it is recorded, never worked around, and the next run starts no sooner than it is started.
+// robots.txt that now disallows us, or walls (401/403/429 or a challenge page) for
+// REFUSALS_TO_STOP clients in a row, stop the whole pass, never worked around; it is recorded once,
+// for the platform (core platform-refusal.ts), and the items stay pending. One client's wall is
+// recorded for its item once another client answers; its other items wait for the next run.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { markStopping, onStopSignal } from "./lib/proxy-relaunch.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
+import { endRefusals, refusalOf, robotsRefusal, pageServed } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
@@ -46,6 +49,7 @@ import { statusFailure } from "./lib/vendor-status.mjs";
 import {
   MAX_MEETING_RESPONSE_BYTES,
   MAX_ROLLCALLS_PAGE,
+  RefusalStop,
   legistarVotesUrl,
   parseLegistarVotes,
 } from "../core/dist/index.js";
@@ -142,7 +146,9 @@ async function fetchRaw(url, accept) {
   }
 }
 
-/** {page} or {failure, fatal?}. A fatal failure stops the pass (walls, robots, crawl-delay). */
+const refusals = new RefusalStop();
+
+/** {page} or {failure, robotsRefused?, fatal?}. Fatal: the pass stops (robots, crawl-delay). */
 async function politeFetch(url) {
   const origin = new URL(url).origin;
   if (!robots || Date.now() - robotsAt > ROBOTS_TTL_MS) {
@@ -151,12 +157,12 @@ async function politeFetch(url) {
     const r = await fetchRaw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
     lastHit = Date.now();
     if (!r) return { failure: "no_answer" };
-    const answer = robotsAnswer(r);
-    if (answer === "wall") return { failure: `robots_wall_${r.status}`, fatal: true };
+    const refused = robotsRefusal("legistar", r, origin);
+    if (refused) return refused;
     // A 5xx on robots.txt is a passing fault: not posted, read again next time (counts toward
     // the no-answer streak, so a host that stays down stops the pass).
     if (r.status >= 500) return { failure: "no_answer" };
-    robots = parseRobots(answer === "file" ? r.body : "");
+    robots = parseRobots(robotsAnswer(r) === "file" ? r.body : "");
     robotsAt = Date.now();
   }
   if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay", fatal: true };
@@ -167,11 +173,12 @@ async function politeFetch(url) {
   const page = await fetchRaw(url, "application/json,*/*;q=0.5");
   lastHit = Date.now();
   if (!page) return { failure: "no_answer" };
-  if (isWall(page)) return { failure: `wall_${page.status}`, fatal: true };
+  if (isWall(page)) return { failure: `wall_${page.status}` };
   const bad = statusFailure(page.status, { stopOn5xx });
   if (bad) return bad;
   if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
   if (new URL(page.finalUrl).origin !== origin) return { failure: "redirected_off_host" };
+  pageServed(origin);
   return { page };
 }
 
@@ -215,9 +222,27 @@ async function* pendingItems() {
 
 // ── Main ───────────────────────────────────────────────────────────────────────────────────
 
-const totals = { items: 0, read: 0, withVotes: 0, votes: 0, skipped: 0, failures: {}, noAnswer: 0 };
+const totals = {
+  ...{ items: 0, read: 0, withVotes: 0, votes: 0, skipped: 0, failures: {}, noAnswer: 0 },
+  // Not asked, or refused with no answer from the platform since: still pending.
+  left: 0,
+};
 const summary = [];
 let noAnswerStreak = 0;
+const refusedClients = new Set();
+
+async function recordFailure(item, url, failure) {
+  totals.failures[failure] = (totals.failures[failure] ?? 0) + 1;
+  if (dryRun) summary.push({ ...item, url, outcome: "fetch_failed", reason: failure });
+  else if (failure !== "no_answer")
+    await api("POST", "/admin/agenda-items/responses", {
+      meeting_id: item.meetingId,
+      kind: "votes",
+      url,
+      vendor_item_id: item.vendorItemId,
+      failure,
+    });
+}
 
 async function readItem(item) {
   const url = legistarVotesUrl(item.tenant, item.vendorItemId);
@@ -228,8 +253,38 @@ async function readItem(item) {
     totals.skipped++;
     return;
   }
+  // This client refused: its other items wait for the next run.
+  if (refusedClients.has(item.tenant)) {
+    totals.left++;
+    return;
+  }
   totals.items++;
   const r = await politeFetch(url);
+  const refused = refusalOf("legistar", r);
+  refusals.note("legistar", item.tenant, r.page ? null : (refused ?? r.failure));
+  if (refused) {
+    noAnswerStreak = 0;
+    refusedClients.add(item.tenant);
+    refusals.hold(
+      "legistar",
+      item.tenant,
+      // In another item's turn: an error is this one's, not that one's.
+      () =>
+        recordFailure(item, url, r.failure).catch((err) => {
+          totals.failures.script_error = (totals.failures.script_error ?? 0) + 1;
+          process.stderr.write(`item ${item.tenant}/${item.vendorItemId}: ${err.message}\n`);
+        }),
+      () => {
+        totals.items--;
+        totals.left++;
+      },
+    );
+  }
+  await refusals.settle();
+  if (refused) {
+    if (refusals.stopped("legistar")) stopPass("platform_refused");
+    return;
+  }
   if (!r.page) {
     if (r.failure === "no_answer") {
       totals.noAnswer++;
@@ -238,21 +293,13 @@ async function readItem(item) {
       return;
     }
     noAnswerStreak = 0;
-    totals.failures[r.failure] = (totals.failures[r.failure] ?? 0) + 1;
     if (r.noPost) {
       // Stop-on-5xx: the item is not posted, so it stays pending for the next run.
+      totals.failures[r.failure] = (totals.failures[r.failure] ?? 0) + 1;
       stopPass(r.failure);
       return;
     }
-    if (dryRun) summary.push({ ...item, url, outcome: "fetch_failed", reason: r.failure });
-    else
-      await api("POST", "/admin/agenda-items/responses", {
-        meeting_id: item.meetingId,
-        kind: "votes",
-        url,
-        vendor_item_id: item.vendorItemId,
-        failure: r.failure,
-      });
+    await recordFailure(item, url, r.failure);
     if (r.fatal) stopPass(r.failure);
     return;
   }
@@ -307,6 +354,7 @@ for await (const item of source) {
       `… ${totals.items} items, ${totals.votes} votes, ${Math.round((Date.now() - started) / 60_000)} min\n`,
     );
 }
+await endRefusals(refusals, dryRun ? null : api, outDir);
 if (dryRun)
   writeFileSync(
     join(outDir, "summary.json"),
