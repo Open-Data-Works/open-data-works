@@ -505,6 +505,11 @@ export function dayText(d) {
   if (!isDay(d)) return "";
   return `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}, ${d.slice(0, 4)}`;
 }
+/** "17:30" as "5:30 PM"; "" when there is no time. */
+export function clockText(t) {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(t || "");
+  return m ? `${Number(m[1]) % 12 || 12}:${m[2]} ${Number(m[1]) < 12 ? "AM" : "PM"}` : "";
+}
 /** "Oct 2024" */
 export function monthText(d) {
   if (!isDay(d)) return "";
@@ -856,7 +861,13 @@ function meetingTable(rows, withBody) {
           el(
             "tr",
             {},
-            el("td", { class: "num", style: "white-space:nowrap", text: dayText(m.date) }),
+            el(
+              "td",
+              { class: "num", style: "white-space:nowrap" },
+              dayText(m.date),
+              // Two meetings of one board on one day differ by their time.
+              m.time ? el("div", { class: "sm", text: clockText(m.time) }) : null,
+            ),
             el(
               "td",
               {},
