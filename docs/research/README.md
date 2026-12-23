@@ -25,3 +25,7 @@ continued.
 
 [`topic-sources.md`](topic-sources.md) lists outside sources per topic. Every pilot follows
 [`../CRAWL-POLICY.md`](../CRAWL-POLICY.md).
+
+Four pilots feed public pages at `/topics` once their hand check passes (`check.json` in the folder):
+data centers, tax incentives, opioid settlements and surveillance technology. See the `topic-pages`
+skill.
