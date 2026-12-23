@@ -1402,9 +1402,13 @@ projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] 
     ("\_\_\_\_\_\_", Watertown MA), so run the CivicClerk reshape (`POST
 /admin/agenda-items/reshape {platform: "civicclerk"}`, dry run first) before re-checking. Each verdict names the tree it judged
     (`treeKey` = live items : newest item snapshot), so a re-read that changes the tree makes it
-    stale. **The publishing gate** is `agendaItemPublishableSql(alias)`: an item is publishable
-    only if it is not on CivicClerk or its meeting's latest verdict is `match` for the current
-    tree; every export of agenda items must filter with it. `GET /admin/agenda-items/status?part=crosscheck`
+    stale. **The publishing gate** is `agendaItemPublishableSql(alias)`: every live
+    item except AgendaCenter's and those of a meeting whose latest verdict is `template`. Every
+    export of agenda items must filter with it and show `agendaCheckSql(alias)` beside each item:
+    the public `agenda_check` column (`AGENDA_CHECKS`: `matched`, `not_matched`, `not_checked`,
+    `not_needed`), per item where the verdict names every miss, else per
+    meeting. Nothing compares a new or re-read meeting by itself, so its items stay
+    `not_checked`, and an unedited template among them is published, until the cross-check runs. `GET /admin/agenda-items/status?part=crosscheck`
     reports verdict counts and publishable items by platform under `crosscheck`. After a
     CivicClerk re-read, run the cross-check again (pending picks up the changed trees). Publishing
     itself is the principal's decision.

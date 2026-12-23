@@ -115,7 +115,8 @@ const ITEM: Row = {
   i_outcome: "passed",
   i_first_seen: "2026-11-01T00:00:00Z",
   i_updated: "2026-11-02T00:00:00Z",
-  publishable: 0,
+  publishable: 1,
+  agenda_check: "not_matched",
   crosscheck: "mismatch|2026-12-03T08:08:26Z",
 };
 
@@ -205,8 +206,9 @@ describe("GET /receipts/agenda-item/:id", () => {
     expect(res.status).toBe(200);
     const body = (await res.text()).replace(/\s+/g, " ");
     expect(body).toContain("Approve the &lt;b&gt;contract&lt;/b&gt;");
-    expect(body).toContain("held back");
+    expect(body).toContain("passes");
     expect(body).toContain("mismatch");
+    expect(body).toContain("<code>not_matched</code>: compared with the published agenda");
     expect(body).toContain('href="/receipts/vote/11"');
     expect(body).toContain('href="/receipts/meeting/5"');
   });

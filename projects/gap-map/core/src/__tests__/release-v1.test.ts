@@ -1,3 +1,4 @@
+import { AGENDA_CHECKS } from "../agenda-crosscheck.js";
 import { describe, expect, it } from "vitest";
 import {
   V1_AGENDA_ITEMS,
@@ -111,7 +112,7 @@ async function seeded() {
   meeting(1, 1, "1", "legistar", "https://one.example/a.pdf"); // in
   meeting(2, 2, "2", "legistar", null); // shared source: out
   meeting(3, 1, "1", "legistar", null); // withdrawn: out
-  meeting(4, 3, "1", "civicclerk", "https://cc.example/a.pdf"); // in (meeting); items need a match
+  meeting(4, 3, "1", "civicclerk", "https://cc.example/a.pdf"); // in (meeting); items carry their label
   meeting(5, 4, "1", "legistar", null); // location rejected since: out
   meeting(6, 5, "1", "legistar", null); // website replaced since: out
   run(
@@ -134,7 +135,7 @@ async function seeded() {
   item(10, 1, "legistar", null); // in
   item(11, 1, "legistar", "2026-11-03"); // superseded: out
   item(12, 3, "legistar", null); // withdrawn meeting: out
-  item(13, 4, "civicclerk", null); // no crosscheck match: out
+  item(13, 4, "civicclerk", null); // in, labelled not_checked
   item(14, 5, "legistar", null); // meeting's location rejected: out
   const vote = (id: number, itemId: number, name: string, attribution: string | null) =>
     run(
@@ -150,7 +151,7 @@ async function seeded() {
   vote(21, 10, "Member B", null); // in (no attribution recorded)
   vote(22, 10, "Member C", "misattributed"); // out
   vote(23, 11, "Member A", null); // superseded item: out
-  vote(24, 13, "Member A", null); // item without a match: out
+  vote(24, 13, "Member A", null); // in: votes follow their item
   vote(25, 14, "Member A", null); // item of a gated-out meeting: out
   run(
     `INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
@@ -190,19 +191,22 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
   it("agenda items: the api's publishable gate plus a published meeting", async () => {
     const { db } = await seeded();
     const rows = await page(db, "agenda_items");
-    expect(rows.map((r) => r["item_id"])).toEqual([10]);
+    expect(rows.map((r) => [r["item_id"], r["agenda_check"]])).toEqual([
+      [10, "not_needed"],
+      [13, "not_checked"],
+    ]);
     expect(Object.keys(rows[0]!)).not.toContain("topic_tag_source");
     const count = await db.prepare(v1CountSql("agenda_items")).first<Record<string, number>>();
-    expect(count).toEqual({ n: 1, governments: 1 });
+    expect(count).toEqual({ n: 2, governments: 1 });
   });
 
   it("votes: publishable items only, never misattributed", async () => {
     const { db } = await seeded();
     const rows = await page(db, "agenda_item_votes");
-    expect(rows.map((r) => r["vote_id"])).toEqual([20, 21]);
+    expect(rows.map((r) => r["vote_id"])).toEqual([20, 21, 24]);
     expect(rows[0]).toMatchObject({ item_id: 10, meeting_id: 1, government_id: "1" });
     const count = await db.prepare(v1CountSql("agenda_item_votes")).first<Record<string, number>>();
-    expect(count).toEqual({ n: 2, governments: 1 });
+    expect(count).toEqual({ n: 3, governments: 1 });
   });
 
   it("pages by id: after and limit are honoured", async () => {
@@ -252,10 +256,18 @@ describe("outcome_reading", () => {
     for (const o of [null, "", "other"]) expect(read(o, "Denied")).toBeNull();
   });
 
-  it("is the last column, and its note explains every value", () => {
-    const c = V1_AGENDA_ITEMS.columns.at(-1)!;
-    expect(c.name).toBe("outcome_reading");
+  it("its note explains every value", () => {
+    const c = V1_AGENDA_ITEMS.columns.find((x) => x.name === "outcome_reading")!;
     for (const r of OUTCOME_READINGS) expect(c.derived).toContain(`\`${r}\`:`);
+  });
+});
+
+describe("agenda_check", () => {
+  it("is the last column, and its note explains every label", () => {
+    const c = V1_AGENDA_ITEMS.columns.at(-1)!;
+    expect(c.name).toBe("agenda_check");
+    for (const [label, meaning] of Object.entries(AGENDA_CHECKS))
+      expect(c.derived).toContain(`\`${label}\`: ${meaning}`);
   });
 });
 
@@ -501,7 +513,8 @@ describe("v1ExportPage / v1ExportCount", () => {
     expect(first.next_after).toBe(20);
     const second = await v1ExportPage(db, "agenda_item_votes", 20, 1);
     expect(second.rows.map((r) => r["vote_id"])).toEqual([21]);
-    const third = await v1ExportPage(db, "agenda_item_votes", 21, 1);
+    expect(second.next_after).toBe(21);
+    const third = await v1ExportPage(db, "agenda_item_votes", 24, 1);
     expect(third).toMatchObject({ rows: [], next_after: null });
     const items = await v1ExportPage(db, "agenda_items", 0, 1000);
     expect(items.rows[0]).toMatchObject({ item_id: 10, receipt: "/receipts/agenda-item/10" });

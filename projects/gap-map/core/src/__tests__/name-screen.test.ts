@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { agendaCheckSql } from "../agenda-crosscheck.js";
 import { NAME_MASK, officialNameKeys, publicTitleSql, screenTitle } from "../name-screen.js";
 
 const mask = (t: string, officials?: string[]) =>
@@ -99,7 +100,9 @@ describe("published surfaces read the screened title", () => {
     const sql = v1PageSql("agenda_items");
     expect(sql).toContain(publicTitleSql("i"));
     const rawTitle = /\bi\.title\b/;
-    expect(sql.split(publicTitleSql("i")).join("")).not.toMatch(rawTitle);
+    // agendaCheckSql compares the title with a verdict's misses; it gives a label only.
+    const rest = sql.split(publicTitleSql("i")).join("").split(agendaCheckSql("i")).join("");
+    expect(rest).not.toMatch(rawTitle);
     expect(v1CountSql("agenda_items")).not.toMatch(rawTitle);
     // node types are not part of this package: import fs by computed name, as sqlite-d1 does.
     const { readFileSync } = (await import(/* @vite-ignore */ `node:${"fs"}`)) as {

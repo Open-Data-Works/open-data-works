@@ -6,6 +6,8 @@ import {
   AGENDA_CROSSCHECK_VERDICTS,
   MAX_CROSSCHECK_PDF_BYTES,
   agendaCrosscheckStatus,
+  AGENDA_CHECKS,
+  agendaCheckSql,
   agendaItemPublishableSql,
   crosscheckAgenda,
   hasTemplateBlank,
@@ -370,10 +372,23 @@ function bucket(files: Record<string, string> = {}) {
   };
 }
 
+/** Live items per public label (agendaCheckSql) among those the gate lets through. */
+const labels = (sqlite: { prepare(sql: string): { all(): Record<string, unknown>[] } }) =>
+  Object.fromEntries<unknown>(
+    sqlite
+      .prepare(
+        `SELECT ${agendaCheckSql("i")} k, COUNT(*) n FROM agenda_items i
+         WHERE ${agendaItemPublishableSql("i")} GROUP BY 1 ORDER BY 1`,
+      )
+      .all()
+      .map((r) => [String(r.k), r.n]),
+  );
+/** Items known to match, or needing no check, by platform. */
 const publishable = (sqlite: { prepare(sql: string): { all(): Record<string, unknown>[] } }) =>
   sqlite
     .prepare(
-      `SELECT i.platform, COUNT(*) n FROM agenda_items i WHERE ${agendaItemPublishableSql("i")}
+      `SELECT i.platform, COUNT(*) n FROM agenda_items i
+       WHERE ${agendaItemPublishableSql("i")} AND ${agendaCheckSql("i")} IN ('matched', 'not_needed')
        GROUP BY i.platform ORDER BY i.platform`,
     )
     .all();
@@ -1456,11 +1471,64 @@ describe("recordAgendaCrosscheck and the publishing gate", () => {
     run(`UPDATE agenda_items SET item_number = '24' WHERE vendor_item_id = 'c23'`);
     const mis = await recordAgendaCrosscheck(db, bucket().r2, input);
     expect(mis.verdict).toBe("mismatch");
-    expect(publishable(sqlite)).toEqual([{ platform: "legistar", n: 1 }]);
+    expect(publishable(sqlite)[0]).toEqual({ platform: "civicclerk", n: TREE.length - 1 });
     run(`UPDATE agenda_items SET item_number = '6.2' WHERE vendor_item_id = 'c23'`);
     await recordAgendaCrosscheck(db, bucket().r2, input);
     await recordAgendaCrosscheckFailure(db, { meetingId: 1, url: AGENDA_URL, reason: "http_500" });
     expect(publishable(sqlite)[0]).toEqual({ platform: "civicclerk", n: TREE.length });
+  });
+
+  it("publishes every CivicClerk item with its label, and never a template", async () => {
+    const { db, sqlite, run } = await seeded();
+    const input = { meetingId: 1, url: AGENDA_URL, contentType: "", pdf: PDF, text: AMARILLO };
+    const live = Number(
+      sqlite.prepare(`SELECT COUNT(*) n FROM agenda_items WHERE superseded_at IS NULL`).get()!.n,
+    );
+    const others = live - TREE.length - 1; // other CivicClerk meetings' items, never checked
+    const want = (label: string) => {
+      const w: Record<string, number> = { not_needed: 1, not_checked: others };
+      w[label] = (w[label] ?? 0) + TREE.length;
+      return Object.fromEntries(Object.entries(w).filter(([, n]) => n > 0));
+    };
+    expect(labels(sqlite)).toEqual(want("not_checked"));
+    await recordAgendaCrosscheck(db, bucket().r2, input);
+    expect(labels(sqlite)).toEqual(want("matched"));
+    // The agenda is revised: the match was for the old one.
+    run(`UPDATE meetings SET agenda_url = ? WHERE id = 1`, `${AGENDA_URL}2`);
+    expect(labels(sqlite)).toEqual(want("not_checked"));
+    run(`UPDATE meetings SET agenda_url = ? WHERE id = 1`, AGENDA_URL);
+    run(`UPDATE agenda_items SET item_number = '24' WHERE vendor_item_id = 'c23'`);
+    await recordAgendaCrosscheck(db, bucket().r2, input);
+    // One item off: it is not_matched, the others are.
+    const oneOff = { matched: TREE.length - 1, not_checked: others, not_matched: 1, not_needed: 1 };
+    expect(labels(sqlite)).toEqual(
+      Object.fromEntries(Object.entries(oneOff).filter(([, n]) => n > 0)),
+    );
+    // A verdict that names only some of its misses cannot tell the items apart.
+    run(`UPDATE flow_runs SET detail = json_set(detail, '$.missingCount', 11)
+         WHERE flow = 'agenda_crosscheck'`);
+    expect(labels(sqlite)).toEqual(want("not_matched"));
+    // A scan says nothing about the items; a template keeps them out, even once it is stale.
+    run(`UPDATE flow_runs SET status = 'unreadable' WHERE flow = 'agenda_crosscheck'`);
+    expect(labels(sqlite)).toEqual(want("not_checked"));
+    run(`UPDATE flow_runs SET status = 'template' WHERE flow = 'agenda_crosscheck'`);
+    const without = Object.fromEntries(
+      Object.entries({ not_checked: others, not_needed: 1 }).filter(([, n]) => n > 0),
+    );
+    expect(labels(sqlite)).toEqual(without);
+    // A later agenda that is a scan clears nothing.
+    run(`INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+         VALUES ('agenda_crosscheck', 'meeting:1', 'unreadable', 'pdf', '{}', 'x')`);
+    expect(labels(sqlite)).toEqual(without);
+    run(`UPDATE agenda_items SET updated_at = 'z' WHERE vendor_item_id = 'c5'`);
+    expect(labels(sqlite)).toEqual(without);
+  });
+
+  it("has a meaning for every label the SQL can give", () => {
+    const given = [...agendaCheckSql("i").matchAll(/(?:THEN|ELSE|agenda_url\),) '(\w+)'/g)].map(
+      (m) => m[1]!,
+    );
+    expect([...new Set(given)].sort()).toEqual(Object.keys(AGENDA_CHECKS).sort());
   });
 
   it("reads the PDF's numbered lines against the raw tree the latest items read stored", async () => {
@@ -2056,6 +2124,7 @@ describe("agendaCrosscheckStatus", () => {
       url: "https://amarillotx.api.civicclerk.com/f3",
       reason: "too_large",
     });
+    // The gate also lets through two items never compared (meetings 2 and 3).
     // Meeting 3 is still ahead: not one the cross-check reads, so not counted as unchecked.
     expect(await agendaCrosscheckStatus(db, new Date("2026-12-02T12:00:00Z"))).toEqual({
       meetings: 1,
@@ -2066,7 +2135,7 @@ describe("agendaCrosscheckStatus", () => {
       stale: 0,
       unchecked: 0,
       fetchFailed: { too_large: 1 },
-      publishableItems: { civicclerk: TREE.length, legistar: 1 },
+      publishableItems: { civicclerk: TREE.length + 2, legistar: 1 },
     });
   });
 });
