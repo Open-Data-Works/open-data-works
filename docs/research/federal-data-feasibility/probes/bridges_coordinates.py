@@ -32,6 +32,6 @@ for t,n in (('2',40),('3',40),('1',10)):
         want=s+p
         good = (s+c in ct) if t=='1' else (want in pl or any(x[:2]==s and x[5:]==p for x in cs))
         ok+=good
-        nm=[x['NAME'] for k in ('Incorporated Places','County Subdivisions','Counties') for x in d.get(k,[])]
+        nm=[x['NAME'] for k in ('Incorporated Places','County Subdivisions','Counties') for x in d.get(k,[]) if not x['NAME'].endswith(' CCD')]  # CCDs are statistical areas
         out.writerow([t,o,s,c,p,sn,round(la,5),round(lo,5),g['UNIT_NAME'],int(good),' | '.join(nm)]); time.sleep(2)
     print(t,ok,'/',n,'pool',len(pool[t]),flush=True)
