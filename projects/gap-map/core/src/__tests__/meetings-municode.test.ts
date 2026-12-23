@@ -30,14 +30,14 @@ const next = (since: string, body = PAGE) => nextListingUrl("municode_meetings",
 
 describe("parseMunicodeMeetings", () => {
   const listing = parseMunicodeMeetings(PAGE, T);
-  const byId = (part: string) => listing.meetings.find((m) => m.vendorEventId.includes(part))!;
+  const byId = (part: string) => listing.meetings.find((m) => m.detailUrl!.includes(part))!;
 
   it("reads a meeting with its documents, PDF first", () => {
     const m = byId("regular-meeting-46");
     const blob = "https://mccmeetings.blob.core.usgovcloudapi.net/sampletnca-pubu/MEET-";
     const id = `a${"0".repeat(30)}1`; // the document id: 32 characters
     expect(m).toMatchObject({
-      vendorEventId: "bc-citycouncil/page/city-council-regular-meeting-46",
+      vendorEventId: "bc-citycouncil/2026-12-22T17:00",
       body: "City Council",
       title: "City Council Regular Meeting",
       meetingDate: "2026-12-22",
@@ -217,6 +217,26 @@ describe("Municode Meetings, held and strict", () => {
       '<li class="pager__item pager__item--new"><a href="/meetings3?page=1">More</a></li>';
     expect(parseMunicodeMeetings(rows(25) + changed, T).nextRefused).toBe(true);
     expect(parseMunicodeMeetings(rows(24), T).nextRefused).toBe(false);
+  });
+
+  it("keys a meeting on board, date and time, so a retitled one stays the same row", () => {
+    const row = (path: string, title: string, shown = "10/01/2026 - 7:00pm") =>
+      `<tr><td data-th="Date"><span content="2026-10-01T19:00:00-04:00">${shown}</span></td><td data-th="Meeting">${title}</td><td data-th="View"><a href="${path}">View Details</a></td></tr>`;
+    const ids = (...r: string[]) =>
+      parseMunicodeMeetings(
+        `<table><caption>Meetings Directory</caption><tbody>${r.join("")}</tbody></table>`,
+        T,
+      ).meetings.map((m) => m.vendorEventId);
+    const council = row("/bc-cc/page/council-4", "Council");
+    expect(ids(council)).toEqual(["bc-cc/2026-10-01T19:00"]);
+    expect(ids(row("/bc-cc/page/council-canceled", "Council - CANCELED"))).toEqual(ids(council));
+    // Another board at the same time, a true double, and one row listed twice.
+    expect(
+      ids(council, row("/bc-pz/page/zoning", "Zoning"), row("/bc-cc/page/work", "Work"), council),
+    ).toEqual(["bc-cc/2026-10-01T19:00", "bc-pz/2026-10-01T19:00", "bc-cc/2026-10-01T19:00~2"]);
+    expect(ids(row("/bc-cc/page/council-5", "Council", "10/01/2026"))).toEqual([
+      "bc-cc/2026-10-01",
+    ]);
   });
 
   it("follows the next link of a portal with numbered pages", () => {
