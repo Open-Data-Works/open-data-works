@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   CATEGORY_LABELS,
   MEETINGS_SHOWN,
@@ -939,7 +939,9 @@ describe("meetings from the government's own website", () => {
     link("dead", "dead");
     const meetings = async () =>
       (await governmentProfile(db, "1", NOW))!.sections.find((x) => x.id === "meetings")!;
-    return { sqlite, meetings, doc };
+    const noPlatform = () =>
+      run(sqlite, `UPDATE meeting_sources SET status = 'shared' WHERE id = 1`);
+    return { db, sqlite, meetings, doc, add, link, noPlatform };
   }
 
   it("shows the latest ones, labelled, when no platform meeting is held", async () => {
@@ -948,7 +950,9 @@ describe("meetings from the government's own website", () => {
     run(sqlite, `UPDATE meeting_sources SET status = 'shared' WHERE id = 1`);
     const s = await meetings();
     expect(s.status).toBe("none"); // still nothing from a platform
-    expect(s.own_site).toMatchObject({ page_url: "https://daphne.example/meetings" });
+    expect(s.own_site!.pages).toEqual([
+      { url: "https://daphne.example/meetings", read_at: expect.any(String) as string },
+    ]);
     expect(s.own_site!.meetings.map((m) => m.date)).toEqual(
       [7, 6, 5, 4, 3].map((n) => `2026-0${n}-10`),
     );
@@ -957,10 +961,82 @@ describe("meetings from the government's own website", () => {
       agenda_url: doc("a7"),
       minutes_url: null,
       video_url: null,
+      upcoming: false,
       reading: "document_not_opened",
       links_checked_on: "2026-12-02",
     });
     expect(JSON.stringify(s)).not.toContain("Unchecked");
+  });
+
+  it("keeps the public file's rule: a file listed under two dates vouches for neither", async () => {
+    const { meetings, add, noPlatform } = await own();
+    noPlatform();
+    add("2027-06-15", "a7"); // a7.pdf is July 10's agenda too; June is past the 60 days shown
+    expect((await meetings()).own_site!.meetings.map((m) => m.date)).toEqual(
+      [6, 5, 4, 3, 2].map((n) => `2026-0${n}-10`),
+    );
+  });
+
+  it("shows past meetings before the next two, and marks those upcoming", async () => {
+    const { meetings, add, link, noPlatform } = await own();
+    noPlatform();
+    for (const d of [4, 11, 18, 25]) {
+      add(`2027-01-${String(d).padStart(2, "0")}`, `u${d}`);
+      link(`u${d}`, "live");
+    }
+    expect((await meetings()).own_site!.meetings.map((m) => [m.date, m.upcoming])).toEqual([
+      ["2026-07-10", false],
+      ["2026-06-10", false],
+      ["2026-05-10", false],
+      ["2027-01-04", true],
+      ["2027-01-11", true],
+    ]);
+  });
+
+  it("goes past newer rows it may not show", async () => {
+    const { meetings, add, noPlatform } = await own();
+    noPlatform();
+    for (let d = 1; d <= 30; d++) add(`2026-09-${String(d).padStart(2, "0")}`, `x${d}`);
+    for (let d = 1; d <= 30; d++) add(`2026-10-${String(d).padStart(2, "0")}`, `y${d}`);
+    expect((await meetings()).own_site!.meetings).toHaveLength(5);
+  });
+
+  it("leaves out a row whose link carries a sign-in, and still answers", async () => {
+    const { sqlite, meetings, noPlatform } = await own();
+    noPlatform();
+    const bad = "https://user:pw@daphne.example/a7.pdf";
+    run(
+      sqlite,
+      `UPDATE page_meeting_extractions SET agenda_url = ? WHERE meeting_date = '2026-07-10'`,
+      bad,
+    );
+    run(
+      sqlite,
+      `INSERT INTO flow_runs (flow, subject_id, status, ran_at) VALUES ('meetings_link_check', ?, 'live', '2026-12-02T00:00:00Z')`,
+      bad,
+    );
+    expect((await meetings()).own_site!.meetings[0]!.date).toBe("2026-06-10");
+  });
+
+  it("says Read in the topics, and the download holds the same meetings", async () => {
+    const { db, noPlatform } = await own();
+    noPlatform();
+    const p = (await governmentProfile(db, "1", NOW))!;
+    expect(p.topics[0]).toEqual({
+      id: "meetings",
+      label: "Meetings",
+      status: "read",
+      detail: "its own website",
+      section: "meetings",
+    });
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    try {
+      const zip = new TextDecoder().decode((await exportGovernment(db, "1"))!.zip);
+      expect(zip).toContain("date,agenda_url,minutes_url,video_url,upcoming,reading");
+      expect(zip).not.toContain("no data,No meetings on a platform we read"); // the CSV
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows nothing read from a website the government no longer has", async () => {

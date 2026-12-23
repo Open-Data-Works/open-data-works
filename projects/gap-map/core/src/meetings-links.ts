@@ -777,16 +777,19 @@ async function governmentsById(
 export const LINK_RECHECK_AGE_DAYS = 14;
 /**
  * The labelled rows (LABELLED_LINK_MAX_AGE_DAYS) are checked again a slice a day, each row once in
- * this many days. The slice goes by row id, so a government's rows, which are numbered in a run,
- * fall on different days, and a link that never answers cannot take another's place.
+ * this many days. The slice goes by government and date, which stay the same when a page is read
+ * again and its rows get new ids, and which spread a site's links over the cycle. A link that never
+ * answers cannot take another's place.
  */
 export const LABELLED_RECHECK_CYCLE_DAYS = 60;
 
 /** Whether a labelled row's links are checked on `day` (YYYY-MM-DD). */
-export function inRecheckSlice(extractionId: number, day: string): boolean {
+export function inRecheckSlice(governmentId: string, date: string, day: string): boolean {
   const n = Date.parse(`${day}T00:00:00Z`) / 86_400_000;
   if (!Number.isInteger(n)) throw new Error(`not a day: ${day}`);
-  return extractionId % LABELLED_RECHECK_CYCLE_DAYS === n % LABELLED_RECHECK_CYCLE_DAYS;
+  let hash = 0;
+  for (const c of `${governmentId} ${date}`) hash = (hash * 31 + c.charCodeAt(0)) % 1_000_003;
+  return hash % LABELLED_RECHECK_CYCLE_DAYS === n % LABELLED_RECHECK_CYCLE_DAYS;
 }
 /** Most rows one GET /admin/meetings/extraction-links answers (D1 binds at most 100). */
 export const MAX_EXTRACTION_LINK_IDS = 90;

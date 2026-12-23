@@ -55,9 +55,8 @@ export interface Section {
 
 /** Meetings read from a government's own meetings page. Board and title are left out: unchecked. */
 export interface OwnSiteMeetings {
-  /** Their meetings page, and the day we read it. */
-  page_url: string;
-  read_at: string | null;
+  /** The pages that list the meetings below, each with the day we read it. */
+  pages: { url: string; read_at: string | null }[];
   meetings: OwnSiteMeeting[];
 }
 
@@ -66,6 +65,8 @@ export interface OwnSiteMeeting {
   agenda_url: string | null;
   minutes_url: string | null;
   video_url: string | null;
+  /** Dated after today. */
+  upcoming: boolean;
   /** How it was checked: MEETING_READINGS (meetings-links.ts). */
   reading: string;
   /** The oldest day its links were checked (YYYY-MM-DD). */

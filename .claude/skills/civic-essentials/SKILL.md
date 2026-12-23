@@ -895,7 +895,7 @@ projects/gap-map/scripts/meetings-extract.mjs --state CO [--dry-run] [--out FILE
    - **Daily slice of the labelled rows' links:** rows with `reading` = `document_not_opened` keep
      their links for `LABELLED_LINK_MAX_AGE_DAYS` (90) days. Run `ADMIN_SECRET=proxy-injected node
 projects/gap-map/scripts/meetings-link-recheck.mjs --labelled` once a day, after the nightly
-     export has published: it checks one slice in `LABELLED_RECHECK_CYCLE_DAYS` (60), by row id, so
+     export has published: it checks one slice in `LABELLED_RECHECK_CYCLE_DAYS` (60), by government and date, so
      a site's links are spread over the cycle. A missed day: `--labelled --day YYYY-MM-DD`; a
      slice missed for a whole cycle leaves the public file when its links turn 90 days old.
    - **Own-website meetings on the place page:** shown only when no platform meeting is held

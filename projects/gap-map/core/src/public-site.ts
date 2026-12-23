@@ -461,36 +461,56 @@ function screenMeetingRow<R extends Row>(r: R): R {
   return out as R;
 }
 
-/** Rows of a government's own meetings page read to find MEETINGS_SHOWN public ones. */
-const OWN_SITE_ROWS = 40;
+/** A government's newest own-website rows looked at, and how many are put to the gate at a time. */
+const OWN_SITE_ROWS = 500;
+const OWN_SITE_STEP = 40;
+/** Steps of past rows put to the gate before giving up: a page may list years of dead links. */
+const OWN_SITE_STEPS = 3;
 
 /**
- * The latest meetings a government lists on its own website, under the public file's own gate and
- * labels (shapeMeetingPageRows). Null when none is public.
+ * The latest meetings a government lists on its own website that are public: the public file's own
+ * gate and labels (shapeMeetingPageRows), past ones first, then the next upcoming ones, as
+ * shownMeetings orders them. Null when none is found public among the newest.
  */
 export async function ownSiteMeetings(
   db: D1Database,
   id: string,
   now: Date,
 ): Promise<OwnSiteMeetings | null> {
-  const until = upcomingUntil(now.toISOString().slice(0, 10));
-  const rows = await governmentPageExtractions(db, id, until, OWN_SITE_ROWS);
-  if (rows.length === 0) return null;
-  const shown = shapeMeetingPageRows(await withPublishDecisions(db, rows, now), id).slice(
-    0,
-    MEETINGS_SHOWN,
+  const today = now.toISOString().slice(0, 10);
+  const far = new Date(now.getTime() + MEETING_FUTURE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const all = await governmentPageExtractions(db, id, far, OWN_SITE_ROWS);
+  if (all.length === 0) return null;
+  const readAt = new Map(all.map((r) => [r.id, day(r.read_at)]));
+  const isPublic = async (rows: typeof all) =>
+    rows.length ? shapeMeetingPageRows(await withPublishDecisions(db, rows, now), id, all) : [];
+  const past = all.filter((r) => r.meeting_date <= today);
+  const ahead = all
+    .filter((r) => r.meeting_date > today && r.meeting_date <= upcomingUntil(today))
+    .reverse()
+    .slice(0, OWN_SITE_STEP);
+  const next = await isPublic(ahead);
+  const held: Row[] = [];
+  for (let i = 0; i < OWN_SITE_STEPS && held.length < MEETINGS_SHOWN; i++)
+    held.push(...(await isPublic(past.slice(i * OWN_SITE_STEP, (i + 1) * OWN_SITE_STEP))));
+  const shown = shownMeetings(
+    [...held.map((r) => ({ r, upcoming: 0 })), ...next.map((r) => ({ r, upcoming: 1 }))].map(
+      ({ r, upcoming }) => ({ ...r, date: r["meeting_date"] ?? null, upcoming }),
+    ),
   );
-  const first = shown[0];
-  if (!first) return null;
+  if (shown.length === 0) return null;
   const text = (v: unknown) => (typeof v === "string" ? v : null);
+  const pages = new Map(
+    shown.map((r) => [String(r["page_url"]), readAt.get(Number(r["extraction_id"])) ?? null]),
+  );
   return {
-    page_url: String(first["page_url"]),
-    read_at: day(rows.find((r) => r.id === first["extraction_id"])?.read_at),
+    pages: [...pages].map(([url, read_at]) => ({ url, read_at })),
     meetings: shown.map((r) => ({
-      date: String(r["meeting_date"]),
+      date: String(r["date"]),
       agenda_url: text(r["agenda_url"]),
       minutes_url: text(r["minutes_url"]),
       video_url: text(r["video_url"]),
+      upcoming: String(r["date"]) > today,
       reading: String(r["reading"]),
       links_checked_on: String(r["links_checked_on"]),
     })),
@@ -853,6 +873,8 @@ export function profileTopics(sections: readonly Section[], hasWebsite: boolean)
         section: "meetings",
       };
     }
+    if (cat === "meetings" && meetings?.own_site)
+      return { id: cat, label, status: "read", detail: "its own website", section: "meetings" };
     return {
       id: cat,
       label,
@@ -1152,7 +1174,7 @@ export const SECTION_FIELDS: readonly FieldDoc[] = [
   {
     name: "own_site",
     description:
-      "Meetings only, when we hold none from a platform: the latest ones listed on the government's own website (page_url, read_at, and per meeting its date, links, reading and links_checked_on). reading is document_read (we opened the agenda or minutes and it fits the date) or document_not_opened (the links work; the date was read from the website's own text). Otherwise null.",
+      "Meetings only, when we hold none from a platform: the latest public ones from the government's own website: pages (url, read_at) and meetings (date, agenda_url, minutes_url, video_url, upcoming, reading, links_checked_on), which meetings.csv then holds. reading is document_read (we opened the agenda or minutes and it fits the date) or document_not_opened (the links work; the date was read from the website's own text). Otherwise null.",
   },
 ];
 
@@ -1395,6 +1417,8 @@ async function allMeetings(db: D1Database, id: string): Promise<Row[]> {
 
 /** A section's export rows; an empty section exports one row saying what was checked. */
 function sectionRows(s: Section, allMeetingRows: Row[]): Row[] {
+  // Meetings from its own website have other columns than a platform's: SECTION_FIELDS, own_site.
+  if (s.own_site) return s.own_site.meetings.map((m) => ({ ...m, upcoming: m.upcoming ? 1 : 0 }));
   if (s.status === "none") {
     return [
       { status: "no data", checked: s.checked, source: s.source, source_date: s.source_date },

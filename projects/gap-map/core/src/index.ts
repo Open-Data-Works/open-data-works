@@ -926,6 +926,7 @@ export {
   LINK_RECHECK_AGE_DAYS,
   MAX_EXTRACTION_LINK_IDS,
   extractionLinks,
+  inRecheckSlice,
   linksDue,
   LABELLED_LINK_MAX_AGE_DAYS,
   LINK_CHECK_MAX_AGE_DAYS,

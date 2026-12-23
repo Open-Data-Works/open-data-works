@@ -222,6 +222,7 @@ function srcLine(s) {
 /** Meetings listed on the government's own website, each with how it was checked. */
 function ownSiteBody(o) {
   const opened = o.meetings.some((m) => m.reading === "document_read");
+  const ahead = (m) => (m.upcoming ? "Upcoming · " : "");
   const unopened = o.meetings.some((m) => m.reading !== "document_read");
   return el(
     "div",
@@ -229,9 +230,14 @@ function ownSiteBody(o) {
     el(
       "p",
       { class: "how" },
-      "The latest meetings listed on ",
-      link(o.page_url, "its own website"),
-      o.read_at ? `, read ${dayText(o.read_at)}.` : ".",
+      "The latest meetings we could check on ",
+      o.pages.length > 1 ? "its own website: " : "",
+      o.pages.flatMap((p, i) => [
+        i ? ", " : "",
+        link(p.url, o.pages.length > 1 ? `page ${i + 1}` : "its own website"),
+        p.read_at ? ` (read ${dayText(p.read_at)})` : "",
+      ]),
+      ".",
     ),
     o.meetings.map((m) =>
       el(
@@ -244,8 +250,8 @@ function ownSiteBody(o) {
           el("small", {
             text:
               m.reading === "document_read"
-                ? "Document opened: it fits this date"
-                : `Document not opened · links worked ${dayText(m.links_checked_on)}`,
+                ? `${ahead(m)}Document opened: it fits this date`
+                : `${ahead(m)}Document not opened · links worked ${dayText(m.links_checked_on)}`,
           }),
         ),
         el(

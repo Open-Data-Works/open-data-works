@@ -31,7 +31,7 @@ const planFile = option(args, "plan", undefined);
 const site = option(args, "public", "https://opendataworks.org").replace(/\/$/, "");
 const labelled = args.includes("--labelled");
 const day = option(args, "day", new Date().toISOString().slice(0, 10));
-if (labelled) inRecheckSlice(0, day); // a mistyped day fails before anything is fetched
+if (labelled) inRecheckSlice("", "", day); // a mistyped day fails before anything is fetched
 const concurrency = option(args, "concurrency", "10");
 const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const FILE = "odw-meetings-csv.zip";
@@ -58,11 +58,13 @@ try {
   const [header, ...rows] = parseCsv(csv.stdout.toString("utf8"));
   const idAt = header.indexOf("extraction_id");
   if (idAt < 0) throw new Error("the meeting pages file has no extraction_id column");
+  const govAt = header.indexOf("government_id");
+  const dateAt = header.indexOf("meeting_date");
   // A file from before the column holds only rows whose document was read.
   const readingAt = header.indexOf("reading");
   const wanted = (r) => {
     const read = readingAt < 0 || r[readingAt] === "document_read";
-    return labelled ? !read && inRecheckSlice(Number(r[idAt]), day) : read;
+    return labelled ? !read && inRecheckSlice(r[govAt], r[dateAt], day) : read;
   };
   const ids = rows
     .filter((r) => r.length === header.length)
