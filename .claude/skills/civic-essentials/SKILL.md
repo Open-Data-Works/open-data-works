@@ -942,6 +942,8 @@ node projects/gap-map/scripts/meetings-doc-text.mjs --states PA,WI [--max-docs 2
      grows only as documents are read, within the 6 GB cap (raised from 3 GB by the principal, 2026-12-06). `--dry-run` reads in
      memory and judges locally: the projection before the routes are deployed.
      Never publish a row the gate holds; re-run the sweep instead.
+     Word files (.docx, .doc) are read too (2026-12-23, `core/src/word-text.ts`): first page only, the
+     kind judged from the bytes, same 6 GB cap; a Word link answered `unreadable` before is read again.
    - **Hand checks:** `POST /admin/meetings/checks {sample, checked_by, checks: [{meeting_id |
 extraction_id, checked_url, evidence_snapshot_id?, date_ok, time_ok, body_ok, agenda_ok,
 verdict, note}]}` (≤ 50 a post; unknown ids refuse the post; a target the sample already holds

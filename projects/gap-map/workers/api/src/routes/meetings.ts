@@ -327,7 +327,7 @@ meetings.post("/link-checks", async (c) => {
   return c.json(out);
 });
 
-// PUT /admin/meetings/documents?url=<document URL> (body: the PDF's bytes) — the document-text
+// PUT /admin/meetings/documents?url=<document URL> (body: the PDF's or Word file's bytes) — the document-text
 // check (scripts/meetings-doc-text.mjs) stores each agenda or minutes PDF it read, byte for byte,
 // in R2 civic-sources + source_snapshots (source meeting_pdfs; an identical file is not stored
 // twice). 400: not a PDF or over 10 MB. 507: the source's storage budget is spent (the run stops).

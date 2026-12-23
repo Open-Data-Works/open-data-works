@@ -15,6 +15,7 @@
  * A link never read is unaffected.
  * @module
  */
+import { wordFileKind } from "./word-file.js";
 import { COMPATIBLE_TYPES, datesIn, meetingTypes, withoutPostedDates } from "./meetings-page.js";
 import { storeUploadedSnapshot, type UploadedSnapshot } from "./directory.js";
 import { sha256Hex } from "./sources.js";
@@ -35,7 +36,7 @@ const MAX_URL = 2000;
 /** URLs per `IN (...)` lookup (D1 binds at most 100 parameters). */
 const LOOKUP_CHUNK = 90;
 
-/** read: page 1 has text. unreadable: stored but no text (a scan) or no PDF. not_read: not fetched. */
+/** read: page 1 has text. unreadable: stored but no text (a scan), or neither a PDF nor a Word file (not_pdf). not_read: not fetched. */
 export const DOC_TEXT_STATUSES = ["read", "unreadable", "not_read"] as const;
 export type DocTextStatus = (typeof DOC_TEXT_STATUSES)[number];
 export const DOC_TEXT_REASONS = [
@@ -554,8 +555,21 @@ export class MeetingDocumentError extends Error {
   }
 }
 
+/** What the check stores and reads, by the file's own bytes: its extension and content type. */
+export const MEETING_DOCUMENT_TYPES = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  doc: "application/msword",
+} as const;
+export type MeetingDocumentKind = keyof typeof MEETING_DOCUMENT_TYPES;
+
+export function meetingDocumentKind(bytes: Uint8Array): MeetingDocumentKind | null {
+  const start = new TextDecoder().decode(bytes.subarray(0, 1024));
+  return start.includes("%PDF-") ? "pdf" : wordFileKind(bytes);
+}
+
 /** The stored file's name: the URL's last path segment, made safe ("Agenda-Feb-3.pdf"). */
-export function meetingDocumentFilename(url: string): string {
+export function meetingDocumentFilename(url: string, kind: MeetingDocumentKind = "pdf"): string {
   let name = "";
   try {
     name = decodeURIComponent(new URL(url).pathname.split("/").pop() ?? "");
@@ -563,17 +577,17 @@ export function meetingDocumentFilename(url: string): string {
     name = "";
   }
   name = name
-    .replace(/\.pdf$/i, "")
+    .replace(/\.(?:pdf|docx?)$/i, "")
     .replace(/[^A-Za-z0-9._-]+/g, "-")
     .replace(/^[-.]+|[-.]+$/g, "")
     .slice(0, 90);
-  return `${name || "document"}.pdf`;
+  return `${name || "document"}.${kind}`;
 }
 
 /**
- * Stores an agenda or minutes PDF the check fetched, byte for byte, in R2 (source
+ * Stores an agenda or minutes file the check fetched, byte for byte, in R2 (source
  * MEETING_DOCUMENT_SOURCE) and registers it in source_snapshots. An identical file already stored
- * is not stored again. Refused: not a PDF, more than MAX_MEETING_DOCUMENT_BYTES, or a new file that
+ * is not stored again. Refused: not a PDF or Word file, more than MAX_MEETING_DOCUMENT_BYTES, or a new file that
  * would take the source past MEETING_DOCUMENTS_BUDGET_BYTES (507: the run stops). The budget is
  * checked before each store, so concurrent uploads can pass it by at most one file each.
  */
@@ -588,8 +602,8 @@ export async function storeMeetingDocument(
   if (data.byteLength === 0 || data.byteLength > MAX_MEETING_DOCUMENT_BYTES) {
     throw new MeetingDocumentError(`body must be 1..${MAX_MEETING_DOCUMENT_BYTES} bytes`, 400);
   }
-  const magic = new TextDecoder().decode(new Uint8Array(data, 0, Math.min(1024, data.byteLength)));
-  if (!magic.includes("%PDF-")) throw new MeetingDocumentError("body must be a PDF", 400);
+  const kind = meetingDocumentKind(new Uint8Array(data));
+  if (!kind) throw new MeetingDocumentError("body must be a PDF or a Word file", 400);
   const sha256 = await sha256Hex(data);
   const seen = await db
     .prepare(`SELECT 1 FROM source_snapshots WHERE source = ? AND sha256 = ?`)
@@ -615,8 +629,8 @@ export async function storeMeetingDocument(
       sourceUrl: url,
       // Always under its hash: two uploads of different files named "Agenda.pdf" at once must
       // never share a key (one would overwrite the other in R2 before either is registered).
-      filename: `${sha256.slice(0, 12)}-${meetingDocumentFilename(url)}`,
-      contentType: "application/pdf",
+      filename: `${sha256.slice(0, 12)}-${meetingDocumentFilename(url, kind)}`,
+      contentType: MEETING_DOCUMENT_TYPES[kind],
     },
     data,
     now,
