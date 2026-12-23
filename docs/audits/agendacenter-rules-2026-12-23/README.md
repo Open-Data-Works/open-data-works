@@ -98,3 +98,10 @@ it, it accepted 210 agendas against 197 (7% more). On the 565 unseen links it ga
 an entry with no doubt raised, though its first version had read 99 of 100 randomly drawn items right in a
 blind check of 56 agendas: a passing sample did not show that risk. To accept more agendas, start from what
 is refused most (scans, agendas with no numbers at all), not from this.
+
+**A packet's file list read as an agenda, refused since `2026-12-24.4`.** CivicPlus can print an outline of
+a meeting's files ("1. City Council Agenda", "Documents: ...PDF"). The older rule refused it only when half
+of its entries were agendas or packets. One was found in the first 204 agendas loaded (Coalville UT), and 2
+in the 307 accepted from the six sets above. An outline that lists the meeting's own agenda is now refused.
+On the same 1,645 PDFs those 2 are the only accepted agendas that change. Earlier refusals stand
+(`AGENDA_PDF_REFUSALS_STAND`), so no PDF is downloaded again for this version.
