@@ -1182,3 +1182,48 @@ ul.bystatus li span {
   height: 18px;
   margin: 0;
 }
+
+/* Topic trackers (/topics): the parts above, plus the quoted record. */
+.tfilter .row {
+  align-items: flex-end;
+}
+.tfilter .fld {
+  min-width: 0;
+}
+.tfilter .actions {
+  border-top: 0;
+  padding: 12px 0 0;
+}
+.tfilter .actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.doc .titem,
+.doc ul.res li {
+  max-width: none;
+}
+.tcount {
+  margin: 18px 0 6px;
+}
+.doc .titem h3 {
+  margin: 0;
+}
+.titem p {
+  margin: 4px 0;
+}
+.titem blockquote {
+  margin: 8px 0;
+  padding: 0 0 0 12px;
+  border-left: 3px solid var(--line);
+  max-width: 68ch;
+}
+.titem .tag {
+  white-space: normal;
+}
+.tlinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 16px;
+}
