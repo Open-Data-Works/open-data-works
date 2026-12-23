@@ -304,7 +304,7 @@ async function fetchFor(p, tenant, req, accept, binary = false) {
   if (leftAlone(p, tenant)) return { failure: "left_alone" };
   const r = await politeFetch(p, req, accept, binary, () => leftAlone(p, tenant));
   if (r.failure === "left_alone") return r;
-  if (r.page) pageServed(new URL(r.page.finalUrl).origin);
+  if (r.page) pageServed(new URL(req.url).origin);
   if (r.robotsRefused) refusedClients.add(`${p}|${tenant}`);
   refusals.note(p, tenant, r.page ? null : (refusalOf(p, r) ?? r.failure));
   await refusals.settle();

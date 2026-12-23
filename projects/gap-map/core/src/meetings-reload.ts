@@ -242,12 +242,14 @@ export function reloadOrder(sources: readonly DueMeetingSource[]): DueMeetingSou
   for (const s of sorted) queues.set(s.platform, [...(queues.get(s.platform) ?? []), s]);
   for (const [platform, oldest] of queues) {
     const good = oldest.filter((s) => s.lastComplete !== null && !s.failing);
-    const recent = good.slice(good.length - Math.floor(oldest.length / 3) - 1).reverse();
+    const recent = good.slice(-Math.floor(oldest.length / 3) - 1).reverse();
     const rest = oldest.filter((s) => !recent.includes(s));
     const last = recent.shift();
     const order: DueMeetingSource[] = [];
+    // Two between each, more when too few let us in the last time.
+    const gap = Math.max(2, Math.ceil(rest.length / (recent.length + 1)));
     while (rest.length > 0 || recent.length > 0)
-      order.push(...rest.splice(0, 2), ...recent.splice(0, 1));
+      order.push(...rest.splice(0, gap), ...recent.splice(0, 1));
     queues.set(platform, last ? [...order, last] : order);
   }
   // Each platform keeps its places in the list, so none waits for another's to be through.

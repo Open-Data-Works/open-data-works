@@ -158,6 +158,13 @@ describe("reloadOrder", () => {
     expect(names([])).toEqual([]);
   });
 
+  it("spreads the ones that let us in when they are few", () => {
+    const shut = Array.from({ length: 10 }, (_, i) => source(`x${i}`, null));
+    const good = Array.from({ length: 3 }, (_, i) => source("G", `2026-12-0${i + 1}`));
+    const order = names([...shut, ...good]).map((t) => t[0]);
+    expect(order.join("")).toBe("xxxxGxxxxGxxG");
+  });
+
   it("old sources that refuse by themselves never stop the platform, and are recorded", () => {
     const shut = ["w1", "w2", "w3", "w4"];
     const all = [
