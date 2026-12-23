@@ -5,10 +5,11 @@ repository: website verification, the civic-essentials crawler, meeting and agen
 source loaders and research pilots.
 
 1. **Honest User-Agent.** Every request names the project and says it is an automated client
-   (for example `CivicDirectory/1.0 (+<project repository URL>)`). We never present ourselves as
+   (`OpenDataWorks/1.0`, with a link to a page about our reader). We never present ourselves as
    a person's browser.
 2. **robots.txt is honored.** We read a host's robots.txt before fetching from it and skip every
-   path it disallows for us. Where it sets a crawl delay, we wait at least that long between
+   path it disallows for us. A rule under any name we used before (CivicLedger, CivicLedgerBot,
+   CivicDirectory) counts as a rule for us. Where it sets a crawl delay, we wait at least that long between
    requests; otherwise we space requests to one host (2 seconds or more in checks and pilots).
 3. **No work-arounds.** We do not work around bot challenges, CAPTCHAs, logins, paywalls, rate
    limits or other walls: no rotating addresses, no headless-browser tricks, no borrowed

@@ -1,4 +1,4 @@
-const USER_AGENT = "OpenDataWorks/1.0 (+https://opendataworks.org)";
+const USER_AGENT = "OpenDataWorks/1.0 (+https://opendataworks.org/reader)";
 
 export interface RobotsPolicy {
   allowed: boolean;

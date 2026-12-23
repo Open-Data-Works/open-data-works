@@ -20,9 +20,9 @@ export class RobotsRefused extends Error {
   }
 }
 
-/** A `politeFetch` under one User-Agent. `getter` is shared by callers that pace requests too. */
-export function politeFetcher(userAgent) {
-  const getter = new PoliteGetter(fetch, { userAgent });
+/** A `politeFetch` under our one name. `getter` is shared by callers that pace requests too. */
+export function politeFetcher() {
+  const getter = new PoliteGetter(fetch);
 
   /**
    * `init`: method, body, headers as for fetch; `timeoutMs` bounds each request, not the waits.

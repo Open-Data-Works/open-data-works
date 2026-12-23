@@ -26,7 +26,7 @@ import {
   resolve,
   sleep,
   MAX_CRAWL_DELAY_MS,
-  MIN_DELAY_MS,
+  NO_ROBOTS,
 } from "./lib/polite.mjs";
 import {
   MAX_CRAWL_PAGES,
@@ -84,10 +84,7 @@ async function crawl(site) {
   const robotsKind = robotsAnswer(robotsPage);
   if (robotsKind === "wall")
     return { ...base, site_access: "blocked_waf", pages: [], sitemap_urls: null };
-  const robots =
-    robotsKind === "file"
-      ? parseRobots(robotsPage.body)
-      : { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] };
+  const robots = robotsKind === "file" ? parseRobots(robotsPage.body) : NO_ROBOTS;
   if (!allowed(robots, site.url) || robots.delayMs > MAX_CRAWL_DELAY_MS)
     return { ...base, site_access: "blocked_robots", pages: [], sitemap_urls: null };
 
@@ -117,7 +114,7 @@ async function crawl(site) {
         kind === "file"
           ? parseRobots(r.body)
           : kind === "none" && r.status < 500
-            ? { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] }
+            ? NO_ROBOTS
             : null, // no answer, a wall or a server error: ask nothing of that host
       );
     }

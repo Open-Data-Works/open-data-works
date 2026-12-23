@@ -10,6 +10,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { USER_AGENT } from "../polite-get.js";
 import { runNode, scriptRig } from "./script-run.js";
 
 const { TREE, SCRIPTS } = scriptRig();
@@ -145,7 +146,7 @@ describe(
       expect(hits["g"]!.map((h) => h.url)).toEqual(["/robots.txt", "/robots.txt", "/two"]);
       // Our real User-Agent, never a browser's.
       const uas = new Set(Object.values(hits).flatMap((h) => h.map((x) => x.ua)));
-      expect([...uas]).toEqual(["CivicLedger/1.0 opendataworks.org"]);
+      expect([...uas]).toEqual([USER_AGENT]);
       const all = <T>(k: string) => reports.flatMap((x) => (x[k] as T[] | undefined) ?? []);
       expect(all<{ candidate_id: number; status: number }>("pages")).toEqual([
         expect.objectContaining({ candidate_id: 1, status: 200, final_url: `${base["a"]}/home` }),

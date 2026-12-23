@@ -36,7 +36,7 @@ SHEET = "General Purpose"
 WORKBOOK = "Govt_Units_2022_Final.xlsx"
 UNIT_TYPES = {"1 - COUNTY": "county", "2 - MUNICIPAL": "municipal", "3 - TOWNSHIP": "township"}
 BATCH = 500
-USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)"
+USER_AGENT = "OpenDataWorks/1.0 (+https://opendataworks.org/reader)"
 
 
 def api(base, secret, path, body=None):
@@ -45,7 +45,7 @@ def api(base, secret, path, body=None):
         data=json.dumps(body).encode() if body is not None else None,
         method="POST" if body is not None else "GET",
         headers={"Authorization": f"Bearer {secret}", "Content-Type": "application/json",
-                 "User-Agent": "civic-directory-loader/1.0"},
+                 "User-Agent": USER_AGENT},
     )
     with urllib.request.urlopen(req, timeout=120) as res:
         return json.loads(res.read())

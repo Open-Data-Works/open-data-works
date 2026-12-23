@@ -45,8 +45,7 @@ import {
 } from "../core/dist/index.js";
 import { politeFetcher } from "./lib/polite-request.mjs";
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
-const { politeFetch, delayFor } = politeFetcher(USER_AGENT);
+const { politeFetch, delayFor } = politeFetcher();
 // The least wait between two GETs to a publisher's host (nationalopioidsettlement.com asks for
 // Crawl-delay: 10); a longer one in its robots.txt wins, up to the 30 s we wait at most.
 const CRAWL_DELAY_MS = 11_000;

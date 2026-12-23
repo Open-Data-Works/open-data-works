@@ -455,7 +455,14 @@ export {
   isAutoRequeueTick,
 } from "./essentials-auto-requeue.js";
 export type { AutoRequeueSummary, RequeueCohort } from "./essentials-auto-requeue.js";
-export { MAX_CRAWL_DELAY_MS, PoliteGetter, robotsAllows, whyRefused } from "./polite-get.js";
+export {
+  MAX_CRAWL_DELAY_MS,
+  PoliteGetter,
+  USER_AGENT,
+  readRobots,
+  robotsAllows,
+  whyRefused,
+} from "./polite-get.js";
 export {
   ESSENTIALS_VERIFY_VIA,
   RENDER_HELD_STATUS,

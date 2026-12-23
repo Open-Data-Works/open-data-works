@@ -22,6 +22,12 @@ const MAX_ROBOTS_REDIRECTS = 5;
 const CHALLENGE_PAGE_CHARS = 20_000;
 
 /**
+ * The one name every reader of ours gives, with the page that says what we read and how to stop us.
+ * `user-agent.test.ts` fails when a file names itself some other way.
+ */
+export const USER_AGENT = "OpenDataWorks/1.0 (+https://opendataworks.org/reader)";
+
+/**
  * Every name our readers use or have used. A site that names any of them is naming us: a rule
  * written for an old name still holds.
  */
@@ -143,7 +149,6 @@ export type PoliteAnswer =
 export class OutOfTimeError extends Error {}
 
 export interface PoliteOptions {
-  userAgent: string;
   sleep?: (ms: number) => Promise<void>;
   clock?: () => number;
   /** No request starts later than this after the getter was made (OutOfTimeError). */
@@ -175,7 +180,7 @@ export class PoliteGetter {
   constructor(
     /** For our own API calls only (public DNS), never for a page. */
     readonly rawFetch: typeof fetch,
-    private readonly opts: PoliteOptions,
+    private readonly opts: PoliteOptions = {},
   ) {
     this.sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.clock = opts.clock ?? Date.now;
@@ -196,7 +201,7 @@ export class PoliteGetter {
   }
 
   private request(url: string, accept: string, signal: AbortSignal, init: RequestExtras = {}) {
-    const headers = { ...init.headers, "User-Agent": this.opts.userAgent, Accept: accept };
+    const headers = { ...init.headers, "User-Agent": USER_AGENT, Accept: accept };
     // Called unbound: Workers refuse a `fetch` whose `this` is another object.
     const fetchFn = this.rawFetch;
     return fetchFn(url, { ...init, redirect: "manual", headers, signal });
