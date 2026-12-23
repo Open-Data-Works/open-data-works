@@ -1434,6 +1434,7 @@ export function parseIqm2Calendar(html: string, tenant: string): ParsedListing {
     };
     const type = fact("Type");
     const board = fact("Board");
+    const time = clockTime(when![4]);
     const place = facts
       .slice(facts.findIndex((f) => f.startsWith("Status:")) + 1)
       .flatMap((f) => htmlText(f) ?? []);
@@ -1456,7 +1457,8 @@ export function parseIqm2Calendar(html: string, tenant: string): ParsedListing {
       body: bodyName(board),
       title,
       meetingDate: date,
-      meetingTime: clockTime(when![4]),
+      // Midnight is a meeting entered without its time (Revere's agendas say 5:30 and 6:00 PM).
+      meetingTime: time === "00:00" ? null : time,
       cancelled: /^cancell?ed$/i.test(fact("Status") ?? "") || titleSaysCancelled(title, date),
       agendaUrl: first("agenda") ?? first("packet"),
       minutesUrl: first("minutes"),
