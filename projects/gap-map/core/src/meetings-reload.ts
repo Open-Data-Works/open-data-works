@@ -7,7 +7,6 @@
 // oldest first, from RECENT_DAYS_BACK days back to as far ahead as the platform lists; once
 // in every FULL_EVERY_DAYS days the listing goes FULL_DAYS_BACK back instead, for meetings changed or deleted
 // long after they were held. AgendaCenter has no date range: one page, the latest year.
-import { refusedNote } from "./agenda-reread.js";
 import {
   FULL_DAYS_BACK,
   MEETINGS_COMPLETE_FLOW,
@@ -231,6 +230,32 @@ export function byLastComplete(a: DueMeetingSource, b: DueMeetingSource): number
   return (a.lastComplete ?? "").localeCompare(b.lastComplete ?? "") || a.id - b.id;
 }
 
+/**
+ * The order to read them in: the oldest first, with every third source of a platform, and its last,
+ * the one read whole most recently. So when the platform itself refuses us, three requests show it
+ * (RefusalStop), while a few old sources that refuse by themselves always meet one that answers:
+ * their refusals are recorded as their own, and they cannot stop the platform again every day.
+ */
+export function reloadOrder(sources: readonly DueMeetingSource[]): DueMeetingSource[] {
+  const sorted = [...sources].sort(byLastComplete);
+  const queues = new Map<string, DueMeetingSource[]>();
+  for (const s of sorted) queues.set(s.platform, [...(queues.get(s.platform) ?? []), s]);
+  for (const [platform, oldest] of queues) {
+    const good = oldest.filter((s) => s.lastComplete !== null && !s.failing);
+    const recent = good.slice(-Math.floor(oldest.length / 3) - 1).reverse();
+    const rest = oldest.filter((s) => !recent.includes(s));
+    const last = recent.shift();
+    const order: DueMeetingSource[] = [];
+    // Two between each, more when too few let us in the last time.
+    const gap = Math.max(2, Math.ceil(rest.length / (recent.length + 1)));
+    while (rest.length > 0 || recent.length > 0)
+      order.push(...rest.splice(0, gap), ...recent.splice(0, 1));
+    queues.set(platform, last ? [...order, last] : order);
+  }
+  // Each platform keeps its places in the list, so none waits for another's to be through.
+  return sorted.map((s) => queues.get(s.platform)!.shift()!);
+}
+
 /** What meetings-load.mjs --due prints on its `done` line, as far as the report reads it. */
 export interface ReloadTotals {
   due: number;
@@ -277,7 +302,7 @@ export function reloadReport(run: ReloadRun): { line: string; problem: boolean }
   if (!l) why.push("the loader ended without a summary");
   else {
     const failed = l.sources - l.complete;
-    if (l.refusedBy.length > 0) why.push(`${refusedNote(l.refusedBy)}; stopped asking`);
+    if (l.refusedBy.length > 0) why.push(`${l.refusedBy.join(", ")} refused us; stopped asking`);
     else if (run.loaderExit !== 0) why.push(`the loader exited ${run.loaderExit ?? "killed"}`);
     if (l.errors > 0) why.push(`${n(l.errors)} script errors`);
     if (l.truncated > 0) why.push(`${n(l.truncated)} listings longer than a load reads`);

@@ -303,7 +303,7 @@ describe("reloadReport", () => {
 
   it("says PROBLEM and why", () => {
     for (const [over, why] of [
-      [{ refusedBy: ["legistar"] }, "legistar refused 5 clients in a row; stopped asking"],
+      [{ refusedBy: ["legistar"] }, "legistar refused us; stopped asking"],
       [{ errors: 2 }, "2 script errors"],
       [{ truncated: 1 }, "1 listings longer than a load reads"],
       [{ complete: 400 }, "110 of 510 sources not read whole"],

@@ -2,92 +2,14 @@ import { describe, expect, it } from "vitest";
 import { AGENDA_ITEMS_FLOW } from "../agenda-items.js";
 import type { LoaderTotals } from "../agenda-reread.js";
 import {
-  REFUSALS_TO_STOP,
   REREAD_KILL_MINUTES,
   REREAD_MAX_MINUTES,
   REREAD_SCREEN_MINUTES,
-  RefusalStop,
-  refusedNote,
   lastAgendaWrite,
   rereadReport,
   rereadWindow,
 } from "../agenda-reread.js";
 import { migratedD1 } from "./sqlite-d1.js";
-
-describe("RefusalStop", () => {
-  const cities = Array.from({ length: REFUSALS_TO_STOP }, (_, i) => `city${i}`);
-
-  it("stops a platform after refusals in a row from different clients, and only that one", () => {
-    const s = new RefusalStop();
-    for (const c of cities.slice(1)) s.note("legistar", c, "wall_403");
-    expect(s.stopped("legistar")).toBe(false);
-    s.note("legistar", cities[0]!, "wall_429");
-    expect(s.stopped("legistar")).toBe(true);
-    expect(s.stopped("escribe")).toBe(false);
-    expect(s.platforms()).toEqual(["legistar"]);
-    // An answer already under way does not open it again.
-    s.note("legistar", "other", null);
-    expect(s.stopped("legistar")).toBe(true);
-  });
-
-  it("one refusing city never trips it, however many meetings it has", () => {
-    const s = new RefusalStop();
-    for (let i = 0; i < 100; i++) s.note("legistar", "city", "wall_403");
-    expect(s.stopped("legistar")).toBe(false);
-  });
-
-  it.each([null, "http_404", "not_pdf", "too_large", "redirected_off_tenant"])(
-    "an answer (%s) starts the count again",
-    (answer) => {
-      const s = new RefusalStop();
-      for (const c of cities.slice(1)) s.note("legistar", c, "wall_403");
-      s.note("legistar", "other", answer);
-      s.note("legistar", cities[0]!, "wall_403");
-      expect(s.stopped("legistar")).toBe(false);
-    },
-  );
-
-  it("no answer, a server error or a robots rule neither counts nor clears", () => {
-    const s = new RefusalStop();
-    for (const c of cities) {
-      s.note("legistar", c, "no_answer");
-      s.note("legistar", c, "robots");
-      s.note("legistar", c, "http_503");
-    }
-    expect(s.stopped("legistar")).toBe(false);
-    for (const c of cities) {
-      s.note("legistar", c, "wall_403");
-      s.note("legistar", c, "no_answer");
-    }
-    expect(s.stopped("legistar")).toBe(true);
-  });
-});
-
-describe("RefusalStop, Municode Meetings", () => {
-  it.each(["wall_403", "wall_200", "robots", "robots_crawl_delay"])("%s stops it at once", (f) => {
-    const s = new RefusalStop();
-    s.note("municode_meetings", "a-wi", null);
-    // Also from a client whose last answer was a failure.
-    s.note("municode_meetings", "b-wi", f, true);
-    expect(s.stopped("municode_meetings")).toBe(true);
-    expect(refusedNote(s.platforms())).toBe("municode_meetings refused us once");
-  });
-
-  it.each(["no_answer", "http_404", "http_503", "robots_unreachable"])("%s does not", (f) => {
-    const s = new RefusalStop();
-    s.note("municode_meetings", "a-wi", f);
-    expect(s.stopped("municode_meetings")).toBe(false);
-  });
-
-  it("elsewhere a client already failing never counts", () => {
-    const s = new RefusalStop();
-    for (let i = 0; i < 2 * REFUSALS_TO_STOP; i++) s.note("escribe", `c${i}`, "wall_401", true);
-    expect(s.stopped("escribe")).toBe(false);
-    expect(refusedNote(["escribe", "municode_meetings"])).toBe(
-      `escribe refused ${REFUSALS_TO_STOP} clients in a row; municode_meetings refused us once`,
-    );
-  });
-});
 
 describe("rereadWindow", () => {
   it("is 42 to 14 days ago, across a year's end", () => {
@@ -164,7 +86,7 @@ describe("rereadReport", () => {
     [
       "a refusing platform",
       { loader: { ...loader, refusedBy: ["legistar"] }, loaderExit: 1 },
-      /legistar refused 5 clients/,
+      /legistar refused us; stopped asking/,
     ],
     ["a non-zero exit", { loaderExit: 13 }, /loader exited 13/],
     ["a killed loader", { loader: null, loaderExit: null }, /without a summary.*no counts/],

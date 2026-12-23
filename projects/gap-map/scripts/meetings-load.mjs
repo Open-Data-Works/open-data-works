@@ -48,8 +48,11 @@
 //   --max-minutes N        start no new source after N minutes; the rest stays due
 //   --progress-minutes N   a line on how far it is, this often (default 3)
 //
-// A platform that refuses REFUSALS_TO_STOP clients in a row (core RefusalStop) is asked no more in
-// this run, whatever the mode. A source whose last answer was already a failure does not count.
+// A platform that refuses us (core platform-refusal.ts: REFUSALS_TO_STOP clients in a row, 401, 403,
+// 429 or a challenge page) is asked no more in
+// this run, whatever the mode. That is recorded once, for the platform. A source's own refusal is
+// recorded only once the platform has answered another after it; else it stays due, untouched. A
+// source that never let us in, or whose last answer was a failure, counts less toward the stop.
 // Municode Meetings is asked no more after its first refusal: a wall, or a robots.txt that keeps us
 // out, is walled, or no longer states a Crawl-delay (core strictRobotsFailure).
 //
@@ -69,23 +72,25 @@ import {
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
+import { endRefusals, refusalOf, robotsRefusal, pageServed } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
-  isRobotsText,
   isWall,
   parseRobots,
   sleep,
   MAX_CRAWL_DELAY_MS,
+  MIN_DELAY_MS,
   USER_AGENT,
 } from "./lib/polite.mjs";
 import {
   platformDelayMs,
-  refusedNote,
-  strictRobotsFailure,
+  REFUSALS_TO_STOP,
+  REFUSALS_TO_STOP_KNOWN,
+  REFUSALS_TO_STOP_NEW,
   RefusalStop,
   agendaCenterHttpUrl,
-  byLastComplete,
+  reloadOrder,
   meetingFetchRequest,
   meetingSweepBody,
   hostQueues,
@@ -233,28 +238,27 @@ async function fetchRaw(url, accept, post) {
 
 /**
  * The host's robots rules; null when robots.txt gave no answer (try again later), or
- * {unreachable} on a 5xx (RFC 9309: an unreachable robots.txt disallows everything). A 4xx means
- * no robots.txt: nothing disallowed, the 2 s floor still applies.
+ * {unreachable} on a 5xx (RFC 9309: an unreachable robots.txt disallows everything). A 404 means
+ * no robots.txt: nothing disallowed, the 2 s floor still applies. A 401, 403, 429 or a wall in its
+ * place is a refusal ({failure, robotsRefused}, lib/platform-refusal.mjs): nothing else is asked there.
  */
 async function robotsFor(origin, platform) {
   if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
   if (!robotsByHost.has(origin)) {
+    // After a refused robots.txt it is asked for again: no sooner than any other request.
+    const wait = (lastHitByHost.get(origin) ?? 0) + MIN_DELAY_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastHitByHost.set(origin, Date.now());
     const r = await fetchRaw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
     if (!r) return null; // not cached: the next source on this host asks again
     lastHitByHost.set(origin, Date.now());
-    const refused = strictRobotsFailure(platform, {
-      status: r.status,
-      isFile: isRobotsText(r),
-      wall: isWall(r),
-      body: r.body,
-    });
-    if (refused) return { refused };
+    const refused = robotsRefusal(platform, r, origin);
+    if (refused) return refused;
     if (r.status >= 500) {
       // Held for 5 minutes, then asked again: one 503 must not fail every source on a shared
       // host (all Legistar clients are on webapi.legistar.com) for the whole run.
       robotsByHost.set(origin, { unreachable: true, until: Date.now() + 300_000 });
     } else {
-      if (r.status === 429) return null; // asked to slow down: not an answer, try later
       const text = r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? r.body : "";
       const robots = parseRobots(text);
       robotsByHost.set(origin, {
@@ -277,7 +281,7 @@ async function politeAsk(url, accept, platform) {
   const origin = new URL(url).origin;
   const robots = await robotsFor(origin, platform);
   if (!robots) return { failure: "no_answer" };
-  if (robots.refused) return { failure: robots.refused };
+  if (robots.robotsRefused) return robots;
   if (robots.unreachable) return { failure: "robots_unreachable" };
   if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
   if (!allowed(robots, url)) return { failure: "robots" };
@@ -289,6 +293,7 @@ async function politeAsk(url, accept, platform) {
   if (!page) return { failure: "no_answer" };
   if (isWall(page)) return { failure: `wall_${page.status}` };
   if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
+  if (page.status === 200) pageServed(origin);
   return { page };
 }
 
@@ -437,7 +442,9 @@ async function loadSource(source) {
     let result = await politeGet(url, accept, source.platform);
     // An AgendaCenter site whose https gave no answer at all (broken handshake, expired cert) is
     // read over plain http, once, and stored under that URL (core agendaCenterHttpUrl).
-    const httpUrl = agendaCenterHttpUrl(source.platform, url, result.failure);
+    const httpUrl = result.robotsRefused
+      ? null
+      : agendaCenterHttpUrl(source.platform, url, result.failure);
     if (httpUrl) {
       totals.httpFallbacks++;
       url = httpUrl;
@@ -449,9 +456,40 @@ async function loadSource(source) {
       delete result.page;
     }
     // A source that failed last time too is no news about the platform (7 eScribe clients always
-    // answer 401); its answers still count.
-    const known = source.failing === true || source.status === "failing";
-    refusals.note(source.platform, source.tenant, result.failure ?? null, known);
+    // answer 401), nor is one never read; their answers still count. Without the due list's word
+    // (--sources, or sources new to us) it takes more of them.
+    const known =
+      source.failing === true || source.status === "failing" || source.lastComplete === null;
+    const refused = refusalOf(source.platform, result);
+    if (refused || !(known && result.failure))
+      refusals.note(
+        source.platform,
+        source.tenant,
+        refused ?? result.failure ?? null,
+        known
+          ? REFUSALS_TO_STOP_KNOWN
+          : source.lastComplete === undefined
+            ? REFUSALS_TO_STOP_NEW
+            : REFUSALS_TO_STOP,
+      );
+    if (refused && !dryRun) {
+      refusals.hold(
+        source.platform,
+        source.tenant,
+        guarded(source, async () => {
+          if (result.failure === "no_answer") totals.noAnswer++;
+          else totals.failures++;
+          await deliver(source, url, result);
+        }),
+        () => {
+          totals.sources--;
+          left.push(source);
+        },
+      );
+      await refusals.settle();
+      return;
+    }
+    await refusals.settle();
     if (result.failure === "no_answer") totals.noAnswer++;
     else if (result.failure) totals.failures++;
     else totals.responses++;
@@ -480,13 +518,25 @@ async function loadSource(source) {
       sweepsFile,
       `${JSON.stringify({ platform: source.platform, tenant: source.tenant, body })}\n`,
     );
-  if (await postSweep(source, body)) totals.complete++;
-  else left.push(source);
+  if (!(await postSweep(source, body, () => totals.complete++))) left.push(source);
 }
+
+/** Settled in another source's turn, so an error is this one's, not that one's. */
+const guarded = (source, record) => async () => {
+  try {
+    await record();
+  } catch (err) {
+    totals.failures++;
+    process.stderr.write(
+      `source ${source.id} (${source.platform} ${source.tenant}): ${err.message}\n`,
+    );
+  }
+};
 
 /**
  * Asks the platform for each held meeting, a listed one (a control) first, last and in between.
- * {answers}, {failure: reason} at the first answer that settles nothing, or {outOfTime}.
+ * {answers}, {failure: reason} at the first answer that settles nothing ({failure, refused} when the
+ * platform refused us), or {outOfTime}.
  */
 async function lookUp(source, heldIds, listedIds) {
   const controls = lookupControls(listedIds);
@@ -503,19 +553,27 @@ async function lookUp(source, heldIds, listedIds) {
     new URL(meetingLookupUrl(source.platform, source.tenant, "1")).origin,
     source.platform,
   );
-  if (robots && order.length * robots.delayMs > RELOAD_MAX_MINUTES * 60_000)
+  if (robots?.robotsRefused) {
+    refusals.note(source.platform, source.tenant, robots.robotsRefused);
+    return { failure: robots.robotsRefused, refused: true };
+  }
+  if (robots?.delayMs && order.length * robots.delayMs > RELOAD_MAX_MINUTES * 60_000)
     return { failure: "robots_crawl_delay" };
   const answers = [];
   let chars = 0;
   for (const id of order) {
     if (outOfTime()) return { outOfTime: true };
-    if (refusals.stopped(source.platform)) return { failure: `${source.platform} refuses us` };
+    if (refusals.stopped(source.platform))
+      return { failure: `${source.platform} refuses us`, refused: true };
     const url = meetingLookupUrl(source.platform, source.tenant, id);
     if (!url) return { failure: `${id} is not a meeting number` };
     const at = new Date().toISOString();
-    const { page, failure } = await politeAsk(url, "application/json", source.platform);
-    refusals.note(source.platform, source.tenant, failure ?? null);
-    if (failure) return { failure };
+    const asked = await politeAsk(url, "application/json", source.platform);
+    const { page, failure } = asked;
+    const refused = refusalOf(source.platform, asked);
+    refusals.note(source.platform, source.tenant, refused ?? failure ?? null);
+    await refusals.settle();
+    if (failure) return { failure, refused: refused !== null };
     if (page.finalUrl !== url) return { failure: "redirected" };
     const answer = { id, url, status: page.status, at, body: page.body };
     const problem = lookupProblem(source.platform, answer, controls.includes(id));
@@ -528,10 +586,12 @@ async function lookUp(source, heldIds, listedIds) {
 }
 
 /**
- * Posts one source's sweep (or its dry run) and says what it marked, would mark, or held. False
- * when there was no time to look its held meetings up: nothing was written.
+ * Posts one source's sweep (or its dry run), says what it marked, would mark, or held, and calls
+ * `whole`. False when there was no time to look its held meetings up: nothing was written. A lookup
+ * the platform refused settles nothing until it answers again (then: held, and `whole`); else the
+ * source is left.
  */
-async function postSweep(source, body) {
+async function postSweep(source, body, whole) {
   const dry = sweepsFile !== undefined;
   const post = (more) => api("POST", "/admin/meetings/complete", { ...body, ...more });
   const say = (text) =>
@@ -545,6 +605,22 @@ async function postSweep(source, body) {
       return false;
     }
     if (asked.failure) say(`lookup of ${ids.length} meetings stopped: ${asked.failure}`);
+    if (asked.refused) {
+      refusals.hold(
+        source.platform,
+        source.tenant,
+        guarded(source, async () => {
+          reportSweep(source, body, await post({}));
+          whole();
+        }),
+        () => {
+          say(`nothing settled: ${source.platform} did not answer again; run it again`);
+          left.push(source);
+        },
+      );
+      await refusals.settle();
+      return true;
+    }
     try {
       done = await post(asked.failure ? {} : { lookup: asked.answers });
     } catch (err) {
@@ -553,6 +629,16 @@ async function postSweep(source, body) {
       done = await post({});
     }
   }
+  reportSweep(source, body, done);
+  whole();
+  return true;
+}
+
+/** Counts and says what a posted sweep did. */
+function reportSweep(source, body, done) {
+  const dry = sweepsFile !== undefined;
+  const say = (text) =>
+    process.stdout.write(`sweep ${source.id} ${source.platform} ${source.tenant}: ${text}\n`);
   if (dry && done.outcome === "swept") {
     process.stderr.write(
       `source ${source.id}: the api does not know dry runs and marked ${done.withdrawn} meetings; stopped\n`,
@@ -590,7 +676,6 @@ async function postSweep(source, body) {
   if (dry) totals.wouldWithdraw += marked;
   if (marked > 0)
     say(`${dry ? "would mark" : "marked"} ${marked} (${done.undetailed ?? 0} with no details row)`);
-  return true;
 }
 
 // ── Main ───────────────────────────────────────────────────────────────────────────────────
@@ -609,18 +694,22 @@ if (applyFile !== undefined) {
     }
     const source = { id: body.meeting_source_id, platform: p, tenant };
     try {
-      if (outOfTime() || !(await postSweep(source, body))) left.push(source);
-      else appendFileSync(doneFile, `${keyOf(body)}\n`);
+      const settled = () => appendFileSync(doneFile, `${keyOf(body)}\n`);
+      if (outOfTime() || refusals.stopped(p) || !(await postSweep(source, body, settled)))
+        left.push(source);
     } catch (err) {
       totals.failures++;
       process.stderr.write(`source ${body.meeting_source_id} (${p} ${tenant}): ${err.message}\n`);
     }
   }
   if (before > 0) process.stdout.write(`skipped ${before} sweeps ${doneFile} says are settled\n`);
+  const refusedBy = await endRefusals(refusals, api);
   if (left.length > 0)
-    process.stdout.write(`${left.length} sweeps not applied, out of time: run it again\n`);
-  process.stdout.write(`done ${JSON.stringify({ ...totals, left: left.length })}\n`);
-  process.exit(totals.failures > 0 ? 1 : 0);
+    process.stdout.write(
+      `${left.length} sweeps not applied, out of time${refusedBy.length > 0 ? " or refused" : ""}: run it again\n`,
+    );
+  process.stdout.write(`done ${JSON.stringify({ ...totals, left: left.length, refusedBy })}\n`);
+  process.exit(totals.failures > 0 || refusedBy.length > 0 ? 1 : 0);
 }
 
 let sources;
@@ -661,7 +750,7 @@ if (sourcesFile !== undefined) {
       `skipped ${saved.size} sources whose sweeps ${sweepsFile} already holds\n`,
     );
   }
-  sources.sort(byLastComplete);
+  sources = reloadOrder(sources);
 } else {
   if (args.includes("--refresh")) {
     let afterId = 0;
@@ -724,9 +813,8 @@ if (dryRun)
     join(outDir, "summary.json"),
     JSON.stringify({ since: defaultSince, totals, summary }, null, 1),
   );
-const refusedBy = refusals.platforms();
-if (refusedBy.length > 0)
-  process.stdout.write(`PROBLEM ${refusedNote(refusedBy)}: not asked again in this run\n`);
+const refusedBy = await endRefusals(refusals, dryRun ? null : api, outDir);
+if (refusedBy.length > 0) process.exitCode = 1;
 const oldestLeft = left.map((s) => s.lastComplete ?? null).filter((d) => d !== null);
 process.stdout.write(
   `done ${JSON.stringify({ ...totals, due: sources.length, left: left.length, oldestLeft: oldestLeft.sort()[0] ?? null, refusedBy })}\n`,
