@@ -36,7 +36,7 @@ export const WASTEWATER_MAX_BYTES = 1024 * 1024 * 1024;
 export const WASTEWATER_BUILT_SOURCE = "epa_npdes_built";
 export const WASTEWATER_BUILT_MAX_BYTES = 16 * 1024 * 1024;
 /** Raise it with any change to what the built file says for the same EPA file. */
-export const WASTEWATER_BUILD = 1;
+export const WASTEWATER_BUILD = 2;
 export const WASTEWATER_LABEL = "EPA wastewater discharge permits (ICIS-NPDES)";
 export const WASTEWATER_PAGE_URL = "https://echo.epa.gov/tools/data-downloads";
 
@@ -379,6 +379,14 @@ const namesOnlyPlant = (p: SewagePermit): boolean => {
     (PLANT_NAMED.test(holder) || letters(p.name).startsWith(letters(p.holder)))
   );
 };
+/**
+ * HOLMES COUNTY SEWER DISTRICT, after the county's name. Ohio's county commissioners set these up and
+ * may acquire and run their plants (Ohio Revised Code 6117.01). The law does not say whether one is a
+ * legal body of its own, so it is matched as a utility, with that caution. Census lists none we found. A
+ * regional or a water and sewer district can be a body of its own, and so can any in another state.
+ * Numbered ones stay out, as everywhere (see the "earlier" match).
+ */
+const OHIO_COUNTY_SEWER = /^ COUNTY (?:SANITARY )?(?:SEWER DIST\w*|SD)\b(?!.*(?:#|\d))/;
 /** SAN ANTONIO WATER SYSTEM; COLUMBUS WATER WORKS; GAFFNEY BOARD OF PUBLIC WORKS. */
 const ITS_UTILITY =
   /\bUTILIT|\bWPCA\b|\bAUTHORITY\b|\bLIGHT AND WATER\b|\bWATER (?:SYSTEMS?|WORKS|SERVICES|DEP\w*)\b|\bWATERWORKS\b|\bBOARD OF PUBLIC WORKS\b/;
@@ -387,7 +395,11 @@ const SEVERAL = new RegExp(`${KIND} OF [A-Z ]+, ${KIND} OF [A-Z]`);
 /** Departments whose own name has the word regional: PIMA COUNTY - REGIONAL WASTEWATER RECLAMATION DEPARTMENT. */
 const REGIONAL_BODY = /^(?!.*\bDEP(?:T|ARTMENT)\b).*\bREG(?:IONAL|NL)?\b/;
 
-export type WastewaterGovernment = GrantGovernment & MatchGovernment;
+export type WastewaterGovernment = GrantGovernment &
+  MatchGovernment & {
+    /** The city in the mailing address Census lists for it. */
+    mail_city?: string;
+  };
 
 /**
  * `reaches` lists, per city id, the other counties (state + county FIPS) it extends into: Princeton,
@@ -437,12 +449,15 @@ export function createWastewaterMatcher(
   );
   const nyc = govs.find((g) => g.state === "NY" && g.name === "CITY OF NEW YORK")?.id;
 
-  const cities = new Map<string, { base: string; id: string }[]>();
+  const cities = new Map<string, { base: string; id: string; mail: string }[]>();
   for (const g of govs) {
     if (g.gov_type !== "municipal") continue;
     const base = g.name.replace(/^.*? OF /, "").replace(/[^A-Z ]/g, " ");
     for (const county of [`${g.fips_state}${g.fips_county}`, ...(reaches.get(g.id) ?? [])])
-      cities.set(county, [...(cities.get(county) ?? []), { base, id: g.id }]);
+      cities.set(county, [
+        ...(cities.get(county) ?? []),
+        { base, id: g.id, mail: g.mail_city ?? "" },
+      ]);
   }
   /** OMAHA MISSOURI RIVER WWTF: a city, then which plant. A plant that names two cities is neither's. */
   const byStart = (holder: string, p: SewagePermit): string | null => {
@@ -462,6 +477,28 @@ export function createWastewaterMatcher(
     if (p.state === "NY" && /^ *(?:TOWN|VILLAGE)\b/.test(rest)) return null;
     if (NOT_ITS_PLANT.test(rest) || NO_KIN.test(rest) || NO_COUNTY_KIN.test(rest)) return null;
     return here.some((c) => c.id !== best.id && rest.includes(` ${c.base} `)) ? null : best.id;
+  };
+
+  /**
+   * LINCOLN, CITY OF, which Census lists as Lincoln Center with its mail to Lincoln; NEW MATAMORAS,
+   * listed as Matamoras; MONTGOMERY, listed as Montgomery City. The names must share words: a
+   * neighbor can have the same post office.
+   */
+  const byOtherName = (holder: string, p: SewagePermit): string | null => {
+    const kind = "(?:CITY|TOWN|VILLAGE) OF";
+    const name =
+      new RegExp(`^${kind} ([A-Z .]+)$`).exec(holder)?.[1] ??
+      new RegExp(`^([A-Z .]+?),? ${kind}$`).exec(holder)?.[1];
+    if (!name) return null;
+    const found = (cities.get(p.county) ?? []).filter(
+      (c) =>
+        c.base === `${name} CITY` ||
+        (c.mail.toUpperCase() === name &&
+          (c.base.startsWith(`${name} `) ||
+            name.endsWith(` ${c.base}`) ||
+            c.base === `CITY OF ${name}`)),
+    );
+    return found.length === 1 ? found[0]!.id : null;
   };
 
   const byType = (name: string | null, p: SewagePermit): string | null => {
@@ -529,13 +566,19 @@ export function createWastewaterMatcher(
       const id = byType(before, p);
       if (id) return { government_id: id, how: "holder" };
     }
+    if (p.state === "OH" && base && holder.startsWith(`${base} COUNTY `))
+      if (OHIO_COUNTY_SEWER.test(holder.slice(base.length)))
+        return { government_id: counties.get(p.county)!.id, how: "utility" };
     if (OTHER_BODY.test(holder)) return none("other_holder");
     const county = board || !PUBLIC_OWNERS.has(p.owner) ? null : byCounty(p);
     if (county) return { government_id: county, how: "holder" };
     if (board) {
+      const unhyphened = holder.split("-")[0]!.trim();
       const kin =
         p.county && PUBLIC_OWNERS.has(p.owner)
-          ? utilityOf(UTILITY_BOARD.test(head) ? head : holder)
+          ? // STROUD UTILITIES AUTHORITY-NORTH: which of its plants, after a hyphen with no spaces
+            ((UTILITY_BOARD.test(unhyphened) ? utilityOf(unhyphened) : null) ??
+            utilityOf(UTILITY_BOARD.test(head) ? head : holder))
           : null;
       const id = kin && (byType(kin, p) ?? byPlace(kin, p));
       return id ? { government_id: id, how: "utility" } : none("other_holder");
@@ -553,6 +596,8 @@ export function createWastewaterMatcher(
       byPlace(withoutPlant(holder), p) ??
       byPlace(place(holder), p) ??
       byStart(holder, p);
+    const other = bare ? null : byOtherName(withoutPlant(leading(holder) ?? holder), p);
+    if (other) return { government_id: other, how: "holder" };
     if (!bare) return none("not_found");
     if (DISTRICT_PLANT.test(p.name.toUpperCase())) return none("other_holder");
     if (new RegExp(`\\b${KIND} OF `).test(holder)) return { government_id: bare, how: "holder" };
