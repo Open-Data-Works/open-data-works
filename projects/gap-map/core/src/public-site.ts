@@ -40,6 +40,7 @@ import {
   youthNotNamedNote,
   type StoredOfficial,
 } from "./officials-public.js";
+import { placeMeetingPlatform, type PlacePlatform } from "./meeting-platforms.js";
 import {
   PLATFORM_NAMES,
   meetingBodyKey,
@@ -402,6 +403,8 @@ export interface GovernmentProfile {
   population_source_date: string | null;
   /** "What we have, and from where": one row per topic, derived from the sections. */
   topics: Topic[];
+  /** Where its meetings are posted, when that is a platform we do not read; else null. */
+  meetings_platform: PlacePlatform | null;
   sections: Section[];
   /** The "The numbers" block: one card per dataset we hold, and why the others are missing. */
   numbers: NumbersBlock;
@@ -798,6 +801,10 @@ export async function governmentProfile(
     },
   );
   sections.push(meetingsSection);
+  const hosted =
+    meetingSources.length || meetingsSection.status !== "none" || meetingsSection.own_site
+      ? null
+      : await placeMeetingPlatform(db, id);
 
   // Officials: by name, in their office
   const o = officialRows(rowsOf<StoredOfficial>(officials), today);
@@ -824,7 +831,8 @@ export async function governmentProfile(
   return {
     id: gov.id,
     name: place.name,
-    topics: profileTopics(sections, found),
+    topics: profileTopics(sections, found, hosted !== null),
+    meetings_platform: hosted,
     gov_type: gov.gov_type,
     state: gov.state,
     state_name: stateName(gov.state),
@@ -853,7 +861,11 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
  * when we located the page, Not found yet otherwise) and the federal data, from the sections
  * already built, so the block can never claim more than the page shows.
  */
-export function profileTopics(sections: readonly Section[], hasWebsite: boolean): Topic[] {
+export function profileTopics(
+  sections: readonly Section[],
+  hasWebsite: boolean,
+  meetingsHosted = false,
+): Topic[] {
   const by = new Map(sections.map((x) => [x.id, x] as const));
   const siteMap = by.get("site_map");
   const located = new Set(
@@ -876,6 +888,9 @@ export function profileTopics(sections: readonly Section[], hasWebsite: boolean)
     }
     if (cat === "meetings" && meetings?.own_site)
       return { id: cat, label, status: "read", detail: "its own website", section: "meetings" };
+    // On a platform we do not read: the meetings section links to it.
+    if (cat === "meetings" && meetingsHosted)
+      return { id: cat, label, status: "linked", detail: null, section: "meetings" };
     return {
       id: cat,
       label,
@@ -1123,6 +1138,11 @@ export const GOVERNMENT_FIELDS: readonly FieldDoc[] = [
     name: "topics",
     description:
       "What we have, and from where: per topic (meetings, budget, ... and federal data) read, linked or not_found, with the section holding it.",
+  },
+  {
+    name: "meetings_platform",
+    description:
+      "When its meetings are on a platform we do not read: the platform, why we do not read it with the date we looked (line, checked_on), and its address (url). Otherwise null.",
   },
   { name: "sections", description: "One object per section below, always in the same order." },
   {

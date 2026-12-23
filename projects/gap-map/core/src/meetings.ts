@@ -19,6 +19,7 @@
 import { PACKET_MINUTES_KIND } from "./packet-minutes-kind.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { MAX_MEETING_RESPONSE_BYTES } from "./meeting-limits.js";
 import { recordSaysCancelled, titleSaysCancelled } from "./meeting-flags.js";
 import {
   isHomePage,
@@ -146,8 +147,7 @@ export const MEETINGS_COMPLETE_FLOW = "meetings_complete";
 /** Days back of a full listing. */
 export const FULL_DAYS_BACK = 365;
 
-/** Largest raw response the api accepts in one post (a Legistar page of 1,000 events is ~1 MB). */
-export const MAX_MEETING_RESPONSE_BYTES = 8_000_000;
+export { MAX_MEETING_RESPONSE_BYTES };
 export const MAX_MEETING_SOURCES_PAGE = 500;
 /**
  * Most meetings locations one sources refresh reads. Each page also scans every location on a

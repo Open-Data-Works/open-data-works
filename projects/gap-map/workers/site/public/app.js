@@ -318,7 +318,9 @@ function sectionBody(s, gov) {
                         link(r.url, "Open"),
                         r.date ? el("small", { class: "sm", text: ` Confirmed ${r.date}` }) : null,
                       ]
-                    : el("span", { class: "tag t-warn", text: "Not found yet" }),
+                    : r.category === "Meetings" && gov.meetings_platform
+                      ? link(gov.meetings_platform.url, `On ${gov.meetings_platform.name}`)
+                      : el("span", { class: "tag t-warn", text: "Not found yet" }),
                 ),
               ),
             ),
@@ -364,10 +366,13 @@ function sectionBlock(s, gov) {
       "div",
       { class: "sec-h" },
       el("h2", { id: `${sectionAnchor(s)}-h`, text: sectionTitle(s) }),
-      holdingTag(s),
+      s.id === "meetings" && gov.meetings_platform
+        ? el("span", { class: "tag t-none", text: "Linked only" })
+        : holdingTag(s),
     ),
     s.not_from ? el("p", { class: "how", text: s.not_from }) : null,
     sectionBody(s, gov),
+    s.id === "meetings" ? platformLine(gov.meetings_platform) : null,
     s.note ? el("p", { class: "hint", text: s.note }) : null,
     srcLine(s),
     reportButton(REPORT_PROMPTS[s.id] || "Report something in this section", {
@@ -575,6 +580,17 @@ function quietBox(quiet, sources) {
           ". They may have stopped meeting or post elsewhere.",
         )
       : null,
+  );
+}
+
+/** Meetings on a platform we do not read: where, why (core meeting-platforms.ts), and the way there. */
+function platformLine(p) {
+  if (!p) return null;
+  return el(
+    "p",
+    { class: "platform" },
+    `${p.line} `,
+    link(p.url, `Open its ${p.name} page`, { class: "nowrap" }),
   );
 }
 

@@ -734,6 +734,15 @@ document text; local-government copyright varies by state.
      `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
      or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
      `agenda-votes-attribution`).
+   - **Link checks beside a long run** (chief, 2026-12-23). A long link sweep fetches without the
+     marker and takes it only to post its answers (`--dry-run --out FILE`, then `--post FILE`). One
+     exception: while the AgendaCenter agenda load (the marker names `agenda-items-load.mjs`) holds it,
+     the answers may be posted without it: they only add `flow_runs` rows of their own flow, which
+     that load never reads or changes. Limits: small batches, one request at a time, a longer wait
+     after every 5xx, and nothing after 03:35 UTC. If the site or the load slows down, stop and wait
+     for the marker. Any other run that holds it is waited for: `meetings-load.mjs`, or a run that
+     starts the agenda load itself (`agenda-reread.mjs`, `meetings-discover.mjs`) and gives the
+     marker its own name.
 3. **Dry run first** (no admin key, nothing written but the run marker when there is a key): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
