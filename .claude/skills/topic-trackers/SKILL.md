@@ -59,7 +59,12 @@ changed is asked again.
 8. The readers need the whole context in the packet: every motion on the item with its vote, the
    heading and its vote, the consent agenda's motions, the action's running text. A doubt about the
    packet is a wrong verdict, so a thin packet costs rows.
-9. `$T probe` and `$T missed` estimate what the search did not find.
+9. **Rows added to a file that passed** (new items, or `--extra`): read every one, `build`, then
+   `$T addition --before CHECKED_ROWS --read N --wrong M --on DAY`, `$T sample --added --n 120` (or
+   all) and, with other readers, `$T tally --added`. The file's own check stands for its old rows; the page tells both.
+   The script refuses it when an already checked row changed or went away. Under 95%: put
+   `rows.json` and `judgements.csv` back; the page says how many rows failed and stay out.
+10. `$T probe` and `$T missed` estimate what the search did not find.
 
 ## Outcomes
 
@@ -78,7 +83,20 @@ a section heading's vote, second readings, a development authority's or zone boa
 that the council decides, acknowledgements, a motion worded in the negative, a recipient cut from
 the wrong words, a quote that starts inside a company's name.
 
+## Items whose agenda is not matched
+
+The nightly files leave out a CivicClerk item until its meeting's item list matches the printed
+agenda. `--extra FILE` (candidates and build) takes such items with `label: "agenda_not_matched"`;
+the page then prints the note in `TOPIC_ROW_NOTES` (core/src/topics.ts). Pass the same file on every
+build, or those rows are held again. An item the nightly files carry by then is taken from them.
+
 ## Names
+
+Titles are shown as published, names included (the principal's ruling, 2026-12-23), but the public
+git repository holds no private person's name. So a name is masked here, the row keeps its
+`item_ids`, and the site puts the name back from `GET /v1/agenda-items/titles` when every other word
+of the quote matches. Never leave a row out because it names someone: mask the name. The screen
+misses many, so read every new quote. `withhold` in `read_outcomes` masks a name in one row only.
 
 `withheld_names` holds hashes of private people's names (`nameHash`), never the names; use the
 topic's own list for a short or common one. `not_names` are places and firms the screen hides by

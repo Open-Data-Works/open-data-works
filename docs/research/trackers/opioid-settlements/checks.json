@@ -245,7 +245,7 @@
       "os-0157": "kind: not a transfer between funds; a supplemental appropriation request that reduces the 2026 Opioid Fund budget and re-budgets the money in 2027",
       "os-0062": "kind: the item is a committee discussion of potential uses for the settlement money, continued to 12/2/2026; no report or update is in the record"
     },
-    "data_sha256": "ca7fd34fb62d9825dd4200d47050b98ae3a7221fd7d4aa3f670b0c3e6e0e9664"
+    "data_sha256": "eb58fea8c4503b03617b2dbd1abdeaaabe5ef29ca35c48f78bfaf8cfa9440b24"
   },
   "checked_ids": [
     "os-0009",
@@ -372,7 +372,7 @@
   "corrected_after": {
     "on": "2026-12-23",
     "from_sha256": "bf1dbaf32928745e939479f508eb1dbfc6a70882750a75083a8fa8c5e9d1086f",
-    "to_sha256": "ca7fd34fb62d9825dd4200d47050b98ae3a7221fd7d4aa3f670b0c3e6e0e9664",
+    "to_sha256": "eb58fea8c4503b03617b2dbd1abdeaaabe5ef29ca35c48f78bfaf8cfa9440b24",
     "right_before": 117,
     "rows": [
       {
@@ -414,7 +414,176 @@
         "fields": [
           "quote"
         ]
+      },
+      {
+        "row": "os-0063",
+        "why": "kind: the county receives this money",
+        "was": {
+          "category": "allocation",
+          "title": "Money allocated or spent"
+        },
+        "now": {
+          "category": "funds_in",
+          "title": "Money applied for or received"
+        }
+      },
+      {
+        "row": "os-0287",
+        "why": "kind: the sheriff receives this money from the state",
+        "was": {
+          "category": "allocation",
+          "title": "Money allocated or spent"
+        },
+        "now": {
+          "category": "funds_in",
+          "title": "Money applied for or received"
+        }
+      },
+      {
+        "row": "os-0355",
+        "why": "amounts: only $100 is opioid money",
+        "was": {
+          "amounts": [
+            100,
+            1000
+          ]
+        },
+        "now": {
+          "amounts": [
+            100
+          ]
+        }
       }
     ]
-  }
+  },
+  "additions": [
+    {
+      "on": "2026-12-23",
+      "from_sha256": "ca7fd34fb62d9825dd4200d47050b98ae3a7221fd7d4aa3f670b0c3e6e0e9664",
+      "to_sha256": "bac1af356aa57dbd8a76ba089e7d8a580a806812c9fd96c6c1cf5d6a3658861b",
+      "read": 101,
+      "wrong": 20,
+      "ids": [
+        "os-0011",
+        "os-0012",
+        "os-0063",
+        "os-0086",
+        "os-0091",
+        "os-0099",
+        "os-0100",
+        "os-0101",
+        "os-0103",
+        "os-0109",
+        "os-0123",
+        "os-0124",
+        "os-0125",
+        "os-0151",
+        "os-0190",
+        "os-0201",
+        "os-0202",
+        "os-0224",
+        "os-0225",
+        "os-0227",
+        "os-0231",
+        "os-0242",
+        "os-0243",
+        "os-0244",
+        "os-0245",
+        "os-0246",
+        "os-0251",
+        "os-0257",
+        "os-0261",
+        "os-0265",
+        "os-0273",
+        "os-0276",
+        "os-0277",
+        "os-0282",
+        "os-0285",
+        "os-0287",
+        "os-0289",
+        "os-0301",
+        "os-0307",
+        "os-0316",
+        "os-0323",
+        "os-0326",
+        "os-0327",
+        "os-0331",
+        "os-0338",
+        "os-0341",
+        "os-0344",
+        "os-0345",
+        "os-0348",
+        "os-0351",
+        "os-0352",
+        "os-0355",
+        "os-0358",
+        "os-0390",
+        "os-0391",
+        "os-0392",
+        "os-0393",
+        "os-0394",
+        "os-0395",
+        "os-0397",
+        "os-0398",
+        "os-0401",
+        "os-0402",
+        "os-0404",
+        "os-0405",
+        "os-0406",
+        "os-0407",
+        "os-0409",
+        "os-0410",
+        "os-0411",
+        "os-0419",
+        "os-0420",
+        "os-0421",
+        "os-0424",
+        "os-0426",
+        "os-0436",
+        "os-0439",
+        "os-0442",
+        "os-0449",
+        "os-0453",
+        "os-0454",
+        "os-0461",
+        "os-0462",
+        "os-0470",
+        "os-0471",
+        "os-0472",
+        "os-0473",
+        "os-0474",
+        "os-0475",
+        "os-0476",
+        "os-0477",
+        "os-0489",
+        "os-0492",
+        "os-0496",
+        "os-0497",
+        "os-0505",
+        "os-0509",
+        "os-0510",
+        "os-0616",
+        "os-0617"
+      ],
+      "accuracy": {
+        "checked_at": "2026-12-23",
+        "seed": 640217893,
+        "rows_to_draw_from": 100,
+        "n": 100,
+        "right": 97,
+        "percent": 97,
+        "ci_low": 91.5,
+        "ci_high": 99,
+        "bar": 95,
+        "passed": true,
+        "private_names_found": 0,
+        "wrong": {
+          "os-0063": "kind: the county receives this money",
+          "os-0355": "amounts: only $100 is opioid money",
+          "os-0287": "kind: the sheriff receives this money from the state"
+        },
+        "data_sha256": "bac1af356aa57dbd8a76ba089e7d8a580a806812c9fd96c6c1cf5d6a3658861b"
+      }
+    }
+  ]
 }

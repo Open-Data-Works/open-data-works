@@ -309,6 +309,7 @@ describe("buildRows", () => {
     const old = { ...first, detail: { term: "5 years", recipient: "Acme LLC" } };
     const by = (read: object) => build([item()], { topic: { ...topic, read_outcomes: { [first.id]: { on: first.date, ...read } } }, previous: [old] }).rows[0]; // prettier-ignore
     expect(by({ detail: { term: "35 years", recipient: null } }).detail).toEqual({ term: "35 years" }); // prettier-ignore
+    expect(by({ withhold: [t.nameHash(first.quote.split(" ")[0])] }).quote).toMatch(/^\[name withheld\] /); // prettier-ignore
     expect(by({ hold: "minutes_differ" })).toMatchObject({ status: "held", hold_reason: "minutes_differ", quote: null }); // prettier-ignore
   });
   it("shows the count of a vote the portal left without a result", () => {
@@ -466,6 +467,47 @@ describe("the confirming round", () => {
     const how = { on: "2026-12-23", from: data_sha256, to: "new", rows: [{ row: "dm-5", why: "kind" }], idsOf: () => ["dm-5"] }; // prettier-ignore
     const after = t.correctedAfter({ ...checks, accuracy: { ...checks.accuracy, wrong: { "dm-9": "x", "dm-8": "y" } } }, how, wilsonOf); // prettier-ignore
     expect(after.accuracy).toMatchObject({ right: 117, n: 120, passed: true, data_sha256: "new" });
+  });
+  it("adds rows to a checked file with one check of their own", () => {
+    const wilsonOf = () => ({ low: 90, high: 99 });
+    const row = (id: string, items: number[], o: object = {}) => ({ id, status: "shown", item_ids: items, ...o }); // prettier-ignore
+    const before = [row("dm-1", [1]), row("dm-2", [2]), { id: "dm-3", status: "held", item_ids: [3] }]; // prettier-ignore
+    const main = { seed: 1, n: 120, right: 118, wrong: {}, private_names_found: 0, passed: true, data_sha256: "a" }; // prettier-ignore
+    const checks = { full_read: { read: 2, wrong: 0, earlier: [] }, accuracy: main };
+    const how = { on: "d", before, from: "a", to: "b", read: 3, wrong: 1 };
+    const after = [row("dm-1", [1, 9]), row("dm-2", [2]), row("dm-3", [3])];
+    const start = (rows: object[], c: object = checks, o: object = {}) => t.startAddition(c, { ...how, after: rows, ...o }); // prettier-ignore
+    const open = { ...checks, ...start(after) };
+    expect(open.additions[0].ids).toEqual(["dm-1", "dm-3"]);
+    expect(open.accuracy.data_sha256).toBe("a");
+    // Only an addition: a checked row neither changes on its own nor goes away.
+    expect(() => start([row("dm-1", [1], { quote: "x" }), row("dm-2", [2])])).toThrow(/changed: dm-1/); // prettier-ignore
+    expect(() => start([row("dm-1", [1]), row("dm-3", [3])])).toThrow(/gone: dm-2/);
+    expect(start([row("dm-1", [1, 2])]).additions[0].ids).toEqual(["dm-1"]);
+    expect(() => start(before)).toThrow(/no row was added/);
+    expect(() => start(after, checks, { from: "z" })).toThrow(/--before/);
+    expect(() => start(after, open)).toThrow(/still waiting/);
+    const check = (o: object) => t.checkedAddition(open, { seed: 2, n: 2, rows_to_draw_from: 2, right: 2, wrong: {}, private_names_found: 0, passed: true, data_sha256: "b", ...o }); // prettier-ignore
+    expect(check({}).accuracy).toMatchObject({ data_sha256: "b", right: 118 });
+    for (const bad of [{ passed: false }, { rows_to_draw_from: 200 }, { private_names_found: 1 }]) {
+      expect(check(bad).accuracy).toBeUndefined();
+      expect(check(bad).additions[0].accuracy.passed).toBe(false);
+    }
+    expect(() => check({ data_sha256: "c" })).toThrow(/not the file/);
+    expect(() => t.checkedAddition(checks, main)).toThrow(/no addition/);
+    // The page tells both results, and a wrong row of the addition must be dealt with.
+    const text = "rows";
+    const sha = createHash("sha256").update(text).digest("hex");
+    const done = { ...open, ...check({ wrong: { "dm-3": "kind" } }), accuracy: { ...main, data_sha256: sha } }; // prettier-ignore
+    expect(t.checkBlock(done, text)).toMatchObject({ passed: false, right: 118 });
+    const dealt = { ...done, settled: { "dm-3": "x" } };
+    expect(t.checkBlock(dealt, text).passed).toBe(true);
+    expect(t.checkBlock(dealt, text).method).toContain("2 rows were added after that");
+    const off = { ...open, ...check({ passed: false, right: 1 }), accuracy: { ...main, data_sha256: sha } }; // prettier-ignore
+    expect(t.checkBlock(off, text)).toMatchObject({ passed: true });
+    expect(t.checkBlock(off, text).method).toContain("1 of 2 right: under our bar of 95%, so they are not shown"); // prettier-ignore
+    const fixed = { on: "d", from: "b", to: "c", rows: [{ row: "dm-3", why: "kind" }], idsOf: (s: number) => (s === 2 ? ["dm-1", "dm-3"] : ["dm-1"]) }; // prettier-ignore
+    expect(() => t.correctedAfter({ ...open, ...check({}) }, fixed, wilsonOf)).toThrow(/no longer pass/); // prettier-ignore
   });
   it("records exactly the named rows as corrected", () => {
     const [a, b] = [

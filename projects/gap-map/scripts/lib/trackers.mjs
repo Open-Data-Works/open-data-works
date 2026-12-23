@@ -818,7 +818,9 @@ export function rowProblems(row, topic) {
   const p = [];
   const need = (ok, what) => ok || p.push(what);
   for (const k of ROW_KEYS) need(k in row, `no ${k}`);
-  for (const k of Object.keys(row)) need(ROW_KEYS.includes(k), `unknown field ${k}`);
+  for (const k of Object.keys(row))
+    need(ROW_KEYS.includes(k) || k === "label", `unknown field ${k}`);
+  need([undefined, AGENDA_NOT_MATCHED].includes(row.label), `label ${row.label}`);
   need(row.topic === topic.id, "topic");
   need(/^\d{4}-\d{2}-\d{2}$/.test(row.date), "date");
   need(row.category in topic.categories, `category ${row.category}`);
@@ -865,12 +867,11 @@ export function rowsFile(topic, asOf, rows, lastId) {
     seen.add(r.id);
     if (p.length) throw new Error(`${r.id}: ${p.join(", ")}`);
   }
-  const line = (r) => JSON.stringify(Object.fromEntries(ROW_KEYS.map((k) => [k, r[k]])));
+  const line = (r) => JSON.stringify(Object.fromEntries([...ROW_KEYS, ...(r.label ? ["label"] : [])].map((k) => [k, r[k]]))); // prettier-ignore
   const head = { format: ROWS_FORMAT, topic: topic.id, as_of: asOf, last_id: lastId };
   return `${JSON.stringify(head).slice(0, -1)},"rows":[\n${rows.map(line).join(",\n")}\n]}\n`;
 }
 
-/** The meta file: everything a page says around the rows. `checks` null = not checked yet. */
 /** How many known items the page leaves out, and why; null when it leaves out none. */
 export function leftOut(rows) {
   const held = rows.filter((r) => r.status === "held");
@@ -889,6 +890,7 @@ export function leftOut(rows) {
     : null;
 }
 
+/** The meta file: everything a page says around the rows. `checks` null = not checked yet. */
 export function metaFile(
   topic,
   { asOf, rows, rowsText, searched, checks, reviewed = [], minutes },
@@ -1144,6 +1146,10 @@ function methodOfFullRead(checks) {
   ];
   if (f.earlier.length)
     said.push(`Earlier files of this topic did not hold up, so none of these figures count here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
+  for (const { accuracy: b, ...x } of (checks.additions ?? []).filter((y) => y.accuracy?.passed))
+    said.push(`${x.ids.length} rows were added after that: all ${x.read} candidates were read the same way, ${x.wrong} were wrong and were corrected or left out, and of ${b.n} checked again by others ${b.right} were right.`); // prettier-ignore
+  for (const { accuracy: b } of (checks.additions ?? []).filter((y) => y.accuracy?.passed === false))
+    said.push(`${b.rows_to_draw_from} more rows were read and checked the same way, ${b.right} of ${b.n} right: under our bar of ${PASS_BAR}%, so they are not shown.`); // prettier-ignore
   const settled = Object.keys(checks.settled ?? {});
   if (after)
     said.push(`The rows the check found wrong were then corrected or left out${settled.length ? `, except ${count(settled.length)} that the final minutes showed to be right` : ""}; they still count as wrong here.`); // prettier-ignore
@@ -1235,7 +1241,18 @@ export function correctedAfter(
   const [first, second] = counted;
   const interval = second ? null : wilsonOf(first.right, first.n);
   const one = second ? null : { ...first, percent: Math.round((1000 * first.right) / first.n) / 10, ci_low: interval.low, ci_high: interval.high, passed: (100 * first.right) / first.n >= PASS_BAR }; // prettier-ignore
+  // A row of an addition's own check counts there.
+  const additions = (checks.additions ?? []).map((x) => {
+    if (!x.accuracy) return x;
+    const b = restatedRound(x.accuracy, idsOf(x.accuracy.seed), held);
+    const { low, high } = wilsonOf(b.right, b.n);
+    const percent = Math.round((1000 * b.right) / b.n) / 10;
+    const passed = x.accuracy.passed && percent >= PASS_BAR && b.private_names_found === 0;
+    if (x.accuracy.passed && !passed) throw new Error("the added rows no longer pass their check: take them out"); // prettier-ignore
+    return { ...x, accuracy: { ...b, percent, ci_low: low, ci_high: high, passed } };
+  });
   return {
+    ...(additions.length ? { additions } : {}),
     accuracy: { ...(one ?? pooledAccuracy(first, second, wilsonOf)), data_sha256: to },
     corrected_after: {
       on,
@@ -1246,6 +1263,47 @@ export function correctedAfter(
     },
   };
 }
+
+/**
+ * Rows added to a checked file: each was read against its record, and they get one check of their
+ * own; the file's check stands for the rows it was made on. `before` must be the checked file. A
+ * shown row that gained an added item is read and checked with them; any other change to a shown
+ * row is a correction (`correct --after`), not an addition.
+ */
+export function startAddition(checks, { on, before, after, from, to, read, wrong }) {
+  if (from !== checks.accuracy?.data_sha256)
+    throw new Error("--before is not the file the check holds for");
+  if (checks.additions?.some((a) => !a.accuracy))
+    throw new Error("an addition is still waiting for its check");
+  const old = new Map(before.filter((r) => r.status === "shown").map((r) => [r.id, r]));
+  const same = (r) => JSON.stringify(old.get(r.id)) === JSON.stringify(r);
+  const ids = after.filter((r) => r.status === "shown" && !same(r)).map((r) => r.id);
+  // A shown row changes only because an added item belongs to its matter.
+  const odd = after.filter((r) => ids.includes(r.id) && old.has(r.id) && r.item_ids.length <= old.get(r.id).item_ids.length); // prettier-ignore
+  if (odd.length) throw new Error(`rows already checked changed: ${odd.map((r) => r.id).join(", ")}`); // prettier-ignore
+  // A shown row goes away only by joining another shown one.
+  const now = new Set(after.filter((r) => r.status === "shown").flatMap((r) => r.item_ids));
+  const stays = new Set(after.filter((r) => r.status === "shown").map((r) => r.id));
+  const lost = [...old.values()].filter((r) => !stays.has(r.id) && !(r.item_ids.length && r.item_ids.every((i) => now.has(i)))); // prettier-ignore
+  if (lost.length) throw new Error(`rows already checked are gone: ${lost.map((r) => r.id).join(", ")}`); // prettier-ignore
+  if (!ids.length) throw new Error("no row was added");
+  return { additions: [...(checks.additions ?? []), { on, from_sha256: from, to_sha256: to, read, wrong, ids }] }; // prettier-ignore
+}
+
+/** The addition's one check. When it passes, the file's check stands for the file with its rows. */
+export function checkedAddition(checks, accuracy) {
+  const open = checks.additions?.at(-1);
+  if (!open || open.accuracy) throw new Error("no addition is waiting for its check");
+  if (accuracy.data_sha256 !== open.to_sha256)
+    throw new Error("rows.json is not the file the addition made");
+  const passed = accuracy.passed && enough(accuracy) && accuracy.private_names_found === 0;
+  return {
+    additions: [...checks.additions.slice(0, -1), { ...open, accuracy: { ...accuracy, passed } }],
+    ...(passed ? { accuracy: { ...checks.accuracy, data_sha256: open.to_sha256 } } : {}),
+  };
+}
+/** 120 rows, or every row there was to draw. */
+const enough = (a) => a.n >= 120 || a.n === a.rows_to_draw_from;
 
 /**
  * The check as the page reads it (meta.json `accuracy`). It holds for the exact file that was
@@ -1259,7 +1317,10 @@ export function checkBlock(checks, rowsText) {
   // A full read has its one check of 120, and no row found wrong stays as it was without a reason.
   const dealt = [...(checks.corrected_after?.rows ?? []).map((r) => r.row), ...Object.keys(checks.settled ?? {})]; // prettier-ignore
   const confirmed = checks.full_read
-    ? whole && Object.keys(a.wrong ?? {}).every((id) => dealt.includes(id))
+    ? whole &&
+      [a, ...(checks.additions ?? []).flatMap((x) => (x.accuracy?.passed ? [x.accuracy] : []))]
+        .flatMap((x) => Object.keys(x.wrong ?? {}))
+        .every((id) => dealt.includes(id))
     : whole || roundsBefore(checks).length < ROUNDS_BEFORE_CONFIRMING;
   const { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, passed } = a; // prettier-ignore
   return { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, checks: CHECKS, method: methodOf(checks), passed: passed && confirmed }; // prettier-ignore
@@ -1273,7 +1334,7 @@ export const CHECKS = [
   "the outcome and the amounts",
   "the quote, word for word",
   "the link to the record",
-  "no private person is named",
+  "the names of private people, masked in the data file",
 ];
 export const CHECK_METHOD =
   "We drew the rows at random and read each one against the official record we stored.";
@@ -1297,6 +1358,8 @@ export function missedOf({ seed, on, pool, checked, found, shown, interval }) {
   };
 }
 
+/** The label of a row from a meeting whose item list was not matched to its printed agenda. */
+export const AGENDA_NOT_MATCHED = "agenda_not_matched";
 export const QUOTE_MAX = 300;
 /**
  * The words that prove the point, at most `max` characters: the text itself, else a window around
@@ -1527,6 +1590,8 @@ export function buildRows(topic, options) {
       status: found ? "shown" : "held",
       hold_reason: found ? null : s ? "quote_not_in_stored_copy" : "stored_copy_not_read",
       added_on: olds[0]?.added_on ?? asOf,
+      // Shown with a note: the page must say that this meeting's list was not matched.
+      ...(group.some((i) => i.label) ? { label: AGENDA_NOT_MATCHED } : {}),
     };
     const out = found ? row : holdRow(row, row.hold_reason);
     rows.push(out);
@@ -1540,9 +1605,11 @@ export function buildRows(topic, options) {
   for (const r of fresh.sort(order)) r.id = `${topic.prefix}-${String(++last).padStart(4, "0")}`;
   // A result the record states only in running text, read by hand: {outcome, outcome_text}.
   // It holds for the meeting it was read from (`on`): a later one has a result of its own.
-  // Also a detail read wrong (null takes it away), and `hold` for a row that may not be shown.
+  // Also a detail read wrong (null takes it away), `hold` for a row that may not be shown, and
+  // `withhold` for a name to mask in this row only (nameHash): a first name can be a word elsewhere.
   const readByHand = (r) => {
-    const { on, detail, hold, quote_read_in, ...read } = topic.read_outcomes?.[r.id] ?? {};
+    const { on, detail, hold, quote_read_in, withhold, ...read } =
+      topic.read_outcomes?.[r.id] ?? {};
     if (!on && r.item_ids.length) throw new Error(`${r.id}: say "on", the meeting that was read`);
     if (r.status !== "shown") return r;
     // A hold stays until a person lifts it, also when the matter comes back.
@@ -1560,6 +1627,7 @@ export function buildRows(topic, options) {
       if (text && !quoteInText(read.quote, text))
         throw new Error(`${r.id}: the quote read by hand is not in the stored copy`);
     }
+    if (withhold) out.quote = withholdNames(out.quote, withhold);
     if (out.outcome !== "passed" && !read.category) out.category = topic.undecided?.[out.category] ?? out.category; // prettier-ignore
     const [was, now] = [topic.categories[r.category], topic.categories[out.category]];
     if (was !== now && out.title === r.title)

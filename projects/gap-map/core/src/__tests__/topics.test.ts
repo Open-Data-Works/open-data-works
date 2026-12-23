@@ -6,6 +6,7 @@ import {
   buildTopicsFile,
   contactDetail,
   facetCounts,
+  fillNames,
   filterTopicRows,
   isResidentComment,
   outcomeWords,
@@ -25,6 +26,7 @@ import {
   topicNumbers,
   type TopicData,
 } from "../topics.js";
+import { AGENDA_TITLES_MAX, parseTitleIds } from "../agenda-titles.js";
 import { parseCsv } from "../csv.js";
 import { screenTitle } from "../name-screen.js";
 import { sha256Hex } from "../sources.js";
@@ -579,5 +581,38 @@ describe("filters, counts and the download", () => {
     expect(parseCsv(topicCsv(data, []))).toEqual([topicCsvColumns(data)]);
     const risky = shape(row({ quote: "=HYPERLINK(1)" })).rows;
     expect(topicCsv(data, risky)).toContain("'=HYPERLINK(1)");
+  });
+});
+
+describe("fillNames", () => {
+  const M = "[name withheld]";
+  it("puts back the name only when every other word is in the title in order", () => {
+    expect(fillNames(`Permit for ${M}, Main St`, "Permit  for Acme Sample, Main St; cameras")).toBe("Permit for Acme Sample, Main St"); // prettier-ignore
+    expect(fillNames(`${M} on cameras (${M})`, "Avery on cameras (Acme)")).toBe("Avery on cameras (Acme)"); // prettier-ignore
+    expect(fillNames(`Cameras ... by ${M}`, "Cameras at the park, shown by Acme")).toBe("Cameras ... by Acme"); // prettier-ignore
+  });
+  it("keeps the mask when the title differs, is missing, or the name's end is not known", () => {
+    for (const [q, t] of [
+      [`Permit for ${M}, Main St`, "Permit to Acme, Main St"],
+      [`Permit for ${M}, Main St`, ""],
+      [`Permit for ${M} ...`, "Permit for Acme Sample and others"],
+      [`... ${M} asks for cameras`, "Then Acme asks for cameras"],
+    ] as const)
+      expect(fillNames(q, t)).toBe(q);
+    expect(fillNames("No mask (a+b)", "x")).toBe("No mask (a+b)");
+  });
+  it("shapes a label and, only for a masked quote, the items to read the name from", () => {
+    const [r] = shape(row({ label: "agenda_not_matched", item_ids: [5], quote: `Cameras for ${M}` })).rows; // prettier-ignore
+    expect(r).toMatchObject({ label: "agenda_not_matched", items: [5] });
+    expect(shape(row({ item_ids: [5] })).rows[0]).not.toHaveProperty("items");
+    expect(() => shape(row({ label: "toString" }))).toThrow(/unknown label/);
+  });
+});
+
+describe("parseTitleIds", () => {
+  it("takes whole ids, once each, up to the cap", () => {
+    expect(parseTitleIds("3,1,3")).toEqual([3, 1]);
+    for (const bad of [undefined, "", "0", "1,", "1;2", "-1", "1e3", Array(AGENDA_TITLES_MAX + 1).fill("1").join(",")]) // prettier-ignore
+      expect(parseTitleIds(bad)).toBeNull();
   });
 });

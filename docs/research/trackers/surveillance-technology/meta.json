@@ -134,9 +134,9 @@
       "the outcome and the amounts",
       "the quote, word for word",
       "the link to the record",
-      "no private person is named"
+      "the names of private people, masked in the data file"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 115 right. The first reading of 481 rows found 36 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. Earlier files of this topic did not hold up, so none of these figures count here: 50 of 60, 56 of 60, 58 of 60, 54 of 60, 55 of 60, 116 of 120, 113 of 120 right. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 115 right. The first reading of 481 rows found 36 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. Earlier files of this topic did not hold up, so none of these figures count here: 50 of 60, 56 of 60, 58 of 60, 54 of 60, 55 of 60, 116 of 120, 113 of 120 right. 107 more rows were read and checked the same way, 100 of 107 right: under our bar of 95%, so they are not shown. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
     "passed": true
   },
   "missed": {
@@ -161,7 +161,7 @@
     "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
     "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
     "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
-    "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+    "A quote shows the names in the published agenda title. [name withheld] marks a name that we could not read back from it; it can also be a company or an official.",
     "Rows show what governments put on their agendas, not which agencies use a technology.",
     "Known rows on this topic that are not shown: 119 (114: the meeting's full item list has not been matched to its printed agenda; 1: no longer in our public files; 4: did not hold up against the record, or could not be read clearly).",
     "Outcomes are as the meeting system recorded them; the final minutes can differ. On CivicClerk we compared 38 items marked as passed, over the four topics, with the published minutes: one differed in what was decided. For governments on Legistar we could not measure this: we could check only 6 of 70 items.",

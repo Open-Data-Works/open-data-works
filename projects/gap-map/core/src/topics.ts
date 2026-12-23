@@ -162,6 +162,45 @@ export interface TopicRow {
    * copy we stored. */
   source_url: string | null;
   source_sha256: string;
+  /** A key of TOPIC_ROW_NOTES, when the row needs a note. */
+  label?: string;
+  /** Only where the quote has a masked name: the items whose published title can fill it. */
+  items?: number[];
+}
+
+/** What a row's label tells the reader. */
+export const TOPIC_ROW_NOTES: Readonly<Record<string, string>> = {
+  agenda_not_matched:
+    "From the meeting system's record; we have not matched this meeting's full item list to its printed agenda.",
+};
+
+const NAME_MASK = "[name withheld]";
+/**
+ * The quote with its masked names filled in from the published title. Only when every other word
+ * of the quote stands in the title in the same order: a changed title fills nothing. A mask next
+ * to a cut ("...") stays, because nothing says where the name ends.
+ */
+export function fillNames(quote: string, title: string): string {
+  if (!quote.includes(NAME_MASK)) return quote;
+  const parts = quote.split(/(\[name withheld\]|\.\.\.)/).filter((p) => p !== "");
+  const cut = (p: string | undefined) => p === "...";
+  const near = (i: number, step: 1 | -1) =>
+    parts[i + step]?.trim() === "" ? parts[i + 2 * step] : parts[i + step];
+  const masks = parts.flatMap((p, i) => (p === NAME_MASK ? [i] : []));
+  if (masks.some((i) => cut(near(i, 1)) || cut(near(i, -1)))) return quote;
+  const literal = (p: string) =>
+    p
+      .split(/\s+/)
+      .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("\\s+");
+  const body = parts.map((p) => (cut(p) ? ".*?" : p === NAME_MASK ? "(.{1,120}?)" : literal(p)));
+  const re = new RegExp(
+    `${parts[0] === NAME_MASK ? "^" : ""}${body.join("")}${parts.at(-1) === NAME_MASK ? "$" : ""}`,
+  );
+  const found = re.exec(foldMarks(title));
+  if (!found) return quote;
+  let n = 0;
+  return parts.map((p) => (p === NAME_MASK ? (found[++n] ?? p) : p)).join("");
 }
 
 export interface TopicData {
@@ -480,6 +519,13 @@ export function shapeTopicRows(
       throw fail("source_url must be a web address or null");
     if (typeof sha256 !== "string" || !SHA256_RE.test(sha256)) throw fail("sha256 is malformed");
     if (!isText(matter_key)) throw fail("matter_key is missing");
+    const { label, item_ids } = r;
+    if (
+      label !== undefined &&
+      !(typeof label === "string" && Object.hasOwn(TOPIC_ROW_NOTES, label))
+    )
+      throw fail("unknown label");
+    const items = Array.isArray(item_ids) ? item_ids.filter((x) => Number.isInteger(x)) : [];
 
     out.file_rows++;
     if (foldMarks(quote).length > TOPIC_QUOTE_MAX) out.long.push(id);
@@ -516,6 +562,8 @@ export function shapeTopicRows(
       url: record_url,
       source_url,
       source_sha256: sha256,
+      ...(typeof label === "string" ? { label } : {}),
+      ...(show(quote).includes(NAME_MASK) && items.length ? { items: items as number[] } : {}),
     });
   });
   out.matters = matters.size;
@@ -812,6 +860,7 @@ export function topicCsvColumns(data: TopicData): string[] {
     "official_record",
     "source_file",
     "source_file_sha256",
+    "note",
     "directory_page",
   ];
 }
@@ -838,6 +887,7 @@ export function topicCsv(data: TopicData, rows: readonly TopicRow[]): string {
         official_record: r.url,
         source_file: r.source_url,
         source_file_sha256: r.source_sha256,
+        note: r.label ? (TOPIC_ROW_NOTES[r.label] ?? null) : null,
         directory_page: `https://opendataworks.org/g/${r.gov_id}`,
       };
       return Object.fromEntries(columns.map((c) => [c, all[c] ?? null]));

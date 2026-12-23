@@ -6,6 +6,7 @@ const core = vi.hoisted(() => ({
   governmentMeetings: vi.fn(),
   exportGovernment: vi.fn(),
   publicCoverage: vi.fn(),
+  publishedTitles: vi.fn(),
 }));
 vi.mock("@gap-map/core", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
@@ -247,5 +248,18 @@ describe("GET /v1/dictionary", () => {
     let last = 200;
     for (let i = 0; i < 31; i++) last = (await get("/v1/dictionary", "9.9.9.9")).status;
     expect(last).toBe(429);
+  });
+});
+
+describe("GET /v1/agenda-items/titles", () => {
+  it("answers the published titles of the ids asked for, and refuses anything else", async () => {
+    core.publishedTitles.mockResolvedValue({ "7": "Cameras" });
+    const res = await get("/v1/agenda-items/titles?ids=7,8,7");
+    expect(await res.json()).toEqual({ titles: { "7": "Cameras" } });
+    expect(res.headers.get("cache-control")).toContain("max-age=300");
+    expect(core.publishedTitles).toHaveBeenCalledWith(env.GAPMAP_DB, [7, 8]);
+    for (const q of ["", "?ids=", "?ids=x", "?ids=1%20OR%201"])
+      expect((await get(`/v1/agenda-items/titles${q}`)).status).toBe(400);
+    expect(core.publishedTitles).toHaveBeenCalledTimes(1);
   });
 });

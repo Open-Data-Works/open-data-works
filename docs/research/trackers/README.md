@@ -22,12 +22,13 @@ government, at the meeting it reports.
 | `detail`                                      | Topic fields read from the quote (`technology`, `vendor`, `instrument`, `recipient`, `settlement`, ...), named in `detail_labels`                          |
 | `outcome`                                     | `passed`, `failed`, `other`, or null: no outcome recorded. `outcome_text` is the record's own word, `outcome_basis` where it is (`platform` or `document`) |
 | `amount_usd`, `amounts`                       | The largest dollar amount in the quote, and all of them. Null when none is stated. Never add them up                                                       |
-| `quote`                                       | The record's words, exact, except that a private person's name is `[name withheld]`                                                                        |
+| `quote`                                       | The record's words, exact, except that a private person's name is `[name withheld]`; the site reads it from the published title                            |
 | `record_url`                                  | The government's public page for the item or meeting                                                                                                       |
 | `source_url`, `sha256`, `stored_copy`         | The file the quote was found in, the hash of the copy stored, and its `source_snapshots` id                                                                |
 | `item_ids`, `matter_key`                      | Agenda item ids in the public files; the key that groups one matter's rows                                                                                 |
 | `evidence`                                    | `document`, `record` or `partial` (`evidence_levels` in the meta file)                                                                                     |
 | `status`, `hold_reason`                       | Show only `shown` rows. `held` rows are kept with the reason                                                                                               |
+| `label`                                       | Only when the row needs a note. `agenda_not_matched`: the meeting system's record, whose full item list we have not matched to the printed agenda          |
 | `added_on`                                    | The run that added the row                                                                                                                                 |
 
 `meta.json` has the title, definition, `as_of` date, what was `searched` (items, governments,
@@ -42,6 +43,8 @@ screen takes for people. **Publish a page only when `publishable` is true.**
 - `full_read` in `checks.json`: every row was read against its stored record (`read`, `wrong`) and
   mended before the one check that `accuracy` gives. `earlier` keeps the rounds of the files before
   it; none of them counts in the figure.
+- `additions` in `checks.json`: rows added to a checked file, each read, with one check of their own.
+  Added rows that failed it are not in `rows.json` as shown rows.
 - One of the `limits` says how many known rows are not shown, and why.
 - `minutes_check` in `topics.json` is the comparison of "passed" rows with the published minutes
   (seeded; ids of the rows that differed). The build writes it into every topic's `limits`.

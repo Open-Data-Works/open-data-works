@@ -1,9 +1,12 @@
 import {
+  AGENDA_TITLES_MAX,
   BLANK_FACET,
   SITE_FOOTER_HTML,
   SITE_HEADER_HTML,
   SITE_HEAD_FONTS_HTML,
+  TOPIC_ROW_NOTES,
   facetCounts,
+  fillNames,
   filterTopicRows,
   outcomeWords,
   parseTopicFilter,
@@ -173,6 +176,11 @@ function item(topic: TrackerTopic, data: TopicData, r: TopicRow): string {
   // Many descriptions only repeat the kind; show one that says more.
   const title = r.title.toLowerCase().includes(kind.toLowerCase()) ? "" : r.title;
   const amounts = statedAmounts(r.amounts);
+  // The record's page for people, then the file the words were read from, when that is another one.
+  const source =
+    r.source_url && r.source_url !== r.url
+      ? `<a href="${esc(r.source_url)}" rel="noopener noreferrer" aria-label="Data source for ${esc(place)}, ${esc(day(r.date))}">Data source</a> `
+      : "";
   const facts = [
     outcomeWords(r),
     ...topicDetailKeys(data)
@@ -189,7 +197,7 @@ function item(topic: TrackerTopic, data: TopicData, r: TopicRow): string {
 <p class="tkind">${tags.map((t) => `<span class="tag t-none">${esc(t)}</span>`).join(" ")}</p>
 ${title ? `<p>${esc(title)}</p>\n` : ""}<blockquote>${esc(r.quote)}</blockquote>
 <p class="sm">${esc(facts.join(" · "))}</p>
-<p class="tlinks"><a href="${esc(r.url)}" rel="noopener noreferrer" aria-label="Official record for ${esc(place)}, ${esc(day(r.date))}">Official record</a> <a href="${esc(link)}" aria-label="Link to item ${esc(r.id)}"><code>${esc(r.id)}</code></a></p>
+${r.label && TOPIC_ROW_NOTES[r.label] ? `<p class="sm tnote">${esc(TOPIC_ROW_NOTES[r.label]!)}</p>\n` : ""}<p class="tlinks"><a href="${esc(r.url)}" rel="noopener noreferrer" aria-label="Official record for ${esc(place)}, ${esc(day(r.date))}">Official record</a> ${source}<a href="${esc(link)}" aria-label="Link to item ${esc(r.id)}"><code>${esc(r.id)}</code></a></p>
 </li>`;
 }
 
@@ -291,7 +299,6 @@ ${facets.length > 1 ? `<p class="sm">An item that names more than one is counted
 <p>Governments that publish their meetings anywhere else, such as on their own website. Most small towns are in this group.${meta.missed ? ` ${esc(meta.missed)}` : ""}</p>
 <h3>Read this before you use it</h3>
 ${bullets(meta.limits)}
-<p>If you see a private person's name that we missed, please <a href="/contact">tell us</a> which item.</p>
 
 <h2 id="accuracy">Accuracy</h2>
 <p>${fmt(check.right)} of ${fmt(check.n)} items we checked again were right in every part (${acc.pct}%). AI readers did the checking. The 95% interval is ${acc.low}% to ${acc.high}%.</p>
@@ -320,27 +327,71 @@ const HEADERS = {
   "X-Content-Type-Options": "nosniff",
 };
 
+/** Published titles by item id (GET /v1/agenda-items/titles); rejects when they cannot be read. */
+export type TitlesOf = (ids: readonly number[]) => Promise<Record<string, string>>;
+const TITLES_KEPT_MS = 5 * 60_000;
+const kept = new Map<string, { at: number; data: TopicData }>();
+export const forgetTitles = (): void => kept.clear();
+
+/**
+ * The topic with the names its data file masks filled in from the published titles. The public
+ * git repository may not hold them, so they are read when the page is; without them the mask stays.
+ */
+export async function withNames(
+  data: TopicData,
+  titlesOf: TitlesOf,
+  now: number = Date.now(),
+): Promise<TopicData> {
+  const have = kept.get(data.id);
+  if (have && have.data.data_sha256 === data.data_sha256 && now - have.at < TITLES_KEPT_MS)
+    return have.data;
+  const ids = [...new Set(data.rows.flatMap((r) => r.items ?? []))];
+  if (!ids.length) return data;
+  try {
+    const titles: Record<string, string> = {};
+    for (let i = 0; i < ids.length; i += AGENDA_TITLES_MAX)
+      Object.assign(titles, await titlesOf(ids.slice(i, i + AGENDA_TITLES_MAX)));
+    const rows = data.rows.map((r) => {
+      for (const id of r.items ?? []) {
+        const quote = fillNames(r.quote, titles[String(id)] ?? "");
+        if (quote !== r.quote) return { ...r, quote };
+      }
+      return r;
+    });
+    const filled = { ...data, rows };
+    kept.set(data.id, { at: now, data: filled });
+    return filled;
+  } catch {
+    // Logged where the call is made (index.ts).
+    return data;
+  }
+}
+
 /**
  * Answers /topics and everything under it, or null when there is no such page: no topic is
  * published, or this one is not. The caller then serves the ordinary 404 page, so an unpublished
  * topic looks the same as an address that never existed.
  */
-export function serveTopics(
+export async function serveTopics(
   request: Request,
   url: URL,
-  file: TopicsFile = TOPICS_FILE,
-  registry?: readonly TrackerTopic[],
-): Response | null {
+  {
+    file = TOPICS_FILE,
+    registry,
+    titles,
+  }: { file?: TopicsFile; registry?: readonly TrackerTopic[]; titles?: TitlesOf } = {},
+): Promise<Response | null> {
   const published = publishedTopics(file, registry);
   const path = url.pathname.replace(/\/$/, "");
   const match = /^\/topics\/([a-z0-9-]+?)(\.csv)?$/.exec(path);
-  const p = match ? published.find((t) => t.topic.slug === match[1]) : undefined;
-  if (path === TOPICS_PATH ? published.length === 0 : !p) return null;
+  const found = match ? published.find((t) => t.topic.slug === match[1]) : undefined;
+  if (path === TOPICS_PATH ? published.length === 0 : !found) return null;
   if (request.method !== "GET" && request.method !== "HEAD")
     return Response.json(
       { error: "Method not allowed" },
       { status: 405, headers: { Allow: "GET, HEAD" } },
     );
+  const p = found && titles ? { ...found, data: await withNames(found.data, titles) } : found;
   const send = (body: string, headers: Record<string, string>) =>
     new Response(request.method === "HEAD" ? null : body, { headers: { ...HEADERS, ...headers } });
   if (!p) return send(renderTopicsIndex(published), { "Content-Type": "text/html; charset=utf-8" });
