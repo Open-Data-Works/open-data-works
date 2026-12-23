@@ -37,6 +37,22 @@ describe("our User-Agent", () => {
     }
   });
 
+  it("is stopped by a rule that names us by the whole line a site saw in its logs", () => {
+    const seen = [
+      "Mozilla/5.0 (compatible; CivicLedgerBot/1.0; government website directory)",
+      "CivicLedger/1.0 opendataworks.org",
+      "OpenDataWorks 1.0",
+      USER_AGENT,
+    ];
+    for (const name of seen) {
+      const policy = readRobots(`User-agent: ${name}\nDisallow: /\n\nUser-agent: *\nAllow: /\n`);
+      expect(robotsAllows(policy, "https://town.example/"), name).toBe(false);
+    }
+    // Another reader's group, whose name only contains one of ours, is not ours.
+    const other = readRobots("User-agent: NotCivicLedger\nDisallow: /\n");
+    expect(robotsAllows(other, "https://town.example/")).toBe(true);
+  });
+
   it("the Python loader checks the same names", () => {
     const py = readFileSync(join(ROOT, "projects/gap-map/scripts/load_census_gus.py"), "utf8");
     const listed = /names = \(([^)]*)\)/.exec(py)![1]!.match(/[\w-]+/g)!;

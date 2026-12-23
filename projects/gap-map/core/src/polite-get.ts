@@ -22,10 +22,10 @@ const MAX_ROBOTS_REDIRECTS = 5;
 const CHALLENGE_PAGE_CHARS = 20_000;
 
 /**
- * The one name every reader of ours gives, with the page that says what we read and how to stop us.
+ * The one name every reader of ours gives, with a page that says how to reach us and ask us to stop.
  * `user-agent.test.ts` fails when a file names itself some other way.
  */
-export const USER_AGENT = "OpenDataWorks/1.0 (+https://opendataworks.org/reader)";
+export const USER_AGENT = "OpenDataWorks/1.0 (+https://opendataworks.org/contact)";
 
 /**
  * Every name our readers use or have used. A site that names any of them is naming us: a rule
@@ -74,7 +74,10 @@ export function readRobots(text: string): RobotsPolicy {
     }
     if (key === "user-agent") {
       if (!current || !lastWasAgent) groups.push((current = { agents: [], rules: [], delay: 0 }));
-      current.agents.push((value.split("/")[0] ?? "").trim().toLowerCase());
+      // Every word of it: a site may name us by the whole User-Agent line it saw in its logs,
+      // where our name stands between others.
+      const agent = value.toLowerCase();
+      current.agents.push(...(agent === "*" ? ["*"] : agent.split(/[^a-z0-9-]+/)));
       lastWasAgent = true;
       continue;
     }

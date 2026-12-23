@@ -3,6 +3,7 @@
  * MeetingBank meetings). The api worker's POST /admin/whisper-test transcribes one audio slice;
  * the caller keeps the running total and stops before the budget is spent.
  */
+import { PoliteGetter } from "./polite-get.js";
 
 /** Workers AI model the test runs. */
 export const WHISPER_MODEL = "@cf/openai/whisper-large-v3-turbo";
@@ -20,7 +21,7 @@ export const WHISPER_AUDIO_HOSTS = ["huggingface.co", ".huggingface.co", ".hf.co
 export class WhisperTestError extends Error {
   constructor(
     message: string,
-    readonly status: 400 | 413 | 502 | 503,
+    readonly status: 400 | 403 | 413 | 502 | 503,
   ) {
     super(message);
     this.name = "WhisperTestError";
@@ -107,11 +108,16 @@ export interface WhisperTestResult {
 export async function runWhisperTest(
   ai: WhisperAi,
   req: WhisperTestRequest,
-  fetchFn: typeof fetch = fetch,
+  getter: PoliteGetter = new PoliteGetter(fetch),
 ): Promise<WhisperTestResult> {
-  const res = await fetchFn(req.audioUrl, {
+  const got = await getter.get(req.audioUrl, {
+    accept: "audio/*,*/*;q=0.5",
+    timeoutMs: 60_000,
     headers: { Range: `bytes=${req.byteStart}-${req.byteEnd}` },
   });
+  if ("refused" in got)
+    throw new WhisperTestError(`robots.txt does not allow this address (${got.refused})`, 403);
+  const { res } = got;
   if (res.status !== 206 && res.status !== 200) {
     throw new WhisperTestError(`audio host answered ${res.status}`, 502);
   }

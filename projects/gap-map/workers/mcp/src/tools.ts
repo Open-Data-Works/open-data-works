@@ -74,7 +74,7 @@ async function safeFetch(args: Record<string, unknown>): Promise<ToolResult> {
     return err(`host not allowed (private/internal): ${parsed.hostname}`);
 
   const headers: Record<string, string> = {
-    "User-Agent": "OpenDataWorks/1.0 (+https://opendataworks.org/reader)",
+    "User-Agent": "OpenDataWorks/1.0 (+https://opendataworks.org/contact)",
   };
   if (typeof args["headers"] === "string" && args["headers"].trim()) {
     try {

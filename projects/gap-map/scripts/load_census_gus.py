@@ -36,7 +36,7 @@ SHEET = "General Purpose"
 WORKBOOK = "Govt_Units_2022_Final.xlsx"
 UNIT_TYPES = {"1 - COUNTY": "county", "2 - MUNICIPAL": "municipal", "3 - TOWNSHIP": "township"}
 BATCH = 500
-USER_AGENT = "OpenDataWorks/1.0 (+https://opendataworks.org/reader)"
+USER_AGENT = "OpenDataWorks/1.0 (+https://opendataworks.org/contact)"
 
 
 def api(base, secret, path, body=None):

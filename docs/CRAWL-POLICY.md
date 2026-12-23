@@ -5,7 +5,7 @@ repository: website verification, the civic-essentials crawler, meeting and agen
 source loaders and research pilots.
 
 1. **Honest User-Agent.** Every request names the project and says it is an automated client
-   (`OpenDataWorks/1.0`, with a link to a page about our reader). We never present ourselves as
+   (`OpenDataWorks/1.0`, with a link to our contact page). We never present ourselves as
    a person's browser.
 2. **robots.txt is honored.** We read a host's robots.txt before fetching from it and skip every
    path it disallows for us. A rule under any name we used before (CivicLedger, CivicLedgerBot,
