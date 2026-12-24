@@ -53,6 +53,7 @@ import {
   type NightlyTableInfo,
 } from "./nightly-fingerprint.js";
 import { dataDictionary } from "./data-dictionary.js";
+import { countPassed, passedShareNote, type PassedCounts } from "./agenda-outcome.js";
 import { emptyAnswerCounts, type AnswerCounts, type DirectoryAnswer } from "./directory-answers.js";
 import {
   RELEASE_COLUMNS,
@@ -242,6 +243,8 @@ export interface NightlyRunState {
   tables: Record<string, TableProgress>;
   /** Counted as the directory's rows are read; absent in a run started before it was counted. */
   answers?: AnswerCounts;
+  /** The same of the agenda items. */
+  passed?: PassedCounts;
   files: NightlyFileInfo[];
   /** Packs whose data changed (for the log). */
   changed: NightlyPackId[];
@@ -608,12 +611,19 @@ async function collectStep(
         : cursor === null
           ? emptyAnswerCounts()
           : structuredClone(state.answers ?? null);
+      const isItems = source.table.name === "agenda_items";
+      let passed: PassedCounts | undefined = !isItems
+        ? undefined
+        : cursor === null
+          ? { passed: 0, not_approved: 0 }
+          : state.passed;
       for (let p = 0; p < PAGES_PER_PART && !done; p++) {
         const page = await reads.page(deps.db, source.table, cursor);
         units += source.unitsPerPage;
         pages++;
         for (const r of page.rows) lines.push(`${JSON.stringify(r)}\n`);
         if (answers) answers = countAnswers(answers, page.rows);
+        if (passed) passed = countPassed(passed, page.rows);
         rows += page.rows.length;
         cursor = page.next;
         done = page.next === null;
@@ -628,6 +638,7 @@ async function collectStep(
       progress.done = done;
       if (answers) state.answers = answers;
       else if (isDirectory) delete state.answers;
+      if (passed) state.passed = passed;
       await checkpoint();
       units += 1;
     }
@@ -1049,6 +1060,7 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
     fingerprint,
     notRebuilt,
     directoryAnswers: state.answers,
+    agendaPassed: state.passed,
   });
   const alsoFailed = failed.length > 0 ? { failed } : {};
   const index = (await getJson<{ dates: string[] }>(bucket, "index.json")) ?? { dates: [] };
@@ -1135,8 +1147,11 @@ export async function nightlyResult(bucket: R2Bucket, now: Date): Promise<Nightl
     const old = (m?.not_rebuilt ?? []).map(
       (p) => `${p.pack}: ${p.files_from ? `files of ${p.files_from}` : "no files"}`,
     );
-    if (old.length === 0) return { status: "published", note: day, problem: false };
-    return { status: "published, with packs not rebuilt", note: old.join(", "), problem: true };
+    const moved = m?.agenda_passed ? passedShareNote(m.agenda_passed) : null;
+    if (old.length === 0)
+      return { status: "published", note: moved ?? day, problem: moved !== null };
+    const note = [...old, ...(moved ? [moved] : [])].join(", ");
+    return { status: "published, with packs not rebuilt", note, problem: true };
   }
   const held = await readWork(bucket);
   if (held) {
