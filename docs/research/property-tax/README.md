@@ -23,6 +23,20 @@ made, so its sha256 changes with each download even when no number did.
 
 Wisconsin (noncommercial use only) and New Jersey (terms not read) are left out.
 
+### What each publisher says about reuse
+
+Opened 2026-12-24. The words are in the code (`TAX_STATES`, `terms`) and in the first line of every-column files. The
+script does nothing for a state without them, so "nothing stated" always means that somebody looked. This is a reading, not
+legal advice.
+
+| State       | Page opened                                                       | What it says                                                                                                                                                                                   |
+| ----------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New York    | <https://www.osc.ny.gov/online-services/privacy-and-links-policy> | No limit on reuse. "If another website provides a link from that website to our site, it must link to our home page." So the card links there and names the table in words                     |
+| Texas       | <https://comptroller.texas.gov/about/policies/privacy.php>        | "Information on CPA's sites is public domain and may be copied and used as permitted by law, with the exception of pictures, official symbols, and registered service marked names and logos." |
+| Iowa        | <https://idh-be.iowa.gov/api/v1/datasets/1094>                    | CC BY 4.0, in the dataset's own record. The card names the licence                                                                                                                             |
+| Connecticut | <https://data.ct.gov/api/views/emyx-j53e.json>                    | Public Domain, in the dataset's own record                                                                                                                                                     |
+| Minnesota   | <https://www.revenue.state.mn.us/use-information>                 | No limit on reuse. Property tax data is listed as public                                                                                                                                       |
+
 ## Result
 
 **6,736 governments have a card.**

@@ -16,6 +16,7 @@ import {
   type StateFileMatcher,
   type StateFilePlace,
   type StateFileProvenance,
+  type SourceTerms,
   type StateFileUnmatched,
 } from "./state-file-match.js";
 
@@ -26,7 +27,11 @@ export const PROPERTY_TAX_MAX_BYTES = 50 * 1024 * 1024;
 
 export interface TaxState {
   publisher: string;
+  /** Where the card links. */
   page_url: string;
+  /** Where the publisher asks for links to its home page only: the table by name, and its address as plain text. */
+  table?: { name: string; address: string };
+  terms: SourceTerms;
   /** Null: the file has dollars and no rate. `decimals`: the most the page shows. */
   rate: { per: number; of: string; decimals: number } | null;
   /** What a year of the file is, as the page says it. */
@@ -48,8 +53,17 @@ export interface TaxState {
 export const TAX_STATES = {
   NY: {
     publisher: "New York State Comptroller",
-    page_url:
-      "https://www.osc.ny.gov/local-government/data/real-property-tax-levies-taxable-full-value-and-full-value-tax-rates",
+    page_url: "https://www.osc.ny.gov/",
+    table: {
+      name: "Real Property Tax Levies, Taxable Full Value and Full Value Tax Rates",
+      address:
+        "https://www.osc.ny.gov/local-government/data/real-property-tax-levies-taxable-full-value-and-full-value-tax-rates",
+    },
+    terms: {
+      page: "https://www.osc.ny.gov/online-services/privacy-and-links-policy",
+      opened: "2026-12-24",
+      says: 'No limit on reuse stated. On links: "If another website provides a link from that website to our site, it must link to our home page."',
+    },
     rate: { per: 1000, of: "full value", decimals: 2 },
     year: "tax_year",
     notes: [
@@ -65,6 +79,11 @@ export const TAX_STATES = {
   TX: {
     publisher: "Texas Comptroller",
     page_url: "https://comptroller.texas.gov/taxes/property-tax/rates/",
+    terms: {
+      page: "https://comptroller.texas.gov/about/policies/privacy.php",
+      opened: "2026-12-24",
+      says: '"Information on CPA\'s sites is public domain and may be copied and used as permitted by law, with the exception of pictures, official symbols, and registered service marked names and logos."',
+    },
     rate: { per: 100, of: "taxable value", decimals: 4 },
     year: "tax_year",
     notes: [
@@ -76,13 +95,26 @@ export const TAX_STATES = {
   IA: {
     publisher: "Iowa Department of Management",
     page_url: "https://catalog.data.gov/dataset/city-property-tax-levy-rates-by-fiscal-year",
+    terms: {
+      page: "https://idh-be.iowa.gov/api/v1/datasets/1094",
+      opened: "2026-12-24",
+      says: "The dataset's own record says CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+    },
     rate: { per: 1000, of: "taxable value", decimals: 2 },
     year: "fiscal_year",
-    notes: ["This is the city's total rate. Farm land in the city pays a separate rate."],
+    notes: [
+      "This is the city's total rate. Farm land in the city pays a separate rate.",
+      "Iowa shares this file under the licence CC BY 4.0. We picked out the total rate and show two decimals.",
+    ],
   },
   CT: {
     publisher: "Connecticut Office of Policy and Management",
     page_url: "https://data.ct.gov/d/emyx-j53e",
+    terms: {
+      page: "https://data.ct.gov/api/views/emyx-j53e.json",
+      opened: "2026-12-24",
+      says: "The dataset's own record says Public Domain.",
+    },
     rate: { per: 1000, of: "assessed value", decimals: 3 },
     year: "fiscal_year",
     notes: [
@@ -93,6 +125,11 @@ export const TAX_STATES = {
   MN: {
     publisher: "Minnesota Department of Revenue",
     page_url: "https://www.revenue.state.mn.us/certified-property-tax-levies",
+    terms: {
+      page: "https://www.revenue.state.mn.us/use-information",
+      opened: "2026-12-24",
+      says: "No limit on reuse stated. Property tax data is listed as public.",
+    },
     rate: null,
     year: "tax_year",
     notes: [

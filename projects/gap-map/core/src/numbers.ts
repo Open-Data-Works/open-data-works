@@ -1955,6 +1955,7 @@ const propertyTax: NumberDataset = {
         ? "A lower rate does not by itself mean a lower tax, because property values change too. Each state counts value its own way, so do not compare this rate with one in another state."
         : null,
       ...st.notes,
+      st.table ? `The table's own page is ${st.table.address}` : null,
       place.gov_type === "township" ? (st.town_note ?? null) : null,
     ].filter((x): x is string => x !== null);
     const cite = [
@@ -1980,8 +1981,11 @@ const propertyTax: NumberDataset = {
         basis: "reported",
         headline: what,
         period,
-        source: { label: st.publisher, url: st.page_url },
-        citation: `${place.name}: ${cite.join(", ")} (${period.toLowerCase()}). Source: ${st.publisher}, ${st.page_url}`,
+        source: {
+          label: st.table ? `${st.publisher}, "${st.table.name}", ${year}` : st.publisher,
+          url: st.page_url,
+        },
+        citation: `${place.name}: ${cite.join(", ")} (${period.toLowerCase()}). Source: ${st.publisher}, ${st.table ? `"${st.table.name}", ` : ""}${st.table?.address ?? st.page_url}`,
         details: [
           ...(levy === null ? [] : [{ label: "Property tax", value: usd(levy) }]),
           ...(rate === null ? [] : [{ label: `Rate per ${per}`, value: money(rate) }]),

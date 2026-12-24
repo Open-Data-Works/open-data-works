@@ -18,6 +18,8 @@
 //       stores each raw file byte for byte in R2 and registers it in source_snapshots, then the
 //       every-column file built from it. The api must already be deployed with those sources.
 //
+// A new state: open its terms page first and write its address, the day and its words into the state's
+// entry in core (TAX_STATES, `terms`); no step runs for a state without them. If they limit reuse, stop.
 // A new year: add its address to FILES. Needs the built core (pnpm turbo build --filter=@gap-map/core).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -33,6 +35,7 @@ import {
   STATE_FILE_ROWS_BUILD,
   STATE_FILE_UNMATCHED,
   StateFileMatcher,
+  TAX_STATES,
   XLSX_MEMBERS,
   isTaxHeader,
   joinStateFile,
@@ -98,6 +101,7 @@ const KINDS = {
     source: PROPERTY_TAX_SOURCE,
     rowsSource: PROPERTY_TAX_ROWS_SOURCE,
     bundle: "property-tax.json",
+    states: TAX_STATES,
     entries: taxEntries,
     isHeader: isTaxHeader,
     headerStack: taxHeaderStack,
@@ -128,7 +132,12 @@ if (!["download", "build", "store"].includes(mode) || !Object.hasOwn(KINDS, kind
 
 if (mode !== "download" && !rowsDir) fail(`${mode} needs --rows DIR, the files with every column`);
 
-const { source, bundle, entries } = KINDS[kind];
+const { source, bundle, entries, states } = KINDS[kind];
+for (const state of new Set(FILES[kind].map((f) => f.state))) {
+  const t = states[state]?.terms;
+  if (!t?.says || !/^https:/.test(t.page) || !/^\d{4}-\d\d-\d\d$/.test(t.opened))
+    fail(`${state}: nobody has written down its terms page; open it before asking for a file`);
+}
 const manifestPath = join(raw, "files.json");
 const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : {};
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -277,6 +286,7 @@ function writeRows(f, joins, matcher) {
   const about = {
     source: rowsSource,
     state: f.state,
+    terms: KINDS[kind].states[f.state].terms,
     raw: { filename: f.file, ...manifest[f.file] },
   };
   let [all, matched] = [-1, 0]; // the first line is about the file

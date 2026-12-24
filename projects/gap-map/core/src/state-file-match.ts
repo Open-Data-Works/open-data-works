@@ -182,6 +182,19 @@ export function joinStateFile(
 export const stateFilePlaceKey = (p: StateFilePlace): string =>
   [p.state, p.kind, squash(p.name), p.county === null ? "" : countyKey(p.county)].join("|");
 
+/**
+ * What a publisher says about reuse. Required for every state, and read before its first download, so
+ * "nothing stated" always means that somebody looked (Indiana's terms were first reported unread).
+ */
+export interface SourceTerms {
+  /** The page that was opened. */
+  page: string;
+  /** The day it was opened, YYYY-MM-DD. */
+  opened: string;
+  /** Its words on reuse, or that it states none. */
+  says: string;
+}
+
 /** One downloaded file a bundle was built from. */
 export interface StateFileProvenance {
   filename: string;

@@ -556,6 +556,24 @@ const details = (r: ReturnType<typeof card>) =>
   r.card!.details.map((d) => (d.heading ? `# ${d.label}` : `${d.label}: ${d.value}`));
 
 describe("property tax card", () => {
+  it("holds what every publisher says about reuse, and when that page was opened", () => {
+    for (const [code, { terms }] of Object.entries(TAX_STATES)) {
+      expect(terms.page, code).toMatch(/^https:/);
+      expect(terms.opened, code).toMatch(/^20\d\d-\d\d-\d\d$/);
+      expect(terms.says.length, code).toBeGreaterThan(20);
+    }
+  });
+
+  it("links New York's Comptroller by its home page only, as it asks, and names the table", () => {
+    const { page_url, table } = TAX_STATES.NY;
+    expect(page_url).toBe("https://www.osc.ny.gov/");
+    const [id] = Object.entries(taxBundle.governments).find(([, g]) => g[0] === "NY")!;
+    const c = card("property_tax", id, "NY").card!;
+    expect(c.source.url).toBe(page_url);
+    expect(c.source.label).toContain(table.name);
+    expect(c.citation).toContain(table.address);
+  });
+
   it("shows a place's tax and rate against its own past", () => {
     const r = card("property_tax", "ny", "NY", "township");
     expect(r.card).toMatchObject({ headline: "$121,000 in property tax", period: "Tax year 2026" });

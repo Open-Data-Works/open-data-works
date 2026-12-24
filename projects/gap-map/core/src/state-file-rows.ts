@@ -5,7 +5,12 @@
  * scripts/load-state-files.mjs and kept in R2 only, never in git and never served.
  * @module
  */
-import { cellText, type SheetValues, type StateFileProvenance } from "./state-file-match.js";
+import {
+  cellText,
+  type SheetValues,
+  type SourceTerms,
+  type StateFileProvenance,
+} from "./state-file-match.js";
 
 /** Bump when the lines below change shape: it is in the file's name, and a stored file never changes. */
 export const STATE_FILE_ROWS_BUILD = 1;
@@ -59,7 +64,7 @@ export function stateFileTable(
 
 /** The file's lines: what it was built from and its tables, then one line per row. */
 export function* stateFileRowLines(
-  about: { source: string; state: string; raw: StateFileProvenance },
+  about: { source: string; state: string; terms?: SourceTerms; raw: StateFileProvenance },
   tables: ReadonlyMap<string, StateFileTable>,
   governmentOf: (sheet: string, get: (column: string) => string) => string | null,
 ): Generator<string> {
