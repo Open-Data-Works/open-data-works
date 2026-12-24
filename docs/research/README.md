@@ -29,6 +29,7 @@ continued.
 | [`transcripts-feasibility`](transcripts-feasibility/README.md)             | archived | Meeting video transcripts: feasibility and cost                                  |
 | [`transcripts-swagit-pilot`](transcripts-swagit-pilot/README.md)           | pilot    | Swagit published transcripts (not collected; awaiting permission)                |
 | [`voter-turnout`](voter-turnout/README.md)                                 | pilot    | Registered voters and turnout per government, from the federal election survey   |
+| [`public-libraries`](public-libraries/README.md)                           | pilot    | Library visits, lending and spending per government, from the federal survey     |
 | [`wastewater`](wastewater/README.md)                                       | pilot    | Sewage plants, permit holders and pollution limits per government, from EPA      |
 
 [`topic-sources.md`](topic-sources.md) lists outside sources per topic. Every pilot follows

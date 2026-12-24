@@ -536,7 +536,15 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
   // Only links to files count there: a script-built site menu links pages named "Budget".
   if (docs === 0 && page.renderedBody)
     docs = budgetDocumentLinks(page.renderedBody, at, { documentsOnly: true });
-  const outcome = judgeFeatures(page.category, at, features, docs);
+  let outcome = judgeFeatures(page.category, at, features, docs);
+  // pageFeatures drops every <select>, so a page that lists its documents in drop-downs reads as
+  // holding none. Only that finding is overturned: a soft 404 or an empty page stands.
+  if (
+    page.category === "meetings" &&
+    (outcome.reason === "no_category_content" || outcome.reason === "empty_page") &&
+    listedMeetingDocuments(page.body) >= BODY_MATCH_MIN
+  )
+    outcome = { verdict: "confirmed", reason: "body_match" };
   if (outcome.verdict !== "confirmed") return outcome;
   if (page.category === "permits_licensing") return permitsGuard(features, page.label) ?? outcome;
   if (page.category === "notices_news")
@@ -544,6 +552,25 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
       noticesGuard(features, hostnameOf(at), page.hostKind, { url: at, body: page.body }) ?? outcome
     );
   return categoryGuard(page, at, features, outcome) ?? outcome;
+}
+
+/**
+ * Dated agendas and minutes of the governing body offered as drop-down choices ("Sept 10, 2026
+ * Agenda"): Schoharie County NY's document pages for its towns list them only that way. A choice
+ * without a year is a filter or a menu, and one board's own minutes are not the government's.
+ */
+export function listedMeetingDocuments(html: string): number {
+  const found = new Set<string>();
+  for (const m of html.matchAll(/<option\b[^>]*>([^<]*)/gi)) {
+    const label = (m[1] ?? "").replace(/\s+/g, " ").trim();
+    if (
+      /\b(agendas?|minutes)\b/i.test(label) &&
+      /\b(19|20)\d\d\b|\b\d{1,2}[/.-]\d{1,2}[/.-]\d\d\b/.test(label) &&
+      !NARROW_BOARD_RE.test(label)
+    )
+      found.add(label);
+  }
+  return found.size;
 }
 
 const SUBJECT_SPLIT_RE = /\s[|–—»:-]\s/;

@@ -20,6 +20,7 @@ import {
 } from "../numbers-check.js";
 import type { PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
+import type { StoredLibrary } from "../libraries.js";
 import type { TurnoutTuple } from "../voter-turnout.js";
 import type { BridgeTotals } from "../nbi.js";
 import { DRAFT_SECTION_IDS, type BundledFiles } from "../profile-section.js";
@@ -128,6 +129,26 @@ const FILES: BundledFiles = {
     merged: {},
     voted_2020: {},
     held: { "150007": ["voted"] },
+  },
+  libraries: {
+    source: "imls_pls",
+    source_url: "https://example.gov/pls",
+    year: "2024",
+    fetched_at: "2026-12-24T00:39:00Z",
+    files: [],
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, StoredLibrary[]] => {
+        const one: StoredLibrary = [
+          `LIBRARY ${i}`,
+          "2023-07-01",
+          "2024-06-30",
+          [1, 0, 0],
+          0,
+          [100 + i, 90, 80, 70, 60, 50, 40, 30],
+        ];
+        return [String(150_000 + i * 7), i % 5 ? [one] : [one, one]];
+      }),
+    ),
   },
   wastewater: {
     source: "epa_npdes",

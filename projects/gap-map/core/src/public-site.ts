@@ -899,6 +899,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "drinking_water", word: "water" },
   { section: "opioid_payments", word: "opioid payments" },
   { section: "voter_turnout", word: "voting" },
+  { section: "public_libraries", word: "libraries" },
 ];
 
 /**
@@ -1542,6 +1543,59 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       {
         name: "registered_other",
         description: "Of those, in another category the state uses, such as pending.",
+      },
+    ],
+  },
+  {
+    id: "public_libraries",
+    title: "Public libraries",
+    columns: [
+      {
+        name: "library",
+        description:
+          "The library's name in the survey; several are joined by a semicolon and added up.",
+      },
+      { name: "period_start", description: "First day of the reporting year (YYYY-MM-DD)." },
+      { name: "period_end", description: "Last day of the reporting year (YYYY-MM-DD)." },
+      { name: "main_libraries", description: "Central libraries. Empty when not reported." },
+      { name: "branches", description: "Branch libraries." },
+      { name: "bookmobiles", description: "Bookmobiles." },
+      {
+        name: "visits",
+        description: "Visits in the year. Empty when the library did not report it; never zero.",
+      },
+      {
+        name: "visits_estimated",
+        description:
+          "yes when the library estimated its visits from typical weeks, no when it counted them.",
+      },
+      {
+        name: "physical_items_lent",
+        description:
+          "Books and other physical items lent, renewals included. Empty when not reported.",
+      },
+      {
+        name: "digital_items_lent",
+        description: "E-books and other digital items lent. Empty when not reported.",
+      },
+      { name: "card_holders", description: "Registered users. Empty when not reported." },
+      {
+        name: "hours_open",
+        description:
+          "Hours open to the public in the year, all buildings added up. Empty when not reported.",
+      },
+      {
+        name: "operating_spending_usd",
+        description: "Spending to run the library, dollars. Empty when not reported.",
+      },
+      {
+        name: "local_government_revenue_usd",
+        description: "Income from local government, dollars. Empty when not reported.",
+      },
+      {
+        name: "service_area_population",
+        description:
+          "People in the library's legal service area, by the state library agency. It can differ from this government's population.",
       },
     ],
   },

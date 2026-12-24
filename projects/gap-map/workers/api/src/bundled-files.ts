@@ -7,6 +7,7 @@ import type {
   BundledFiles,
   FileCache,
   GrantBundle,
+  LibraryBundle,
   TurnoutBundle,
   StoredFilePin,
   StoredFileState,
@@ -34,10 +35,12 @@ export const storedFileStates = async (
   );
 
 // The bridge totals (~400 KB, built by scripts/load-nbi.mjs) load on first use, not at isolate start.
-// The grant totals (scripts/load-grants.mjs) and turnout (scripts/load-turnout.mjs) do the same.
+// The grant totals (scripts/load-grants.mjs), turnout (scripts/load-turnout.mjs) and the
+// libraries (scripts/load-libraries.mjs) do the same.
 let bridges: Promise<BridgeBundle> | null = null;
 let grants: Promise<GrantBundle> | null = null;
 let turnout: Promise<TurnoutBundle> | null = null;
+let libraries: Promise<LibraryBundle> | null = null;
 const wastewater = storedFileReader(wastewaterPin, (reason, error) =>
   log.warn("stored file not shown", {
     r2_key: wastewaterPin.r2_key,
@@ -90,11 +93,13 @@ export async function bundledFiles(env: Pick<Env, "SOURCES" | "GAPMAP_DB">): Pro
   turnout ??= import("./data/voter-turnout.json").then(
     (m) => m.default as unknown as TurnoutBundle,
   );
+  libraries ??= import("./data/libraries.json").then((m) => m.default as unknown as LibraryBundle);
   const plants = await publicPlants(env);
   return {
     bridges: await bridges,
     grants: await grants,
     turnout: await turnout,
+    libraries: await libraries,
     ...(plants ? { wastewater: plants } : {}),
   };
 }
