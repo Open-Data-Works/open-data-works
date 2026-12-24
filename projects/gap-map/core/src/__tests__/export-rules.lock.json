@@ -6,34 +6,34 @@
     }
   },
   "meetings_names": {
-    "rules": "agenda_check_rule=2 export_rules=6 name_screen_rules=names-v4 outcome_reading_rule=2",
+    "rules": "agenda_check_rule=2 export_rules=7 name_screen_rules=names-v4 outcome_reading_rule=2",
     "tables": {
       "meetings": "13d40b8c86b19e5c",
-      "meeting_pages": "4f2952f55df1ee73",
+      "meeting_pages": "f3ac5ebc63636142",
       "agenda_items": "6f21d36f7a23cd28",
       "agenda_item_votes": "ebca053285a3e97b"
     }
   },
   "meetings_full": {
-    "rules": "agenda_check_rule=2 export_rules=6 name_screen_rules=full-v1 outcome_reading_rule=2",
+    "rules": "agenda_check_rule=2 export_rules=7 name_screen_rules=full-v1 outcome_reading_rule=2",
     "tables": {
       "meetings": "0a48d9cbdf213091",
-      "meeting_pages": "4f2952f55df1ee73",
+      "meeting_pages": "f3ac5ebc63636142",
       "agenda_items": "8463519720e72fd4",
       "agenda_item_votes": "18c63dc22a89160b"
     }
   },
   "links_names": {
-    "rules": "agenda_check_rule=2 export_rules=1 name_screen_rules=names-v4",
+    "rules": "agenda_check_rule=2 export_rules=2 name_screen_rules=names-v4",
     "tables": {
-      "meeting_documents": "3e5ebb5074d131a5",
+      "meeting_documents": "6c53736fd37c9fc0",
       "agenda_item_attachments": "306c97d8e787d142"
     }
   },
   "links_full": {
-    "rules": "agenda_check_rule=2 export_rules=1 name_screen_rules=full-v1",
+    "rules": "agenda_check_rule=2 export_rules=2 name_screen_rules=full-v1",
     "tables": {
-      "meeting_documents": "3e5ebb5074d131a5",
+      "meeting_documents": "6c53736fd37c9fc0",
       "agenda_item_attachments": "306c97d8e787d142"
     }
   },

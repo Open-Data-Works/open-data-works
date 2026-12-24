@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import {
   MAX_VERIFY_REPORTS,
+  MAX_WALL_BODY_CHARS,
   MAX_VERIFY_TRIES,
   RECHECK_KEPT_STATUS,
   RECHECK_RETRY_STATUS,
@@ -31,6 +32,7 @@ import {
   heldLocations,
   releaseHeldLocations,
 } from "../essentials-verify.js";
+import { readStoredLocation } from "../stored-pages.js";
 import type { VerifyPage } from "../essentials-verify.js";
 import type { VendorCategory } from "../vendors.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -1352,6 +1354,74 @@ describe("vendor walls", () => {
     ).toEqual({ reason: "vendor_page_blocked" });
   });
 
+  it("keeps the page it called a block, named in the log and never as the evidence", async () => {
+    const { db, sqlite, linked } = await seededVendor();
+    const { bucket, puts } = mockBucket();
+    const page = `<title>Portal</title><div class="captcha"></div>${"x".repeat(MAX_WALL_BODY_CHARS)}`;
+    const parsed = parseVerifyReports({
+      via: "container",
+      reports: [
+        {
+          location_id: linked,
+          access: "blocked_waf",
+          fetched_at: "2026-10-14T05:00:00.000Z",
+          status: 200,
+          final_url: walled(linked).finalUrl,
+          body: "",
+          wall_body: page,
+        },
+      ],
+    });
+    if (!parsed.ok) throw new Error(parsed.error);
+    await recordVerifications(db, bucket, parsed.reports, "container");
+    expect(puts).toHaveLength(1);
+    expect(puts[0]!.key).toMatch(/\/verify\/20261014T050000Z\/\d+-[0-9a-f]{24}\.wall\.html$/);
+    expect(
+      sqlite
+        .prepare(`SELECT verdict, evidence_r2_key FROM essential_locations WHERE id = ?`)
+        .get(linked),
+    ).toEqual({ verdict: "confirmed", evidence_r2_key: null });
+    const stored = {
+      get: (key: string) =>
+        Promise.resolve(key === puts[0]!.key ? { text: () => Promise.resolve("as stored") } : null),
+    } as unknown as R2Bucket;
+    expect(await readStoredLocation(db, stored, linked)).toMatchObject({
+      id: linked,
+      verdict: "confirmed",
+      page: null,
+      blocked: { served_for: "page", http_status: 200, page: "as stored" },
+    });
+    expect(await readStoredLocation(db, stored, 9999)).toBeNull();
+  });
+
+  it("keeps no page of a site it did not ask, nor of an address carrying an email", async () => {
+    const { db, linked, bare } = await seededVendor();
+    const { bucket, puts } = mockBucket();
+    await recordVerifications(
+      db,
+      bucket,
+      [
+        { ...walled(linked), notAsked: true as const, wallBody: "x" },
+        { ...walled(bare), wallBody: "x", finalUrl: "https://v.example/?login_hint=a@b.example" },
+      ],
+      "c",
+    );
+    expect(puts).toHaveLength(0);
+    const refused = {
+      fetched_at: "2026-10-14T05:00:00.000Z",
+      status: 200,
+      final_url: "https://a.example/",
+      body: "",
+    };
+    for (const over of [{ access: "ok" }, { access: "blocked_waf", asked: false }])
+      expect(
+        parseVerifyReports({
+          via: "c",
+          reports: [{ location_id: 1, ...refused, ...over, wall_body: "x" }],
+        }).ok,
+      ).toBe(false);
+  });
+
   it("does not rejudge a portal whose redirect led to a page robots.txt closes", async () => {
     const { db, sqlite, linked } = await seededVendor();
     const { url } = sqlite
@@ -1764,6 +1834,20 @@ describe("requeueLocations", () => {
       expect(w.state()).toMatchObject({ verdict: "confirmed", verified_at: w.verifiedAt });
       expect(w.statuses().slice(1)).toEqual([RECHECK_RETRY_STATUS, RECHECK_KEPT_STATUS]);
       expect((await verifyQueue(w.db)).map((l) => l.location_id)).not.toContain(w.meetings);
+    });
+
+    it("names the kept page of a wall in a recheck's log too", async () => {
+      const w = await rechecking();
+      const { bucket, puts } = mockBucket();
+      const r = { ...blocked(w.meetings), wallBody: "<title>Access Denied</title>" };
+      await recordVerifications(w.db, bucket, [r], "c");
+      const logged = w.sqlite
+        .prepare(
+          `SELECT json_extract(detail, '$.wall_r2_key') k FROM flow_runs
+           WHERE flow = 'essentials_verify' ORDER BY id DESC LIMIT 1`,
+        )
+        .get();
+      expect(logged).toEqual({ k: puts[0]!.key });
     });
 
     it("rejects it on a readable page that fails the check", async () => {

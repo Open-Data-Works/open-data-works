@@ -94,6 +94,9 @@ names it (`method vendor_link`, a subdomain, path or id) the published link is t
 location is confirmed with reason `vendor_page_blocked` (a 404 still rejects, a timeout stays a
 no-answer). Nothing is worked around. Locations already stuck `unreadable` behind such a wall are
 confirmed once by `essentials-requeue.mjs --rejudge-walled --reason <slug>` (no fetch; paged).
+The page a check called a block is kept (`.wall.html` in R2, `wall_r2_key` in the log row) and is never
+a location's evidence. To see whether a block was real or our own word check, read
+`GET /admin/essentials/stored-pages/<location id>` (`page`, `blocked`); do not ask the site again.
 **Municode exception (principal, 2026-12-06, rulings/municode-worker-egress).** Municode code pages
 (`library.municode.com`, `api.municode.com`) may be fetched through the mcp worker's `gapmap_fetch_url`
 (Cloudflare egress): its robots.txt allows it and the honest User-Agent stays unchanged. This is a
@@ -595,6 +598,9 @@ absences).
 - Our real User-Agent (`USER_AGENT` in `core/src/polite-get.ts`, one for all readers). Never another one.
 - robots.txt: our token's group, else `*`; wildcards; Crawl-delay honoured, ≥ 2 s per host.
   A Revize site's robots.txt allows search engines only — record `blocked_robots`.
+- Crawl and verify also keep ≥ 2 s between requests to one **server**, which many small sites can
+  share (`paceByServer`, `scripts/lib/polite.mjs`), and read one of its sites at a time. In a crawl,
+  once two of its sites refuse us the rest are not asked and stay queued.
 - A robots.txt Crawl-delay above 30 s (`MAX_CRAWL_DELAY_MS`) asks crawlers to go slower than any run
   can honour: the site is not crawled and is recorded `blocked_robots`. Each site also has a
   wall-clock budget (`--site-deadline`, 120 s): when it runs out the pages read so far are reported
