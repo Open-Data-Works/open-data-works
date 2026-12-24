@@ -41,6 +41,10 @@ beforeAll(async () => {
         links: { meeting_documents: e },
         finance: { src_census_finance: e },
         officials: { officials: e },
+        jobs: { src_census_employment: e },
+        permits: { src_census_bps: e },
+        water: { src_epa_water_systems: e },
+        opioid: { src_opioid_payments: e },
       }),
     );
   });

@@ -4,8 +4,9 @@
 # Open Data Works v1: data dictionary
 
 Every file is UTF-8 CSV (RFC 4180, CRLF, empty cell = null) with a typed
-Parquet twin of the same rows. Column types: `integer` or `string`; dates are `YYYY-MM-DD`
-local to the government, timestamps ISO 8601 UTC.
+Parquet twin of the same rows. Column types: `string`, `integer` (32 bits), `bigint` (a whole
+number of up to 64 bits) or `number` (with decimals); dates are `YYYY-MM-DD`
+local to the government unless the column says otherwise, timestamps ISO 8601 UTC.
 
 ## Files
 
@@ -21,6 +22,10 @@ local to the government, timestamps ISO 8601 UTC.
 | `odw-official-terms.csv` | One row per office a source states for a person in `odw-officials`, past ones included. | The person is in `odw-officials`. |
 | `odw-meeting-documents.csv` | One row per document or recording a meeting platform lists for a meeting: agendas, packets, minutes, notices, videos. Also minutes our software found inside the packet of a later meeting, which no platform lists (kind minutes_in_packet). Links only, no files. | The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings. A minutes_in_packet row is left out once the platform lists minutes for its meeting. |
 | `odw-item-attachments.csv` | One row per file a meeting platform attaches to an agenda item: staff reports, resolutions, contracts, maps. Names and links only, no files. | The attachment's item passes the agenda-items gate, so every item_id is in odw-agenda-items (its `agenda_check` is there). |
+| `odw-jobs.csv` | One row per county, city or township and job function: full-time and part-time employees and their pay for the month of March, from the 2022 Census of Governments. Totals only, no person. | Only finished loads, and only the newest load of each source file. Rows we could not match to a government of the directory stay, with an empty `government_id`. The row with `function_code` 000 is the unit's total: do not add it to the others. |
+| `odw-permits.csv` | One row per permit office or county and period: new homes authorized by building permits, from the Census Building Permits Survey. `period` is a year (YYYY) or one month (YYYY-MM). | Only finished loads, and only the newest load of each source file. Rows we could not match to a government of the directory stay, with an empty `government_id`. Do not add `geo_level` county rows to place rows: a county row counts every permit in the county, its places included. A place row with `fips_place` 99990 is the county's unincorporated area. |
+| `odw-water.csv` | One row per active community drinking water system: who owns it, people served, violations in five years and the newest lead result, worked out from EPA's Safe Drinking Water Act files. | Only finished loads, and only the newest load of each source file. Rows we could not match to a government of the directory stay, with an empty `government_id`. Privately owned systems are in the file and never matched to a government. A matched system has the government's name, sits in a county it serves and fits its population; that is strong evidence, not proof, that the government owns it. |
+| `odw-opioid-payments.csv` | One row per local government, settlement and payment round: opioid settlement money, from the files of the publishers in MN, NY, OH. Other states publish no such list we have read, so a government that is not here may still have been paid. | Only finished loads, and only the newest load of each source file. Rows we could not match to a government of the directory stay, with an empty `government_id`. Read `amount_kind` first: `projected` rows are estimates or future rounds, never money received. Leave them out of any total of money paid. |
 
 Keys: `government_id` is the Census of Governments id in every file. `meeting_id` in
 `odw-agenda-items`, `odw-votes`, `odw-meeting-documents` and `odw-item-attachments` points at
@@ -129,7 +134,7 @@ One row per meeting read from a government's own meetings page (the page extract
 
 **Which rows:** withPublishDecisions (core/src/meetings-links.ts), as GET /admin/meetings/extractions?with_links=1 returns it. Two kinds of row, told apart by `reading`. `document_read`: every link was checked in the last 30 days and none is unknown, at least one is live, and an agenda or minutes document's first-page text was read and names the row's date. `document_not_opened`: the agenda or minutes link works (checked in the last 90 days, see `links_checked_on`), and the document was not opened: the date was read from the website's own text. A row is withheld (kept unpublished, not deleted) when a document was opened and names no date that fits, or contradicts the row (another government, date or meeting type, or a cancelled / moved / no-meeting notice), when its agenda and minutes are the same file, when it has only a video, or, under `document_not_opened`, when its page lists one of its files under several dates (looked for among neighbouring rows, so a rare pair can remain). Dead links and links that are pages rather than documents are dropped from a published row, not exported.
 
-**Left out:** `body` and `title` (the extractor reads them from link text; they are not checked and stay unpublished), the meeting time (the gate does not check it), the extractor's confidence and date_source.
+**Left out:** The meeting time (the gate does not check it), the extractor's confidence and date_source.
 
 | Column | Type | Source | Stored as | Note |
 | ------ | ---- | ------ | --------- | ---- |
@@ -142,8 +147,10 @@ One row per meeting read from a government's own meetings page (the page extract
 | `video_url` | string | `page_meeting_extractions.video_url` | TEXT | empty when the gate dropped the link |
 | `extractor_version` | string | `page_meeting_extractions.extractor_version` | TEXT NOT NULL | e.g. page-v1; re-runs add rows under a new version |
 | `snapshot_id` | integer | `page_meeting_extractions.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
-| `reading` | string | `page_meeting_extractions.meeting_date` | one of document_read, document_not_opened | how the meeting was checked. `document_read`: we opened the agenda or minutes and its first page fits the date. `document_not_opened`: the links work, we did not open the document, and the date was read from the website's own text. In a blind hand check of such rows (2026-12-23), 126 of 132 were right (95% interval 90% to 98%); 6 more could not be settled. For meetings listed on a page one step below the meetings page, 75 of 76 were right and 4 could not be settled. Keep only `document_read` for the stricter set this file held before 2026-12-24 |
+| `reading` | string | `page_meeting_extractions.meeting_date` | one of document_read, document_not_opened | how the meeting was checked. `document_read`: we opened the agenda or minutes and its first page fits the date. `document_not_opened`: the links work, we did not open the document, and the date was read from the website's own text. In a blind check of such rows (2026-12-23), 126 of 132 were right (95% interval 90% to 98%); 6 more could not be settled. For meetings listed on a page one step below the meetings page, 75 of 76 were right and 4 could not be settled. Keep only `document_read` for the stricter set this file held before 2026-12-24 |
 | `links_checked_on` | string | `flow_runs.ran_at` | YYYY-MM-DD | the day (UTC) of the oldest check among the row's links: each worked on or after it |
+| `body` | string | `page_meeting_extractions.body` | TEXT | the board the page's heading names, without page words such as "Archived". It can differ from the document: two AI readers named the board from the document without seeing ours (2026-12-23), and 55 of 58 names were right (95% interval 86% to 98%), counted before the emptying below; 5 more could not be settled and 17 could not be opened. Often only "Board" or "Council". Empty when the heading names none or lists documents, or when we see that `page_title` names another board |
+| `page_title` | string | `page_meeting_extractions.title` | at most 300 characters | the text of the link on the government's page, as published there (the agenda's, when there is one). Often only a date, "Agenda" or "Download" |
 
 ## `odw-agenda-items`
 
@@ -206,6 +213,13 @@ One row per county, city or township finance unit and Census survey year: revenu
 **Which rows:** Only units Census identifies by the same PID6, state and government type as a row of the directory (`government_id` is set); an unjoined unit is not exported. When Census reissues a year's file, only the newest load of it is exported. Census imputes non-respondents: `imputed` = 1 marks a unit whose every item is imputed. An empty amount means Census lists no amount for it: it may be zero, or it may be missing. Files built before 2026-12-24 show 0 there.
 
 **Left out:** Census's own finance id is kept; item-level records stay in the raw source file.
+
+**From the source:**
+
+- "The individual unit data are edited by analysts solely with the purpose of creating the most accurate estimate at the state and type of government level, and should not be viewed as an accurate time series for any individual unit. The units in the attached file should be viewed only as inputs that were used to create the estimates."
+- "Because the Census Bureau has not reviewed the individual unit data as separate time series, caution must be exercised in their use and interpretation."
+- "Data users who create their own estimates using data from these files should cite the Census Bureau as the source of the original data only. The Census Bureau has not sanctioned, conducted, or reviewed any analysis using these estimates. Conclusions drawn from any analysis of this data are the sole responsibility of the performing party."
+- "These data may contain high levels of non-sampling error. Non-sampling error can be attributed to many sources: errors in coverage of the universe of governments, nonresponse, differences in the interpretation of questions, mistakes in the recording and coding of data, and other errors in collection, processing, and tabulation of the data. Although no direct measures of non-sampling error are available, steps have been taken in all survey processes to minimize their influence."
 
 | Column | Type | Source | Stored as | Note |
 | ------ | ---- | ------ | --------- | ---- |
@@ -320,3 +334,149 @@ One row per file a meeting platform attaches to an agenda item: staff reports, r
 | `attachment_url` | string | `agenda_item_attachments.url` | TEXT | as the platform gave it; we have not opened every link, and a government can move or remove a file. Empty when the platform names the file but gives no link (common on CivicClerk) or when what it gives is not a web address: open the meeting's page to find it |
 | `snapshot_id` | integer | `agenda_item_attachments.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
 | `updated_at` | string | `agenda_item_attachments.updated_at` | TEXT NOT NULL |  |
+
+## `odw-jobs`
+
+One row per county, city or township and job function: full-time and part-time employees and their pay for the month of March, from the 2022 Census of Governments. Totals only, no person.
+
+**Which rows:** Only finished loads, and only the newest load of each source file. Rows we could not match to a government of the directory stay, with an empty `government_id`. The row with `function_code` 000 is the unit's total: do not add it to the others.
+
+**Left out:** Special districts, school districts and states, which our directory does not cover.
+
+**From the source:**
+
+- "The individual unit data are reviewed and edited by the U.S. Census Bureau solely with the purpose of creating the most accurate estimates at the state and type of government level, and should not be viewed as an accurate time series for any individual unit."
+- "If these data are released to others, you may cite the U.S. Census Bureau as the source of the original data only; however, the following reliability and cautionary statements should be included with the release:"
+- "The Census Bureau has not reviewed the individual unit data as separate time series, therefore caution must be exercised in their use and interpretation."
+- "Data users who create their own estimates using data from these individual unit files should cite the U.S. Census Bureau as the source of the original data only. The Census Bureau has not sanctioned, conducted, or reviewed any analysis using these estimates. Conclusions drawn from any analysis of this data are the sole responsibility of the performing party."
+- "Although every effort is made in all phases of collection, processing, and tabulation/estimation to minimize errors, the sample data are subject to non-sampling errors (such as inability to obtain data for every variable from all units in the sample, inaccuracies in classification, response errors, misinterpretation of questions, mistakes in keying and coding, and coverage errors). These same errors may be evident in census collections and may affect the Census of Governments data (years ending in a ‘2’ or ‘7’), which are used to adjust the sample during the estimation phase and used in the imputation process."
+- "A discussion of the methodology and processing used for the Survey of Public Employment & Payroll can be found at: https://www.census.gov/programs-surveys/apes/technical-documentation/methodology.html"
+- "Tables explaining the contents of the text-based files and the excel worksheet are contained in the individual unit file technical documentation (2022 COG-E Individual Unit File Tech Doc.pdf)."
+- "The Census Bureau recommends that any results based on these data should include cautionary statement concerning the data limitations and the potential influences of sampling and non-sampling errors, as noted above."
+
+| Column | Type | Source | Stored as | Note |
+| ------ | ---- | ------ | --------- | ---- |
+| `unit_id` | string | `src_census_employment.unit_id` | TEXT NOT NULL |  |
+| `government_id` | string | `src_census_employment.government_id` | TEXT → governments.id | the directory's government; empty when we could not match the row to exactly one |
+| `snapshot_id` | integer | `src_census_employment.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
+| `unit_type` | string | `src_census_employment.unit_type` | TEXT NOT NULL |  |
+| `name` | string | `src_census_employment.name` | TEXT NOT NULL |  |
+| `function_code` | string | `src_census_employment.function_code` | TEXT NOT NULL | 000 is the total of all functions |
+| `ft_employees` | integer | `src_census_employment.ft_employees` | INTEGER NOT NULL | full-time employees |
+| `ft_employees_flag` | string | `src_census_employment.ft_employees_flag` | TEXT | Census data flag. Reported: C K R T U V Z. Imputed (estimated by Census): A B D G J P Q X. Empty: Census gave none |
+| `ft_payroll` | bigint | `src_census_employment.ft_payroll` | INTEGER NOT NULL | full-time pay for March, whole dollars |
+| `ft_payroll_flag` | string | `src_census_employment.ft_payroll_flag` | TEXT | Census data flag. Reported: C K R T U V Z. Imputed (estimated by Census): A B D G J P Q X. Empty: Census gave none |
+| `pt_employees` | integer | `src_census_employment.pt_employees` | INTEGER NOT NULL | part-time employees |
+| `pt_employees_flag` | string | `src_census_employment.pt_employees_flag` | TEXT | Census data flag. Reported: C K R T U V Z. Imputed (estimated by Census): A B D G J P Q X. Empty: Census gave none |
+| `pt_payroll` | bigint | `src_census_employment.pt_payroll` | INTEGER NOT NULL | part-time pay for March, whole dollars |
+| `pt_payroll_flag` | string | `src_census_employment.pt_payroll_flag` | TEXT | Census data flag. Reported: C K R T U V Z. Imputed (estimated by Census): A B D G J P Q X. Empty: Census gave none |
+| `function_name` | string | `src_census_employment.function_code` | worked out from `function_code` | Census's name for the function |
+
+## `odw-permits`
+
+One row per permit office or county and period: new homes authorized by building permits, from the Census Building Permits Survey. `period` is a year (YYYY) or one month (YYYY-MM).
+
+**Which rows:** Only finished loads, and only the newest load of each source file. Rows we could not match to a government of the directory stay, with an empty `government_id`. Do not add `geo_level` county rows to place rows: a county row counts every permit in the county, its places included. A place row with `fips_place` 99990 is the county's unincorporated area.
+
+**Left out:** Permits for anything but new homes, which the survey does not count.
+
+| Column | Type | Source | Stored as | Note |
+| ------ | ---- | ------ | --------- | ---- |
+| `bps_id` | string | `src_census_bps.bps_id` | TEXT NOT NULL | place rows: Census's 6-digit permit office id. County rows: the county FIPS code |
+| `government_id` | string | `src_census_bps.government_id` | TEXT → governments.id | the directory's government; empty when we could not match the row to exactly one |
+| `snapshot_id` | integer | `src_census_bps.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
+| `period` | string | `src_census_bps.period` | TEXT NOT NULL |  |
+| `geo_level` | string | `src_census_bps.geo_level` | TEXT NOT NULL | `place` or `county` |
+| `fips_state` | string | `src_census_bps.fips_state` | TEXT NOT NULL |  |
+| `fips_county` | string | `src_census_bps.fips_county` | TEXT NOT NULL |  |
+| `fips_place` | string | `src_census_bps.fips_place` | TEXT |  |
+| `fips_mcd` | string | `src_census_bps.fips_mcd` | TEXT |  |
+| `name` | string | `src_census_bps.name` | TEXT NOT NULL |  |
+| `population` | integer | `src_census_bps.population` | INTEGER | as the permits file gives it |
+| `join_on` | string | `src_census_bps.join_on` | TEXT | which FIPS code matched the government |
+| `months_reported` | integer | `src_census_bps.months_reported` | INTEGER | yearly place rows only: months the office reported, 0 to 12 |
+| `source_code` | string | `src_census_bps.source_code` | TEXT | monthly place rows only: how Census got the month |
+| `footnote_code` | string | `src_census_bps.footnote_code` | TEXT |  |
+| `footnote` | string | `src_census_bps.footnote` | TEXT |  |
+| `bldgs_1` | integer | `src_census_bps.bldgs_1` | INTEGER NOT NULL | buildings in buildings with 1 home, with Census's estimates for months not reported |
+| `units_1` | integer | `src_census_bps.units_1` | INTEGER NOT NULL | homes in buildings with 1 home, with Census's estimates for months not reported |
+| `value_1` | bigint | `src_census_bps.value_1` | INTEGER NOT NULL | construction value in dollars, of homes in buildings with 1 home, with Census's estimates for months not reported |
+| `bldgs_2` | integer | `src_census_bps.bldgs_2` | INTEGER NOT NULL | buildings in buildings with 2 homes, with Census's estimates for months not reported |
+| `units_2` | integer | `src_census_bps.units_2` | INTEGER NOT NULL | homes in buildings with 2 homes, with Census's estimates for months not reported |
+| `value_2` | bigint | `src_census_bps.value_2` | INTEGER NOT NULL | construction value in dollars, of homes in buildings with 2 homes, with Census's estimates for months not reported |
+| `bldgs_3_4` | integer | `src_census_bps.bldgs_3_4` | INTEGER NOT NULL | buildings in buildings with 3 or 4 homes, with Census's estimates for months not reported |
+| `units_3_4` | integer | `src_census_bps.units_3_4` | INTEGER NOT NULL | homes in buildings with 3 or 4 homes, with Census's estimates for months not reported |
+| `value_3_4` | bigint | `src_census_bps.value_3_4` | INTEGER NOT NULL | construction value in dollars, of homes in buildings with 3 or 4 homes, with Census's estimates for months not reported |
+| `bldgs_5p` | integer | `src_census_bps.bldgs_5p` | INTEGER NOT NULL | buildings in buildings with 5 or more homes, with Census's estimates for months not reported |
+| `units_5p` | integer | `src_census_bps.units_5p` | INTEGER NOT NULL | homes in buildings with 5 or more homes, with Census's estimates for months not reported |
+| `value_5p` | bigint | `src_census_bps.value_5p` | INTEGER NOT NULL | construction value in dollars, of homes in buildings with 5 or more homes, with Census's estimates for months not reported |
+| `rep_bldgs_1` | integer | `src_census_bps.rep_bldgs_1` | INTEGER | buildings in buildings with 1 home, reported months only; empty in monthly place rows |
+| `rep_units_1` | integer | `src_census_bps.rep_units_1` | INTEGER | homes in buildings with 1 home, reported months only; empty in monthly place rows |
+| `rep_value_1` | bigint | `src_census_bps.rep_value_1` | INTEGER | construction value in dollars, of homes in buildings with 1 home, reported months only; empty in monthly place rows |
+| `rep_bldgs_2` | integer | `src_census_bps.rep_bldgs_2` | INTEGER | buildings in buildings with 2 homes, reported months only; empty in monthly place rows |
+| `rep_units_2` | integer | `src_census_bps.rep_units_2` | INTEGER | homes in buildings with 2 homes, reported months only; empty in monthly place rows |
+| `rep_value_2` | bigint | `src_census_bps.rep_value_2` | INTEGER | construction value in dollars, of homes in buildings with 2 homes, reported months only; empty in monthly place rows |
+| `rep_bldgs_3_4` | integer | `src_census_bps.rep_bldgs_3_4` | INTEGER | buildings in buildings with 3 or 4 homes, reported months only; empty in monthly place rows |
+| `rep_units_3_4` | integer | `src_census_bps.rep_units_3_4` | INTEGER | homes in buildings with 3 or 4 homes, reported months only; empty in monthly place rows |
+| `rep_value_3_4` | bigint | `src_census_bps.rep_value_3_4` | INTEGER | construction value in dollars, of homes in buildings with 3 or 4 homes, reported months only; empty in monthly place rows |
+| `rep_bldgs_5p` | integer | `src_census_bps.rep_bldgs_5p` | INTEGER | buildings in buildings with 5 or more homes, reported months only; empty in monthly place rows |
+| `rep_units_5p` | integer | `src_census_bps.rep_units_5p` | INTEGER | homes in buildings with 5 or more homes, reported months only; empty in monthly place rows |
+| `rep_value_5p` | bigint | `src_census_bps.rep_value_5p` | INTEGER | construction value in dollars, of homes in buildings with 5 or more homes, reported months only; empty in monthly place rows |
+
+## `odw-water`
+
+One row per active community drinking water system: who owns it, people served, violations in five years and the newest lead result, worked out from EPA's Safe Drinking Water Act files.
+
+**Which rows:** Only finished loads, and only the newest load of each source file. Rows we could not match to a government of the directory stay, with an empty `government_id`. Privately owned systems are in the file and never matched to a government. A matched system has the government's name, sits in a county it serves and fits its population; that is strong evidence, not proof, that the government owns it.
+
+**Left out:** Contact people, who are never stored, and the single violations and samples.
+
+| Column | Type | Source | Stored as | Note |
+| ------ | ---- | ------ | --------- | ---- |
+| `pwsid` | string | `src_epa_water_systems.pwsid` | TEXT NOT NULL | EPA public water system id (SS + 7) |
+| `government_id` | string | `src_epa_water_systems.government_id` | TEXT → governments.id | the directory's government; empty when we could not match the row to exactly one |
+| `snapshot_id` | integer | `src_epa_water_systems.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
+| `name` | string | `src_epa_water_systems.name` | TEXT NOT NULL | PWS_NAME as published |
+| `state` | string | `src_epa_water_systems.state` | TEXT NOT NULL | USPS code (PWSID prefix, else STATE_CODE); EPA region no. for 21 tribal systems |
+| `owner_type` | string | `src_epa_water_systems.owner_type` | TEXT NOT NULL | EPA's code: L local government, M public and private, P private, S state, F federal, N Native American. EPA OWNER_TYPE_CODE: L M P S F N ('' = blank) |
+| `population_served` | integer | `src_epa_water_systems.population_served` | INTEGER |  |
+| `service_connections` | integer | `src_epa_water_systems.service_connections` | INTEGER |  |
+| `source_water` | string | `src_epa_water_systems.source_water` | TEXT | GW \| SW \| GU \| GWP \| SWP \| GUP |
+| `is_wholesaler` | integer | `src_epa_water_systems.is_wholesaler` | INTEGER NOT NULL | 1 = sells water to other systems |
+| `counties_served` | string | `src_epa_water_systems.counties_served` | TEXT | county FIPS (CCC) within the state, comma separated |
+| `cities_served` | string | `src_epa_water_systems.cities_served` | TEXT | CITY_SERVED names, ' \| ' separated |
+| `violations_5y` | integer | `src_epa_water_systems.violations_5y` | INTEGER NOT NULL | distinct violations, compliance period began in 5 years |
+| `health_violations_5y` | integer | `src_epa_water_systems.health_violations_5y` | INTEGER NOT NULL | of those, health-based |
+| `open_health_violations` | integer | `src_epa_water_systems.open_health_violations` | INTEGER NOT NULL | health-based, status Unaddressed or Addressed |
+| `lead_copper_violations_5y` | integer | `src_epa_water_systems.lead_copper_violations_5y` | INTEGER NOT NULL | Lead and Copper Rule (350), 5 years |
+| `last_health_violation` | string | `src_epa_water_systems.last_health_violation` | TEXT | YYYY-MM-DD, compliance period begin, any year |
+| `lead_90th_mg_l` | number | `src_epa_water_systems.lead_90th_mg_l` | REAL | EPA's action level is 0.015. newest 90th-percentile lead result (PB90), mg/L |
+| `lead_90th_date` | string | `src_epa_water_systems.lead_90th_date` | TEXT | YYYY-MM-DD, that sample period's end |
+| `lead_exceedances_5y` | integer | `src_epa_water_systems.lead_exceedances_5y` | INTEGER NOT NULL | PB90 results above 0.015 mg/L, 5 years |
+| `match_method` | string | `src_epa_water_systems.match_method` | TEXT | how a joined row was matched; NULL when unjoined |
+| `match_reason` | string | `src_epa_water_systems.match_reason` | TEXT NOT NULL | 'matched' or why not (core: WATER_MATCH_REASONS) |
+
+## `odw-opioid-payments`
+
+One row per local government, settlement and payment round: opioid settlement money, from the files of the publishers in MN, NY, OH. Other states publish no such list we have read, so a government that is not here may still have been paid.
+
+**Which rows:** Only finished loads, and only the newest load of each source file. Rows we could not match to a government of the directory stay, with an empty `government_id`. Read `amount_kind` first: `projected` rows are estimates or future rounds, never money received. Leave them out of any total of money paid.
+
+**Left out:** State totals from the national administrator, which are not per government.
+
+| Column | Type | Source | Stored as | Note |
+| ------ | ---- | ------ | --------- | ---- |
+| `row_no` | integer | `src_opioid_payments.row_no` | INTEGER NOT NULL | the row's place in the publisher's file |
+| `government_id` | string | `src_opioid_payments.government_id` | TEXT → governments.id | the directory's government; empty when we could not match the row to exactly one |
+| `snapshot_id` | integer | `src_opioid_payments.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
+| `state` | string | `src_opioid_payments.state` | TEXT NOT NULL |  |
+| `settlement` | string | `src_opioid_payments.settlement` | TEXT NOT NULL | `distributors` Distributors (McKesson, Cardinal Health, AmerisourceBergen); `janssen` Janssen (Johnson & Johnson); `teva` Teva; `allergan` Allergan; `walgreens` Walgreens; `walmart` Walmart; `cvs` CVS; `mallinckrodt` Mallinckrodt; `endo` Endo |
+| `round_label` | string | `src_opioid_payments.round_label` | TEXT NOT NULL |  |
+| `round_date` | string | `src_opioid_payments.round_date` | TEXT | as precise as the state gives it: YYYY-MM-DD, YYYY-MM or YYYY |
+| `recipient_name` | string | `src_opioid_payments.recipient_name` | TEXT NOT NULL |  |
+| `recipient_kind` | string | `src_opioid_payments.recipient_kind` | TEXT NOT NULL |  |
+| `recipient_county` | string | `src_opioid_payments.recipient_county` | TEXT |  |
+| `match_status` | string | `src_opioid_payments.match_status` | TEXT NOT NULL | `matched`, `ambiguous` (several governments fit) or `unmatched` (none) |
+| `amount_cents` | bigint | `src_opioid_payments.amount_cents` | INTEGER NOT NULL | US cents: divide by 100 for dollars |
+| `amount_kind` | string | `src_opioid_payments.amount_kind` | TEXT NOT NULL | `paid`: the publisher says it was paid. `computed_from_notice`: the government's share times the payment notice. `projected`: never money received |
+| `allocation_share` | number | `src_opioid_payments.allocation_share` | REAL | the government's share, 0 to 1, when the publisher gives it |

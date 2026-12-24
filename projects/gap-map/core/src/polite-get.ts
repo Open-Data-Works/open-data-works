@@ -160,6 +160,12 @@ export interface PoliteOptions {
   clock?: () => number;
   /** No request starts later than this after the getter was made (OutOfTimeError). */
   budgetMs?: number;
+  /**
+   * For sites of one vendor's server that asks for this Crawl-delay (platform-refusal.ts): every
+   * request waits this long after the last one, whichever site it is for, and a robots.txt may ask
+   * for as much. Without it a Crawl-delay over MAX_CRAWL_DELAY_MS closes the site.
+   */
+  oneServerMs?: number;
   /** When each site may next be asked; share one to keep the gap across runs in one process. */
   slots?: Map<string, number>;
   /** Whether a site may not be asked (site-refusals.ts closedTo): checked at every hop. */
@@ -200,13 +206,20 @@ export class PoliteGetter {
 
   /** Waits for this site's turn; returns when that was. */
   async turn(url: string, delayMs: number): Promise<number> {
-    const site = siteOf(url);
+    const site = this.paceKey(url);
     const now = this.clock();
     const at = Math.max(now, this.nextSlot.get(site) ?? 0);
     if (at > this.endsAt) throw new OutOfTimeError(`no turn for ${site} within this run`);
-    this.nextSlot.set(site, at + delayMs);
+    this.nextSlot.set(site, at + Math.max(delayMs, this.opts.oneServerMs ?? 0));
     if (at > now) await this.sleep(at - now);
     return at;
+  }
+
+  private paceKey(url: string): string {
+    return this.opts.oneServerMs === undefined ? siteOf(url) : "one server";
+  }
+  private get maxDelayMs(): number {
+    return Math.max(MAX_CRAWL_DELAY_MS, this.opts.oneServerMs ?? 0);
   }
 
   private request(url: string, accept: string, signal: AbortSignal, init: RequestExtras = {}) {
@@ -238,9 +251,9 @@ export class PoliteGetter {
     const answer = await readAnswer(res, res.url || url);
     // The Crawl-delay it asks for counts from this request, not only from the next one.
     if (answer.kind === "policy") {
-      const delayMs = Math.min(answer.policy.delayMs, MAX_CRAWL_DELAY_MS);
-      const next = Math.max(this.nextSlot.get(siteOf(url)) ?? 0, askedAt + delayMs);
-      this.nextSlot.set(siteOf(url), next);
+      const delayMs = Math.min(answer.policy.delayMs, this.maxDelayMs);
+      const next = Math.max(this.nextSlot.get(this.paceKey(url)) ?? 0, askedAt + delayMs);
+      this.nextSlot.set(this.paceKey(url), next);
     }
     // http:// to https:// to www.: the same file, not asked for again under each address.
     for (const at of [...passed.slice(1), url]) {
@@ -296,7 +309,7 @@ export class PoliteGetter {
         };
       const { policy } = robots;
       if (!robotsAllows(policy, url)) return { refused: "disallowed", blockedUrl: url };
-      if (policy.delayMs > MAX_CRAWL_DELAY_MS) return { refused: "crawl_delay", blockedUrl: url };
+      if (policy.delayMs > this.maxDelayMs) return { refused: "crawl_delay", blockedUrl: url };
       await this.turn(url, policy.delayMs);
       const timeout = AbortSignal.timeout(opts.timeoutMs);
       const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;

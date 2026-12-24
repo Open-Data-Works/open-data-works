@@ -12,9 +12,10 @@ import { AGENDA_CHECK_VERSION } from "./agenda-crosscheck.js";
 import { officialPublishedSql } from "./officials-public.js";
 import { isD1Overloaded } from "./d1-overload.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
-import { TAKEDOWN_FLOW } from "./takedowns.js";
+import { SITE_TAKEDOWN_FLOW, TAKEDOWN_FLOW } from "./takedowns.js";
 import { FINANCE_BLANK_VERSION } from "./census-finance.js";
 import { OUTCOME_READING_VERSION } from "./agenda-outcome.js";
+import { datasetFingerprint, type V1DatasetName } from "./release-datasets.js";
 import { MEETING_PLATFORM_RULE_VERSION } from "./meeting-platforms-version.js";
 
 /** Bumped when a published column is renamed or removed (adding one at the end is not a break). */
@@ -26,10 +27,14 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  */
 export const NIGHTLY_EXPORT_RULES = {
   directory: "1",
-  meetings: "5",
+  meetings: "6",
   finance: "1",
   officials: "1",
   links: "2",
+  jobs: "1",
+  permits: "1",
+  water: "1",
+  opioid: "1",
 } as const;
 /** Dated nightly folders kept in R2 (the latest is one of them). */
 export const NIGHTLY_KEEP = 30;
@@ -65,6 +70,30 @@ export const NIGHTLY_PACKS = [
     what: "Links to meeting documents and to the files attached to agenda items.",
     tables: ["meeting_documents", "agenda_item_attachments"],
   },
+  {
+    id: "jobs",
+    label: "Public jobs",
+    what: "Employees and March pay by job function, for each county, city and township (Census, 2022).",
+    tables: ["census_employment"],
+  },
+  {
+    id: "permits",
+    label: "Building permits",
+    what: "New homes authorized by building permits, by place and county (Census).",
+    tables: ["census_building_permits"],
+  },
+  {
+    id: "water",
+    label: "Drinking water",
+    what: "Community water systems with their violations and newest lead result (EPA).",
+    tables: ["epa_water_systems"],
+  },
+  {
+    id: "opioid",
+    label: "Opioid settlement money",
+    what: "Payments to local governments in Minnesota, New York and Ohio. Projected amounts are marked.",
+    tables: ["opioid_payments"],
+  },
 ] as const;
 export type NightlyPackId = (typeof NIGHTLY_PACKS)[number]["id"];
 /**
@@ -73,7 +102,13 @@ export type NightlyPackId = (typeof NIGHTLY_PACKS)[number]["id"];
  * night tries again. They come last in
  * NIGHTLY_PACKS and V1_TABLES, so nothing else is still to do when one fails (tested).
  */
-export const NIGHTLY_ALONE_PACKS: readonly NightlyPackId[] = ["links"];
+export const NIGHTLY_ALONE_PACKS: readonly NightlyPackId[] = [
+  "links",
+  "jobs",
+  "permits",
+  "water",
+  "opioid",
+];
 export const NIGHTLY_FORMATS = ["csv", "parquet"] as const;
 export type NightlyFormat = (typeof NIGHTLY_FORMATS)[number];
 
@@ -121,8 +156,11 @@ const src = (key: string, table: string, column: string | null): FingerprintSour
 const takedownSource = () =>
   src(TAKEDOWNS_KEY, `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at");
 
+const siteTakedownSource = () =>
+  src("site_takedowns", `flow_runs WHERE flow = '${SITE_TAKEDOWN_FLOW}'`, "ran_at");
+
 /** The checks of names removed on request, read again before a build is published. */
-const REMOVAL_SOURCES: readonly FingerprintSource[] = [takedownSource()];
+const REMOVAL_SOURCES: readonly FingerprintSource[] = [takedownSource(), siteTakedownSource()];
 
 /** The removed names as they are now, by check: a build's own checks were read when it started. */
 export async function readRemovals(db: D1Database): Promise<Record<string, FingerprintEntry>> {
@@ -143,6 +181,15 @@ const weekly = (): FingerprintSource => ({
   key: "weekly_refresh",
   sql: "SELECT 0 AS n, strftime('%Y-%W', 'now') AS latest",
 });
+
+const dataset = (
+  pack: keyof typeof NIGHTLY_EXPORT_RULES,
+  name: V1DatasetName,
+): FingerprintSource[] => [
+  ...datasetFingerprint(name).map((f) => src(f.key, f.table, f.column)),
+  rule("export_rules", NIGHTLY_EXPORT_RULES[pack]),
+  weekly(),
+];
 
 /** A rule's version as a source: it changes only when the version does. */
 const rule = (key: string, version: string): FingerprintSource => ({
@@ -196,6 +243,8 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("agenda_items", "agenda_items", "updated_at"),
     // A takedown, or one lifted, changes no row of its own table.
     takedownSource(),
+    // The same for own-website rows, which only this pack holds.
+    siteTakedownSource(),
     // The screen writes titles without touching updated_at, so new rules must show here.
     rule("name_screen_rules", NAME_SCREEN_VERSION),
     // Superseding a row (empty headings, items no longer listed) does not touch updated_at.
@@ -246,6 +295,10 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     rule("export_rules", NIGHTLY_EXPORT_RULES.officials),
     weekly(),
   ],
+  jobs: dataset("jobs", "census_employment"),
+  permits: dataset("permits", "census_building_permits"),
+  water: dataset("water", "epa_water_systems"),
+  opioid: dataset("opioid", "opioid_payments"),
 };
 
 export interface FingerprintEntry {

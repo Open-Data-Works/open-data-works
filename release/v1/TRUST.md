@@ -42,7 +42,7 @@ interval. Each row shows its bar (95%; 97% for websites); a result needs at leas
 
 ## Not checked yet
 
-Every v1 dataset has at least one hand check above.
+Every v1 dataset has at least one check above.
 - **CivicClerk agenda items whose meeting does not match its agenda as a whole**: the CivicClerk
   item and vote checks above were drawn from meetings that match. The files now hold the others
   too, each with an `agenda_check` label; a first check of 160 of them asked only whether they

@@ -268,6 +268,34 @@ describe("PoliteGetter", () => {
     // Five seconds from robots.txt itself on.
     expect(starts.slice(4).map(([, t]) => t - 6000)).toEqual([0, 5000, 10000]);
   });
+
+  it("oneServerMs: every request waits that long, and a robots.txt may ask for as much", async () => {
+    let now = 0;
+    const starts: number[] = [];
+    const delay = (s: number) => ({ body: `User-agent: *\nCrawl-delay: ${s}` });
+    const { fetchFn } = web({
+      "https://a.vendor.com/robots.txt": delay(60),
+      "https://b.vendor.com/robots.txt": delay(61),
+    });
+    const timed = ((url: string, init?: RequestInit) => {
+      starts.push(now);
+      return fetchFn(url, init);
+    }) as unknown as typeof fetch;
+    const getter = new PoliteGetter(timed, {
+      oneServerMs: 60_000,
+      clock: () => now,
+      sleep: (ms) => {
+        now += ms;
+        return Promise.resolve();
+      },
+    });
+    expect(await getter.get("https://a.vendor.com/x", ask)).toHaveProperty("res");
+    expect(await getter.get("https://b.vendor.com/x", ask)).toMatchObject({
+      refused: "crawl_delay",
+    });
+    await getter.get("https://a.vendor.com/y", ask);
+    expect(starts).toEqual([0, 60_000, 120_000, 180_000]);
+  });
 });
 
 describe("fetchCandidate and robots.txt", () => {

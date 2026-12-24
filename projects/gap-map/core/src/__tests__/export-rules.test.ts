@@ -66,6 +66,13 @@ describe("a changed export rule changes its pack's rule version", () => {
     expect(await count("census_finance")).toBe(2);
     expect(await count("officials")).toBe(3);
     expect(await count("official_terms")).toBe(4);
+    for (const [t, n] of [
+      ["census_employment", 3],
+      ["census_building_permits", 3],
+      ["epa_water_systems", 2],
+      ["opioid_payments", 3],
+    ] as const)
+      expect(await count(t), t).toBe(n);
   });
 
   it("every published table is in a pack", () => {

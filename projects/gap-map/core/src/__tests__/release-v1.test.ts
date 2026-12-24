@@ -28,6 +28,7 @@ import {
   type MeetingPageItem,
 } from "../release-v1.js";
 import { packetMinutesLabel } from "../packet-minutes-kind.js";
+import { seedDatasets } from "./dataset-rows.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { voteReceipt, wilson } from "../trust.js";
 import { MEETING_READINGS, type MeetingReading } from "../meetings-links.js";
@@ -186,6 +187,7 @@ async function seeded() {
        data_year, item_count, imputed_item_count, reported_item_count, imputed, total_revenue)
      VALUES (3, '48200000001', '1', '48', 'municipal', 'ONE', 2022, 3, 0, 3, 0, 10)`,
   );
+  seedDatasets((sql) => sqlite.exec(sql));
   return { db, sqlite, run };
 }
 
@@ -478,6 +480,8 @@ describe("shapeMeetingPageRows", () => {
     extractor_version: "page-v14",
     meeting_date: over.date ?? "2026-10-13",
     agenda_url: over.agenda ?? "https://one.example/a.pdf",
+    public_body: "Archived City Council",
+    public_title: "October 13,  2026",
     publish: {
       ...(reading ? { reading, linksCheckedOn: "2026-12-01" } : {}),
       agendaUrl: over.agenda ?? "https://one.example/a.pdf",
@@ -488,7 +492,7 @@ describe("shapeMeetingPageRows", () => {
   const ids = (...items: MeetingPageItem[]) =>
     shapeMeetingPageRows(items, "TX").map((r) => r["extraction_id"]);
 
-  it("keeps labelled rows with the gate's kept links, never body or title", () => {
+  it("keeps labelled rows with the gate's kept links, its board and its link text", () => {
     const rows = shapeMeetingPageRows([item(1, "document_read"), item(2, null)], "TX");
     expect(rows).toEqual([
       {
@@ -503,9 +507,10 @@ describe("shapeMeetingPageRows", () => {
         snapshot_id: 2,
         reading: "document_read",
         links_checked_on: "2026-12-01",
+        body: "City Council",
+        page_title: "October 13, 2026",
       },
     ]);
-    expect(V1_MEETING_PAGES.columns.map((c) => c.name)).not.toContain("body");
   });
   it("leaves out an unopened row that repeats another, or shares its file with another date", () => {
     const n = "document_not_opened";
@@ -542,6 +547,8 @@ describe("shapeMeetingPageRows", () => {
     for (const r of MEETING_READINGS) expect(note).toContain(`\`${r}\``);
     expect(note).toContain("126 of 132 were right (95% interval 90% to 98%); 6 more");
     expect(note).toContain("75 of 76 were right and 4 could not be settled");
+    const body = V1_MEETING_PAGES.columns.find((c) => c.name === "body")!.derived!;
+    expect(body).toContain("55 of 58 names were right (95% interval 86% to 98%)");
   });
   it("an empty page is no rows", () => {
     expect(shapeMeetingPageRows([], "TX")).toEqual([]);
@@ -656,8 +663,8 @@ describe("renderTrustPage", () => {
       { file: "data-wonder.json", json: { tableRows: {} } },
     ]);
     expect(page).not.toContain("data-wonder");
-    expect(page).toContain("**Website directory**: no hand check in docs/benchmarks yet.");
-    expect(page).not.toContain("**Meetings**: no hand check");
+    expect(page).toContain("**Website directory**: no check in docs/benchmarks yet.");
+    expect(page).not.toContain("**Meetings**: no check");
   });
   it("a superseded check is listed under methods but not in the table", () => {
     const page = renderTrustPage([
@@ -665,7 +672,7 @@ describe("renderTrustPage", () => {
     ]);
     expect(page).not.toContain("| 80 / 91 |");
     expect(page).toContain("(superseded)");
-    expect(page).toContain("**Meetings**: no hand check");
+    expect(page).toContain("**Meetings**: no check");
   });
   it("states the directory coverage by count and population when given, else points to the manifest", () => {
     const page = renderTrustPage([{ file: "m.json", json: bench }], {
@@ -712,6 +719,10 @@ describe("renderTrustPage", () => {
       "odw-official-terms",
       "odw-meeting-documents",
       "odw-item-attachments",
+      "odw-jobs",
+      "odw-permits",
+      "odw-water",
+      "odw-opioid-payments",
     ]);
     expect(V1_AGENDA_ITEMS.columns.map((c) => c.name)).not.toContain("topic_tag_source");
   });

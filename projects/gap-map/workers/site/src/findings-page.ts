@@ -48,7 +48,7 @@ ${(f.tables ?? []).map(table).join("")}
 <p>${esc(f.coverage)}</p>
 <h3>Caveats</h3>
 <ul class="ol">${f.caveats.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
-<h3>Hand check</h3>
+<h3>Check</h3>
 <p>${esc(sampleLine(f.sample))}</p>
 <p class="sm">${esc(f.sample.method)}</p>
 ${
@@ -80,7 +80,7 @@ export function renderFindingsPage(
 ): string {
   const title = "Findings · Open Data Works";
   const desc =
-    "Questions answered from the Open Data Works data, each with its coverage, caveats, hand check and the exact SQL.";
+    "Questions answered from the Open Data Works data, each with its coverage, caveats, check and the exact SQL.";
   const toc = findings
     .map((f) => `<li><a href="#${esc(f.id)}">${esc(f.question)}</a></li>`)
     .join("");
