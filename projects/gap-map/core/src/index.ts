@@ -2736,3 +2736,10 @@ export {
   tickServers,
 } from "./server-lookup.js";
 export type { ServerLookup, TickServers } from "./server-lookup.js";
+export {
+  COVERAGE_COUNT_UTC,
+  COVERAGE_KEY,
+  refreshCoverage,
+  storedCoverage,
+  type StoredCoverage,
+} from "./stored-coverage.js";

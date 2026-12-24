@@ -1173,17 +1173,18 @@ const COVERAGE_ITEMS: readonly { key: string; label: string; sql: string }[] = [
   },
 ];
 
-/** How many governments each kind of data covers. Six or so indexed counts; the route caches it. */
+/**
+ * How many governments each kind of data covers. Only the cron asks (stored-coverage.ts), one
+ * statement at a time, so other readers get their turn between them.
+ */
 export async function publicCoverage(db: D1Database): Promise<Coverage> {
-  const out = await db.batch([
-    db.prepare(`SELECT COUNT(*) n FROM governments WHERE is_active = 1`),
-    ...COVERAGE_ITEMS.map((i) => db.prepare(i.sql)),
-  ]);
-  const n = (r: unknown): number => rowsOf<{ n: number }>(r)[0]?.n ?? 0;
-  return {
-    total: n(out[0]),
-    items: COVERAGE_ITEMS.map((i, k) => ({ key: i.key, label: i.label, count: n(out[k + 1]) })),
-  };
+  const count = async (sql: string): Promise<number> =>
+    (await db.prepare(sql).first<{ n: number }>())?.n ?? 0;
+  const total = await count(`SELECT COUNT(*) n FROM governments WHERE is_active = 1`);
+  const items: CoverageItem[] = [];
+  for (const i of COVERAGE_ITEMS)
+    items.push({ key: i.key, label: i.label, count: await count(i.sql) });
+  return { total, items };
 }
 
 // ── Field dictionary (Data page) ─────────────────────────────────────────────────────────────
