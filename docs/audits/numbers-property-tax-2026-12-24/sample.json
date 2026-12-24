@@ -1,0 +1,782 @@
+[
+  {
+    "n": 1,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "170421",
+    "value": "Property tax",
+    "shown": "$10,594,530",
+    "read": "10594530",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "192172",
+    "value": "Property tax before",
+    "shown": "$1,945,147",
+    "read": "1945147",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "131215",
+    "value": "Rate per",
+    "shown": "$3.35",
+    "read": "3.35",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "208865",
+    "value": "Rate before",
+    "shown": "$10.81",
+    "read": "10.81",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "131426",
+    "value": "Property tax",
+    "shown": "$691,370",
+    "read": "691370",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "170664",
+    "value": "Property tax before",
+    "shown": "$127,969",
+    "read": "127969",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "186638",
+    "value": "Rate per",
+    "shown": "$15.77",
+    "read": "15.77",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "170446",
+    "value": "Rate before",
+    "shown": "$9.75",
+    "read": "9.75",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "109621",
+    "value": "Property tax",
+    "shown": "$403,004",
+    "read": "403004",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "131424",
+    "value": "Property tax before",
+    "shown": "$4,493,501",
+    "read": "4493501",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "139373",
+    "value": "Rate per",
+    "shown": "$3.06",
+    "read": "3.06",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "property_tax",
+    "stratum": "NY",
+    "government_id": "170733",
+    "value": "Rate before",
+    "shown": "$4.06",
+    "read": "4.06",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "175940",
+    "value": "Property tax",
+    "shown": "$4,398,544",
+    "read": "4398544",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "135128",
+    "value": "Property tax before",
+    "shown": "$401,687",
+    "read": "401687",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "187690",
+    "value": "Rate per",
+    "shown": "$0.27",
+    "read": "0.27",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "176198",
+    "value": "Rate before",
+    "shown": "$0.558",
+    "read": "0.558",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "209560",
+    "value": "Property tax",
+    "shown": "$5,135,623",
+    "read": "5135623",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "176246",
+    "value": "Property tax before",
+    "shown": "$1,212,146",
+    "read": "1212146",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "205478",
+    "value": "Rate per",
+    "shown": "$0.4948",
+    "read": "0.4948",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "175870",
+    "value": "Rate before",
+    "shown": "$0.7899",
+    "read": "0.7899",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "135284",
+    "value": "Property tax",
+    "shown": "$55,746",
+    "read": "55746",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "135282",
+    "value": "Property tax before",
+    "shown": "$48,393",
+    "read": "48393",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "113576",
+    "value": "Rate per",
+    "shown": "$0.4361",
+    "read": "0.4361",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "property_tax",
+    "stratum": "TX",
+    "government_id": "175951",
+    "value": "Rate before",
+    "shown": "$0.8701",
+    "read": "0.8701",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "164533",
+    "value": "Rate per",
+    "shown": "$10.70",
+    "read": "10.7",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "205749",
+    "value": "Rate before",
+    "shown": "$17.39",
+    "read": "17.39",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "126631",
+    "value": "Rate per",
+    "shown": "$21.10",
+    "read": "21.1",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "126659",
+    "value": "Rate before",
+    "shown": "$10.87",
+    "read": "10.87",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "164514",
+    "value": "Rate per",
+    "shown": "$15.95",
+    "read": "15.95",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "208032",
+    "value": "Rate before",
+    "shown": "$12.87",
+    "read": "12.87",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "104443",
+    "value": "Rate per",
+    "shown": "$13.21",
+    "read": "13.21",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "164611",
+    "value": "Rate before",
+    "shown": "$10.86",
+    "read": "10.86",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "185379",
+    "value": "Rate per",
+    "shown": "$16.24",
+    "read": "16.24",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "126566",
+    "value": "Rate before",
+    "shown": "$3.15",
+    "read": "3.15",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "164403",
+    "value": "Rate per",
+    "shown": "$16.14",
+    "read": "16.14",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "property_tax",
+    "stratum": "IA",
+    "government_id": "164428",
+    "value": "Rate before",
+    "shown": "$7.86",
+    "read": "7.86",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "161514",
+    "value": "Rate per",
+    "shown": "$26.30",
+    "read": "26.3",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "101709",
+    "value": "Rate before",
+    "shown": "$35.69",
+    "read": "35.69",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "183888",
+    "value": "Rate per",
+    "shown": "$27.10",
+    "read": "27.1",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "124057",
+    "value": "Rate before",
+    "shown": "$27.61",
+    "read": "27.61",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "124051",
+    "value": "Rate per",
+    "shown": "$16.62",
+    "read": "16.62",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "101741",
+    "value": "Rate before",
+    "shown": "$30.40",
+    "read": "30.4",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "183954",
+    "value": "Rate per",
+    "shown": "$39.98",
+    "read": "39.98",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "183950",
+    "value": "Rate before",
+    "shown": "$33.02",
+    "read": "33.02",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "193134",
+    "value": "Rate per",
+    "shown": "$31.15",
+    "read": "31.15",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "201542",
+    "value": "Rate before",
+    "shown": "$32.52",
+    "read": "32.52",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "161502",
+    "value": "Rate per",
+    "shown": "$25.29",
+    "read": "25.29",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "property_tax",
+    "stratum": "CT",
+    "government_id": "161444",
+    "value": "Rate before",
+    "shown": "$28.55",
+    "read": "28.55",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "168060",
+    "value": "Property tax",
+    "shown": "$250,000",
+    "read": "250000",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "202001",
+    "value": "Property tax before",
+    "shown": "$925,354",
+    "read": "925354",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "106972",
+    "value": "Property tax",
+    "shown": "$631,384",
+    "read": "631384",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "168140",
+    "value": "Property tax before",
+    "shown": "$230,000",
+    "read": "230000",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "168067",
+    "value": "Property tax",
+    "shown": "$10,000",
+    "read": "10000",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "168519",
+    "value": "Property tax before",
+    "shown": "$166,000",
+    "read": "166000",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "107143",
+    "value": "Property tax",
+    "shown": "$140,000",
+    "read": "140000",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "167400",
+    "value": "Property tax before",
+    "shown": "$50,000",
+    "read": "50000",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "168093",
+    "value": "Property tax",
+    "shown": "$81,200",
+    "read": "81200",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "208532",
+    "value": "Property tax before",
+    "shown": "$87,000",
+    "read": "87000",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "167525",
+    "value": "Property tax",
+    "shown": "$23,042",
+    "read": "23042",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "property_tax",
+    "stratum": "MN",
+    "government_id": "167788",
+    "value": "Property tax before",
+    "shown": "$135,447",
+    "read": "135447",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "property_tax",
+    "stratum": "New York town",
+    "government_id": "192172",
+    "value": "Property tax",
+    "shown": "$1,984,673",
+    "read": "1984673",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "property_tax",
+    "stratum": "New York town",
+    "government_id": "131426",
+    "value": "Property tax before",
+    "shown": "$674,990",
+    "read": "674990",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "property_tax",
+    "stratum": "New York town",
+    "government_id": "109621",
+    "value": "Rate per",
+    "shown": "$4.96",
+    "read": "4.96",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "property_tax",
+    "stratum": "New York town",
+    "government_id": "131424",
+    "value": "Rate before",
+    "shown": "$2.99",
+    "read": "2.99",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "property_tax",
+    "stratum": "New York town",
+    "government_id": "139373",
+    "value": "Property tax",
+    "shown": "$246,910",
+    "read": "246910",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "property_tax",
+    "stratum": "New York town",
+    "government_id": "170733",
+    "value": "Property tax before",
+    "shown": "$668,110",
+    "read": "668110",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "property_tax",
+    "stratum": "very different from the year before",
+    "government_id": "171042",
+    "value": "Property tax",
+    "shown": "$3,035,214",
+    "read": "3035214",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "property_tax",
+    "stratum": "very different from the year before",
+    "government_id": "209608",
+    "value": "Property tax before",
+    "shown": "$19,123",
+    "read": "19123",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "property_tax",
+    "stratum": "very different from the year before",
+    "government_id": "176263",
+    "value": "Property tax",
+    "shown": "$2,659,672",
+    "read": "2659672",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "property_tax",
+    "stratum": "very different from the year before",
+    "government_id": "202612",
+    "value": "Property tax before",
+    "shown": "$1,691,621",
+    "read": "1691621",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "property_tax",
+    "stratum": "very different from the year before",
+    "government_id": "170900",
+    "value": "Property tax",
+    "shown": "$1,028,902",
+    "read": "1028902",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "property_tax",
+    "stratum": "very different from the year before",
+    "government_id": "211243",
+    "value": "Property tax before",
+    "shown": "$475,540",
+    "read": "475540",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "property_tax",
+    "stratum": "very different from the year before",
+    "government_id": "176088",
+    "value": "Property tax",
+    "shown": "$8,701,496",
+    "read": "8701496",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "dataset": "property_tax",
+    "stratum": "very different from the year before",
+    "government_id": "113619",
+    "value": "Property tax before",
+    "shown": "$521,563",
+    "read": "521563",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "property_tax",
+    "stratum": "zero",
+    "government_id": "167997",
+    "value": "Property tax",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "property_tax",
+    "stratum": "zero",
+    "government_id": "138656",
+    "value": "Property tax",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "dataset": "property_tax",
+    "stratum": "zero",
+    "government_id": "193567",
+    "value": "Property tax",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "dataset": "property_tax",
+    "stratum": "zero",
+    "government_id": "186670",
+    "value": "Property tax",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  }
+]

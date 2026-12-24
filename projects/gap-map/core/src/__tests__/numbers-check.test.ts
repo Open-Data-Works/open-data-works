@@ -23,6 +23,7 @@ import type { GrantTotals } from "../federal-grants.js";
 import type { StoredElectric } from "../city-electric.js";
 import type { StoredHud } from "../hud-allocations.js";
 import type { StoredLibrary } from "../libraries.js";
+import type { PropertyTaxBundle } from "../property-tax.js";
 import type { TurnoutTuple } from "../voter-turnout.js";
 import type { BridgeTotals } from "../nbi.js";
 import { DRAFT_SECTION_IDS, type BundledFiles } from "../profile-section.js";
@@ -166,6 +167,26 @@ const FILES: BundledFiles = {
         ]),
       ),
     },
+  },
+  property_tax: {
+    source: "state_property_tax",
+    files: {
+      MN: [
+        {
+          filename: "mn-2026.xlsx",
+          source_url: "https://example.gov/mn",
+          fetched_at: "2026-12-24T00:39:00Z",
+          sha256: "0",
+        },
+      ],
+    },
+    latest: { MN: 2026 },
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, PropertyTaxBundle["governments"][string]] => [
+        String(150_000 + i * 7),
+        ["MN", [2026, i % 4 ? 50_000 + i * 100 : 0, null], [2025, 40_000 + i, null]],
+      ]),
+    ),
   },
   libraries: {
     source: "imls_pls",
@@ -379,7 +400,8 @@ describe("the draw", () => {
     const sample = await drawAll();
     for (const d of NUMBER_DATASETS)
       for (const s of NUMBER_CHECKS[d.id]!.strata) {
-        if (d.id === "opioid" && s.id !== "MN") continue; // only Minnesota rows are seeded
+        // Only Minnesota rows are seeded; state-files.test.ts draws every state's property tax.
+        if (["opioid", "property_tax"].includes(d.id) && s.id !== "MN") continue;
         // Fixed lists of real governments; none is seeded.
         if (["merged city and county", "own election board", "read one by one"].includes(s.id))
           continue;

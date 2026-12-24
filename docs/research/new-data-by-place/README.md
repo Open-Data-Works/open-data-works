@@ -170,19 +170,20 @@ any levy that jumps for one year, and say that the levy can include service char
 ## Licence and terms
 
 We read what each state posts, as far as its site let us. This is a reading, not legal advice.
+Corrected 2026-12-24 for Texas, Iowa, New York and Minnesota, after opening each page again.
 
-| Source                      | What it says                                                                                                                |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Connecticut (tax, pensions) | Marked public domain. Portal terms: provided "as is", with no warranty.                                                     |
-| California (pensions)       | Marked public domain on the portal. The Controller's own use-policy page refused us (403).                                  |
-| Texas (tax rates)           | No licence or limit on reuse found. The page says the figures are "subject to change".                                      |
-| Iowa (tax rates)            | No licence found. The state's copyright policy covers only how to report infringement.                                      |
-| Pennsylvania (pensions)     | No licence found. The Auditor General says it gives "immediate access to public information", and that errors are possible. |
-| New York Comptroller (tax)  | No licence and no limit on reuse found on the page or its policies page.                                                    |
-| New York Tax Department     | No licence in the dataset's record. **The terms file refused us (403), so the terms are unread.** Not needed now.           |
-| Minnesota (tax)             | No licence or limit found, only a copyright line in the page footer.                                                        |
-| New Jersey (tax)            | The page carries a copyright line. **The state's legal page did not serve us, so the terms are unread.**                    |
-| Wisconsin (tax and finance) | **"For the noncommercial use of the general public."** Beyond fair use it asks for permission. Needs a decision first.      |
+| Source                      | What it says                                                                                                                      |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Connecticut (tax, pensions) | Marked public domain. Portal terms: provided "as is", with no warranty.                                                           |
+| California (pensions)       | Marked public domain on the portal. The Controller's own use-policy page refused us (403).                                        |
+| Texas (tax rates)           | "Information on CPA's sites is public domain and may be copied and used as permitted by law", except pictures, symbols and logos. |
+| Iowa (tax rates)            | CC BY 4.0, in the dataset's own record.                                                                                           |
+| Pennsylvania (pensions)     | No licence found. The Auditor General says it gives "immediate access to public information", and that errors are possible.       |
+| New York Comptroller (tax)  | No limit on reuse found. Its policies page asks other sites to link to its home page only.                                        |
+| New York Tax Department     | No licence in the dataset's record. **The terms file refused us (403), so the terms are unread.** Not needed now.                 |
+| Minnesota (tax)             | No limit on reuse found. Its "use of information" page lists property tax data as public.                                         |
+| New Jersey (tax)            | The page carries a copyright line. **The state's legal page did not serve us, so the terms are unread.**                          |
+| Wisconsin (tax and finance) | **"For the noncommercial use of the general public."** Beyond fair use it asks for permission. Needs a decision first.            |
 
 Federal files (IMLS, EAC, Census, EIA, SBA) are works of the U.S. government. Texas debt is marked public
 domain. New York's fiscal stress list carries a copyright notice.

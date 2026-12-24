@@ -12,7 +12,7 @@
  * so no migration; its (flow, subject_id, id) index serves "the latest check of these URLs".
  * @module
  */
-import { isRefusalStatus } from "./site-refusals.js";
+import { isRefusalStatus, siteHostOf } from "./site-refusals.js";
 import {
   classifyDocText,
   latestDocTexts,
@@ -60,6 +60,38 @@ export const LINK_CHECK_REASON_STATUS: Record<LinkCheckReason, LinkCheckStatus> 
   no_answer: "unknown",
   other_status: "unknown",
 };
+
+/**
+ * In a recheck, no answer, a server error and a wall say nothing new about a link that was live:
+ * recorded, they would withhold its row at once. Unrecorded, the last check stands until too old.
+ */
+export const nothingNew = (reason: string): boolean =>
+  ["no_answer", "server_error", "blocked_waf"].includes(reason);
+
+/**
+ * The next round of a long first check (scripts/meetings-link-rounds.mjs): the first links in order,
+ * at most `perHost` of one host so that a round is not one big site's, none of a host in `leaveOut`
+ * (siteHostOf's spelling). `rest` keeps the order of those that wait.
+ */
+export function nextLinkRound(
+  pending: readonly string[],
+  o: { size: number; perHost: number; leaveOut?: ReadonlySet<string | null> },
+): { take: string[]; rest: string[] } {
+  const take: string[] = [];
+  const rest: string[] = [];
+  const perHost = new Map<string | null, number>();
+  for (const url of new Set(pending)) {
+    const host = siteHostOf(url);
+    const n = perHost.get(host) ?? 0;
+    if (take.length >= o.size || n >= o.perHost || o.leaveOut?.has(host)) {
+      rest.push(url);
+      continue;
+    }
+    perHost.set(host, n + 1);
+    take.push(url);
+  }
+  return { take, rest };
+}
 
 /** A check older than this no longer clears a link for publishing. */
 export const LINK_CHECK_MAX_AGE_DAYS = 30;
