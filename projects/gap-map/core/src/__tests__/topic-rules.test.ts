@@ -485,7 +485,7 @@ describe("what reading every row found", () => {
   it("a settlements correction may name the fields that changed, and no other words", () => {
     const words = (fields: string[]) => t.freeWords(TOPICS.get("settlements"), { fields });
     expect(words(["outcome", "status", "amount_usd"])).toEqual([]);
-    expect(words(["Gerald Voss"])).toEqual(["fields"]);
+    expect(words(["paid to the claimant"])).toEqual(["fields"]);
   });
   it("puts back a hidden phrase from the item's own title only", () => {
     const topic = TOPICS.get("no-competitive-bidding");
