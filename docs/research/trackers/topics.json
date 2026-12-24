@@ -3111,7 +3111,7 @@
         },
         {
           "pattern": "(exterior|temporary) (video )?(surveillance )?camera",
-          "unless": "plate|reader|drone",
+          "unless": "plate|reader|drone|flock|police|sheriff",
           "reason": "plain security cameras"
         },
         {
@@ -3151,6 +3151,12 @@
         "st-0822"
       ],
       "withheld_names": [
+        "27b317f978100782",
+        "ce86239753701f58",
+        "d6e6c28c0bcfdc57",
+        "e1fcf720f5defdb4",
+        "75fc1e38e3ed6d92",
+        "06d6d6e134d73e82",
         "9fdd214866bef947",
         "827961b48d1f730d",
         "61ea0803f8853523",
@@ -3180,8 +3186,198 @@
         "54cc60b85928193d"
       ],
       "read_outcomes": {
-        "st-0027": { "on": "2026-10-28", "category": "oversight_review" },
-        "st-0028": { "on": "2026-10-28", "category": "oversight_review" },
+        "st-0459": { "on": "2026-08-05", "hold": "wrong_topic" },
+        "st-0902": { "on": "2026-02-18", "detail": { "technology": "Surveillance cameras" } },
+        "st-0911": { "on": "2026-08-25", "amounts": [50000, 85000], "amount_usd": 85000 },
+        "st-0909": { "on": "2026-09-10", "amounts": [32452], "amount_usd": 32452 },
+        "st-0908": { "on": "2026-05-13", "amounts": [360000], "amount_usd": 360000 },
+        "st-0894": { "on": "2026-11-18", "amounts": [50000], "amount_usd": 50000 },
+        "st-0369": {
+          "on": "2026-09-22",
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda",
+          "outcome_basis": "platform",
+          "hold": "wrong_topic"
+        },
+        "st-0879": { "on": "2026-09-08", "hold": "wrong_topic" },
+        "st-0872": { "on": "2026-08-25", "hold": "wrong_topic" },
+        "st-0871": { "on": "2026-08-25", "hold": "wrong_topic" },
+        "st-0868": { "on": "2026-08-25", "hold": "wrong_topic" },
+        "st-0865": { "on": "2026-10-08", "hold": "wrong_topic" },
+        "st-0863": {
+          "on": "2026-08-19",
+          "outcome": "other",
+          "outcome_text": "Approved (acknowledges a presentation)",
+          "outcome_basis": "platform",
+          "hold": "wrong_topic"
+        },
+        "st-0862": { "on": "2026-09-21", "hold": "wrong_topic" },
+        "st-0860": { "on": "2026-07-20", "hold": "wrong_topic" },
+        "st-0846": { "detail": { "vendor": "Fusus" }, "on": "2026-12-21", "hold": "wrong_topic" },
+        "st-0835": { "on": "2026-09-16", "hold": "wrong_topic" },
+        "st-0831": {
+          "quote": "08-1190 Approve purchase order to Clearview AI, Inc. for annual renewal of software for Gulf Coast Technology Center; $67,000.00 (sponsored by Mayor Cheriogotis) (submitted by [name withheld], Purchasing Dept.).",
+          "on": "2026-11-10",
+          "hold": "wrong_topic"
+        },
+        "st-0695": { "on": "2026-08-24", "hold": "wrong_topic" },
+        "st-0666": { "on": "2026-05-28", "hold": "wrong_topic" },
+        "st-0460": { "on": "2026-09-22", "hold": "wrong_topic" },
+        "st-0429": { "on": "2026-09-22", "category": "policy_rules", "hold": "wrong_topic" },
+        "st-0405": { "on": "2026-04-16", "hold": "wrong_topic" },
+        "st-0398": { "on": "2026-02-19", "category": "discussion", "hold": "wrong_topic" },
+        "st-0378": {
+          "on": "2026-07-28",
+          "outcome": "passed",
+          "outcome_text": "carried by a 5-0 vote to approve",
+          "outcome_basis": "document",
+          "hold": "wrong_topic"
+        },
+        "st-0370": { "on": "2026-05-26", "hold": "wrong_topic" },
+        "st-0291": { "on": "2026-11-19", "hold": "wrong_topic" },
+        "st-0271": { "on": "2026-01-29", "hold": "wrong_topic" },
+        "st-0152": { "on": "2026-11-10", "hold": "wrong_topic" },
+        "st-0129": { "on": "2026-02-17", "hold": "wrong_topic" },
+        "st-0127": {
+          "on": "2026-02-03",
+          "outcome": "other",
+          "outcome_text": "postponed to the February 17, 2026 meeting",
+          "outcome_basis": "platform",
+          "hold": "wrong_topic"
+        },
+        "st-0126": { "on": "2026-02-02", "hold": "wrong_topic" },
+        "st-0072": { "on": "2026-09-15", "hold": "wrong_topic" },
+        "st-0059": { "on": "2026-01-28", "category": "discussion", "hold": "wrong_topic" },
+        "st-0055": { "on": "2026-01-27", "hold": "wrong_topic" },
+        "st-0049": { "on": "2026-09-08", "hold": "wrong_topic" },
+        "st-0046": {
+          "on": "2026-08-11",
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null,
+          "hold": "wrong_topic"
+        },
+        "st-0022": { "on": "2026-05-12", "hold": "wrong_topic" },
+        "st-0839": {
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda",
+          "outcome_basis": "platform",
+          "on": "2026-12-08",
+          "category": "ban_or_end"
+        },
+        "st-0836": {
+          "on": "2026-11-12",
+          "outcome": "other",
+          "outcome_text": "the Drone First Responder program was continued to January 28, 2027; staff directed to hold a community meeting",
+          "outcome_basis": "document"
+        },
+        "st-0735": {
+          "on": "2026-09-28",
+          "outcome": "other",
+          "outcome_text": "move to not support the renewal of the flock contract; vote 3 to 2",
+          "outcome_basis": "platform"
+        },
+        "st-0728": { "on": "2026-09-08", "category": "other_resolution" },
+        "st-0683": {
+          "on": "2026-08-25",
+          "category": "ban_or_end",
+          "outcome": "other",
+          "outcome_text": "Direction to Staff: defund and disable Flock cameras, and do not renew the contract",
+          "outcome_basis": "platform"
+        },
+        "st-0681": {
+          "on": "2026-07-27",
+          "amounts": [50067.17, 93000, 143067.17],
+          "amount_usd": 143067.17
+        },
+        "st-0680": {
+          "on": "2026-07-27",
+          "amounts": [60043.36, 278000, 338043.36],
+          "amount_usd": 338043.36
+        },
+        "st-0679": { "on": "2026-05-13", "amounts": [192000, 384000], "amount_usd": 384000 },
+        "st-0678": {
+          "on": "2026-04-13",
+          "amounts": [113105.02, 125000, 238105.02],
+          "amount_usd": 238105.02
+        },
+        "st-0742": {
+          "on": "2026-08-13",
+          "outcome": "other",
+          "outcome_text": "it was on the consent agenda; the vote on that agenda was 6 to 0, with no result given",
+          "outcome_basis": "platform"
+        },
+        "st-0654": {
+          "detail": { "technology": null },
+          "on": "2026-06-23",
+          "outcome": "other",
+          "outcome_text": "approve the consent agenda as presented less 5.7 and 5.12; vote 4 to 0",
+          "outcome_basis": "platform"
+        },
+        "st-0632": {
+          "on": "2026-02-09",
+          "outcome": "passed",
+          "outcome_text": "ADOPTED (second reading)",
+          "outcome_basis": "document"
+        },
+        "st-0623": { "on": "2026-03-24", "outcome": null, "outcome_text": null },
+        "st-0542": {
+          "on": "2026-02-17",
+          "outcome": "other",
+          "outcome_text": "Meeting canceled due to lack of quorum",
+          "outcome_basis": "document"
+        },
+        "st-0508": { "on": "2026-03-10", "category": "funding_grant" },
+        "st-0507": { "on": "2026-08-19", "category": "data_sharing" },
+        "st-0504": { "on": "2026-03-02", "category": "contract_renewal" },
+        "st-0387": {
+          "on": "2026-03-10",
+          "outcome": "other",
+          "outcome_text": "the record says both \"Adopted\" and \"The motion failed\"",
+          "outcome_basis": "platform"
+        },
+        "st-0321": {
+          "on": "2026-10-19",
+          "outcome": "other",
+          "outcome_text": "recommend to the Finance Committee to strike the appropriations for the Flock Contract and to refer a resolution to stop usage of Flock Cameras (a committee's vote); vote 5 to 0",
+          "outcome_basis": "platform"
+        },
+        "st-0360": {
+          "on": "2026-03-10",
+          "outcome": null,
+          "outcome_text": "no result recorded for this meeting; the file itself is marked Passed",
+          "outcome_basis": null
+        },
+        "st-0830": {
+          "on": "2026-12-01",
+          "outcome": null,
+          "outcome_text": "no result recorded for this meeting; the file itself is marked First Reading",
+          "outcome_basis": null
+        },
+        "st-0393": {
+          "on": "2026-07-22",
+          "outcome": null,
+          "outcome_text": "no result recorded for this meeting; the file itself is marked In Committee",
+          "outcome_basis": null
+        },
+        "st-0203": {
+          "on": "2026-11-23",
+          "category": "not_named",
+          "outcome": null,
+          "outcome_text": "no result recorded for this meeting; the file itself is marked Held",
+          "outcome_basis": null
+        },
+        "st-0144": { "on": "2026-10-13", "category": "funding_grant" },
+        "st-0028": {
+          "on": "2026-10-28",
+          "category": "oversight_review",
+          "detail": { "vendor": null }
+        },
+        "st-0027": {
+          "on": "2026-10-28",
+          "category": "oversight_review",
+          "detail": { "vendor": null }
+        },
         "st-0204": {
           "on": "2026-11-10",
           "outcome_text": "no result recorded for this meeting; the file itself is marked Adopted"
@@ -3198,21 +3394,14 @@
           "on": "2026-07-21",
           "outcome_text": "no result recorded for this meeting; the file itself is marked Filed"
         },
-        "st-0360": {
-          "on": "2026-03-10",
-          "outcome_text": "no result recorded for this meeting; the file itself is marked Passed"
-        },
         "st-0583": { "on": "2026-08-26", "outcome_text": "Approve" },
         "st-0858": { "on": "2026-11-12", "resident_words": null },
-        "st-0059": { "on": "2026-01-28", "category": "discussion" },
         "st-0068": { "on": "2026-11-17", "category": "discussion" },
         "st-0145": { "on": "2026-02-25", "category": "discussion" },
         "st-0187": { "on": "2026-10-20", "category": "funding_grant" },
         "st-0209": { "on": "2026-10-06", "category": "discussion" },
         "st-0343": { "on": "2026-11-10", "category": "discussion" },
-        "st-0398": { "on": "2026-02-19", "category": "discussion" },
         "st-0423": { "on": "2026-09-08", "category": "policy_rules" },
-        "st-0429": { "on": "2026-09-22", "category": "policy_rules" },
         "st-0463": { "on": "2026-04-07", "category": "funding_grant" },
         "st-0465": { "on": "2026-05-19", "category": "not_named" },
         "st-0470": { "on": "2026-09-08", "category": "discussion" },
@@ -3255,7 +3444,6 @@
           "outcome": "other",
           "outcome_text": "Approved a Motion (the record does not say which)"
         },
-        "st-0203": { "on": "2026-11-23", "category": "not_named" },
         "st-0044": {
           "on": "2026-06-01",
           "category": "discussion"
@@ -3277,12 +3465,6 @@
           "outcome": "passed",
           "outcome_text": "remove Flock cameras from North Liberty; vote 3 to 1",
           "category": "ban_or_end",
-          "outcome_basis": "platform"
-        },
-        "st-0127": {
-          "on": "2026-02-03",
-          "outcome": "other",
-          "outcome_text": "postponed to the February 17, 2026 meeting",
           "outcome_basis": "platform"
         },
         "st-0156": {
@@ -3310,12 +3492,6 @@
           "outcome_text": "approved (to set up a workgroup on the agreement and a model policy; a separate motion failed)",
           "outcome_basis": "platform"
         },
-        "st-0360": {
-          "on": "2026-03-10",
-          "outcome": null,
-          "outcome_text": null,
-          "outcome_basis": null
-        },
         "st-0367": {
           "on": "2026-02-24",
           "hold": "unclear_record"
@@ -3336,7 +3512,6 @@
           "outcome_text": "no recommendation; forwarded to the full Board",
           "outcome_basis": "platform"
         },
-        "st-0508": { "on": "2026-03-10", "category": "not_named" },
         "st-0515": {
           "on": "2026-07-01",
           "outcome": null,
@@ -3396,18 +3571,6 @@
           "outcome_text": "approved with the consent agenda",
           "outcome_basis": "platform"
         },
-        "st-0369": {
-          "on": "2026-09-22",
-          "outcome": "passed",
-          "outcome_text": "approved with the consent agenda",
-          "outcome_basis": "platform"
-        },
-        "st-0046": {
-          "on": "2026-08-11",
-          "outcome": null,
-          "outcome_text": null,
-          "outcome_basis": null
-        },
         "st-0025": {
           "on": "2026-10-28",
           "outcome": null,
@@ -3419,12 +3582,6 @@
           "detail": {
             "vendor": "Vigilant Solutions"
           }
-        },
-        "st-0735": {
-          "on": "2026-09-28",
-          "outcome": "failed",
-          "outcome_text": "move to not support the renewal of the flock contract; vote 3 to 2 (the renewal was not approved)",
-          "outcome_basis": "platform"
         },
         "st-0677": {
           "on": "2026-09-30",
@@ -3569,12 +3726,6 @@
           },
           "on": "2026-03-10"
         },
-        "st-0654": {
-          "detail": {
-            "technology": null
-          },
-          "on": "2026-06-23"
-        },
         "st-0655": {
           "hold": "wrong_topic",
           "detail": {
@@ -3588,26 +3739,9 @@
           },
           "on": "2026-09-22"
         },
-        "st-0831": {
-          "quote": "08-1190 Approve purchase order to Clearview AI, Inc. for annual renewal of software for Gulf Coast Technology Center; $67,000.00 (sponsored by Mayor Cheriogotis) (submitted by [name withheld], Purchasing Dept.).",
-          "on": "2026-11-10"
-        },
-        "st-0839": {
-          "outcome": "passed",
-          "outcome_text": "approved with the consent agenda",
-          "outcome_basis": "platform",
-          "on": "2026-12-08",
-          "category": "not_named"
-        },
         "st-0841": {
           "hold": "wrong_topic",
           "on": "2026-11-02"
-        },
-        "st-0846": {
-          "detail": {
-            "vendor": "Fusus"
-          },
-          "on": "2026-12-21"
         },
         "st-0848": {
           "hold": "unclear_record",
@@ -3616,12 +3750,6 @@
         "st-0851": {
           "category": "discussion",
           "on": "2026-11-17"
-        },
-        "st-0863": {
-          "on": "2026-08-19",
-          "outcome": "other",
-          "outcome_text": "Approved (acknowledges a presentation)",
-          "outcome_basis": "platform"
         },
         "st-0864": {
           "on": "2026-08-19",
