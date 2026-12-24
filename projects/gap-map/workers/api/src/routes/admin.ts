@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { nightlyStatus, runNightlyStep } from "@gap-map/core/nightly-job";
+import { RemoveBuildsError, removeNightlyBuilds } from "@gap-map/core/nightly-remove";
 import {
   isSourceId,
   SOURCES,
@@ -850,6 +851,30 @@ admin.post("/export-nightly/run", async (c) => {
     return c.json(out);
   } catch (err) {
     return nightlyFailure(c, "run", err);
+  }
+});
+
+// POST /admin/export-nightly/remove {dates: ["2026-12-16"]} — lists the public files of these older
+// builds with their sizes and changes nothing; with apply: true it deletes them and takes the dates
+// out of index.json (core/src/nightly-remove.ts). The published build is always refused.
+admin.post("/export-nightly/remove", async (c) => {
+  if (!c.env.EXPORTS) return c.json({ error: "the civic-exports bucket is not bound" }, 503);
+  const b: unknown = await c.req.json().catch(() => null);
+  if (typeof b !== "object" || b === null || Array.isArray(b))
+    return c.json({ error: "send a JSON object" }, 400);
+  const unknown = Object.keys(b).filter((k) => k !== "dates" && k !== "apply");
+  if (unknown.length > 0) return c.json({ error: `unknown field: ${unknown.join(", ")}` }, 400);
+  try {
+    const out = await removeNightlyBuilds(c.env.EXPORTS, b);
+    log.info("older public builds removed", {
+      applied: out.applied,
+      dates: out.builds.map((x) => x.date).join(", "),
+      count: out.builds.reduce((n, x) => n + x.files.length, 0),
+    });
+    return c.json(out);
+  } catch (err) {
+    if (err instanceof RemoveBuildsError) return c.json({ error: err.message }, 400);
+    return nightlyFailure(c, "remove", err);
   }
 });
 
