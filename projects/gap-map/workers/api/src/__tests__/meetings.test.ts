@@ -300,7 +300,7 @@ describe("the clients of a shared host that refused us", () => {
     const get = (headers: Record<string, string>) =>
       app.request("/admin/meetings/client-refusals", { headers }, e.env);
     expect((await get({})).status).toBe(401);
-    expect(await (await get(AUTH)).json()).toEqual({ closed: [], clients: [] });
+    expect(await (await get(AUTH)).json()).toEqual({ closed: [], clients: [], again: [] });
     for (const s of e.sql) expect(s.text.trim()).toMatch(/^SELECT/);
   });
 
