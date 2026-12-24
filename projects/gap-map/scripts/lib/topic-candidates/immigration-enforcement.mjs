@@ -18,7 +18,7 @@ const POSITION =
   /\b(resolution|letter|support(ing)?|oppos\w+|condemn\w*|urg(e|ing)|calling|demand\w*|affirm\w*|express\w*|statement|position|legislation|house bill|senate bill|\bact\b)\b/i;
 
 /** The words each kind's label stands on: without them the title does not name the kind. */
-const NAMED = {
+export const NAMED = {
   agreement: /agreement|memorand|\bMO[AU]\b|contract/i,
   grant: /\bgrants?\b|fund|stipend|money|appropriat|revenue|budget/i,
   limits: /polic(y|ies)|ordinance|prohibit|restrict|\blimit|\blaw\b|by-?law|sanctuary|(municipal|administrative) code|regulations/i,

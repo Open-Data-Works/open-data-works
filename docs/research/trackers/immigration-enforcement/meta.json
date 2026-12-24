@@ -51,8 +51,8 @@
     "first_date": "2026-01-05",
     "last_date": "2026-12-18",
     "by_category": {
-      "limits": 65,
-      "position": 38,
+      "limits": 64,
+      "position": 39,
       "discussion": 34,
       "agreement": 26,
       "grant": 26,
@@ -99,13 +99,13 @@
     "with_amount": 11
   },
   "accuracy": {
-    "data_sha256": "05d83c6bd15f91eb319b90f2d2dbd118904d46f68cf06a94ec39d412678b867b",
+    "data_sha256": "f39a09e68d0eaa93ae5d483606707a8d0870107e370ed2428eee81fb10df7d0d",
     "checked_at": "2026-12-24",
     "seed": 24122415,
     "n": 101,
-    "right": 98,
-    "ci_low": 91.6,
-    "ci_high": 99,
+    "right": 97,
+    "ci_low": 90.3,
+    "ci_high": 98.4,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -115,7 +115,7 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 101 were checked again by others, 98 right. That is the second check. The first, counted again after its corrections, gave 98 of 120 right and did not pass: some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that. We corrected this in every row, then other readers checked every row that the first check had not drawn. The first reading of 249 rows found 56 wrong; each was corrected against the record or left out before the check. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "method": "Every row was read against the meeting record, by AI readers, then 101 were checked again by others, 97 right. That is the second check. The first, counted again after its corrections, gave 98 of 120 right and did not pass: some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that. We corrected this in every row, then other readers checked every row that the first check had not drawn. The first reading of 249 rows found 56 wrong; each was corrected against the record or left out before the check. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
     "passed": true
   },
   "missed": null,

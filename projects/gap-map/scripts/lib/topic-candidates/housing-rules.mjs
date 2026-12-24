@@ -1,17 +1,17 @@
 // Topic 1: rules on housing and zoning. Rules only: one parcel's rezoning, permit or variance is
 // somebody's application, and its title often names the applicant.
-const ADU = /ancillary dwelling|accessory (dwelling|apartment|residential unit)|\bADUs?\b|granny flat|in-law (unit|suite)/i; // prettier-ignore
+export const ADU = /ancillary dwelling|accessory (dwelling|apartment|residential unit)|\bADUs?\b|granny flat|in-law (unit|suite)/i; // prettier-ignore
 const MIDDLE = /urban lot split|two[- ]unit development|missing middle|middle housing|\b(duplex|triplex|fourplex|quadplex)(es)?\b|cottage (court|cluster|housing)/i; // prettier-ignore
-const PARKING = /(residential|housing|dwelling|off-?street|zoning|minimum) (\w+ )?parking (minimum|requirement|standard|ratio|regulation|reform|reduction)s?|parking (minimum|requirement|ratio|mandate)s?|(required )?minimum parking/i; // prettier-ignore
-const INCLUSIONARY = /below[- ]market[- ]rate|(on-site|required) affordable (housing|units)|affordable( housing)? set-?aside|set-?aside [^.;]{0,40}affordable|units affordable to|cash in lieu of units|\bin[- ]lieu (fees?|payments?)\b.*affordable (housing|units)|inclusionary|density bonus|affordable housing (ordinance|overlay|requirement|density|zoning|linkage|impact fee|standards)|mixed-income zoning|(housing|commercial) linkage fee/i; // prettier-ignore
-const STR = /(short|long)[- ]term rental|vacation rental/i;
+export const PARKING = /(residential|housing|dwelling|off-?street|zoning|minimum) (\w+ )?parking (minimum|requirement|standard|ratio|regulation|reform|reduction)s?|parking (minimum|requirement|ratio|mandate)s?|(required )?minimum parking/i; // prettier-ignore
+export const INCLUSIONARY = /below[- ]market[- ]rate|(on-site|required) affordable (housing|units)|affordable( housing)? set-?aside|set-?aside [^.;]{0,40}affordable|units affordable to|cash in lieu of units|\bin[- ]lieu (fees?|payments?)\b.*affordable (housing|units)|inclusionary|density bonus|affordable housing (ordinance|overlay|requirement|density|zoning|linkage|impact fee|standards)|mixed-income zoning|(housing|commercial) linkage fee/i; // prettier-ignore
+export const STR = /(short|long)[- ]term rental|vacation rental/i;
 /** The words the label "rules, fees and taxes" stands on. */
-const STR_RULE = /ordinance|\brules?\b|regulat|\bfees?\b|\btax|\bcode\b|licens|permit|polic(y|ies)|\bcap\b|limit|moratori|by-?law|amend|chapter|article|require|registration|local law|proposed changes/i; // prettier-ignore
+export const STR_RULE = /ordinance|\brules?\b|regulat|\bfees?\b|\btax|\bcode\b|licens|permit|polic(y|ies)|\bcap\b|limit|moratori|by-?law|amend|chapter|article|require|registration|local law|proposed changes/i; // prettier-ignore
 const ELEMENT =
   /comprehensive housing plan|housing element|fair share plan|prohousing designation|housing production plan/i;
 const REWRITE = /(zoning|land development|unified development|development|land use) (code|ordinance|regulations|bylaw|by-law|resolution)s?( \([A-Z]+\))? (comprehensive )?(re-?write|overhaul|update|modernization|revision)|(comprehensive )?(re-?write|overhaul|update|modernization) (of|to) (the |its |our )?([\w']+ ){0,4}(zoning|land development|unified development) (code|ordinance|regulations|bylaw)|new (unified development|zoning) (code|ordinance)|comprehensive (rewrite|zoning (code|ordinance) (update|rewrite))/i; // prettier-ignore
 const CODE = /\b(zoning|land development|unified development|land use|development|municipal) (and \w+ )?(code|ordinance|regulations?|bylaws?|by-laws?|resolution)|text amendment|\bUDO\b|\bLDC\b|\bUDC\b/i; // prettier-ignore
-const HOMES = /\b(housing|dwellings?|multi-?family|single-family|two-family|townho(us|m)es?|apartments?|residential (density|development|uses?|units?|districts?|zones?|zoning|lots?)|live local act|manufactured homes?|tiny homes?|lot sizes?)\b/i; // prettier-ignore
+export const HOMES = /\b(housing|dwellings?|multi-?family|single-family|two-family|townho(us|m)es?|apartments?|residential (density|development|uses?|units?|districts?|zones?|zoning|lots?)|live local act|manufactured homes?|tiny homes?|lot sizes?)\b/i; // prettier-ignore
 const RULE = /\b(ordinance|code|zoning|bylaws?|by-laws?|regulat\w+|rules?|polic(y|ies)|program|standards?|resolution|moratorium|amend\w*|legislation|bill|requirements?|element|plan|article|chapter|licens(e|ing)|fees?|study|update|discussion|presentation|workshop)\b/i; // prettier-ignore
 
 const ONE_SITE =

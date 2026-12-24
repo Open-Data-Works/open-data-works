@@ -52,11 +52,11 @@
     "last_date": "2026-12-22",
     "by_category": {
       "project": 124,
-      "rules": 61,
+      "rules": 60,
       "moratorium": 36,
-      "discussion": 18,
+      "discussion": 17,
       "position": 14,
-      "not_named": 7
+      "not_named": 9
     },
     "by_state": {
       "NY": 47,
@@ -102,7 +102,7 @@
     "with_amount": 4
   },
   "accuracy": {
-    "data_sha256": "cbfd171e447aeaf3ddd709b5c45baf7dd71a81aa36bf0ae79738f9aff95faae7",
+    "data_sha256": "a1ad72f1746611d8ef59c4cbe780837edefda212220527d47720b5e11da06c7e",
     "checked_at": "2026-12-24",
     "seed": 24122414,
     "n": 120,

@@ -64,7 +64,7 @@
       "es-0241": "wrong_kind: the title says Presentation / Update on decommissioning; kind should be Presentation, report or discussion",
       "es-0245": "off_topic: a legal briefing on county economic development agreements with several companies (chip maker, tech, finance and others); solar appears only inside one company's name and nothing is being sited"
     },
-    "data_sha256": "cbfd171e447aeaf3ddd709b5c45baf7dd71a81aa36bf0ae79738f9aff95faae7"
+    "data_sha256": "a1ad72f1746611d8ef59c4cbe780837edefda212220527d47720b5e11da06c7e"
   },
   "checked_ids": [
     "es-0001",
@@ -850,7 +850,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "109169239a5f569f64cfb516ff960e975f4b08ba80e5d08a63b2b47ff85cd892",
-    "to_sha256": "cbfd171e447aeaf3ddd709b5c45baf7dd71a81aa36bf0ae79738f9aff95faae7",
+    "to_sha256": "a1ad72f1746611d8ef59c4cbe780837edefda212220527d47720b5e11da06c7e",
     "right_before": 114,
     "rows": [
       {
@@ -946,6 +946,22 @@
         "row": "es-0246",
         "why": "an economic development agreement, not siting: left out",
         "change": "taken out"
+      },
+      {
+        "row": "es-0174",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "es-0221",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
       }
     ]
   }

@@ -3042,7 +3042,11 @@
         },
         "es-0221": {
           "on": "2026-10-12",
-          "category": "discussion"
+          "category": "not_named"
+        },
+        "es-0174": {
+          "on": "2026-05-26",
+          "category": "not_named"
         }
       },
       "withheld_names": [
@@ -3144,6 +3148,10 @@
           "outcome": "other",
           "outcome_text": "direction given to staff",
           "outcome_basis": "platform"
+        },
+        "im-0126": {
+          "on": "2026-02-09",
+          "category": "position"
         }
       }
     },

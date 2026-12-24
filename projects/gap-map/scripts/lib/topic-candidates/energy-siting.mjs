@@ -7,7 +7,7 @@ const WIND = /solar, wind|\bwind, and solar|\bwind( ?\/ ?| and | & )solar|\bwind
 const BATTERY =
   /batter(y|ies)[- ](energy )?storage|energy storage|\bBESS\b|battery energy|solar ?\/ ?battery/i;
 const LINE = /\b(\d+ ?-?kV|kilovolt|electric\w*|power|high[- ]voltage|overhead)\b[^.;]{0,60}\btransmission\b|\btransmission\b[^.;]{0,40}\b(\d+ ?-?kV|kilovolt|electric\w*|power line|grid)\b|\btransmission lines?\b/i; // prettier-ignore
-const TECH = [
+export const TECH = [
   ["Solar", SOLAR],
   ["Wind", WIND],
   ["Battery storage", BATTERY],
@@ -34,7 +34,7 @@ const SITE =
   /^(\d+ )?(?!(solar|battery|wind|energy|the|new|proposed|commercial|discuss\w*|local|review|update)\b)[a-z]+( [a-z]+)? (solar|battery|wind|BESS)\b/i;
 
 /** The words each kind's label stands on: without them the title does not name the kind. */
-const NAMED = {
+export const NAMED = {
   rules: /zoning|siting|ordinance|\bORD-\d|\bcode\b|regulat|\brules?\b|by-?law|local law|standards|text amendment|land use element|\bpolicy\b/i,
   position: /oppos|support|letter|position|comment|\burg(e|ing)\b|interven|lobby|complaint/i,
   discussion: /discuss|presentation|\breports?\b|\bupdates?\b|overview|work ?(shop|session)/i,
@@ -43,7 +43,7 @@ const NAMED = {
 const TALK = /discussion (of|regarding|about)|\bpresentation\b|\bupdate\b/i;
 const TO_DECIDE = /agreement|permit|application|hearing|approv|petition|consider|request|resolution|certificate|site plan|\bLLC\b/i; // prettier-ignore
 /** "Energy storage" is not always a battery: the cell keeps the record's own word. */
-const SAYS_BATTERY = /batter(y|ies)|\bBESS\b/i;
+export const SAYS_BATTERY = /batter(y|ies)|\bBESS\b/i;
 const NO_TECHNOLOGY = "not named in the record";
 
 export const KINDS = {

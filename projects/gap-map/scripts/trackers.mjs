@@ -10,6 +10,7 @@
 //   $T correct    --dir D --topic T --before F --reasons F --seed S --on YYYY-MM-DD
 //                 records rows corrected since the passing round and fixes the confirming seed
 //   $T tally ... --confirms   joins that seed's round with the passing one: the published figure
+//   $T labels     --dir D --topic T [--rows F]   (labels no title names; changes nothing)
 //   $T recheck    --dir D --topic T --seed S --why "..." --on YYYY-MM-DD   (a full read's one second check)
 //   $T fullread   --dir D --topic T --read N --wrong M --on YYYY-MM-DD [--reread F]
 //                 every row was read: ends the old rounds; the next sample draws from all rows
@@ -43,6 +44,7 @@ import {
   wilson,
 } from "../core/dist/index.js";
 import { RAW, REASON_CODES, freeWords, accuracyOf, assertNewRound, correctedAfter, startFullRead, startSecondCheck, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, withoutTitleKey, TITLES_PUBLISHED_ONLY, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, notesOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { LABEL_WORDS, labelProblems } from "./lib/topic-labels.mjs";
 import { COMMON_LIMITS, advises, readMotion, stepBeyond } from "./lib/topic-candidates/steps.mjs";
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 import { packetOf } from "./lib/trackers-packets.mjs";
@@ -284,6 +286,12 @@ async function build() {
   const published = new Map(kept.map((i) => [Number(i.item_id), oneLine(i[RAW].title)]));
   const full = rows.map((r) => ({ ...r, titles_published: [...new Set(r.item_ids.map((i) => published.get(i)).filter(Boolean))] })); // prettier-ignore
   writeFileSync(join(dir, topic.id, "rows.full.json"), JSON.stringify({ rows: full }, null, 1));
+  // A topic without a rules module may be built before it has label words; one with rules may not.
+  const guessed = topic.classify || LABEL_WORDS[topic.id] ? guessedLabels(topic.id, full, (r) => r.titles_published) : []; // prettier-ignore
+  if (guessed.length && topic.classify)
+    fail(`a label must be named in the record (lib/topic-labels.mjs):\n${guessed.map((g) => `${g.id}: ${g.problems.join("; ")}`).join("\n")}`); // prettier-ignore
+  if (guessed.length)
+    say(`${topic.id}: ${guessed.length} labels not named in the title: run labels`);
   const committed = rows.map((r) => withoutTitle(topic, r));
   const rowsText = rowsFile(topic, asOf, committed, lastId);
   writeFileSync(join(HOME, topic.id, "rows.json"), rowsText);
@@ -297,6 +305,36 @@ async function build() {
     `${topic.id}: ${c.rows} rows shown in ${c.governments} governments (${c.states} states), ` +
       `${rows.filter((r) => r.added_on === asOf).length} new, ${c.held_rows} held${why.length ? ` (${why.join(", ")})` : ""}`,
   );
+}
+
+const guessedLabels = (id, rows, titlesOf) =>
+  rows
+    .filter((r) => r.status === "shown")
+    .map((r) => ({
+      id: r.id,
+      label: r.title,
+      problems: labelProblems(id, r, titlesOf(r)),
+      titles: titlesOf(r),
+    })) // prettier-ignore
+    .filter((r) => r.problems.length);
+
+/**
+ * Lists the shown rows whose label no published title names. Changes nothing: the list, with its
+ * titles, goes to the working folder. `--rows F` reads another copy of the topic's rows.json.
+ */
+async function labels() {
+  const topic = topicOf();
+  const { rows } = readJson(option(args, "rows", join(HOME, topic.id, "rows.json")));
+  const want = new Set(rows.flatMap((r) => r.item_ids));
+  const { items } = await readExport(dir, (i) => want.has(Number(i.item_id)));
+  const byId = new Map(items.map((i) => [Number(i.item_id), oneLine(i[RAW].title)]));
+  // A row from a file or an item no longer listed has only its quote.
+  const titlesOf = (r) => [...r.item_ids.map((i) => byId.get(i)), r.quote].filter(Boolean);
+  const found = guessedLabels(topic.id, rows, titlesOf);
+  mkdirSync(join(dir, topic.id), { recursive: true });
+  writeFileSync(join(dir, topic.id, "labels.json"), JSON.stringify(found, null, 1));
+  const shown = rows.filter((r) => r.status === "shown").length;
+  say(`${topic.id}: ${found.length} of ${shown} shown rows have a label their titles do not name`);
 }
 
 const checksFile = (topic) => join(HOME, topic.id, "checks.json");
@@ -516,7 +554,7 @@ async function packets() {
   say(`${topic.id}: ${all.length} rows in ${files} packet files`);
 }
 
-const commands = { candidates, packets, judge, build, correct, fullread: fullRead, recheck, sample, tally, probe, missed, fetch: async () => {
+const commands = { candidates, packets, judge, build, labels, correct, fullread: fullRead, recheck, sample, tally, probe, missed, fetch: async () => {
   const m = await fetchExport(dir, { day: option(args, "day", "latest") });
   say(`files of ${m.build_date}`);
 } }; // prettier-ignore

@@ -1,12 +1,12 @@
 // Topic 2: contracts without competitive bidding. The title itself must say so. Neutral wording:
 // "described as sole source on the agenda", never "avoided bidding".
-const SOLE = /\b(sole|single)[- ]sourc(e|ed|ing)\b/i;
+export const SOLE = /\b(sole|single)[- ]sourc(e|ed|ing)\b/i;
 const BETWEEN = "(?:(?:of|the|all|any|its|a|an|formal|competitive|public|sealed|technical|customary|normal|standard|usual|city'?s?|county'?s?|town'?s?|village'?s?|township'?s?|state|local|section|requirements? (?:of|for)|procurement|purchasing|procurement code|and|advertising|advertisement|quote|quotation|written) ){0,7}"; // prettier-ignore
 const WHAT = "(?:bid(?:s|ding)?\\b(?! (?:no\\b|#|\\d|bond|award))|competitive\\b|procurement (?:process|requirement|code|polic|procedure|rule)|purchasing (?:process|requirement|polic|procedure|code|ordinance)|request for (?:proposals?|qualifications)|rfp|solicitation)"; // prettier-ignore
-const WAIVE = new RegExp(`\\bwaiv(?:e|es|ed|ing|er|ers)\\b,? ${BETWEEN}${WHAT}`, "i");
-const EXEMPT =
+export const WAIVE = new RegExp(`\\bwaiv(?:e|es|ed|ing|er|ers)\\b,? ${BETWEEN}${WHAT}`, "i");
+export const EXEMPT =
   /\b(competitive )?(bid|bidding|procurement|solicitation|purchasing)( \w+){0,2} (waivers?|exemptions?|exceptions?)\b|\bexempt(ed|ion|ions)? from (the )?(\w+ ){0,4}(bid|bidding|competitive|procurement|solicitation)|exceptions? to (public|competitive) bidding|bypass (the )?(\w+ ){0,2}bid/i;
-const WITHOUT =
+export const WITHOUT =
   /\bnon-?competitive(ly)?\b|\bwithout (the )?(\w+ )?(competitive|formal|public) (bid|bidding|solicitation|advertis\w+)|\bwithout (bid|bidding)\b/i;
 const NOT_THIS =
   /\bsingle source,? inc\b|^\W*notice of purchasing policy exceptions|\bminutes\b|^waiver of bid request ?- ?(highway|airport|land and water|clerk of courts|sheriff)$|^approval to waive procurement process$|using competitively bid|correct the exemption type|upcoming invitations? for bids|bid bond|waiv\w+ [^.;]{0,60}(irregularit|informalit|technicalit|minor|defect)|calling for bids|call for bids|reject\w* (all )?bids|\badd [^.;]{0,60}bid waiver list|non-?competitive [^.;]{0,90}\bgrant\b|non-?competitive (flex pool|rates?)\b|non-?competitive (grant|fund|allocation|application|award of grant)|grants? [^.;]{0,40}non-?competitive|proclam|personnel rule|opioid|tax credit|LIHTC/i;

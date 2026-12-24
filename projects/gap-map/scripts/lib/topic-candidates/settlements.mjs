@@ -47,15 +47,15 @@ export function governmentSues(title) {
 }
 
 // Only what the title says outright. A party's name ("Dallas Police Association") is not a subject.
-const POLICE =
+export const POLICE =
   /\b(police (department|officers?|chief)|sheriff(['’]?s)?\b(?! sale)|jail|detention (center|facility|officer)|department of (safety|corrections)|correction(s|al)? officers?|inmate|excessive force|false arrest|wrongful (arrest|conviction|imprisonment))\b/i;
-const VEHICLE =
+export const VEHICLE =
   /\b(vehicle (accident|collided)|city[- ]driven vehicle|motor vehicle|city (vehicle|truck|bus)|auto(mobile)? (accident|liability|bodily)|car accident|collision|traffic accident|personal injury protection|PIP claim)\b/i;
-const INJURY =
+export const INJURY =
   /\b(bodily injur\w*|personal injur\w*|wrongful death|slip(ped)? and f[ae]ll|trip(ped)? and f[ae]ll|fall down)\b/i;
-const PROPERTY =
+export const PROPERTY =
   /\b((personal )?property (damages?|claims?)|damages? to (private |the |a |his |her |their )?(property|home|house|building|roof|vehicle)|water damage|flood(ing)? damage|sewer (backup|back-up))\b/i;
-const CONTRACT =
+export const CONTRACT =
   /\b(breach of contract|contract (dispute|claim)|construction (claim|dispute|defect)s?)\b/i;
 
 export const KINDS = {
