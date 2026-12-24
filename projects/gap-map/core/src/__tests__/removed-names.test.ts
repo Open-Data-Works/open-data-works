@@ -20,10 +20,8 @@ describe("removeNames", () => {
 
   it("leaves the text around a name, and a longer word, as they are", () => {
     const text = "Ñandú “Café” – Annex Lee, Ann Leeds; Ann Lee’s, Ann Lee."; // pr-gate: allow (invented names)
-    expect(removeNames(text, ["Ann Lee"], M)).toBe(
-      // pr-gate: allow (invented name)
-      `Ñandú “Café” – Annex Lee, Ann Leeds; ${M}’s, ${M}.`,
-    );
+    const name = "Ann Lee"; // pr-gate: allow (invented name)
+    expect(removeNames(text, [name], M)).toBe(`Ñandú “Café” – Annex Lee, Ann Leeds; ${M}’s, ${M}.`);
     expect(removeNames(text, ["", "\u200b", "$&", "("], M)).toBe(text);
     expect(removeNames("Zoe\u0301 Vex, e\u0301tude", ["Zoe Vex"], M)).toBe(`${M}, e\u0301tude`); // pr-gate: allow (invented name)
   });
