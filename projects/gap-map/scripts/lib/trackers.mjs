@@ -1331,7 +1331,7 @@ function methodOfFullRead(checks) {
   const second = again && a.seed === again.seed ? again : null;
   const said = [
     `Every row was read against the meeting record, by AI readers, then ${a.n} were checked again by others, ${a.right} right.`,
-    ...(second ? [`That is the second check. The first gave ${second.first.right} of ${second.first.n} right and did not pass: ${second.why} We corrected this in every row, then other readers checked rows that the first check had not drawn.`] : []), // prettier-ignore
+    ...(second ? [`That is the second check. The first, counted again after its corrections, gave ${second.first.right} of ${second.first.n} right and did not pass: ${second.why} We corrected this in every row, then other readers checked rows that the first check had not drawn.`] : []), // prettier-ignore
     `The first reading of ${f.read} rows found ${f.wrong} wrong; each was corrected against the record or left out before the check, which drew its rows at random.`,
     "That record is the meeting system's own; the final minutes can differ.",
   ];
@@ -1515,6 +1515,13 @@ export function focusQuote(s, patterns = [], max = QUOTE_MAX, { wholeNot = false
     if (wholeNot) {
       // "not to exceed" is never parted from its "not", at either end.
       a -= /(\b(not|no|without) (to )?)+$/i.exec(t.slice(0, a))?.[0].length ?? 0;
+      // Nor the start of a quote from the word that turns it round: "opposing", "prohibiting".
+      const turned = /\b(oppos|prohibit|ban(ning|s)?\b|condemn|reject|den(y|ies|ied)|against)\w*( [\w'-]+){0,4} $/i.exec(t.slice(0, a))?.[0].length ?? 0; // prettier-ignore
+      if (turned && a > 0) {
+        a -= turned;
+        b = Math.min(b, a + to - from);
+        if (b < t.length) b = t.lastIndexOf(" ", b);
+      }
       if (b < t.length) b -= /( (not|no|without)( to)?)+$/i.exec(t.slice(a, b))?.[0].length ?? 0;
     }
     for (const m of t.matchAll(new RegExp(MASKS, "g"))) {

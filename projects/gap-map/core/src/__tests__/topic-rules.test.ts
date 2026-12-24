@@ -169,6 +169,24 @@ describe("a label is named in the record, or the cell says it is not", () => {
     expect(technology("Special use permit for a solar farm by Example Energy, LLC")).toBe("Solar");
     expect(technology("Special use permit for the Sample BESS by Example Solar, LLC")).toBe("Battery storage"); // prettier-ignore
   });
+  it("never starts a quote after the word that turns it round", () => {
+    const quote = (turn: string) =>
+      t.focusQuote(`${"Commissioners of Example County. ".repeat(12)}Purpose: ${turn} unlawful tactics of the agency in immigration enforcement ${"and other matters ".repeat(30)}`, [/immigration enforcement/i], 200, { wholeNot: true }); // prettier-ignore
+    for (const turn of ["Opposing", "prohibiting the use or disclosure of"]) {
+      const q = quote(`${"x".repeat(25)} ${turn}`);
+      expect(q).toContain(`${turn} unlawful tactics`);
+      expect(q.length).toBeLessThanOrEqual(200);
+    }
+  });
+  it("tells a talk about a project from one the meeting decides on", () => {
+    const kind = (title: string) => call("energy-siting", title)?.kind;
+    expect(kind("Battery Storage Facility - Update")).toBe("discussion");
+    expect(kind("Discussion regarding proposed solar farm.")).toBe("discussion");
+    expect(kind("Sample Hill Wind Project: Presentation regarding Decommission of Wind Turbines")).toBe("discussion"); // prettier-ignore
+    expect(kind("Discuss a Road Use Agreement for the construction of a transmission line")).toBe("project"); // prettier-ignore
+    expect(kind("Update on the special use permit application for a solar farm")).toBe("project");
+    expect(kind("Legal briefing on the Economic Development Agreement with Sample Solar, LLC")).toBeUndefined(); // prettier-ignore
+  });
   it("keeps the record's word for storage, and finds each technology it lists", () => {
     const technology = (title: string) => call("energy-siting", title).detail.technology;
     expect(technology("Energy Storage Systems Ordinance")).toBe("Energy storage");

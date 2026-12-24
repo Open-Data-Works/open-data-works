@@ -4,7 +4,7 @@
   "title": "Where energy projects go",
   "definition": "Agenda items whose title names solar, wind, battery storage or electric transmission lines as something to be sited: moratoria, zoning rules, and named projects. A government's own panels, power purchases and equipment contracts are left out.",
   "as_of": "2026-12-24",
-  "publishable": false,
+  "publishable": true,
   "searched": {
     "build_date": "2026-12-24",
     "files": {
@@ -42,26 +42,26 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 262,
-    "matters": 262,
-    "governments": 89,
+    "rows": 260,
+    "matters": 260,
+    "governments": 88,
     "states": 31,
-    "population": 21829480,
+    "population": 20524326,
     "held_rows": 0,
     "first_date": "2026-01-05",
     "last_date": "2026-12-22",
     "by_category": {
-      "project": 133,
+      "project": 124,
       "rules": 61,
       "moratorium": 36,
+      "discussion": 18,
       "position": 14,
-      "discussion": 11,
       "not_named": 7
     },
     "by_state": {
       "NY": 47,
-      "TX": 21,
       "IL": 20,
+      "TX": 19,
       "MD": 18,
       "CA": 16,
       "WI": 15,
@@ -92,23 +92,23 @@
       "SC": 1
     },
     "by_outcome": {
-      "none_recorded": 159,
+      "none_recorded": 157,
       "other": 62,
       "passed": 41
     },
     "by_evidence": {
-      "record": 262
+      "record": 260
     },
     "with_amount": 4
   },
   "accuracy": {
-    "data_sha256": "109169239a5f569f64cfb516ff960e975f4b08ba80e5d08a63b2b47ff85cd892",
+    "data_sha256": "cbfd171e447aeaf3ddd709b5c45baf7dd71a81aa36bf0ae79738f9aff95faae7",
     "checked_at": "2026-12-24",
-    "seed": 24122404,
+    "seed": 24122414,
     "n": 120,
-    "right": 99,
-    "ci_low": 74.7,
-    "ci_high": 88.3,
+    "right": 114,
+    "ci_low": 89.5,
+    "ci_high": 97.7,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -118,8 +118,8 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 99 right. The first reading of 287 rows found 48 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
-    "passed": false
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 114 right. That is the second check. The first, counted again after its corrections, gave 99 of 120 right and did not pass: some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that. We corrected this in every row, then other readers checked rows that the first check had not drawn. The first reading of 287 rows found 48 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "passed": true
   },
   "missed": null,
   "limits": [

@@ -4,7 +4,7 @@
   "title": "Immigration enforcement: agreements and policies",
   "definition": "Agenda items whose title names an agreement with a federal immigration agency (such as a 287(g) agreement), money for immigration enforcement, or a local policy, resolution or report on it. Items about a person, appointments, legal aid and cultural events are left out.",
   "as_of": "2026-12-24",
-  "publishable": false,
+  "publishable": true,
   "searched": {
     "build_date": "2026-12-24",
     "files": {
@@ -88,9 +88,9 @@
       "VA": 1
     },
     "by_outcome": {
-      "none_recorded": 112,
+      "none_recorded": 111,
       "passed": 67,
-      "other": 40,
+      "other": 41,
       "failed": 1
     },
     "by_evidence": {
@@ -99,13 +99,13 @@
     "with_amount": 11
   },
   "accuracy": {
-    "data_sha256": "5846ee2d6fa912c1888799a6b96a555e272793d919e351c039c5653d797030f2",
+    "data_sha256": "05d83c6bd15f91eb319b90f2d2dbd118904d46f68cf06a94ec39d412678b867b",
     "checked_at": "2026-12-24",
-    "seed": 24122405,
-    "n": 120,
+    "seed": 24122415,
+    "n": 101,
     "right": 98,
-    "ci_low": 73.8,
-    "ci_high": 87.6,
+    "ci_low": 91.6,
+    "ci_high": 99,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -115,8 +115,8 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 98 right. The first reading of 249 rows found 56 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
-    "passed": false
+    "method": "Every row was read against the meeting record, by AI readers, then 101 were checked again by others, 98 right. That is the second check. The first, counted again after its corrections, gave 98 of 120 right and did not pass: some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that. We corrected this in every row, then other readers checked rows that the first check had not drawn. The first reading of 249 rows found 56 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "passed": true
   },
   "missed": null,
   "limits": [

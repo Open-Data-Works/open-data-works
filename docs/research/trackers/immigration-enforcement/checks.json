@@ -5,565 +5,288 @@
     "wrong": 56,
     "earlier": []
   },
-  "earlier": [],
+  "earlier": [
+    {
+      "checked_at": "2026-12-24",
+      "seed": 24122405,
+      "rows_to_draw_from": 222,
+      "n": 120,
+      "right": 98,
+      "percent": 81.7,
+      "ci_low": 73.8,
+      "ci_high": 87.6,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "im-0043": "outcome: minutes note records the committee approved supporting the request to form the Select Committee on ICE raids; should show outcome other (committee support), not 'no result recorded'",
+        "im-0170": "quote: cut drops 'prohibit sharing', so the excerpt does not show this is a ban on sharing surveillance data for immigration enforcement; quote should include those words",
+        "im-0211": "mask: a federal agency ([name withheld] and [name withheld], [name withheld]) is masked as [name withheld]; should show the agency name",
+        "im-0238": "mask: federal agencies (ICE and CBP) and the phrase about constitutional rights are masked as [name withheld]; should show the title text",
+        "im-0230": "counted wrong later: a group's comment, not the government's own item",
+        "im-0045": "counted wrong later: the label was not named in the record",
+        "im-0065": "counted wrong later: the label was not named in the record",
+        "im-0067": "counted wrong later: the label was not named in the record",
+        "im-0086": "counted wrong later: the label was not named in the record",
+        "im-0090": "counted wrong later: the label was not named in the record",
+        "im-0102": "counted wrong later: the label was not named in the record",
+        "im-0108": "counted wrong later: the label was not named in the record",
+        "im-0111": "counted wrong later: the label was not named in the record",
+        "im-0123": "counted wrong later: the label was not named in the record",
+        "im-0125": "counted wrong later: the label was not named in the record",
+        "im-0172": "counted wrong later: the label was not named in the record",
+        "im-0228": "counted wrong later: the label was not named in the record",
+        "im-0234": "counted wrong later: the label was not named in the record",
+        "im-0244": "counted wrong later: the label was not named in the record",
+        "im-0008": "counted wrong later: the label did not say what the title says",
+        "im-0115": "counted wrong later: the label did not say what the title says",
+        "im-0240": "counted wrong later: the label did not say what the title says"
+      },
+      "data_sha256": "5846ee2d6fa912c1888799a6b96a555e272793d919e351c039c5653d797030f2"
+    }
+  ],
   "accuracy": {
     "checked_at": "2026-12-24",
-    "seed": 24122405,
-    "rows_to_draw_from": 222,
-    "n": 120,
+    "seed": 24122415,
+    "rows_to_draw_from": 101,
+    "n": 101,
     "right": 98,
-    "percent": 81.7,
-    "ci_low": 73.8,
-    "ci_high": 87.6,
+    "percent": 97,
+    "ci_low": 91.6,
+    "ci_high": 99,
     "bar": 95,
-    "passed": false,
+    "passed": true,
     "private_names_found": 0,
     "wrong": {
-      "im-0043": "outcome: minutes note records the committee approved supporting the request to form the Select Committee on ICE raids; should show outcome other (committee support), not 'no result recorded'",
-      "im-0170": "quote: cut drops 'prohibit sharing', so the excerpt does not show this is a ban on sharing surveillance data for immigration enforcement; quote should include those words",
-      "im-0211": "mask: a federal agency ([name withheld] and [name withheld], [name withheld]) is masked as [name withheld]; should show the agency name",
-      "im-0238": "mask: federal agencies (ICE and CBP) and the phrase about constitutional rights are masked as [name withheld]; should show the title text",
-      "im-0230": "counted wrong later: a group's comment, not the government's own item",
-      "im-0045": "counted wrong later: the label was not named in the record",
-      "im-0065": "counted wrong later: the label was not named in the record",
-      "im-0067": "counted wrong later: the label was not named in the record",
-      "im-0086": "counted wrong later: the label was not named in the record",
-      "im-0090": "counted wrong later: the label was not named in the record",
-      "im-0102": "counted wrong later: the label was not named in the record",
-      "im-0108": "counted wrong later: the label was not named in the record",
-      "im-0111": "counted wrong later: the label was not named in the record",
-      "im-0123": "counted wrong later: the label was not named in the record",
-      "im-0125": "counted wrong later: the label was not named in the record",
-      "im-0172": "counted wrong later: the label was not named in the record",
-      "im-0228": "counted wrong later: the label was not named in the record",
-      "im-0234": "counted wrong later: the label was not named in the record",
-      "im-0244": "counted wrong later: the label was not named in the record",
-      "im-0008": "counted wrong later: the label did not say what the title says",
-      "im-0115": "counted wrong later: the label did not say what the title says",
-      "im-0240": "counted wrong later: the label did not say what the title says"
+      "im-0021": "outcome: record gives the action \"directed staff to\" for this study session, but the row says no result recorded; should be other (a direction to staff)",
+      "im-0147": "counted wrong later: the cut dropped the word that gives the position",
+      "im-0175": "counted wrong later: the cut dropped the word that gives the ban"
     },
-    "data_sha256": "5846ee2d6fa912c1888799a6b96a555e272793d919e351c039c5653d797030f2"
+    "data_sha256": "05d83c6bd15f91eb319b90f2d2dbd118904d46f68cf06a94ec39d412678b867b"
   },
   "checked_ids": [
     "im-0001",
     "im-0002",
+    "im-0003",
     "im-0004",
     "im-0006",
+    "im-0007",
     "im-0008",
+    "im-0009",
     "im-0010",
+    "im-0011",
     "im-0012",
+    "im-0013",
     "im-0014",
+    "im-0015",
     "im-0016",
+    "im-0017",
     "im-0018",
+    "im-0019",
     "im-0020",
+    "im-0021",
     "im-0022",
+    "im-0023",
     "im-0024",
+    "im-0025",
+    "im-0027",
     "im-0028",
+    "im-0029",
     "im-0030",
+    "im-0031",
     "im-0032",
+    "im-0033",
     "im-0034",
+    "im-0035",
     "im-0036",
     "im-0037",
+    "im-0038",
     "im-0039",
+    "im-0040",
     "im-0041",
+    "im-0042",
     "im-0043",
+    "im-0044",
     "im-0045",
+    "im-0046",
     "im-0047",
+    "im-0048",
     "im-0049",
+    "im-0052",
     "im-0053",
+    "im-0054",
     "im-0055",
+    "im-0056",
     "im-0057",
+    "im-0058",
     "im-0059",
+    "im-0060",
     "im-0061",
+    "im-0062",
     "im-0063",
+    "im-0064",
     "im-0065",
+    "im-0066",
     "im-0067",
+    "im-0068",
+    "im-0070",
     "im-0071",
     "im-0072",
     "im-0073",
     "im-0074",
+    "im-0075",
     "im-0076",
+    "im-0077",
     "im-0078",
+    "im-0079",
+    "im-0081",
     "im-0082",
+    "im-0083",
     "im-0084",
+    "im-0085",
     "im-0086",
+    "im-0087",
     "im-0088",
+    "im-0089",
     "im-0090",
+    "im-0091",
     "im-0092",
+    "im-0093",
     "im-0094",
+    "im-0095",
     "im-0096",
+    "im-0097",
     "im-0098",
+    "im-0099",
     "im-0100",
+    "im-0101",
     "im-0102",
+    "im-0103",
     "im-0104",
+    "im-0105",
     "im-0106",
+    "im-0107",
     "im-0108",
     "im-0109",
     "im-0110",
     "im-0111",
+    "im-0112",
     "im-0113",
+    "im-0114",
     "im-0115",
+    "im-0116",
+    "im-0118",
     "im-0119",
+    "im-0120",
     "im-0121",
+    "im-0122",
     "im-0123",
+    "im-0124",
     "im-0125",
+    "im-0126",
     "im-0127",
+    "im-0128",
     "im-0129",
+    "im-0130",
     "im-0131",
+    "im-0132",
     "im-0133",
+    "im-0134",
     "im-0135",
+    "im-0136",
     "im-0137",
+    "im-0138",
     "im-0139",
+    "im-0140",
     "im-0141",
+    "im-0142",
     "im-0143",
     "im-0144",
     "im-0145",
     "im-0146",
+    "im-0147",
     "im-0148",
     "im-0160",
     "im-0170",
+    "im-0171",
     "im-0172",
+    "im-0173",
     "im-0174",
+    "im-0175",
     "im-0176",
+    "im-0177",
     "im-0178",
+    "im-0179",
     "im-0180",
     "im-0181",
     "im-0182",
     "im-0183",
+    "im-0184",
     "im-0185",
+    "im-0186",
     "im-0187",
+    "im-0188",
     "im-0189",
     "im-0191",
+    "im-0192",
     "im-0193",
+    "im-0194",
     "im-0195",
+    "im-0196",
     "im-0197",
+    "im-0198",
     "im-0199",
+    "im-0200",
     "im-0201",
+    "im-0202",
     "im-0203",
+    "im-0204",
     "im-0205",
+    "im-0206",
     "im-0207",
+    "im-0208",
     "im-0209",
+    "im-0210",
     "im-0211",
+    "im-0212",
     "im-0213",
+    "im-0214",
     "im-0215",
     "im-0216",
     "im-0217",
     "im-0218",
+    "im-0219",
     "im-0220",
+    "im-0221",
     "im-0222",
+    "im-0223",
     "im-0224",
+    "im-0225",
     "im-0226",
+    "im-0227",
     "im-0228",
+    "im-0229",
     "im-0230",
     "im-0232",
+    "im-0233",
     "im-0234",
+    "im-0235",
     "im-0236",
+    "im-0237",
     "im-0238",
+    "im-0239",
     "im-0240",
+    "im-0241",
     "im-0242",
+    "im-0243",
     "im-0244",
+    "im-0245",
     "im-0246",
+    "im-0247",
     "im-0248",
+    "im-0249",
     "im-0250"
   ],
-  "corrected_after": {
-    "on": "2026-12-24",
-    "from_sha256": "d729c02b02aadafc6aa1d0187402f6d6ecd7d8124f42de10a7fc63f541e67c0a",
-    "to_sha256": "5846ee2d6fa912c1888799a6b96a555e272793d919e351c039c5653d797030f2",
-    "right_before": 116,
-    "rows": [
-      {
-        "row": "im-0043",
-        "why": "the committee supported the request",
-        "was": {
-          "outcome": null,
-          "outcome_text": null,
-          "outcome_basis": null
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approved supporting the request for a Select Committee (a committee's vote)",
-          "outcome_basis": "platform"
-        }
-      },
-      {
-        "row": "im-0044",
-        "why": "an agency was masked as a name",
-        "fields": [
-          "quote"
-        ]
-      },
-      {
-        "row": "im-0170",
-        "why": "the cut left out the ban",
-        "fields": [
-          "quote"
-        ],
-        "was": {},
-        "now": {}
-      },
-      {
-        "row": "im-0211",
-        "why": "an agency was masked as a name",
-        "fields": [
-          "quote"
-        ]
-      },
-      {
-        "row": "im-0230",
-        "why": "a group's comment, not the government's own item",
-        "change": "taken out"
-      },
-      {
-        "row": "im-0231",
-        "why": "a group's comment, not the government's own item",
-        "change": "taken out"
-      },
-      {
-        "row": "im-0238",
-        "why": "agencies were masked as names",
-        "fields": [
-          "quote"
-        ]
-      },
-      {
-        "row": "im-0011",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0033",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0045",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0046",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0065",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0067",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0079",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0081",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0085",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0086",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0087",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0089",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0090",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0091",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0093",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0097",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0099",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0102",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0103",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0105",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0108",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0111",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0122",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0123",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0125",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0172",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0186",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0228",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0234",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0244",
-        "why": "the label was not named in the record",
-        "fields": [
-          "category",
-          "title"
-        ]
-      },
-      {
-        "row": "im-0008",
-        "why": "the label did not say what the title says",
-        "was": {
-          "category": "report",
-          "title": "Report or forum on contact with ICE"
-        },
-        "now": {
-          "category": "discussion",
-          "title": "Presentation, report or discussion"
-        }
-      },
-      {
-        "row": "im-0064",
-        "why": "the label did not say what the title says",
-        "was": {
-          "category": "agreement",
-          "title": "Agreement with a federal immigration agency"
-        },
-        "now": {
-          "category": "discussion",
-          "title": "Presentation, report or discussion"
-        }
-      },
-      {
-        "row": "im-0067",
-        "why": "the label did not say what the title says",
-        "was": {
-          "category": "not_named",
-          "title": "Kind of item not named in the record"
-        },
-        "now": {
-          "category": "grant",
-          "title": "Grant or money for enforcement"
-        }
-      },
-      {
-        "row": "im-0115",
-        "why": "the label did not say what the title says",
-        "was": {
-          "category": "limits",
-          "title": "Local policy on enforcement"
-        },
-        "now": {
-          "category": "not_named",
-          "title": "Kind of item not named in the record"
-        }
-      },
-      {
-        "row": "im-0118",
-        "why": "the label did not say what the title says",
-        "was": {
-          "category": "position",
-          "title": "Resolution, letter or statement"
-        },
-        "now": {
-          "category": "not_named",
-          "title": "Kind of item not named in the record"
-        }
-      },
-      {
-        "row": "im-0188",
-        "why": "the label did not say what the title says",
-        "was": {
-          "category": "limits",
-          "title": "Local policy on enforcement"
-        },
-        "now": {
-          "category": "discussion",
-          "title": "Presentation, report or discussion"
-        }
-      },
-      {
-        "row": "im-0237",
-        "why": "the label did not say what the title says",
-        "was": {
-          "category": "limits",
-          "title": "Local policy on enforcement"
-        },
-        "now": {
-          "category": "discussion",
-          "title": "Presentation, report or discussion"
-        }
-      },
-      {
-        "row": "im-0240",
-        "why": "the label did not say what the title says",
-        "was": {
-          "category": "limits",
-          "title": "Local policy on enforcement"
-        },
-        "now": {
-          "category": "discussion",
-          "title": "Presentation, report or discussion"
-        }
-      }
-    ]
-  },
   "second_check": {
     "on": "2026-12-24",
     "seed": 24122415,
@@ -966,5 +689,54 @@
         }
       ]
     }
+  },
+  "corrected_after": {
+    "on": "2026-12-24",
+    "from_sha256": "5846ee2d6fa912c1888799a6b96a555e272793d919e351c039c5653d797030f2",
+    "to_sha256": "05d83c6bd15f91eb319b90f2d2dbd118904d46f68cf06a94ec39d412678b867b",
+    "right_before": 100,
+    "rows": [
+      {
+        "row": "im-0021",
+        "why": "the recorded direction to staff was not shown",
+        "was": {
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "direction given to staff",
+          "outcome_basis": "platform"
+        }
+      },
+      {
+        "row": "im-0146",
+        "why": "the cut dropped the word that gives the position",
+        "fields": [
+          "quote"
+        ],
+        "was": {},
+        "now": {}
+      },
+      {
+        "row": "im-0147",
+        "why": "the cut dropped the word that gives the position",
+        "fields": [
+          "quote"
+        ],
+        "was": {},
+        "now": {}
+      },
+      {
+        "row": "im-0175",
+        "why": "the cut dropped the word that gives the ban",
+        "fields": [
+          "quote"
+        ],
+        "was": {},
+        "now": {}
+      }
+    ]
   }
 }

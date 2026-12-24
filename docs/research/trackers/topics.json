@@ -2557,6 +2557,16 @@
         "ai-0192": {
           "on": "2026-05-26",
           "category": "discussion"
+        },
+        "ai-0081": {
+          "on": "2026-04-14",
+          "hold": "wrong_topic"
+        },
+        "ai-0182": {
+          "on": "2026-11-09",
+          "outcome": "other",
+          "outcome_text": "sent for legal review, then to come back",
+          "outcome_basis": "platform"
         }
       },
       "withheld_names": [
@@ -3009,14 +3019,6 @@
           "on": "2026-05-05",
           "category": "not_named"
         },
-        "es-0009": {
-          "on": "2026-05-13",
-          "category": "discussion"
-        },
-        "es-0234": {
-          "on": "2026-05-20",
-          "category": "discussion"
-        },
         "es-0133": {
           "on": "2026-02-17",
           "title": "Project: review, permit or agreement",
@@ -3037,6 +3039,10 @@
           "detail": {
             "technology": "not named in the record"
           }
+        },
+        "es-0221": {
+          "on": "2026-10-12",
+          "category": "discussion"
         }
       },
       "withheld_names": [
@@ -3132,6 +3138,12 @@
         "im-0067": {
           "on": "2026-08-25",
           "category": "grant"
+        },
+        "im-0021": {
+          "on": "2026-02-10",
+          "outcome": "other",
+          "outcome_text": "direction given to staff",
+          "outcome_basis": "platform"
         }
       }
     },

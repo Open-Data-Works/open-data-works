@@ -4,7 +4,7 @@
   "title": "Local governments' use of AI",
   "definition": "Agenda items whose title names artificial intelligence as something the government itself uses, buys, limits or studies: AI policies, contracts for AI tools, facial recognition, and staff presentations. Data centers, school and youth programs and items where AI is only part of a company's name are left out.",
   "as_of": "2026-12-24",
-  "publishable": false,
+  "publishable": true,
   "searched": {
     "build_date": "2026-12-24",
     "files": {
@@ -40,19 +40,19 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 252,
-    "matters": 252,
+    "rows": 251,
+    "matters": 251,
     "governments": 142,
     "states": 35,
     "population": 32244025,
-    "held_rows": 2,
+    "held_rows": 3,
     "first_date": "2026-01-05",
     "last_date": "2026-12-15",
     "by_category": {
       "policy": 92,
       "purchase": 72,
       "discussion": 56,
-      "not_named": 27,
+      "not_named": 26,
       "board": 5
     },
     "by_state": {
@@ -60,8 +60,8 @@
       "TX": 35,
       "WI": 26,
       "IL": 24,
-      "CO": 14,
       "FL": 14,
+      "CO": 13,
       "MI": 8,
       "AL": 7,
       "MN": 7,
@@ -94,23 +94,23 @@
     },
     "by_outcome": {
       "none_recorded": 144,
-      "passed": 70,
+      "passed": 69,
       "other": 37,
       "failed": 1
     },
     "by_evidence": {
-      "record": 252
+      "record": 251
     },
-    "with_amount": 43
+    "with_amount": 42
   },
   "accuracy": {
-    "data_sha256": "3404e3f9b0f638e01da797c37074e5237faf488a19577f1241664c5df255b25c",
+    "data_sha256": "5c692c75db65e2eb4837d0d11f85032be1e0c102713de7eea3db64297d2d8196",
     "checked_at": "2026-12-24",
-    "seed": 24122401,
+    "seed": 24122411,
     "n": 120,
-    "right": 105,
-    "ci_low": 80.4,
-    "ci_high": 92.3,
+    "right": 118,
+    "ci_low": 94.1,
+    "ci_high": 99.5,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -120,8 +120,8 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 105 right. The first reading of 261 rows found 33 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
-    "passed": false
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 118 right. That is the second check. The first, counted again after its corrections, gave 105 of 120 right and did not pass: some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that. We corrected this in every row, then other readers checked rows that the first check had not drawn. The first reading of 261 rows found 33 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "passed": true
   },
   "missed": null,
   "limits": [
@@ -132,7 +132,7 @@
     "Only the title of each agenda item is searched, not the documents behind it.",
     "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
     "We have not searched for items this list missed, so we do not know how many there are.",
-    "Known rows on this topic that are not shown: 2 (2: did not hold up against the record, or could not be read clearly).",
+    "Known rows on this topic that are not shown: 3 (3: did not hold up against the record, or could not be read clearly).",
     "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
   ],
   "reviewed_names": [

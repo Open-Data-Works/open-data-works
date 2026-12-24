@@ -575,7 +575,7 @@ describe("the confirming round", () => {
     // Not told as a second check until it was made.
     expect(t.methodOf(fixed)).not.toMatch(/second check/);
     const made = { ...fixed, corrected_after: undefined, accuracy: { seed: 2, n: 120, right: 117, passed: true, data_sha256: "a" } }; // prettier-ignore
-    expect(t.methodOf(made)).toMatch(/117 right\. That is the second check\. The first gave 107 of 120 right and did not pass: some labels were guesses\./); // prettier-ignore
+    expect(t.methodOf(made)).toMatch(/117 right\. That is the second check\. The first, counted again after its corrections, gave 107 of 120 right and did not pass: some labels were guesses\./); // prettier-ignore
     expect(() => t.assertNewRound(made, 3)).toThrow(/second check was made/);
     expect(() => t.startSecondCheck(made, { ...ask, seed: 3 })).toThrow(/had its second check/);
   });
