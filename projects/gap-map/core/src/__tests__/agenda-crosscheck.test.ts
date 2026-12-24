@@ -2116,7 +2116,7 @@ describe("listCrosscheckMeetings", () => {
     expect(await ids()).toEqual([]);
     // Eight days later the failure is retried.
     expect(
-      (await listCrosscheckMeetings(db, q, new Date("2026-12-31T12:00:00Z"))).map(
+      (await listCrosscheckMeetings(db, q, new Date(Date.now() + 8 * 86_400_000))).map(
         (m) => m.meetingId,
       ),
     ).toEqual([1]);
