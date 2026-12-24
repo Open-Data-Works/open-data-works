@@ -153,6 +153,15 @@ const src = (key: string, table: string, column: string | null): FingerprintSour
     : `SELECT COUNT(*) AS n, MAX(snapshot_id) AS latest FROM ${table}`,
 });
 
+/** A later reading of an AgendaCenter PDF can take its items out without touching their rows. */
+const agendaPdfReadings = () =>
+  src(
+    "agenda_pdf_readings",
+    "flow_runs WHERE flow = 'agenda_items_load' AND method = 'items' " +
+      "AND status IN ('loaded', 'parse_failed')",
+    "ran_at",
+  );
+
 const takedownSource = () =>
   src(TAKEDOWNS_KEY, `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at");
 
@@ -259,6 +268,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("official_vote_names", "official_vote_names", "updated_at"),
     src("officials_published", `officials o WHERE ${officialPublishedSql("o")}`, "updated_at"),
     src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
+    agendaPdfReadings(),
     // The rule behind the computed `outcome_reading` column: no row changes when the rule does.
     rule("outcome_reading_rule", OUTCOME_READING_VERSION),
     // The rule behind `agenda_check`: a new comparison shows above, a new rule only here.
@@ -278,6 +288,9 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("meeting_details", "meeting_details", "updated_at"),
     src("agenda_items_live", "agenda_items WHERE superseded_at IS NULL", "updated_at"),
     src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
+    agendaPdfReadings(),
+    // The rule that says which agenda items are published, so whose attachments are.
+    rule("agenda_check_rule", AGENDA_CHECK_VERSION),
     rule("export_rules", NIGHTLY_EXPORT_RULES.links),
     weekly(),
   ],

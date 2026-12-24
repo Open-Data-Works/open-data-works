@@ -1200,14 +1200,14 @@ projects/gap-map/scripts/meetings-discover.mjs --state <file> --session <link> [
 The old source stays: its older meetings are still true. Showing only the current platform on the
 town page is a page decision, not this flow's.
 
-## Agenda items (Legistar, CivicClerk, eScribe)
+## Agenda items (Legistar, CivicClerk, eScribe, AgendaCenter PDFs)
 
 What a meeting takes up and decides (migration 0024, `core/src/agenda-items.ts`; Desk ruling
 `odw-agenda-finance-tables-approved`; research: Desk note `odw-depth-meeting-topics`). Built on the
 meetings index: only meetings already in `meetings` are read. Titles, numbers, matters, outcomes,
 named votes and file links only; never item text beyond the title, never document text.
 
-**AgendaCenter (agenda PDFs; pilot, not loaded).** Read only with `--platform agendacenter`: the
+**AgendaCenter (agenda PDFs).** Read only with `--platform agendacenter`: the
 loader fetches `meetings.agenda_url` (downloads stop at `MAX_AGENDA_PDF_BYTES`, 20 MB: `too_large`;
 an HTML answer is `not_pdf`), reads the PDF **in the container** (`readAgendaPdf`,
 `@gap-map/core/agenda-pdf`, pdf.js; the api never reads a PDF and must not import that entry point:
@@ -1217,9 +1217,11 @@ The reading is the stored snapshot; the PDF is not stored (Desk ruling `odw-agen
 raw PDFs only for a local dev set). A parser fix reaches stored rows by re-running the loader
 (AgendaCenter is not a reshape platform). Scans (`no text layer`) and unnumbered agendas or notices
 (`no numbered items`) are recorded `parse_failed`. `--ids <file>` limits a run to listed meeting ids
-(a pilot); `--tenants/--out` dry runs keep the PDFs locally as the dev set. These items are never
-publishable (`agendaItemPublishableSql`) until a check of them exists. Do not run a full load
-without the chief's go-ahead: the 95% item-accuracy gate (Desk task `odw-agendacenter-offworker`).
+(a pilot); `--tenants/--out` dry runs keep the PDFs locally as the dev set. Only
+items read by a version in `AGENDA_PDF_CHECKED_PARSERS` (`core/src/agenda-crosscheck.ts`) are
+published, labelled `read_from_pdf`; the fact finder leaves them out. A new parser version's items stay
+unpublished until it passes its own blind check (95% of items, and what the agendas are missing) and is
+added to that list, with `AGENDA_PDF_CHECK` updated.
 **It refuses rather than guesses** (`AGENDA_PDF_DOUBTS`): any sign that a title was cut, a list was
 missed or an entry has no number refuses the whole agenda (`parse_failed`, "layout not read: ..."), about
 one agenda in six is accepted. Blind check of 2026-12-23 (docs/audits/agendacenter-rules-2026-12-23): 99
@@ -1548,10 +1550,10 @@ projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] 
 /admin/agenda-items/reshape {platform: "civicclerk"}`, dry run first) before re-checking. Each verdict names the tree it judged
     (`treeKey` = live items : newest item snapshot), so a re-read that changes the tree makes it
     stale. **The publishing gate** is `agendaItemPublishableSql(alias)`: every live
-    item except AgendaCenter's and those of a meeting whose latest verdict is `template`. Every
+    item except AgendaCenter's from a reader that has not passed its check and those of a meeting whose latest verdict is `template`. Every
     export of agenda items must filter with it and show `agendaCheckSql(alias)` beside each item:
     the public `agenda_check` column (`AGENDA_CHECKS`: `matched`, `not_matched`, `not_checked`,
-    `not_needed`), per item where the verdict names every miss, else per
+    `not_needed`, `read_from_pdf`), per item where the verdict names every miss, else per
     meeting. Nothing compares a new or re-read meeting by itself, so its items stay
     `not_checked`, and an unedited template among them is published, until the cross-check runs. `GET /admin/agenda-items/status?part=crosscheck`
     reports verdict counts and publishable items by platform under `crosscheck`. After a

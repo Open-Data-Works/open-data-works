@@ -473,7 +473,11 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
         </dl>
         ${meetingFacts(m, g)}
         <h2>Our stored copy</h2>
-        <p>The platform's answer we read this item from, kept byte for byte:</p>
+        <p>
+          ${i.platform === "agendacenter"
+            ? "Our reading of the agenda PDF linked below, kept byte for byte. We do not keep the PDF: the sha256 and size are the reading's."
+            : "The platform's answer we read this item from, kept byte for byte:"}
+        </p>
         ${storedCopy(r.snapshot, c.env)}
         <h2>How it was checked</h2>
         <ul>
