@@ -791,6 +791,13 @@
         "kind": "ordinary words",
         "why": "Page wording, no name."
       }
+    ],
+    "projects/gap-map/workers/api/src/data/city-electric.json": [
+      {
+        "text": "Clyde Light & Power",
+        "kind": "utility",
+        "why": "The electric utility of the city of Clyde, Ohio (EIA utility number 3824)."
+      }
     ]
   }
 }

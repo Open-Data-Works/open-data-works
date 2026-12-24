@@ -86,6 +86,7 @@ describe("GET /v1/governments/:id", () => {
       turnout: expect.objectContaining({ source: "eac_eavs" }) as unknown,
       libraries: expect.objectContaining({ source: "imls_pls" }) as unknown,
       hud: expect.objectContaining({ source: "hud_cpd_formula" }) as unknown,
+      electric: expect.objectContaining({ source: "eia_861" }) as unknown,
     });
     expect(res.headers.get("cache-control")).toContain("max-age=300");
   });
@@ -130,6 +131,7 @@ describe("GET /v1/governments/:id/export", () => {
       turnout: expect.objectContaining({ source: "eac_eavs" }) as unknown,
       libraries: expect.objectContaining({ source: "imls_pls" }) as unknown,
       hud: expect.objectContaining({ source: "hud_cpd_formula" }) as unknown,
+      electric: expect.objectContaining({ source: "eia_861" }) as unknown,
     });
     expect(res.headers.get("content-disposition")).toBe(
       'attachment; filename="city-of-daphne-al.zip"',

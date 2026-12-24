@@ -13,6 +13,7 @@ import { NBI_MERGED_GOVERNMENTS } from "./nbi.js";
 import { readNumbers, type NumberCard, type NumberDataset, type NumberPlace } from "./numbers.js";
 import type { BundledFiles, Cell, Row } from "./profile-section.js";
 import { displayName } from "./public-site.js";
+import { ELECTRIC_KEYS, electricFacts } from "./city-electric.js";
 import { hudFacts } from "./hud-allocations.js";
 import { libraryFacts, plainName } from "./libraries.js";
 import { TURNOUT_CITY_BOARDS } from "./voter-turnout.js";
@@ -146,6 +147,16 @@ const LIBRARY_ASKS: NumberAsk[] = [
     shown: detail("Library"),
   },
   num("Visits", "Library visits in the year"),
+];
+const ELECTRIC_ASKS: NumberAsk[] = [
+  {
+    value: "Utility",
+    question:
+      "The electric utility this government owns: its name exactly as in the file. Answer missing if the file has none that is clearly its own",
+    kind: "text",
+    shown: detail("Utility"),
+  },
+  num("Customers", "All customers who buy power from it (all states and parts A and B added up)"),
 ];
 const SEWAGE_ASKS = [
   num("Sewage plants", "How many active sewage plant permits this government holds"),
@@ -569,6 +580,100 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "A township and a city can share a name in one county. Say missing when you cannot tell whose library it is.",
       "A flag column (F_...) that starts with R or E means the library reported the number. Any other flag means the survey's authors filled it in: then answer missing.",
       "Copy the numbers as they are, also when they look odd.",
+    ],
+  },
+  electric: {
+    frame: `SELECT j.key government_id, g.gov_type, g.name, json_extract(j.value, '$[0]') own_name,
+        json_extract(j.value, '$[1]') short, json_extract(j.value, '$[2]') homes,
+        json_extract(j.value, '$[3]') minutes, json_extract(j.value, '$[4]') listed
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    // Only utilities that gave their customers: a missing number has nothing to compare.
+    frameInput: ({ electric }) => {
+      const listed = new Set(Object.values(ELECTRIC_KEYS));
+      return JSON.stringify(
+        Object.fromEntries(
+          Object.keys(electric?.governments ?? {}).flatMap((id) => {
+            const f = electricFacts(electric, id)!;
+            return f.customers === null
+              ? []
+              : [
+                  [
+                    id,
+                    [
+                      plainName(f.name),
+                      f.short_form ? 1 : 0,
+                      f.homes,
+                      f.minutes_out,
+                      listed.has(id) ? 1 : 0,
+                    ],
+                  ],
+                ];
+          }),
+        ),
+      );
+    },
+    context: [],
+    strata: [
+      { id: "city", when: "gov_type = 'municipal' AND short = 0", n: 14, asks: ELECTRIC_ASKS },
+      {
+        id: "small city",
+        when: "gov_type = 'municipal' AND short = 1",
+        n: 18,
+        asks: ELECTRIC_ASKS,
+      },
+      { id: "county or town", when: "gov_type <> 'municipal'", n: 16, asks: ELECTRIC_ASKS },
+      {
+        id: "another name",
+        when: "instr(own_name, ' OF ') = 0 AND listed = 0",
+        n: 18,
+        asks: ELECTRIC_ASKS,
+      },
+      { id: "read one by one", when: "listed = 1", n: 6, asks: ELECTRIC_ASKS },
+      {
+        id: "homes",
+        when: "homes >= 100",
+        n: 12,
+        asks: [
+          num(
+            "Average home bill, per month",
+            "Average bill of a residential customer per month: residential revenue / residential customers / 12, in dollars and cents",
+          ),
+          num("Homes among them", "Residential customers"),
+        ],
+      },
+      {
+        id: "price",
+        when: "1",
+        n: 8,
+        asks: [
+          num(
+            "Average price for all customers, cents per kilowatt-hour",
+            "Total revenue / total sales, in cents per kilowatt-hour, two decimals",
+          ),
+          num(
+            "Paid for power by all customers",
+            "Total revenue, in dollars (the file gives thousands)",
+          ),
+        ],
+      },
+      {
+        id: "time without power",
+        when: "minutes IS NOT NULL",
+        n: 8,
+        asks: [
+          num(
+            "Minutes without power, average customer",
+            "SAIDI for all events, major event days included, rounded to a whole minute (IEEE standard, else the other standard)",
+          ),
+        ],
+      },
+    ],
+    rules: [
+      "Use form EIA-861 for 2025. Sales_Ult_Cust_2025.xlsx has the larger utilities (count Parts A and B, not C or D, and add up a utility's states), Short_Form_2025.xlsx the small ones, Reliability_2025.xlsx the time without power, Service_Territory_2025.xlsx the counties each utility serves.",
+      "Find the utility that this government itself owns. Its Ownership is Municipal, and its name begins with the government's name or is well known to be its own. Check the state and the counties served against the government's county.",
+      "Power districts, ports, tribes, cooperatives, companies and utilities that several governments share are not this government's own.",
+      "A town and a village or city can share a name in one county. The form often writes City for a town or village: use the government that fits the name best, and say missing when you cannot tell.",
+      "A dot means the utility gave no answer.",
     ],
   },
   sewage: {

@@ -17,6 +17,7 @@ import {
   WASTEWATER_MAX_BYTES,
   WASTEWATER_SOURCE,
 } from "./epa-wastewater.js";
+import { ELECTRIC_MAX_BYTES, ELECTRIC_SOURCE } from "./city-electric.js";
 import { HUD_MAX_BYTES, HUD_SOURCE } from "./hud-allocations.js";
 import { LIBRARY_MAX_BYTES, LIBRARY_SOURCE } from "./libraries.js";
 import { TURNOUT_MAX_BYTES, TURNOUT_SOURCE } from "./voter-turnout.js";
@@ -95,6 +96,7 @@ export const DATASET_ARCHIVE_SOURCES = {
   [TURNOUT_SOURCE]: { maxBytes: TURNOUT_MAX_BYTES },
   [LIBRARY_SOURCE]: { maxBytes: LIBRARY_MAX_BYTES },
   [HUD_SOURCE]: { maxBytes: HUD_MAX_BYTES },
+  [ELECTRIC_SOURCE]: { maxBytes: ELECTRIC_MAX_BYTES },
   [WASTEWATER_SOURCE]: { maxBytes: WASTEWATER_MAX_BYTES },
   [WASTEWATER_BUILT_SOURCE]: { maxBytes: WASTEWATER_BUILT_MAX_BYTES },
 } as const;

@@ -42,6 +42,7 @@ const NOT_A_GOVERNMENT: Record<string, string> = {
   "load-census-employment.mjs": "a national source",
   "load-census-finance.mjs": "a national source",
   "load-directory.mjs": "a directory's publisher",
+  "load-electric.mjs": "a national source",
   "load-epa-water.mjs": "a national source",
   "load-grants.mjs": "a national source",
   "load-hud.mjs": "a national source",

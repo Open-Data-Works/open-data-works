@@ -21,6 +21,7 @@ export const REVIEWED_FILES = {
     "agency",
     "ordinary words",
   ],
+  "projects/gap-map/workers/api/src/data/city-electric.json": ["utility"],
 };
 
 /** The list by file; throws on a file or an entry that does not say what it is and why. */

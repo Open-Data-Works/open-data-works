@@ -4,6 +4,7 @@ import { CENSUS_FINANCE_CAUTION } from "../census-finance.js";
 import { EPA_WATER_AS_OF } from "../epa-water.js";
 import type { PermitRecord, PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
+import type { StoredElectric } from "../city-electric.js";
 import type { StoredLibrary } from "../libraries.js";
 import type { TurnoutBundle, TurnoutTuple } from "../voter-turnout.js";
 import type { BridgeTotals } from "../nbi.js";
@@ -812,6 +813,94 @@ describe("voters and turnout", () => {
     expect(why("municipal", "VT")).toContain("Not matched");
     expect(why("county", "AK")).toContain("whole state");
     expect(read({}, place).card).toBeNull();
+  });
+});
+
+describe("electric utility", () => {
+  const place = { id: "1", name: "Elm", gov_type: "municipal", state: "OH" };
+  type Numbers = StoredElectric[2];
+  const FULL: Numbers = [3270, 168_839, 14_633_000, 2577, 31_966, 4_216_000, 75.5];
+  const read = (numbers: Numbers | null, form: StoredElectric[1] = 0) =>
+    NUMBER_DATASETS.find((d) => d.id === "electric")!.read([], place, {
+      electric: {
+        source: "eia_861",
+        source_url: "https://example.gov/eia",
+        year: 2025,
+        fetched_at: "2026-12-24T00:39:00Z",
+        sha256: "0",
+        governments: numbers ? { "1": ["City of Elm - (OH)", form, numbers] } : {},
+      },
+    });
+
+  it("shows customers, the average home bill, prices and time without power", () => {
+    const { card, section } = read(FULL);
+    expect(card).toMatchObject({ headline: "3,270 electricity customers in 2025", period: "2025" });
+    expect(card!.details.map((d) => d.value)).toEqual([
+      "City of Elm - (OH)",
+      "3,270",
+      "2,577",
+      "$136.33",
+      "13.19",
+      "8.67",
+      "168,839",
+      "$14,633,000",
+      "76",
+    ]);
+    expect(card!.citation).toContain(
+      "City of Elm - (OH) (Elm, Ohio) had 3,270 customers and an average home bill of $136.33 a month in 2025",
+    );
+    expect(card!.citation).toContain("EIA-861, 2025 (October 2026), https://www.eia.gov/");
+    expect(section.rows[0]).toMatchObject({ home_bill_usd_month: 136.33, short_form: "no" });
+  });
+
+  it("gives a small utility no home bill, and says why", () => {
+    const { card, section } = read([80, 652, 456_300, null, null, null, null], 1);
+    expect(card!.details.map((d) => d.label)).toEqual([
+      "Utility",
+      "Customers",
+      "Average price for all customers, cents per kilowatt-hour",
+      "Power sold, megawatt-hours",
+      "Paid for power by all customers",
+    ]);
+    expect(card!.cautions.join(" ")).toMatch(/short form/);
+    expect(section.rows[0]).toMatchObject({ home_customers: null, all_cents_per_kwh: 69.98 });
+  });
+
+  it("gives no price where another company bills for delivery", () => {
+    const { card, section } = read(FULL, 2);
+    expect(JSON.stringify(card!.details)).not.toContain("price for all customers");
+    expect(card!.cautions.join(" ")).toContain("not their whole bill");
+    expect(section.rows[0]!.all_cents_per_kwh).toBeNull();
+  });
+
+  it("points out a price that is hard to believe, and never rounds a minute to none", () => {
+    const low = read([504, 73_948, 1_063_000, null, null, null, null], 1).card!;
+    expect(low.cautions.join(" ")).toContain("unusually low");
+    const minutes = (m: number) =>
+      read([...FULL.slice(0, 6), m]).card!.details.find((d) => /^Minutes/.test(d.label))!.value;
+    expect([minutes(0.117), minutes(0), minutes(1)]).toEqual(["Less than 1", "0", "1"]);
+  });
+
+  it("gives no average bill for a handful of homes", () => {
+    const { card } = read([1608, 9000, 700_000, 73, 100, 40_000, null]);
+    expect(card!.details.find((d) => d.label === "Homes among them")!.value).toBe("73");
+    expect(JSON.stringify(card)).not.toMatch(/home bill/);
+  });
+
+  it("tells a zero from a missing number, and never says a place has no power", () => {
+    const zero = read([0, 0, 0, 0, 0, 0, 110.9]).card!;
+    expect(zero.headline).toBe("0 electricity customers in the file");
+    expect(zero.cautions.join(" ")).toContain("other companies sell the power");
+    const none = read([null, null, null, null, null, null, null], 1).card!;
+    expect(none.headline).toBe("No numbers reported for 2025");
+    expect(none.details.map((d) => d.value).slice(1)).toEqual(Array(3).fill("Not reported"));
+    expect(none.citation).toContain("gave no numbers for 2025");
+    expect(none.cautions.join(" ")).toContain("Missing is not zero");
+    expect(read(FULL).card!.cautions.join(" ")).toMatch(
+      /worked out from the utility's yearly totals.*own report. It counts major storms/,
+    );
+    expect(read(null).card).toBeNull();
+    expect(read(null).section.checked).toMatch(/^Not matched\. We did not match .*Many places/);
   });
 });
 
