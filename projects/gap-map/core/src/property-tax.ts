@@ -9,6 +9,7 @@ import {
   cellNumber,
   cellText,
   joinStateFile,
+  partsAddUp,
   stateFilePlaceKey,
   tableAt,
   type SheetValues,
@@ -228,9 +229,9 @@ const notReported = (name: string, rate: number, levy: number | null): boolean =
  * debt part repeats its operations part (Jeff Davis, 2025). Only when the total is also far above
  * the highest rate the county could set without a vote. Left out, never corrected.
  */
-function countsTwice(cell: (...names: string[]) => number, total: number): boolean {
+function countsTwice(cell: Cell, total: number): boolean {
   const voter = cell("VOTER-APPROVAL RATE", "VOTER-APPROVAL TAX RATE");
-  const general = cell("GF TOTAL RATE", "GENERAL FUND TOTAL RATE");
+  const all = general(cell);
   const roads = cell("R&B TOTAL RATE", "ROAD & BRIDGE FUND TOTAL TAX RATE");
   const fmfc = cell("FMFC TOTAL RATE");
   const operations = cell("GF M&O TAX RATE", "GENERAL FUND M&O TAX RATE");
@@ -239,15 +240,23 @@ function countsTwice(cell: (...names: string[]) => number, total: number): boole
   return (
     voter > 0 &&
     total > 1.35 * voter &&
-    (same(fmfc, general) || (fmfc > 0 && same(fmfc + roads, general)) || same(operations, debt))
+    (same(fmfc, all) || (fmfc > 0 && same(fmfc + roads, all)) || same(operations, debt))
   );
 }
+
+type Cell = (...names: string[]) => number;
+const general = (cell: Cell): number => cell("GF TOTAL RATE", "GENERAL FUND TOTAL RATE");
 
 const txCountyName = (text: string): string => text.replace(/ county$/i, "");
 const txCityName = (text: string): string => text.replace(/^(?:city|town|village) of /i, "");
 
 /** Texas Comptroller county workbook of one tax year. */
-export function parseTxCountyTax(rows: SheetValues, year: number): TaxRow[] {
+export function parseTxCountyTax(
+  rows: SheetValues,
+  year: number,
+  /** Told each county left out because its row counts a part twice, for the build to list. */
+  leftOut: (county: string) => void = () => undefined,
+): TaxRow[] {
   txYear(rows, year);
   const t = tableAt(rows, ["COUNTY NAME", "TAXING UNIT ID", "TOTAL COUNTY TAX RATE"]);
   const levyAt = Math.max(t.at("CALCULATED LEVY"), t.at("LEVY"));
@@ -261,7 +270,21 @@ export function parseTxCountyTax(rows: SheetValues, year: number): TaxRow[] {
     if (!name || rate === null || notReported(starred, rate, levy)) return [];
     const cell = (...names: string[]) =>
       names.map((n) => cellNumber(r[t.at(n)])).find((n) => n !== null) ?? 0;
-    if (countsTwice(cell, rate)) return [];
+    if (general(cell) > 0)
+      partsAddUp(
+        `${name}, ${year}`,
+        [
+          general(cell),
+          cell("R&B TOTAL RATE", "ROAD & BRIDGE FUND TOTAL TAX RATE"),
+          cell("FMFC TOTAL RATE"),
+        ],
+        rate,
+        1e-4,
+      );
+    if (countsTwice(cell, rate)) {
+      leftOut(name);
+      return [];
+    }
     return [{ state: "TX", kind: "COUNTY", name, county: name, year, levy, rate }];
   });
 }
@@ -300,6 +323,13 @@ export function parseTxCityTax(
     const rate = rateOf(r[t.at("TOTAL TAX RATE")]);
     const levy = dollarsOf(r[t.at("CALCULATED LEVY")]);
     if (!name || county === null || rate === null || notReported(name, rate, levy)) return [];
+    const part = (...names: string[]) =>
+      names.map((n) => cellNumber(r[t.at(n)])).find((n) => n !== null) ?? null;
+    const [operations, debt] = [
+      part("M & O RATE", "M&O RATE", "M&O TAX RATE"),
+      part("I & S RATE", "I&S RATE", "I&S TAX RATE"),
+    ];
+    partsAddUp(`${name}, ${year}`, [operations, debt], rate, 1e-4);
     return [{ state: "TX", kind: "MUNICIPAL", name, county, year, levy, rate }];
   });
 }

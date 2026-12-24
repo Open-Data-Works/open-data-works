@@ -1731,6 +1731,29 @@ export type {
   TaxRow,
   TaxStateCode,
 } from "./property-tax.js";
+// Local pensions from states' own files (the same script).
+export {
+  PENSIONS_ROWS_SOURCE,
+  PENSIONS_SOURCE,
+  PENSION_STATES,
+  isPensionHeader,
+  isPensionState,
+  parseCaPensions,
+  parseCtPensions,
+  parsePaPensions,
+  pensionEntries,
+  pensionFacts,
+  pensionNearMisses,
+  pensionRowPlace,
+} from "./pensions.js";
+export type {
+  PensionBundle,
+  PensionFacts,
+  PensionPlan,
+  PensionRow,
+  PensionStateCode,
+  PensionYear,
+} from "./pensions.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,
