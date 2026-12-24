@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Property tax per government, from the states' own files (core/src/property-tax.ts). Three steps, by
-// hand, once a year:
+// Property tax and local pensions per government, from the states' own files
+// (core/src/property-tax.ts, core/src/pensions.ts). Three steps, by hand, once a year. `--kind tax` or
+// `--kind pensions`, each with its own folders:
 //
 //   node projects/gap-map/scripts/load-state-files.mjs download --kind tax --raw DIR
 //       one request at a time through the shared polite fetcher: robots.txt read first, and the
@@ -8,7 +9,7 @@
 //       A file already in DIR is not asked for again.
 //   node projects/gap-map/scripts/load-state-files.mjs build --kind tax --raw DIR --rows DIR
 //       --governments CSV --places TXT [--out FILE] [--joins FILE]
-//       matches, and writes workers/api/src/data/property-tax.json (the page reads it; no D1 table),
+//       matches, and writes workers/api/src/data/property-tax.json or pensions.json (the page reads it; no D1 table),
 //       and in --rows one file per raw file with every row and column of it and the government
 //       matched (core/src/state-file-rows.ts). Nothing is posted. --governments is the Census GUS
 //       "General Purpose" sheet saved as CSV; --places is Census's national_place_by_county2020.txt.
@@ -30,6 +31,9 @@ import { option } from "./lib/admin.mjs";
 import { archiveFile } from "./lib/archive-upload.mjs";
 import { createPoliteFetcher } from "./lib/polite-fetch.mjs";
 import {
+  PENSIONS_ROWS_SOURCE,
+  PENSION_STATES,
+  PENSIONS_SOURCE,
   PROPERTY_TAX_ROWS_SOURCE,
   PROPERTY_TAX_SOURCE,
   STATE_FILE_ROWS_BUILD,
@@ -37,16 +41,23 @@ import {
   StateFileMatcher,
   TAX_STATES,
   XLSX_MEMBERS,
+  isPensionHeader,
   isTaxHeader,
   joinStateFile,
   looksLikeStateFile,
+  parseCaPensions,
   parseCsv,
+  parseCtPensions,
   parseCtTax,
   parseIaTax,
   parseMnTax,
   parseNyTax,
+  parsePaPensions,
   parseTxCityTax,
   parseTxCountyTax,
+  pensionEntries,
+  pensionNearMisses,
+  pensionRowPlace,
   readXlsxSheet,
   stateFilePlaceKey,
   stateFileRowLines,
@@ -60,6 +71,7 @@ import {
 
 const NY = "https://www.osc.ny.gov/files/local-government/data/excel";
 const TX = "https://comptroller.texas.gov/taxes/property-tax/docs";
+const PA = "https://www.paauditor.gov/wp-content/uploads";
 /** Every file of a kind. `year` where the file itself does not carry one per row. */
 const FILES = {
   tax: [
@@ -95,6 +107,24 @@ const FILES = {
       url: "https://www.revenue.state.mn.us/sites/default/files/2026-02/2026-certified-levies-website.xlsx",
     },
   ],
+  pensions: [
+    ...[2019, 2021, 2023].map((year) => ({
+      state: "PA",
+      year,
+      file: `pa-${year}.xlsx`,
+      url: `${PA}/Table_1_${year}.xlsx`,
+    })),
+    {
+      state: "CA",
+      file: "ca.csv",
+      url: "https://bythenumbers.sco.ca.gov/resource/83vk-3ee7.csv?$limit=1000000",
+    },
+    {
+      state: "CT",
+      file: "ct.csv",
+      url: "https://data.ct.gov/resource/73q3-sgr8.csv?$limit=1000000",
+    },
+  ],
 };
 const KINDS = {
   tax: {
@@ -106,6 +136,19 @@ const KINDS = {
     isHeader: isTaxHeader,
     headerStack: taxHeaderStack,
     rowPlace: taxRowPlace,
+  },
+  pensions: {
+    source: PENSIONS_SOURCE,
+    rowsSource: PENSIONS_ROWS_SOURCE,
+    bundle: "pensions.json",
+    states: PENSION_STATES,
+    entries: pensionEntries,
+    isHeader: isPensionHeader,
+    headerStack: () => 0,
+    rowPlace: (state, _sheet, get) => pensionRowPlace(state, get),
+    nearMisses: pensionNearMisses,
+    // A leftover list of names in Pennsylvania's 2019 workbook.
+    noHeader: ["Sheet2"],
   },
 };
 const CONTENT_TYPES = {
@@ -272,12 +315,15 @@ const txCounties = (year) =>
 
 /** Writes a raw file's every row and column, each row with the government it is about. */
 function writeRows(f, joins, matcher) {
-  const { rowsSource, isHeader, headerStack, rowPlace } = KINDS[kind];
+  const { rowsSource, isHeader, headerStack, rowPlace, nearMisses, noHeader = [] } = KINDS[kind];
   const counties = f.state === "TX" ? txCounties(f.year) : new Map();
   const tables = new Map(
     [...tablesOf(f)].map(([name, rows]) => {
       try {
-        return [name, stateFileTable(rows, isHeader, headerStack(f.state))];
+        return [
+          name,
+          stateFileTable(rows, noHeader.includes(name) ? null : isHeader, headerStack(f.state)),
+        ];
       } catch (e) {
         throw new Error(`${f.file}, sheet ${name}: ${e.message}`);
       }
@@ -290,9 +336,16 @@ function writeRows(f, joins, matcher) {
     raw: { filename: f.file, ...manifest[f.file] },
   };
   let [all, matched] = [-1, 0]; // the first line is about the file
-  const lines = [];
+  const [lines, lookLike] = [[], []];
   for (const line of stateFileRowLines(about, tables, (name, get) => {
     const place = rowPlace(f.state, name, get, counties);
+    // A name written a new way would leave the page without a trace, or make a total a part.
+    if (!place && nearMisses && !noHeader.includes(name))
+      for (const p of nearMisses(f.state, get)) {
+        const near = matcher.match(p);
+        if (near.id)
+          lookLike.push(`${get("Municipality")}, ${p.county} (${p.kind} ${p.name}, ${near.id})`);
+      }
     // A place with no figure to show (a late filer) still has a government.
     const m = place && (joins.get(stateFilePlaceKey(place)) ?? matcher.match(place));
     const id = m?.id ?? null;
@@ -302,6 +355,10 @@ function writeRows(f, joins, matcher) {
     all++;
     lines.push(line);
   }
+  if (lookLike.length)
+    fail(
+      `${f.file}: names left out that look like a government; correct the spelling or add the word that says what it is:\n  ${lookLike.join("\n  ")}`,
+    );
   writeFileSync(join(rowsDir, rowsFile(f)), `${lines.join("\n")}\n`);
   out(`  ${rowsFile(f)}: ${all} rows, ${matched} with a government`);
 }
@@ -321,12 +378,19 @@ const PARSE = {
     TX: (f) => {
       const book = sheets(f);
       return f.file.startsWith("tx-county")
-        ? parseTxCountyTax(sheet(book, "Detail"), f.year)
+        ? parseTxCountyTax(sheet(book, "Detail"), f.year, (county) =>
+            out(`${f.file}: ${county} left out, its rate counts one part twice`),
+          )
         : parseTxCityTax(sheet(book, "Summary"), f.year, txCounties(f.year));
     },
     IA: (f) => parseIaTax(csv(f)),
     CT: (f) => parseCtTax(csv(f)),
     MN: (f) => parseMnTax(sheets(f)),
+  },
+  pensions: {
+    PA: (f) => parsePaPensions([...sheets(f).values()][0], f.year),
+    CA: (f) => parseCaPensions(csv(f)),
+    CT: (f) => parseCtPensions(csv(f)),
   },
 };
 
