@@ -10,6 +10,7 @@ import {
   RECHECK_RETRY_STATUS,
   VERIFY_ACCESS,
   VERIFY_REASONS,
+  budgetDocumentLinks,
   checkPage,
   clearGovAnswer,
   judgeFeatures,
@@ -3392,5 +3393,228 @@ describe("categoryGuard: elections, meetings, ordinances, records", () => {
         body: "<p>x</p>".repeat(30),
       }).reason,
     ).toBe("vendor_page");
+  });
+});
+
+// Blind read of 60 links the 2026-12-24 re-crawl confirmed: 11 wrong, four kinds a rule can catch.
+describe("narrow pages the blind read of 2026-12-24 found", () => {
+  const judge = (
+    category: VendorCategory,
+    url: string,
+    title: string,
+    heading: string,
+    content: string,
+    label?: string,
+  ) =>
+    checkPage(
+      page({
+        category,
+        url,
+        label,
+        hostKind: "own_site",
+        body: `<html><head><title>${title}</title></head><body><main><h1>${heading}</h1>${content}</main></body></html>`,
+      }),
+    );
+  const text = "<p>Read this page before you call the town office about it. </p>".repeat(12);
+
+  it.each([
+    ["Burning Permits / Outdoor Burning", "Town of X, ME"],
+    ["Stormwater Permitting", "City Of X, Indiana"],
+    ["Storm Water Permit", "X"],
+  ])("rejects one kind of permit: %s", (heading, title) => {
+    expect(
+      judge("permits_licensing", "https://x.gov/permits", title, heading, `${text}<p>permit</p>`),
+    ).toEqual({ verdict: "rejected", reason: "single_permit" });
+  });
+
+  it("keeps a permits page that lists burning or stormwater among others", () => {
+    expect(
+      judge(
+        "permits_licensing",
+        "https://x.gov/permits",
+        "Building, Zoning and Stormwater Permits",
+        "Building, Zoning and Stormwater Permits",
+        text,
+      ).verdict,
+    ).toBe("confirmed");
+    expect(
+      judge(
+        "permits_licensing",
+        "https://x.gov/permits",
+        "Permits",
+        "Permits",
+        `<h2>Burning Permits</h2>${text}<h2>Driveway Permits</h2>${text}`,
+      ).verdict,
+    ).toBe("confirmed");
+  });
+
+  it("rejects a page whose main block is empty, not a full page with one empty block", () => {
+    const EMPTY = '<span class="rz-builder-info rz-builder-empty-data">No pagebuilder data.</span>';
+    const at = "https://x.gov/news_release.php";
+    // Menu and footer links to documents and videos are on every page of the site.
+    const footer = '<footer><a href="https://www.youtube.com/@x">Videos</a></footer>';
+    expect(
+      judge(
+        "notices_news",
+        at,
+        "X County, VA",
+        "News Release",
+        `<div class="post-content h-100"> <!-- main content --> ${EMPTY} </div>${text}${footer}`,
+      ),
+    ).toEqual({ verdict: "rejected", reason: "placeholder_page" });
+    expect(
+      judge(
+        "notices_news",
+        at,
+        "X County, VA",
+        "News Release",
+        `<div class="hero-caption-wrap">${EMPTY}</div><div class="post-content h-100">${text}</div>`,
+      ).verdict,
+    ).toBe("confirmed");
+  });
+
+  it.each([
+    ["Osceola Township Marihuana Ordinances & Resolution", "Welcome to X County, MI"],
+    ["Noise Ordinance", "Noise Ordinance | Durham, NH"],
+    ["Noise By-Laws &amp; Ordinances", "Noise By-Laws &amp; Ordinances | Halifax, MA"],
+    ["Ordinance Regulating Dogs", "Ordinance Regulating Dogs"],
+    ["Fire Codes and Ordinances", "Fire Codes and Ordinances"],
+    ["Contact", "Fireworks Ordinance | City of X, WV"],
+  ])("rejects one topic's ordinance: %s", (heading, title) => {
+    expect(
+      judge(
+        "ordinances_code",
+        "https://x.gov/ordinances",
+        title,
+        heading,
+        `${text}<p>ordinance</p>`,
+      ),
+    ).toEqual({ verdict: "rejected", reason: "ordinances_one_topic" });
+  });
+
+  it.each([
+    ["Ordinances", "Ordinances | Town of Fence, Wisconsin"],
+    ["Ordinances", "Ordinances - Big Water Town"],
+    ["Welcome", "Snow Hill Town Ordinances"],
+    ["Zoning &amp; Subdivision Ordinance", "Zoning &amp; Subdivision Ordinance | X, VA"],
+    ["Code of Ordinances", "Code of Ordinances | Waterford, MI"],
+    ["Ordinances, Policies &amp; Procedures", "Ordinances | X"],
+  ])("keeps the government's ordinances: %s (%s)", (heading, title) => {
+    expect(judge("ordinances_code", "https://x.gov/ordinances", title, heading, text).verdict).toBe(
+      "confirmed",
+    );
+  });
+
+  it.each([
+    "Building and Burning Permits",
+    "Zoning &amp; Burning Permits",
+    "Building, Zoning, Burning Permits",
+    "Stormwater, Grading and Right-of-Way Permits",
+    "Grading/Stormwater Permits",
+  ])("keeps a list of permits: %s", (heading) => {
+    expect(
+      judge("permits_licensing", "https://x.gov/permits", "Town of X", heading, text).verdict,
+    ).toBe("confirmed");
+  });
+
+  it.each([
+    "Dog, Noise and Blight Ordinances",
+    "Noise, Animal, Junk Vehicle &amp; Parking Ordinances",
+    "Ordinances: Animals, Noise, Fireworks, Parking",
+    "Leash Law &amp; Other Ordinances",
+    "Building, Fire and Property Maintenance Codes",
+    "Lone Tree Ordinances",
+    "Wind Gap Ordinances",
+    "Blue Grass Ordinances",
+    "Big Water Ordinances",
+    "Grass Lake: Ordinances",
+    "Ordinances for Wind Gap",
+  ])("keeps a list of topics or a place named like one: %s", (heading) => {
+    expect(
+      judge(
+        "ordinances_code",
+        "https://x.gov/ordinances",
+        "Town of X",
+        heading,
+        `${text}<p>city code, city code, city code</p>`,
+      ).reason,
+    ).not.toBe("ordinances_one_topic");
+  });
+
+  it("reads two spellings of one topic as one", () => {
+    for (const [title, heading] of [
+      ["Snow Ordinance", "Snow Removal Ordinance"],
+      ["Marijuana Ordinance", "Marihuana Ordinance"],
+    ] as const)
+      expect(
+        judge("ordinances_code", "https://x.gov/ordinances", title, heading, text).reason,
+      ).toBe("ordinances_one_topic");
+    expect(
+      judge(
+        "permits_licensing",
+        "https://x.gov/permits",
+        "Town of X",
+        "Storm Water Permit",
+        `<h2>Stormwater Permit Fees</h2>${text}`,
+      ).reason,
+    ).toBe("single_permit");
+  });
+
+  it("keeps a list of ordinances whose first heading is one topic", () => {
+    expect(
+      judge(
+        "ordinances_code",
+        "https://x.gov/ordinances",
+        "Welcome to X",
+        "Noise Ordinance",
+        `${text}<h2>Dogs</h2>${text}<h2>Fireworks</h2>${text}`,
+      ).verdict,
+    ).toBe("confirmed");
+    expect(
+      judge(
+        "ordinances_code",
+        "https://x.gov/ordinances",
+        "Welcome to X",
+        "Noise Ordinance",
+        `${text}<h2>Fireworks Ordinance</h2>${text}`,
+      ).verdict,
+    ).toBe("confirmed");
+    expect(
+      judge(
+        "ordinances_code",
+        "https://x.gov/ordinances",
+        "Welcome to X",
+        "Noise Ordinance",
+        `${text}<h2>Town Ordinances</h2>${text}`,
+      ).verdict,
+    ).toBe("confirmed");
+  });
+
+  it("does not count a budget committee's own folder as budget documents", () => {
+    const at = "https://x.gov/boards/budget_committee/index.php";
+    const own =
+      '<a href="/boards/budget_committee/forms.php">Forms</a>' +
+      '<a href="https://builder.example.com/login?filename=/boards/budget_committee/index.php">Staff Login</a>';
+    expect(budgetDocumentLinks(own, at)).toBe(0);
+    expect(judge("budget_finance", at, "X", "Service Budget Committee", own + text)).toEqual({
+      verdict: "rejected",
+      reason: "budget_no_documents",
+    });
+    // The budget itself, kept in the committee's folder, still counts.
+    expect(
+      budgetDocumentLinks('<a href="/boards/budget_committee/2026-budget.pdf">2026</a>', at),
+    ).toBe(1);
+    // So does a file there that does not say so itself, but not the committee's minutes.
+    expect(budgetDocumentLinks('<a href="/boards/budget_committee/fy2026.pdf">FY</a>', at)).toBe(1);
+    expect(
+      budgetDocumentLinks('<a href="/boards/budget_committee/minutes-2026.pdf">May</a>', at),
+    ).toBe(0);
+    // Another office's folder is read as before.
+    expect(
+      budgetDocumentLinks(
+        '<a href="/budget/forms.php">Forms</a>',
+        "https://x.gov/budget/index.php",
+      ),
+    ).toBe(1);
   });
 });

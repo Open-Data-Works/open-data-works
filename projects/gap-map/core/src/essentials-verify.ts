@@ -137,6 +137,9 @@ export const VERIFY_REASONS = [
   "records_narrow",
   // "Coming soon", "under construction", "no records found": a placeholder, not the category.
   "placeholder_page",
+  // One topic's ordinance (noise, fireworks, marihuana), not the government's ordinances or code
+  // (blind read of 2026-12-24). See namesOneTopicOrdinance.
+  "ordinances_one_topic",
 ] as const;
 export type VerifyReason = (typeof VERIFY_REASONS)[number];
 
@@ -557,6 +560,7 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
   )
     outcome = { verdict: "confirmed", reason: "body_match" };
   if (outcome.verdict !== "confirmed") return outcome;
+  if (EMPTY_BUILDER_RE.test(page.body)) return { verdict: "rejected", reason: "placeholder_page" };
   if (page.category === "permits_licensing") return permitsGuard(features, page.label) ?? outcome;
   if (page.category === "notices_news")
     return (
@@ -609,6 +613,14 @@ const MEETING_DOCUMENT_HREF_RE =
   /<a\b[^>]*\bhref\s*=\s*["']?[^"'\s>]*(\.(pdf|docx?)(\?|#|["'\s>])|documentcenter\/view|archive\.aspx\?adid|weblink\/|docview\.aspx|drive\.google\.com|granicus|legistar|civicclerk|boarddocs|novusagenda|swagit|escribemeetings|agendacenter|youtube\.com|youtu\.be)/i;
 const PLACEHOLDER_RE =
   /\b(under construction|coming soon|this page (is )?(currently )?(being|under) (updated|built|developed|construction)|page (is )?being (updated|built)|no (ordinances?|elections?|results|records|documents?|information|items?|meetings?) (found|available|to (display|show)|at this time|posted|yet))\b/i;
+/**
+ * A Revize page nobody has filled: the template prints "No pagebuilder data." as the page's main block
+ * (Isle of Wight County VA's news release page, 2026-12-24). A full page can carry the same words in
+ * another block (Decatur AL's finance page), so only the main one counts; menu and footer links
+ * beside it say nothing. On the 7 stored pages with the words: 4 empty, 3 full, told apart.
+ */
+const EMPTY_BUILDER_RE =
+  /<div class="post-content[^"]{0,200}">\s{0,200}(<!--[^>]{0,200}-->\s{0,200})?<span class="rz-builder-info rz-builder-empty-data">/;
 const PLACEHOLDER_WINDOW = 800;
 const PLACEHOLDER_MAX_TEXT = 2500;
 /** Public-records request process named outright: it keeps an office page. */
@@ -616,6 +628,68 @@ const RECORDS_GENERAL_RE =
   /\b(public records?|open records?|records? requests?|foia|foil|freedom of (information|access)|right[- ]to[- ]know|opra|open government|sunshine|data practices)\b/i;
 const RECORDS_NARROW_RE =
   /\b(police|sheriff'?s?|fire|court|clerk of (the )?court|probate|vital|birth|death|marriage|land|property|deed|recorder|register of deeds|assessor|tax|arrest|jail|inmate|accident|crash|incident|medical|student|personnel|inspection)\b.{0,30}\brecords?\b|\brecords? (division|unit|bureau)\b/i;
+
+/**
+ * One topic's ordinance: "Noise Ordinance", "Marihuana Ordinances & Resolution", "Ordinance
+ * Regulating Dogs", "Fire Codes and Ordinances". Zoning, land use and subdivision are not topics here:
+ * a zoning ordinance is a body of law of its own and still counts. No word for a kind of place may
+ * stand between the topic and the ordinance ("Big Water Town Ordinances", "Fence Village Code").
+ */
+const ORDINANCE_TOPIC =
+  "(?:mari[hj]uana|cannabis|cannabinoids?|dogs?|leash|animals?|livestock|chickens?|noise|burn(?:ing)?|fires?|fireworks?|signs?|(?:short[- ]term |vacation )?rentals?|fences?|weeds?|grass|nuisances?|sewers?|water|storm ?water|sidewalks?|skate ?boards?|junk|blight|flood ?plains?|flood|parking|snow(?: removal| plow| parking)?|snowplow|golf carts?|atvs?|utvs?|snowmobiles?|trash|garbage|solar|wind(?: energy)?|trees?|curfew|tobacco|vaping|smoking|panhandling|camping|solicit(?:ation|ors?|ing)|peddlers?|open containers?|alcohol)";
+/** Places named with a topic's word: Lone Tree, Big Water, Wind Gap, Grass Lake, Snow Hill. */
+const TOPIC = `(?<!\\b(?:lone|big|blue|sweet|white|clear|still|cold|red|green|black|deep|twin|three) )\\b${ORDINANCE_TOPIC}\\b(?! (?:gap|lake|hill|creek|river|springs?|valley|city|falls|island|point|mound|grove|beach|harbor|ridge)\\b)`;
+const ORDINANCE_WORD = "(?:ordinances?|by-?laws?|local laws?|codes?)";
+const PLACE_WORD =
+  "(?:cit(?:y|ies)|towns?|villages?|townships?|boroughs?|count(?:y|ies)|municipal)";
+const ONE_TOPIC_ORDINANCE_RE = new RegExp(
+  `${TOPIC}(?:(?!\\b${PLACE_WORD}\\b)[^|.]){0,30}?\\b${ORDINANCE_WORD}\\b` +
+    `|\\bordinances?\\s*(?:[-–—:]|regulating|on|for|concerning|prohibiting)\\s*(?:the |use of )?${TOPIC}`,
+  "i",
+);
+const TOPIC_RE = new RegExp(TOPIC, "gi");
+const ORDINANCE_WORD_RE = new RegExp(`\\b${ORDINANCE_WORD}\\b|\\bcharter\\b`, "i");
+/** More than one topic's law, whatever topic it names too. */
+const ORDINANCE_WHOLE_RE =
+  /\b(zoning|subdivision|land (use|development)|charter|code of|codified|other ordinances|building,? (?:and |& ?)?\w+|(city|town|village|township|borough|county|municipal|general) (codes?|ordinances?|by-?laws?))\b/i;
+
+/** The topics a title or heading names, one spelling each ("snow removal" and "snow" are one). */
+function ordinanceTopics(text: string): string[] {
+  return [...text.matchAll(TOPIC_RE)].map((m) =>
+    m[0]
+      .toLowerCase()
+      .replace("marihuana", "marijuana")
+      .replace("storm water", "stormwater")
+      .replace(/^(snow|flood|wind|solicit|burn|vap|smok).*$/, "$1")
+      .replace(/^.* rentals?$/, "rental")
+      .replace(/s$/, ""),
+  );
+}
+
+/** Whether a title or heading names one topic's ordinance and not the ordinances as a whole. */
+function isTopicOrdinance(text: string): boolean {
+  return !ORDINANCE_WHOLE_RE.test(text) && ONE_TOPIC_ORDINANCE_RE.test(text);
+}
+
+/**
+ * Whether a page's own title or first heading names one topic's ordinance and nothing on the page
+ * names the government's ordinances as a whole. Kept: any other part of the title or any heading that
+ * speaks of ordinances without a topic, and titles or headings that name two topics ("Dog, Noise and
+ * Blight Ordinances", or "Noise Ordinance" over sections "Dogs" and "Fireworks"): a list.
+ */
+export function namesOneTopicOrdinance(f: Pick<PageFeatures, "title" | "headings">): boolean {
+  const titleParts = decodeDashes(f.title).split(/\s[|–—»:-]\s/);
+  const headings = f.headings.map(decodeDashes);
+  if (![titleParts[0] ?? "", headings[0] ?? ""].some(isTopicOrdinance)) return false;
+  const topics = new Set<string>();
+  for (const s of [...titleParts, ...headings]) {
+    // A sentence set as a heading ("This ordinance takes effect ...") names no list.
+    if (s.length > 60 && !isTopicOrdinance(s)) continue;
+    if (ORDINANCE_WORD_RE.test(s) && !isTopicOrdinance(s)) return false;
+    for (const topic of ordinanceTopics(s)) topics.add(topic);
+  }
+  return topics.size === 1;
+}
 
 /**
  * What the content check misses for elections, meetings, ordinances and records (2026-12-14
@@ -631,6 +705,7 @@ const RECORDS_NARROW_RE =
  *   characters naming no agenda, minutes, packet or video, linking no document or portal).
  * - ordinances and records: `body_match_only` (confirmed by mentions alone: no category word in the
  *   title or headings, in the address or in the link's label); records also `records_narrow`.
+ * - ordinances: `ordinances_one_topic` (`namesOneTopicOrdinance`).
  * - elections, meetings, ordinances, records: `placeholder_page` (a short page saying it is
  *   under construction, coming soon or holds nothing).
  */
@@ -698,6 +773,8 @@ export function categoryGuard(
   }
   if (category === "ordinances_code" || category === "public_records") {
     const rule = CATEGORY_RULES[category];
+    if (category === "ordinances_code" && namesOneTopicOrdinance(f))
+      return { verdict: "rejected", reason: "ordinances_one_topic" };
     if (
       category === "public_records" &&
       RECORDS_NARROW_RE.test(subjectText) &&
@@ -890,6 +967,18 @@ function samePage(a: string, b: string): boolean {
 }
 
 /**
+ * A budget committee's own folder ("/boards_commissions/service_budget_committee/"): every page in it
+ * has "budget" in its address, its forms and minutes too, so what a page there is about is read from the
+ * rest of the address. A file there is read by its whole address ("budget_committee/fy2026.pdf"). Null when the page is not a committee's.
+ */
+function committeeFolder(baseUrl: string): string | null {
+  const path = pathnameOf(baseUrl).replace(/\/[^/]*\.[a-z]{2,5}$/i, "/");
+  const last = path.split("/").filter(Boolean).pop() ?? "";
+  if (!/committee/i.test(last)) return null;
+  return path.endsWith("/") ? path : `${path}/`;
+}
+
+/**
  * How many links on a page lead to a budget or financial document, or to the page that lists them:
  * the link's text or address names a budget, an audit, an annual or financial report or
  * statement, or a fiscal year. The 2026-12 ruling: a finance, treasurer or auditor office page is
@@ -915,6 +1004,7 @@ export function budgetDocumentLinks(
     // The site-wide menu in the header and the footer link "Budget" from every page; a
     // department's own sub-pages sit in <nav> or <aside> beside the content (CivicPlus) and count.
     .replace(/<(header|footer)\b[\s\S]*?<\/\1>/gi, " ");
+  const folder = committeeFolder(baseUrl);
   const links = extractOutboundLinksWithText(content, baseUrl).filter(({ url, text }) => {
     let u: URL;
     try {
@@ -925,7 +1015,12 @@ export function budgetDocumentLinks(
     if (!/^https?:$/.test(u.protocol) || SHARE_HOST_RE.test(u.hostname)) return false;
     if (samePage(url, baseUrl)) return false;
     if (documentsOnly && !isDocumentAddress(u)) return false;
-    let path = u.pathname + u.search;
+    // The site editor's sign-in link carries this page's own address, "budget" and all.
+    if (folder !== null && u.search.toLowerCase().includes(folder)) return false;
+    let path =
+      folder !== null && !isDocumentAddress(u) && u.pathname.toLowerCase().startsWith(folder)
+        ? u.pathname.slice(folder.length) + u.search
+        : u.pathname + u.search;
     try {
       path = decodeURIComponent(path);
     } catch {

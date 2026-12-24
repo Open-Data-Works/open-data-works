@@ -226,6 +226,14 @@ essentials-strict-requeue` (ids, 1,000 a call, other sites first), then `essenti
 the seed-20261220 re-check found every published location of the four categories still carried a pre-guard verdict
 (docs/audits/accuracy-recheck-2026-12-20). Redraw a fresh sample after the requeue drains.
 
+**Narrow pages (2026-12-24).** A blind read of 60 links a re-crawl added judged 48 of 59 right. Verification
+now also rejects a burning or stormwater permit page (`single_permit`; verification only, the crawl's own
+penalty is unchanged), one topic's ordinance (`ordinances_one_topic`: noise, fireworks, marihuana; zoning and
+subdivision count, and any title or heading naming ordinances as a whole keeps the page), a Revize page with
+"No pagebuilder data." as its main block (`placeholder_page`), and a budget committee's page whose
+"budget" links are only its own folder's (`budget_no_documents`). Old confirmations are not re-judged by
+themselves. Counts and the blind look: `docs/benchmarks/directory-essentials-recrawl-2026-12-24.md`.
+
 **The county's meetings are not the town's (chief, 2026-12-23).** A town whose website is a page on the
 county's site was often given the county board's own minutes or AgendaCenter. A meetings page on the
 county's website, outside the town's folder there, whose address and text never name the town, is
