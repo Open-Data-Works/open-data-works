@@ -17,6 +17,216 @@
       "kind": "ordinary words"
     },
     {
+      "key": "436eb423cb588d1a",
+      "topic": "energy-siting",
+      "kind": "company"
+    },
+    {
+      "key": "71abcc76e897fc18",
+      "topic": "energy-siting",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "d33bdb612132a869",
+      "topic": "energy-siting",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "032fbd71972fe97f",
+      "topic": "government-ai",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "36265ecb256a0054",
+      "topic": "housing-zoning",
+      "kind": "statute"
+    },
+    {
+      "key": "60971c158b6aa778",
+      "topic": "housing-zoning",
+      "kind": "place"
+    },
+    {
+      "key": "6fb9b54054461318",
+      "topic": "housing-zoning",
+      "kind": "place"
+    },
+    {
+      "key": "8fb99a330f6c798f",
+      "topic": "housing-zoning",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "9dd5d04160631eae",
+      "topic": "housing-zoning",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "a423123381b1e9fe",
+      "topic": "housing-zoning",
+      "kind": "company"
+    },
+    {
+      "key": "ef628de6b4d4429a",
+      "topic": "housing-zoning",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "1a3ac09b229b0f05",
+      "topic": "immigration-enforcement",
+      "kind": "agency"
+    },
+    {
+      "key": "1bd64bbb17a1eb1e",
+      "topic": "immigration-enforcement",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "1cbfec4b394e1026",
+      "topic": "immigration-enforcement",
+      "kind": "place"
+    },
+    {
+      "key": "231027d5474a8776",
+      "topic": "immigration-enforcement",
+      "kind": "agency"
+    },
+    {
+      "key": "6b433e220adf9e4a",
+      "topic": "immigration-enforcement",
+      "kind": "statute"
+    },
+    {
+      "key": "93b3a8b7c540ffdd",
+      "topic": "immigration-enforcement",
+      "kind": "agency"
+    },
+    {
+      "key": "a3c6b362bc368f47",
+      "topic": "immigration-enforcement",
+      "kind": "agency"
+    },
+    {
+      "key": "c103ab8b7f75f46b",
+      "topic": "immigration-enforcement",
+      "kind": "agency"
+    },
+    {
+      "key": "cf5b4b4248e79287",
+      "topic": "immigration-enforcement",
+      "kind": "agency"
+    },
+    {
+      "key": "d01ca3e329efc1f1",
+      "topic": "immigration-enforcement",
+      "kind": "agency"
+    },
+    {
+      "key": "dfef451a10bb1a6d",
+      "topic": "immigration-enforcement",
+      "kind": "place"
+    },
+    {
+      "key": "fdd3c129b37a30a1",
+      "topic": "immigration-enforcement",
+      "kind": "agency"
+    },
+    {
+      "key": "1a3bf2c76a9ae912",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "38f6ca30773d0bc1",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "451f8e37bf699719",
+      "topic": "no-competitive-bidding",
+      "kind": "statute"
+    },
+    {
+      "key": "621ef2724b2d00c5",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "63b9d21dbb91d0d2",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "67755135c3f6225f",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "69ce7ecdd7224cea",
+      "topic": "no-competitive-bidding",
+      "kind": "place"
+    },
+    {
+      "key": "6d3809773bbf5142",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "7917f3dc404f9cd9",
+      "topic": "no-competitive-bidding",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "8df2b9fa9ced45dd",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "ab69d2063370293e",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "af415075896ecdc5",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "c09692cb5fffd5e4",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "c1f0caecd60944b5",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "c58c28202df535b8",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "c737d43df0b6a7a4",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "d816a727eb67e812",
+      "topic": "no-competitive-bidding",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "e63c2db357dc9e53",
+      "topic": "no-competitive-bidding",
+      "kind": "company"
+    },
+    {
+      "key": "f943ac6c18152ec3",
+      "topic": "no-competitive-bidding",
+      "kind": "place"
+    },
+    {
       "key": "1ea85d30bc5ba85f",
       "topic": "opioid-settlements",
       "kind": "company"

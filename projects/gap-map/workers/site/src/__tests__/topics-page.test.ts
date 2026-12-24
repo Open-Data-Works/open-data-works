@@ -200,6 +200,17 @@ describe("an unpublished topic", () => {
 });
 
 describe("a topic page", () => {
+  it("links the topic that may hold the same items, only while that one is public", async () => {
+    const other = topic("government-ai", many);
+    const link = 'Some items are also in <a href="/topics/government-ai">';
+    const text = async (path: string, f: TopicsFile) =>
+      (await Promise.resolve(serve(path, f)))!.text();
+    const both = file(topic("surveillance-technology", many), other);
+    expect(await text(PATH, both)).toContain(link);
+    expect(await text("/topics/government-ai", both)).toContain(`in <a href="${PATH}">`);
+    expect(await text(PATH, FILE)).not.toContain("/topics/government-ai");
+  });
+
   it("shows the numbers, dates, coverage, accuracy, download, citation and report link", async () => {
     const res = serve(PATH)!;
     expect(res.headers.get("content-type")).toContain("text/html");

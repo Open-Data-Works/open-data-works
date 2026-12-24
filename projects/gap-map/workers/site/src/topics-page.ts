@@ -223,7 +223,19 @@ function countsTable(data: TopicData, facet: TopicFacet): string {
     .join("")}</tbody></table></div>`;
 }
 
-export function renderTopicPage(p: PublishedTopic, params: URLSearchParams): string {
+/** The link to a topic that may hold the same items, once that one is public too. */
+function relatedLine(topic: TrackerTopic, published: readonly PublishedTopic[]): string {
+  const other = published.find((p) => p.topic.id === topic.related)?.topic;
+  return other
+    ? `<p class="sm">Some items are also in <a href="${TOPICS_PATH}/${esc(other.slug)}">${esc(other.title)}</a>.</p>\n`
+    : "";
+}
+
+export function renderTopicPage(
+  p: PublishedTopic,
+  params: URLSearchParams,
+  published: readonly PublishedTopic[] = [],
+): string {
   const { topic, data, check } = p;
   const { meta } = data;
   const { searched } = meta;
@@ -264,7 +276,7 @@ ${stat(`${acc.pct}%`, `right in our check of ${fmt(check.n)}`)}
         : ""
     }</p>
 <p>We read ${esc(list(searched.platforms))}, the meeting portals of ${fmt(searched.governments)} governments, mostly larger places. See <a href="#where">where we looked</a>.</p>
-<nav class="toc" aria-label="On this page"><a href="#items">Items</a> · <a href="#kinds">Counts</a> · <a href="#where">Where we looked</a> · <a href="#accuracy">Accuracy</a> · <a href="#download">Download</a> · <a href="#cite">Cite</a></nav>
+${relatedLine(topic, published)}<nav class="toc" aria-label="On this page"><a href="#items">Items</a> · <a href="#kinds">Counts</a> · <a href="#where">Where we looked</a> · <a href="#accuracy">Accuracy</a> · <a href="#download">Download</a> · <a href="#cite">Cite</a></nav>
 
 <h2 id="items">Items</h2>
 ${filterForm(p, f)}
@@ -353,7 +365,9 @@ export function serveTopics(
       "Access-Control-Allow-Origin": "*",
     });
   }
-  return send(renderTopicPage(p, url.searchParams), { "Content-Type": "text/html; charset=utf-8" });
+  return send(renderTopicPage(p, url.searchParams, published), {
+    "Content-Type": "text/html; charset=utf-8",
+  });
 }
 
 /** sitemap.xml with the published topics added; the static file is unchanged when there are none. */
