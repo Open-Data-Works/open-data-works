@@ -150,6 +150,8 @@ describe(
       const all = <T>(k: string) => reports.flatMap((x) => (x[k] as T[] | undefined) ?? []);
       expect(all<{ candidate_id: number; status: number }>("pages")).toEqual([
         expect.objectContaining({ candidate_id: 1, status: 200, final_url: `${base["a"]}/home` }),
+        // A wall or a 429 in place of robots.txt is the site's refusal.
+        expect.objectContaining({ candidate_id: 8, final_url: `${base["f"]}/`, body: "" }),
         expect.objectContaining({ candidate_id: 10, status: 200, final_url: `${base["g"]}/two` }),
       ]);
       expect(all<number>("no_answer")).toEqual([5, 9]);
@@ -159,9 +161,8 @@ describe(
         { candidate_id: 4, reason: "robots_unreachable", blocked_url: `${base["b"]}/home` },
         { candidate_id: 6, reason: "crawl_delay", blocked_url: `${base["c"]}/` },
         { candidate_id: 7, reason: "disallowed", blocked_url: `${base["d"]}/` },
-        { candidate_id: 8, reason: "robots_unreachable", blocked_url: `${base["f"]}/` },
       ]);
-      expect(r.stdout).toMatch(/"blockedByRobots":6/);
+      expect(r.stdout).toMatch(/"blockedByRobots":5/);
     }, 60_000);
   },
 );

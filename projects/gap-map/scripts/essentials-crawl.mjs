@@ -16,6 +16,7 @@
 // wall (403/429 or a challenge page) is recorded as blocked_waf and never worked around.
 import { writeFileSync, readFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
+import { withoutRefusing } from "./lib/refusing-sites.mjs";
 import { logUncaught, retryStats, runState, startHeartbeat, withRetry } from "./lib/retry.mjs";
 import {
   allowed,
@@ -219,11 +220,12 @@ async function crawl(site) {
 
 async function sites() {
   if (sitesFile) {
-    return readFileSync(sitesFile, "utf8")
+    const listed = readFileSync(sitesFile, "utf8")
       .trim()
       .split("\n")
       .map((l) => l.split("\t"))
       .map(([id, candidate, url]) => ({ id, candidate: Number(candidate), url }));
+    return withoutRefusing(args, listed, { id: (s) => s.id, urls: (s) => [s.url] });
   }
   const q = new URLSearchParams({ limit: String(limit) });
   if (state) q.set("state", state);

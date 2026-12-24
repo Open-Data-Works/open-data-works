@@ -317,38 +317,19 @@ describe("verifyEssentialsBatch: etiquette and limits", () => {
     expect(verdict(sqlite, ids[0]!)).toBe("unreadable"); // not_html
   });
 
-  it("waits between a tenant's robots.txt and its probe, and asks the probe once", async () => {
-    const { db, sqlite } = await seed(["a.gov", "b.gov"]);
-    const spa = '<title>Public Portal • CivicClerk</title><div id="root"></div>';
-    sqlite
-      .prepare(
-        `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
-           host_kind, method, found_at) VALUES ('1', 100, 'meetings', 'https://t.portal.civicclerk.com/',
-           'vendor', 'research', '2026-11-29'), ('2', 101, 'meetings', 'https://t.civicclerk.com/',
-           'vendor', 'research', '2026-11-29')`,
-      )
-      .all();
-    sqlite.prepare(`DELETE FROM essential_locations WHERE url LIKE '%/agendas'`).all();
-    const order: string[] = [];
-    const { fetchImpl, calls } = fakeFetch({
-      "https://t.portal.civicclerk.com/": { body: spa },
-      "https://t.civicclerk.com/": { body: spa },
-      "https://t.api.civicclerk.com/v1/Events?$top=1": { status: 200, body: "{}" },
-    });
-    await verifyEssentialsBatch(db, mockBucket().bucket, {
+  it("asks a vendor that refuses the Worker for nothing, and settles its page as blocked", async () => {
+    const { db, sqlite } = await seed(["a.gov"]);
+    sqlite.exec(
+      `UPDATE essential_locations SET url = 'https://t.portal.civicclerk.com/', host_kind = 'vendor'`,
+    );
+    const { fetchImpl, calls } = fakeFetch({});
+    const s = await verifyEssentialsBatch(db, mockBucket().bucket, {
       limit: 5,
       fetchImpl,
-      sleep: () => {
-        order.push(`sleep after ${calls.length} calls`);
-        return Promise.resolve();
-      },
+      ...noWait,
     });
-    const probes = calls.filter((c) => c.url.includes("api.civicclerk.com/v1"));
-    expect(probes).toHaveLength(1);
-    const robotsAt = calls.findIndex((c) => c.url === "https://t.api.civicclerk.com/robots.txt");
-    const probeAt = calls.findIndex((c) => c.url.includes("api.civicclerk.com/v1"));
-    expect(probeAt).toBeGreaterThan(robotsAt);
-    expect(order.some((o) => o === `sleep after ${robotsAt + 1} calls`)).toBe(true);
+    expect(calls).toEqual([]);
+    expect(s).toMatchObject({ notAsked: 1 });
   });
 
   it("reads a robots.txt served as application/octet-stream and obeys it", async () => {

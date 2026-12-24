@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { WEBSITE_CHECKS, websiteCheck, websiteCheckText } from "../website-check.js";
-import { acceptOnSource, OWN_RULE_SOURCES, ROBOTS_NO, UNREAD_PREFIXES } from "../website-verify.js";
+import {
+  REFUSED_WORKER,
+  acceptOnSource,
+  OWN_RULE_SOURCES,
+  ROBOTS_NO,
+  UNREAD_PREFIXES,
+} from "../website-verify.js";
 
 const row = (reasons: string[], http_status: number | null = 200) => ({
   reasons: JSON.stringify(reasons),
@@ -15,6 +21,7 @@ describe("what a website's check did", () => {
       websiteCheck(row(["directory_listed", "blocked:cf_routing"], null)),
       websiteCheck(row(["blocked:http_403", "via:worker"], 403)),
     ];
+    seen.push(websiteCheck(row(["title_phrase", "via:container", REFUSED_WORKER])));
     expect(seen).toEqual([...WEBSITE_CHECKS]);
     expect(websiteCheck(row(["research_unreachable_confirmed", "http_526"], 526))).toBe(
       "not_opened",

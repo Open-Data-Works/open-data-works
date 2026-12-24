@@ -1354,8 +1354,9 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
     expect(summary).toMatchObject({ kept: 0, websitesWithdrawn: 1 });
     expect(writes.some((s) => s.sql.includes("website_url = NULL"))).toBe(true);
     // The look-back is bounded: an earlier failure counts only between the gap and the window.
-    const q = prepared.find((s) => s.sql.includes("FROM flow_runs"))!;
-    expect(q.binds).toContain(DEFERRED_FAILURE);
+    const q = prepared.find(
+      (s) => s.sql.includes("FROM flow_runs") && s.binds.includes(DEFERRED_FAILURE),
+    )!;
     expect(q.binds).toContain(new Date(now().getTime() - RETRY_GAP_MS).toISOString());
     expect(q.binds).toContain(new Date(now().getTime() - RETRY_WINDOW_MS).toISOString());
   });

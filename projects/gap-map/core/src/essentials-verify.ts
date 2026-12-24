@@ -9,6 +9,7 @@
  * and updates the location. Layer rule: writes only lane B's tables (plus append-only flow_runs).
  * @module
  */
+import { ESSENTIALS_VERIFY_FLOW } from "./flow-names.js";
 import { refreshEssentials } from "./essentials-crawl.js";
 import {
   CATEGORY_RULES,
@@ -20,6 +21,7 @@ import {
 } from "./essentials-detect.js";
 import type { EssentialVerdict } from "./essentials-crawl.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { isWorkerBlocked, loadSiteAnswers, type SiteReader } from "./site-refusals.js";
 import { extractOutboundLinksWithText, isDocumentUrl } from "./html.js";
 import { isLoginPage, isPrivateUrl, refusedUrl } from "./refused-urls.js";
 import { pageFeatures } from "./page-features.js";
@@ -34,7 +36,7 @@ export { isVendorPage, vendorStanding } from "./vendors.js";
 const isObj = (x: unknown): x is Record<string, unknown> =>
   typeof x === "object" && x !== null && !Array.isArray(x);
 
-export const ESSENTIALS_VERIFY_FLOW = "essentials_verify";
+export { ESSENTIALS_VERIFY_FLOW };
 
 /** What the fetch of a location saw (verify report `access`). */
 export const VERIFY_ACCESS = [
@@ -154,8 +156,9 @@ export const awaitingVerificationSql = (l: string): string =>
 
 /**
  * On a recheck of a confirmed location, the answers that change nothing yet: the page could not
- * be read (a wall, a 403, robots, no answer, a server error, an empty or non-HTML answer). Each
- * is an attempt; after MAX_VERIFY_TRIES the location stays confirmed (`kept`). A 404 or 410 counts
+ * be read (robots, no answer, a server error, an empty or non-HTML answer). Each is an attempt;
+ * after MAX_VERIFY_TRIES the location stays confirmed (`kept`). A refusal (a wall, a 403) is `kept`
+ * at once: a site that refused us is not asked again within minutes (site-refusals.ts). A 404 or 410 counts
  * only when seen RECHECK_NOT_FOUND_TIMES; a rejection on a readable page and the other-government
  * hold count at once.
  */
@@ -1113,6 +1116,8 @@ function judgeContent(category: VendorCategory, url: string, f: PageFeatures): V
 // Recording
 
 export interface VerifyReport {
+  /** Settled by the site's earlier refusal, nothing fetched (the cron; never from a script). */
+  notAsked?: true;
   locationId: number;
   access: VerifyAccess;
   fetchedAt: string;
@@ -1430,7 +1435,7 @@ export async function recordVerifications(
     else if (outcome.verdict === "confirmed" && (await countyMeetings(db, loc, r)))
       outcome = { verdict: "rejected", reason: "meetings_county_page" };
     if (recheck && (await recheckWaits(db, loc, outcome))) {
-      await recheckAttempt(db, loc, via, outcome.reason, r.status, summary, now);
+      await recheckAttempt(db, loc, via, outcome.reason, r.status, summary, now, r);
       continue;
     }
     let key: string | null = null;
@@ -1490,6 +1495,7 @@ export async function recordVerifications(
         category: loc.category,
         reason: outcome.reason,
         http_status: r.status,
+        ...asked(r),
         ...(typeof r.tenantFound === "boolean" ? { tenant_found: r.tenantFound } : {}),
         ...(typeof r.homeEcho === "boolean" ? { home_echo: r.homeEcho } : {}),
         ...(rendered !== null ? { rendered_documents: rendered } : {}),
@@ -1543,7 +1549,7 @@ async function recheckWaits(
 
 /**
  * One failed attempt at rechecking a confirmed location: logged, the location stays confirmed and
- * queued; after MAX_VERIFY_TRIES attempts since its requeue it leaves the queue still confirmed,
+ * queued; after a refusal, or MAX_VERIFY_TRIES attempts since its requeue, it leaves the queue still confirmed,
  * with the verified_at of its last real verification (`kept`).
  */
 async function recheckAttempt(
@@ -1554,6 +1560,7 @@ async function recheckAttempt(
   httpStatus: number,
   summary: EssentialsVerifySummary,
   now: () => Date,
+  report: Pick<VerifyReport, "notAsked"> = {},
 ): Promise<void> {
   const prior = await db
     .prepare(
@@ -1582,6 +1589,7 @@ async function recheckAttempt(
     reason,
     http_status: httpStatus,
     attempt,
+    ...asked(report),
   };
   await recordFlowRun(db, {
     flow: ESSENTIALS_VERIFY_FLOW,
@@ -1591,7 +1599,7 @@ async function recheckAttempt(
     detail,
   });
   summary.noAnswer++;
-  if (attempt < MAX_VERIFY_TRIES) return;
+  if (attempt < MAX_VERIFY_TRIES && reason !== "blocked") return;
   // The verified_at the requeue cleared (requeueLocations logs it).
   const last = await db
     .prepare(
@@ -1617,6 +1625,10 @@ async function recheckAttempt(
     detail,
   });
 }
+
+/** The log's mark on a page settled by the site's earlier refusal: no request was made. */
+const asked = (r: Pick<VerifyReport, "notAsked">): { asked?: false } =>
+  r.notAsked ? { asked: false } : {};
 
 /** Where the rendered copy of a verified page is kept: beside the raw page's key. */
 export function renderedKey(rawKey: string): string {
@@ -1644,6 +1656,8 @@ export interface VerifyQueueItem {
   url: string;
   /** The government's website (its homepage), for the verify script's homepage-echo check. */
   website_url: string | null;
+  /** For the cron only: the site refused us, so the page is settled without asking for it. */
+  refused?: true;
 }
 
 /**
@@ -1652,6 +1666,9 @@ export interface VerifyQueueItem {
  * Always the first page: judged locations leave the queue, so no offset is needed. A location
  * that has had no-answer attempts sorts after every fresh one, so dead hosts sink instead of
  * filling the top of every page.
+ *
+ * `reader` is who will ask. A session (the default) never gets a page of a site or a vendor that
+ * refused us; the cron gets them marked `refused` and settles them without asking.
  */
 export async function verifyQueue(
   db: D1Database,
@@ -1661,8 +1678,12 @@ export async function verifyQueue(
     category?: string | null;
     /** Leave out budget pages the cron held for the browser (`render_held`, last 7 days): it cannot judge them. */
     skipRenderHeld?: boolean;
+    reader?: SiteReader;
+    now?: Date;
   } = {},
 ): Promise<VerifyQueueItem[]> {
+  const reader = opts.reader ?? "outside";
+  const now = opts.now ?? new Date();
   const limit = Math.min(Math.max(opts.limit ?? 100, 1), MAX_VERIFY_QUEUE);
   // Never handed out for fetching: a sign-in page or an address carrying an email or a token
   // (refusedUrl; such a pending row predates the rule: reject it with essentials-requeue --reject).
@@ -1696,7 +1717,18 @@ export async function verifyQueue(
       )
       .bind(opts.state ?? null, opts.category ?? null, limit, offset)
       .all<VerifyQueueItem>();
-    for (const r of results) if (out.length < limit && refusedUrl(r.url) === null) out.push(r);
+    const answers = await loadSiteAnswers(
+      db,
+      results.map((r) => r.government_id),
+      { everywhere: reader === "outside" },
+    );
+    for (const r of results) {
+      if (out.length === limit) break;
+      if (refusedUrl(r.url) !== null) continue;
+      const refused = isWorkerBlocked(r.url) || answers.refusal(r.url, reader, now) !== null;
+      if (!refused) out.push(r);
+      else if (reader === "worker") out.push({ ...r, refused: true });
+    }
     if (results.length < limit) break;
   }
   return out;

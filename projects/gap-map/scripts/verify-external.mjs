@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Re-checks, from outside Cloudflare, the website candidates the cron could not judge because
-// Cloudflare's network is blocked or times out (WAF 403, challenge pages, any 5xx: an origin's
-// 500/502/504 as well as Cloudflare's 52x/530, timeouts).
+// Re-checks, from outside Cloudflare, the website candidates that did not answer the cron: timeouts,
+// failed connections and any 5xx (an origin's 500/502/504 as well as Cloudflare's 52x/530). Never a
+// site that refused the cron or this script (401, 403, 429, 451, a challenge page): the queue
+// leaves those out (core/src/site-refusals.ts), and asking from here would go around the block.
 // It fetches each page here and posts it to the api, which judges it with exactly the cron's
 // rules and records the verdict with reason `via:<name>`. A fetch that gets no HTTP answer here
 // is logged as `no_answer` (verdicts untouched: a failure on this side says nothing about the
@@ -11,8 +12,9 @@
 // Polite like every lane-B script (lib/polite.mjs): our real User-Agent, robots.txt read before
 // any other request to an origin and obeyed on every redirect hop, at least 2 s per host (or its
 // Crawl-delay). A page robots.txt does not allow is never fetched: it is reported as
-// `blocked_by_robots` (reason `disallowed`, `robots_unreachable` for a robots.txt answering 5xx,
-// 429 or a bot wall, or `crawl_delay` past MAX_CRAWL_DELAY_MS), its verdict untouched, skipped for a week. Why: the
+// `blocked_by_robots` (reason `disallowed`, `robots_unreachable` for a robots.txt answering 5xx, or
+// `crawl_delay` past MAX_CRAWL_DELAY_MS), its verdict untouched, skipped for a week. A 429 or a bot wall in
+// place of robots.txt is reported as the site's refusal, and a refusal ends the site for the run. Why: the
 // user's ruling that robots.txt is always honoured (2026-12-05); before, this script sent a
 // browser-like User-Agent and never read robots.txt.
 //
@@ -27,10 +29,12 @@
 // --scope weekly asks only for the weekly check's part of the queue (external-weekly.mjs, which
 // is what to schedule); an api that does not know the scope stops the run.
 import { adminClient, option } from "./lib/admin.mjs";
+import { isRefusalStatus } from "../core/dist/index.js";
 import { withRetry } from "./lib/retry.mjs";
 import {
   MIN_DELAY_MS,
   allowed,
+  isWall,
   parseRobots,
   robotsAnswer,
   sleep,
@@ -144,8 +148,10 @@ function robotsFor(origin) {
         return { failure: "no_answer" };
       }
       // RFC 9309: a 5xx means the file is unreachable, so assume everything is disallowed. A
-      // bot wall or 429 in its place (polite.mjs robotsAnswer) is no readable file either.
-      if (r.status >= 500 || robotsAnswer(r) === "wall") return { failure: "robots_unreachable" };
+      // bot wall or 429 in its place (polite.mjs robotsAnswer) is the site's refusal, as for its page.
+      if (r.status === 429 || robotsAnswer(r) === "wall")
+        return { refusedWith: r.status === 429 ? 429 : 403 };
+      if (r.status >= 500) return { failure: "robots_unreachable" };
       // Any other non-file answer (404, a plain 403, an HTML page in its place) means no rules.
       const robots = parseRobots(robotsAnswer(r) === "file" ? r.body : "");
       const site = siteOf(origin);
@@ -171,6 +177,8 @@ async function politeGet(startUrl) {
       return { noAnswer: true };
     }
     const robots = await robotsFor(origin);
+    if (robots.refusedWith)
+      return { page: { status: robots.refusedWith, final_url: url, content_type: null, body: "" } };
     if (robots.failure === "no_answer") return { noAnswer: true };
     if (robots.failure) return { robots: robots.failure, blockedUrl: url };
     if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { robots: "crawl_delay", blockedUrl: url };
@@ -226,6 +234,8 @@ const totals = {
   websitesFound: 0,
   verdicts: {},
 };
+/** Sites that refused us in this run. */
+const refusedSites = new Set();
 let pending = [];
 let unanswered = [];
 let blocked = [];
@@ -267,6 +277,9 @@ while (seen < limit && after < maxId) {
     Array.from({ length: Math.min(concurrency, work.length) }, async () => {
       while (next < work.length) {
         const item = work[next++];
+        // It refused another address of this site in this run: left as it was, and out of the
+        // queue from now on.
+        if (refusedSites.has(siteOf(withScheme(item.fetch_url ?? item.url)))) continue;
         const got = await getOrTwin(item);
         if (got.noAnswer) {
           totals.noAnswer++;
@@ -276,6 +289,11 @@ while (seen < limit && after < maxId) {
           blocked.push({ candidate_id: item.id, reason: got.robots, blocked_url: got.blockedUrl });
         } else {
           totals.fetched++;
+          if (
+            isRefusalStatus(got.page.status) ||
+            isWall({ ...got.page, finalUrl: got.page.final_url })
+          )
+            refusedSites.add(siteOf(got.page.final_url));
           pending.push({ candidate_id: item.id, ...got.page });
         }
         if (pending.length >= REPORT_BATCH) await flush();

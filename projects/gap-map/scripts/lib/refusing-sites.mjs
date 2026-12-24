@@ -1,0 +1,44 @@
+// The sites a session may not ask, for a script whose addresses do not come from a queue that leaves
+// them out (core/src/site-refusals.ts): a site that refused one of our readers is not asked by
+// another. core/src/__tests__/scripts-refusals.test.ts names every script and where it asks.
+import { adminClient, hasAdmin } from "./admin.mjs";
+import { MAX_REFUSING_GOVERNMENTS, isWorkerBlocked, siteHostOf } from "../../core/dist/index.js";
+
+const isLocal = (url) => /^(localhost$|127\.)/.test(siteHostOf(url) ?? "");
+
+/**
+ * A function of an address or host: may we not ask it? `governmentIds` are those the addresses belong
+ * to; without them only the refusals on record for some government's website are known. Needs our api:
+ * without it nothing but `urls` on this machine may be asked, and the run ends.
+ */
+export async function refusingSites(args, { governmentIds = [], urls = null } = {}) {
+  if (urls?.every(isLocal)) return () => false;
+  if (!hasAdmin(args)) {
+    process.stderr.write(
+      "this script asks our api which sites refused us before it asks any site: set GAPMAP_API_URL " +
+        "and ADMIN_SECRET (in a cloud session ADMIN_SECRET=proxy-injected)\n",
+    );
+    process.exit(2);
+  }
+  const call = adminClient(args);
+  const ids = [...new Set(governmentIds.map(String))];
+  const sites = new Set();
+  let i = 0;
+  do {
+    const government_ids = ids.slice(i, i + MAX_REFUSING_GOVERNMENTS);
+    const got = await call("POST", "/admin/sites/refusing", { government_ids });
+    for (const s of got.sites) sites.add(s);
+    i += MAX_REFUSING_GOVERNMENTS;
+  } while (i < ids.length);
+  return (url) => sites.has(siteHostOf(url)) || isWorkerBlocked(url);
+}
+
+/** The items of a list from a file, less those with an address on a site we may not ask. */
+export async function withoutRefusing(args, items, { id, urls }) {
+  const asked = items.map((item) => urls(item).filter(Boolean));
+  const refuses = await refusingSites(args, { governmentIds: items.map(id), urls: asked.flat() });
+  const open = items.filter((_, i) => !asked[i].some(refuses));
+  if (open.length < items.length)
+    process.stderr.write(`${items.length - open.length} left out: their site refused us\n`);
+  return open;
+}

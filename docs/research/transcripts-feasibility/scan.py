@@ -1,3 +1,7 @@
+# DO NOT RUN. Kept as the record of how this research was done. It asks other people's sites under an
+# old name of ours, and without today's rules (robots.txt first, no site that refused us).
+raise SystemExit("Do not run: kept as a record. Use projects/gap-map/scripts/check-fetch.mjs")
+
 """Find where each sampled government's meeting video lives (read-only, robots honoured).
 
 Fetches the homepage, the known meetings page, and up to 5 same-site pages whose link text or

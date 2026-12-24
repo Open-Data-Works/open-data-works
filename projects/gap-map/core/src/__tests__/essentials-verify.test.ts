@@ -1688,7 +1688,6 @@ describe("requeueLocations", () => {
     const blocked = (id: number) => rep(id, { access: "blocked_waf", status: 403, body: "" });
 
     it.each([
-      ["a 403 wall", (id: number) => blocked(id)],
       ["no answer", (id: number) => rep(id, { access: "no_answer", status: 0, body: "" })],
       ["a server error", (id: number) => rep(id, { status: 503, body: "" })],
     ])(
@@ -1719,6 +1718,15 @@ describe("requeueLocations", () => {
         expect((await verifyQueue(w.db)).map((l) => l.location_id)).not.toContain(w.meetings);
       },
     );
+
+    it("keeps it published through a 403 wall, and asks no second time", async () => {
+      const w = await rechecking();
+      const sum = await recordVerifications(w.db, mockBucket().bucket, [blocked(w.meetings)], "c");
+      expect(sum).toMatchObject({ unreadable: 0, rejected: 0 });
+      expect(w.state()).toMatchObject({ verdict: "confirmed", verified_at: w.verifiedAt });
+      expect(w.statuses().slice(1)).toEqual([RECHECK_RETRY_STATUS, RECHECK_KEPT_STATUS]);
+      expect((await verifyQueue(w.db)).map((l) => l.location_id)).not.toContain(w.meetings);
+    });
 
     it("rejects it on a readable page that fails the check", async () => {
       const w = await rechecking();
@@ -1763,11 +1771,12 @@ describe("requeueLocations", () => {
 
     it("counts attempts from the latest requeue only", async () => {
       const w = await rechecking();
+      const silent = (id: number) => rep(id, { access: "no_answer", status: 0, body: "" });
       for (let i = 0; i < MAX_VERIFY_TRIES; i++)
-        await recordVerifications(w.db, mockBucket().bucket, [blocked(w.meetings)], "cron");
+        await recordVerifications(w.db, mockBucket().bucket, [silent(w.meetings)], "cron");
       expect(w.state().verified_at).toBe(w.verifiedAt);
       await requeueLocations(w.db, [w.meetings], "recheck-2");
-      await recordVerifications(w.db, mockBucket().bucket, [blocked(w.meetings)], "cron");
+      await recordVerifications(w.db, mockBucket().bucket, [silent(w.meetings)], "cron");
       expect(w.state()).toMatchObject({ verdict: "confirmed", verified_at: null });
     });
 

@@ -48,6 +48,7 @@ import { promises as dns } from "node:dns";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
+import { refusingSites } from "./lib/refusing-sites.mjs";
 import { defaultConcurrency } from "./lib/dossier-pace.mjs";
 import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
 import { serviceOf, stopList } from "./lib/stop-list.mjs";
@@ -132,7 +133,10 @@ const { politeFetch } = createPoliteFetcher({
   stopOnRefusal: true,
   serviceOf,
   stopList: refusals,
+  refusedBefore: (host) => refusedBefore(host),
 });
+/** Known once the governments are (below), before the first page is asked for. */
+let refusedBefore = () => true;
 mkdirSync(join(outDir, "pages"), { recursive: true });
 
 // --- the governments ------------------------------------------------------------------------
@@ -453,6 +457,9 @@ const govs = await subjects();
 const skips = priorSkips();
 for (const st of new Set(govs.filter((g) => g.gov_type !== "county").map((g) => g.state)))
   await loadCounties(st);
+refusedBefore = await refusingSites(args, {
+  governmentIds: govs.map((g) => g.government_id ?? g.id),
+});
 // Governments run --concurrency at a time; the fetcher keeps one request per host at a time.
 const runStarted = Date.now();
 const dossiers = new Array(govs.length);

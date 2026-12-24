@@ -32,7 +32,8 @@ const WALL_SCAN_BYTES = 65_536;
  * `stopList` (lib/stop-list.mjs) shares the list with other commands. A `host_stopped` answer
  * carries `stoppedBy`, the status of that first refusal.
  * `serviceOf(host)` names what one refusal ends when many hosts are one service (every tenant of a
- * vendor); `neverAsk(host)` true answers `never_asked`. Both hold on every redirect hop too. (On
+ * vendor); `neverAsk(host)` true answers `never_asked`, and `refusedBefore(host)` true
+ * (lib/refusing-sites.mjs) `host_stopped`. Both hold on every redirect hop too. (On
  * 2026-12-23 readers told to stop at a refusal went on; a rule in code cannot be missed.)
  */
 export function createPoliteFetcher({
@@ -43,6 +44,7 @@ export function createPoliteFetcher({
   serviceOf = (host) => host,
   stopList = null,
   neverAsk = () => false,
+  refusedBefore = () => false,
 } = {}) {
   /** service (a host, by default) -> {status, url, at}: those that refused us. */
   const stops = new Map(Object.entries(stopped).map(([h, why]) => [serviceOf(h), why]));
@@ -155,6 +157,8 @@ export function createPoliteFetcher({
           return why ? { outcome: "host_stopped", stoppedBy: why.status, finalUrl: url } : null;
         };
         if (neverAsk(new URL(url).host)) return { done: { outcome: "never_asked", finalUrl: url } };
+        if (refusedBefore(new URL(url).host))
+          return { done: { outcome: "host_stopped", stoppedBy: 403, finalUrl: url } };
         const before = refused();
         if (before) return { done: before };
         const robots = await robotsFor(origin);

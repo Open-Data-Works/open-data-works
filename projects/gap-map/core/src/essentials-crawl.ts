@@ -14,6 +14,7 @@
  */
 import { isVendorOriginHost } from "./cisa-dotgov.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { withoutRefusing } from "./site-refusals.js";
 import { compactHtml, extractOutboundLinksWithText } from "./html.js";
 import type { OutboundLink } from "./html.js";
 import { isHomepageEcho, pageFeatures } from "./page-features.js";
@@ -1129,9 +1130,8 @@ export async function essentialsQueue(
 ): Promise<EssentialsQueueItem[]> {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), MAX_ESSENTIALS_QUEUE);
   const offset = Math.max(opts.offset ?? 0, 0);
-  const { results } = await db
-    .prepare(
-      `SELECT g.id, g.name, g.gov_type, g.state, g.population, w.website_url,
+  const query = db.prepare(
+    `SELECT g.id, g.name, g.gov_type, g.state, g.population, w.website_url,
               w.candidate_id AS website_candidate_id
        FROM governments g JOIN government_websites w ON w.government_id = g.id
        WHERE g.is_active = 1 AND w.status = 'found' AND w.website_url IS NOT NULL
@@ -1145,8 +1145,20 @@ export async function essentialsQueue(
          }
        ORDER BY ${opts.random === true ? "random()" : "g.population DESC, g.id"}
        LIMIT ?2 OFFSET ?3`,
-    )
-    .bind(opts.state ?? null, limit, offset)
-    .all<EssentialsQueueItem>();
-  return results;
+  );
+  // Without the sites that refused us (site-refusals.ts), page by page: an empty answer means
+  // nothing is left. A random order starts over on each page, so a government comes once.
+  const out = new Map<string, EssentialsQueueItem>();
+  for (let at = offset; out.size < limit; at += limit) {
+    const { results } = await query.bind(opts.state ?? null, limit, at).all<EssentialsQueueItem>();
+    const open = await withoutRefusing(
+      db,
+      results,
+      (r) => r.id,
+      (r) => [r.website_url],
+    );
+    for (const r of open) if (out.size < limit) out.set(r.id, r);
+    if (results.length < limit) break;
+  }
+  return [...out.values()];
 }

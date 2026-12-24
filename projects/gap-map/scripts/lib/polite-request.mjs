@@ -20,8 +20,14 @@ export class RobotsRefused extends Error {
   }
 }
 
-/** A `politeFetch` under our one name. `getter` is shared by callers that pace requests too. */
-export function politeFetcher() {
+/** The site refused one of our readers before (lib/refusing-sites.mjs): not asked. */
+export class SiteRefusedBefore extends Error {}
+
+/**
+ * A `politeFetch` under our one name. `getter` is shared by callers that pace requests too.
+ * `refusedBefore(url)` true rejects with SiteRefusedBefore and sends nothing.
+ */
+export function politeFetcher({ refusedBefore = () => false } = {}) {
   const getter = new PoliteGetter(fetch);
 
   /**
@@ -29,6 +35,8 @@ export function politeFetcher() {
    * Rejects with RobotsRefused, or as fetch does when nothing answers.
    */
   async function politeFetch(url, { timeoutMs = 30_000, headers = {}, ...init } = {}) {
+    if (refusedBefore(String(url)))
+      throw new SiteRefusedBefore(`${url}: the site refused us before`);
     const { Accept = "*/*", ...more } = headers;
     const got = await getter.get(String(url), {
       accept: Accept,

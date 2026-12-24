@@ -26,6 +26,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
+import { refusingSites } from "./lib/refusing-sites.mjs";
 import {
   MAX_GOVERNMENT_LIST,
   TOWNSHIP_PATH_RE,
@@ -51,7 +52,9 @@ const onlyCounties = new Set(
     .filter(Boolean),
 );
 const out = option(args, "out", join(tmpdir(), `${state.toLowerCase()}-county-pages.json`));
-const { politeFetch } = politeFetcher();
+/** Known once the counties are (below), before the first page is asked for. */
+let refusedBefore = () => true;
+const { politeFetch } = politeFetcher({ refusedBefore: (url) => refusedBefore(url) });
 
 async function governments(extra) {
   const all = [];
@@ -158,6 +161,7 @@ for (const g of locals) {
   byCounty.get(k).push(g);
 }
 process.stdout.write(`${state}: ${counties.length} counties with a website\n`);
+refusedBefore = await refusingSites(args, { governmentIds: counties.map((c) => c.id) });
 
 // counties: listing-shaped (directories/county_listings.mjs); checks + pages: every county read
 // and every page read, for the county-pages check (directories/county_pages.mjs).

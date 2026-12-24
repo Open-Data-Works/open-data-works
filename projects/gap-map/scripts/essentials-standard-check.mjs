@@ -24,6 +24,7 @@
 // stops the site (recorded, never worked around); a Crawl-delay over 30 s is blocked_robots.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
+import { withoutRefusing } from "./lib/refusing-sites.mjs";
 import { logUncaught, retryStats, runState, startHeartbeat, withRetry } from "./lib/retry.mjs";
 import {
   allowed,
@@ -437,7 +438,11 @@ logLine("start", {
 runState.stage = "checking";
 let checkedSites = 0;
 if (sitesFile) {
-  const list = JSON.parse(readFileSync(sitesFile, "utf8")).slice(0, limit);
+  const list = await withoutRefusing(
+    args,
+    JSON.parse(readFileSync(sitesFile, "utf8")).slice(0, limit),
+    { id: (g) => g.id, urls: (g) => [g.website_url, g.landing_url] },
+  );
   await runSites(list);
   checkedSites = list.length;
 } else {

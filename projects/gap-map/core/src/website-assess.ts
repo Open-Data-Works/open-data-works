@@ -56,6 +56,8 @@ export interface FetchedPage {
   robots?: { reason: string; blockedUrl: string; status?: number };
   /** Never fetched: the run's time was up before this site's turn. Nothing is known. */
   outOfTime?: boolean;
+  /** Never fetched: the site refused one of our readers (site-refusals.ts); the status is that answer's. */
+  notAsked?: { at: string; until: string | null };
 }
 
 export interface Assessment {
@@ -2349,8 +2351,8 @@ function judgeHomepage(
       verdict: "inconclusive",
       score: 0,
       reasons: [
-        // A captcha served as a 405 says more than its status.
-        blocked && !(page.status === 405 && challenge)
+        // A challenge served as a 405 or a 503 says more than its status.
+        blocked && !([405, 503].includes(page.status) && challenge)
           ? `blocked:http_${page.status}`
           : "blocked:challenge_page",
       ],

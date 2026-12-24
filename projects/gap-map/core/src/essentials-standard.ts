@@ -33,6 +33,8 @@
  * government_essentials, plus the shared source_snapshots and flow_runs; reads layer 1.
  * @module
  */
+import { ESSENTIALS_STANDARD_FLOW } from "./flow-names.js";
+import { withoutRefusing } from "./site-refusals.js";
 import {
   CATEGORY_RULES,
   DETECT_METHODS,
@@ -56,7 +58,7 @@ import { refusedUrl } from "./refused-urls.js";
 import { sha256Hex } from "./sources.js";
 import type { VendorCategory } from "./vendors.js";
 
-export const ESSENTIALS_STANDARD_FLOW = "essentials_standard_check";
+export { ESSENTIALS_STANDARD_FLOW };
 /** source_snapshots.source of a stored report file. */
 export const ESSENTIALS_STANDARD_SNAPSHOT_SOURCE = "essentials_standard_check";
 export { STANDARD_CHECK_PUBLISHER };
@@ -598,9 +600,8 @@ export async function standardCheckQueue(
   opts: { state?: string | null; after?: string | null; limit?: number } = {},
 ): Promise<StandardQueueItem[]> {
   const limit = Math.min(Math.max(Math.floor(opts.limit ?? 50), 1), MAX_STANDARD_QUEUE);
-  const { results } = await db
-    .prepare(
-      `WITH pairs AS (${PAIRS_SQL}),
+  const query = db.prepare(
+    `WITH pairs AS (${PAIRS_SQL}),
        govs AS (SELECT DISTINCT gid FROM pairs ORDER BY gid LIMIT ?3)
        SELECT g.id, g.name, g.state, g.population, w.website_url,
               w.candidate_id AS website_candidate_id, c.final_url AS landing_url,
@@ -614,16 +615,27 @@ export async function standardCheckQueue(
        JOIN government_websites w ON w.government_id = g.id
        LEFT JOIN website_candidates c ON c.id = w.candidate_id
        ORDER BY g.id`,
-    )
-    // "" sorts before every id: the cursor is always a range on the primary key.
-    .bind(opts.state ?? null, opts.after ?? "", limit)
-    .all<
-      Omit<StandardQueueItem, "categories" | "rejected" | "page_scope"> & {
-        categories: string | null;
-        rejected: string | null;
-      }
-    >();
-  return results.map((r) => ({
+  );
+  // "" sorts before every id: the cursor is always a range on the primary key.
+  type Row = Omit<StandardQueueItem, "categories" | "rejected" | "page_scope"> & {
+    categories: string | null;
+    rejected: string | null;
+  };
+  // Without the sites that refused us (site-refusals.ts), page by page: empty means nothing is left.
+  const rows: Row[] = [];
+  for (let after = opts.after ?? ""; rows.length < limit; ) {
+    const { results } = await query.bind(opts.state ?? null, after, limit).all<Row>();
+    const open = await withoutRefusing(
+      db,
+      results,
+      (r) => r.id,
+      (r) => [r.website_url, r.landing_url],
+    );
+    for (const r of open) if (rows.length < limit) rows.push(r);
+    if (results.length < limit) break;
+    after = results[results.length - 1]!.id;
+  }
+  return rows.map((r) => ({
     ...r,
     categories: r.categories ? (JSON.parse(r.categories) as VendorCategory[]) : [],
     rejected: r.rejected ? (JSON.parse(r.rejected) as StandardQueueItem["rejected"]) : [],

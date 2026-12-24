@@ -20,6 +20,7 @@ import {
   requeueLocations,
 } from "./essentials-verify.js";
 import { refusedUrl } from "./refused-urls.js";
+import { isWorkerBlocked } from "./site-refusals.js";
 
 export interface RequeueCohort {
   /** Short name for logs. */
@@ -185,23 +186,7 @@ export const MAX_AUTO_REQUEUE_BATCH = 100;
 export const AUTO_REQUEUE_EVERY_MINUTES = 10;
 export const AUTO_REQUEUE_MINUTE = 4;
 export const SKIPPED_REFUSED_STATUS = "skipped_refused";
-/**
- * Hosts that answer the api Worker's own fetches with 403 while they serve a person, and the
- * session-run verifier: CivicClerk portals and Legistar (2026-12-20: 4 of 22 confirmed meetings
- * portals the cron rechecked came back `blocked`). The cron never sends their confirmed
- * locations back for a recheck it cannot do; recheck them with essentials-verify.mjs instead.
- */
-export const WORKER_BLOCKED_HOST_RE = /(^|\.)(civicclerk\.com|legistar\.com|legistar1\.com)$/i;
 export const SKIPPED_WORKER_BLOCKED_STATUS = "skipped_worker_blocked";
-
-/** Whether the cron cannot fetch this address itself (WORKER_BLOCKED_HOST_RE). */
-export function isWorkerBlocked(url: string): boolean {
-  try {
-    return WORKER_BLOCKED_HOST_RE.test(new URL(url).hostname);
-  } catch {
-    return false;
-  }
-}
 
 /** ESSENTIALS_AUTO_REQUEUE: locations per tick; unset, 0 or anything else is off. Capped. */
 export function autoRequeueBatchSize(env: { ESSENTIALS_AUTO_REQUEUE?: string }): number {
@@ -223,7 +208,7 @@ export interface AutoRequeueSummary {
   enough: boolean;
   requeued: number;
   skippedRefused: number;
-  /** Cohort rows on a host that blocks the Worker (WORKER_BLOCKED_HOST_RE), logged and left out. */
+  /** Cohort rows on a vendor that refuses us (WORKER_BLOCKED_HOST_RE): logged, and nobody asks. */
   skippedWorkerBlocked: number;
   /** Per cohort name: requeued here. */
   cohorts: Record<string, number>;

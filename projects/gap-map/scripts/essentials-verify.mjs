@@ -33,6 +33,7 @@
 // worked around. Locations on one host are fetched one at a time, hosts in parallel.
 import { readFileSync, writeFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
+import { withoutRefusing } from "./lib/refusing-sites.mjs";
 import {
   logUncaught,
   retryStats,
@@ -183,6 +184,8 @@ async function withRendered(loc, r) {
   }
 }
 
+/** Sites that refused a page in this run. */
+const refusedSites = new Set();
 async function check(loc, signal) {
   const base = { location_id: loc.location_id, fetched_at: new Date().toISOString() };
   const miss = (access) => ({ ...base, access, status: 0, final_url: loc.url, body: "" });
@@ -195,10 +198,16 @@ async function check(loc, signal) {
     return miss("blocked_robots");
   await sleep(robots.delayMs, signal); // after robots.txt or the page before
   if (signal.aborted) return null;
+  // Another page of this site was refused while this one waited: it stays queued, and the queue
+  // leaves the site out from now on (core/src/site-refusals.ts).
+  if (refusedSites.has(bare(loc.url))) return null;
   const page = await get(loc.url, { timeoutMs: REQUEST_TIMEOUT_MS, signal, refusals: true });
   if (page === null) return null;
   if (page.refused) return { ...miss("blocked_robots"), final_url: page.finalUrl };
-  if (isWall(page)) return { ...miss("blocked_waf"), status: page.status };
+  if (isWall(page)) {
+    refusedSites.add(bare(loc.url));
+    return { ...miss("blocked_waf"), status: page.status };
+  }
   // The two comparisons are extras: on a site with a long Crawl-delay a redirect can leave no time
   // for them (a robots.txt and a page each, their waits), and the page read must not be lost.
   const left = LOCATION_DEADLINE_MS - (Date.now() - startedAt);
@@ -283,6 +292,7 @@ async function askTenant(probe, signal) {
     const api = await get(probe, { timeoutMs: PROBE_TIMEOUT_MS, signal });
     if (api?.status === 404) return { tenant_found: false };
     if (api?.status === 200) return { tenant_found: true };
+    process.stderr.write(`${probe}: no clear answer (${api ? `HTTP ${api.status}` : "none"})\n`);
   } catch {
     // No clear answer: the page is judged as before.
   }
@@ -291,7 +301,7 @@ async function askTenant(probe, signal) {
 
 async function locations() {
   if (locationsFile) {
-    return readFileSync(locationsFile, "utf8")
+    const listed = readFileSync(locationsFile, "utf8")
       .trim()
       .split("\n")
       .map((l) => l.split("\t"))
@@ -303,6 +313,7 @@ async function locations() {
         url,
         website_url: website_url || null,
       }));
+    return withoutRefusing(args, listed, { id: (l) => l.government_id, urls: (l) => [l.url] });
   }
   const q = new URLSearchParams({ limit: String(limit) });
   if (state) q.set("state", state);

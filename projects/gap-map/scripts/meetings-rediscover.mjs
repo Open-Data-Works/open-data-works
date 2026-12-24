@@ -40,6 +40,7 @@
 // government whose status changes during a run can be skipped or read twice.
 import { readFileSync, writeFileSync } from "node:fs";
 import { adminClient, option } from "./lib/admin.mjs";
+import { withoutRefusing } from "./lib/refusing-sites.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
 import {
   allowed,
@@ -115,7 +116,10 @@ async function readQueue() {
     const all = JSON.parse(readFileSync(queueFile, "utf8"));
     const items = all.slice(offset0, offset0 + limit);
     resumeAt = offset0 + items.length < all.length ? { offset: offset0 + items.length } : null;
-    return items;
+    return withoutRefusing(args, items, {
+      id: (t) => t.government_id,
+      urls: (t) => [t.website_url, ...(t.pages ?? [])],
+    });
   }
   const items = [];
   // stale pages by offset, no_source by keyset (governments leave it while a run goes on).

@@ -11,6 +11,9 @@ import {
   SnapshotMismatchError,
   verifyWebsiteCandidates,
   MAX_VERIFY_BATCH,
+  loadSiteAnswers,
+  markRefusedWorker,
+  MAX_REFUSING_GOVERNMENTS,
   repairConfirmedDates,
   requeueCandidates,
   rejectCandidates,
@@ -314,6 +317,32 @@ admin.post("/websites/repair-dates", async (c) => {
   const rows = await repairConfirmedDates(c.env.GAPMAP_DB, apply);
   log.info("website dates repaired (admin)", { apply, count: rows.length });
   return c.json({ applied: apply, count: rows.length, rows });
+});
+
+// POST /admin/websites/refusal-marks {apply?} — current websites the outside checker read after the
+// site had refused the Worker (core markRefusedWorker): marked, so their label says the site blocks
+// automated visits. A dry run unless `apply` is true.
+admin.post("/websites/refusal-marks", async (c) => {
+  const { apply = false } = await readJson(c.req.raw);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  const rows = await markRefusedWorker(c.env.GAPMAP_DB, apply);
+  log.info("refused websites marked (admin)", { apply, count: rows.length });
+  return c.json({ applied: apply, count: rows.length, rows });
+});
+
+// POST /admin/sites/refusing {government_ids} — the sites a session may not ask now: those that
+// refused one of our readers (core site-refusals.ts), among these governments' and every website on
+// record. For scripts whose addresses come from no queue (scripts/lib/refusing-sites.mjs).
+admin.post("/sites/refusing", async (c) => {
+  const { government_ids: ids } = await readJson(c.req.raw);
+  if (
+    !Array.isArray(ids) ||
+    ids.length > MAX_REFUSING_GOVERNMENTS ||
+    !ids.every((id) => typeof id === "string" && /^[0-9A-Za-z_-]{1,40}$/.test(id))
+  )
+    return c.json({ error: `government_ids must be 0..${MAX_REFUSING_GOVERNMENTS} ids` }, 400);
+  const answers = await loadSiteAnswers(c.env.GAPMAP_DB, ids as string[], { everywhere: true });
+  return c.json({ sites: answers.refusing("outside", new Date()) });
 });
 
 // POST /admin/websites/requeue {candidate_ids, reason} — send accepted candidates back to be

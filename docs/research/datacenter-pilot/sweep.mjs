@@ -1,3 +1,7 @@
+// DO NOT RUN. Kept as the record of how this research was done. It asks other people's sites
+// without today's rules (one polite reader, no site that refused us).
+throw new Error("Do not run: kept as a record. Use projects/gap-map/scripts/check-fetch.mjs");
+
 // Data-center pilot sweep. Read-only. Real UA, robots honoured (checked by hand: Legistar
 // webapi has no robots.txt; CivicClerk allows * with search=yes, ai-train=no), >= 2 s per host.
 import fs from "node:fs";
