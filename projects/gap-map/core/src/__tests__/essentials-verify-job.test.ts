@@ -170,9 +170,12 @@ describe("verifyEssentialsBatch", () => {
     const { fetchImpl, calls } = fakeFetch({
       "https://union.gov/agendas": { status: 403, body: "<title>Access Denied</title>" },
     });
-    await verifyEssentialsBatch(db, mockBucket().bucket, { limit: 5, fetchImpl, ...noWait });
+    const { bucket, puts } = mockBucket();
+    await verifyEssentialsBatch(db, bucket, { limit: 5, fetchImpl, ...noWait });
     expect(verdict(sqlite, ids[0]!)).toBe("unreadable");
     expect(calls.filter((c) => c.url === "https://union.gov/agendas")).toHaveLength(1);
+    // The refusal itself is kept, to be able to prove it.
+    expect(puts).toEqual([expect.stringMatching(/\.wall\.html$/)]);
   });
 
   it("logs no answer as an attempt: pending until the third", async () => {

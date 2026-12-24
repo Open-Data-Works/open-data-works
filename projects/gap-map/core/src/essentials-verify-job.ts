@@ -298,6 +298,7 @@ export async function verifyEssentialsBatch(
     if (isWall(page))
       return {
         ...miss(loc, "blocked_waf", page.status, page.finalUrl),
+        wallBody: page.body,
         ...(page.notAsked ? { notAsked: true as const } : {}),
       };
     const extra: { homeEcho?: boolean } =

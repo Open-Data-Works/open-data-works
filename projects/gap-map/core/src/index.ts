@@ -403,6 +403,7 @@ export {
   parseRequeue,
   requeueLocations,
   MAX_VERIFY_PAGE_CHARS,
+  MAX_WALL_BODY_CHARS,
   MAX_VERIFY_QUEUE,
   MAX_VERIFY_REPORTS,
   MAX_VERIFY_TRIES,
@@ -1052,7 +1053,12 @@ export type {
   LatestDocText,
 } from "./meetings-doc-text.js";
 
-export { MAX_STORED_PAGE_LIST, listStoredPages, readStoredPage } from "./stored-pages.js";
+export {
+  MAX_STORED_PAGE_LIST,
+  listStoredPages,
+  readStoredLocation,
+  readStoredPage,
+} from "./stored-pages.js";
 export type { StoredPage } from "./stored-pages.js";
 export { MAX_VENDOR_ORIGIN_LIST, vendorOriginWebsites } from "./vendor-origins.js";
 export type { VendorOriginCandidate, VendorOriginWebsite } from "./vendor-origins.js";

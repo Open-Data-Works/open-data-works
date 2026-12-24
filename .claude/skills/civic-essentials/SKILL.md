@@ -94,6 +94,9 @@ names it (`method vendor_link`, a subdomain, path or id) the published link is t
 location is confirmed with reason `vendor_page_blocked` (a 404 still rejects, a timeout stays a
 no-answer). Nothing is worked around. Locations already stuck `unreadable` behind such a wall are
 confirmed once by `essentials-requeue.mjs --rejudge-walled --reason <slug>` (no fetch; paged).
+The page a check called a block is kept (`.wall.html` in R2, `wall_r2_key` in the log row) and is never
+a location's evidence. To see whether a block was real or our own word check, read
+`GET /admin/essentials/stored-pages/<location id>` (`page`, `blocked`); do not ask the site again.
 **Municode exception (principal, 2026-12-06, rulings/municode-worker-egress).** Municode code pages
 (`library.municode.com`, `api.municode.com`) may be fetched through the mcp worker's `gapmap_fetch_url`
 (Cloudflare egress): its robots.txt allows it and the honest User-Agent stays unchanged. This is a

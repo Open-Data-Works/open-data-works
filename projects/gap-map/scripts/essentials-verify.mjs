@@ -56,6 +56,7 @@ import {
 import { RenderFailed, RenderUnavailable, renderer } from "./lib/render.mjs";
 import {
   MAX_VERIFY_PAGE_CHARS,
+  MAX_WALL_BODY_CHARS,
   MAX_VERIFY_REPORTS,
   isHomepageEcho,
   needsRenderedCheck,
@@ -110,7 +111,7 @@ async function robotsFor(origin) {
           return { unreachable: true, closed: bare(page.finalUrl) === bare(origin) };
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
-        if (kind === "wall") return { wall: true };
+        if (kind === "wall") return { wall: true, body: page.body.slice(0, MAX_WALL_BODY_CHARS) };
         return kind === "file" ? parseRobots(page.body) : NO_ROBOTS;
       })(),
     );
@@ -200,7 +201,7 @@ async function check(loc, signal) {
   const robots = await robotsFor(origin);
   if (robots.closed) return { leftOut: true };
   if (robots.unreachable) return null;
-  if (robots.wall) return miss("blocked_waf");
+  if (robots.wall) return { ...miss("blocked_waf"), wall_body: robots.body };
   if (!allowed(robots, loc.url) || robots.delayMs > MAX_CRAWL_DELAY_MS)
     return miss("blocked_robots");
   await sleep(robots.delayMs, signal); // after robots.txt or the page before
@@ -217,7 +218,13 @@ async function check(loc, signal) {
   if (page.refused) return { ...miss("blocked_robots"), final_url: page.finalUrl };
   if (isWall(page)) {
     refusedSites.add(bare(page.finalUrl));
-    return { ...miss("blocked_waf"), status: page.status, final_url: page.finalUrl };
+    return {
+      ...miss("blocked_waf"),
+      status: page.status,
+      final_url: page.finalUrl,
+      // Kept, so that a block can be proven later (core keepWallPage).
+      wall_body: page.body.slice(0, MAX_WALL_BODY_CHARS),
+    };
   }
   // The two comparisons are extras: on a site with a long Crawl-delay a redirect can leave no time
   // for them (a robots.txt and a page each, their waits), and the page read must not be lost.

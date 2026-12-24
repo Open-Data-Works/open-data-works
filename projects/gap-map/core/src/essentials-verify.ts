@@ -145,6 +145,8 @@ export interface VerifyOutcome {
 /** 25 reports × 300 KB keeps one request well inside Worker memory. */
 export const MAX_VERIFY_REPORTS = 25;
 export const MAX_VERIFY_PAGE_CHARS = 300_000;
+/** Longest page kept of one a check called a block: a challenge page is a few KB. */
+export const MAX_WALL_BODY_CHARS = 64_000;
 export const MAX_VERIFY_QUEUE = 200;
 /** Fetch attempts that got no answer before a location is given up on (unreadable). */
 export const MAX_VERIFY_TRIES = 3;
@@ -1167,6 +1169,11 @@ export interface VerifyReport {
   finalUrl: string;
   contentType: string | null;
   body: string;
+  /**
+   * What a site we call blocked answered, to be able to prove the block later. Kept in R2 and named
+   * in the log row only (`wall_r2_key`): never the location's evidence, which says a page was read.
+   */
+  wallBody?: string | undefined;
   /** See VerifyPage.tenantFound; null or absent when not probed. */
   tenantFound?: boolean | null | undefined;
   /** See VerifyPage.homeEcho; null or absent when not compared. */
@@ -1207,6 +1214,9 @@ export function parseVerifyReports(body: unknown): ParseResult {
     const echo = r["home_echo"] ?? null;
     if (echo !== null && typeof echo !== "boolean")
       return { ok: false, error: `reports[${i}].home_echo must be a boolean` };
+    const wall = r["wall_body"] ?? null;
+    if (wall !== null && (typeof wall !== "string" || access !== "blocked_waf" || !asked))
+      return { ok: false, error: `reports[${i}].wall_body is the page of a site that refused us` };
     const rendered = r["rendered_body"] ?? null;
     if (rendered !== null && typeof rendered !== "string")
       return { ok: false, error: `reports[${i}].rendered_body must be a string` };
@@ -1231,6 +1241,7 @@ export function parseVerifyReports(body: unknown): ParseResult {
       finalUrl,
       contentType: type,
       body: text.slice(0, MAX_VERIFY_PAGE_CHARS),
+      ...(wall === null ? {} : { wallBody: wall }),
       tenantFound: tenant,
       homeEcho: echo,
       renderedBody: rendered === null ? null : rendered.slice(0, MAX_VERIFY_PAGE_CHARS),
@@ -1461,6 +1472,7 @@ export async function recordVerifications(
         refused,
         at: r.fetchedAt,
       });
+    const wallKey = await keepWallPage(bucket, loc, r, via);
     let outcome = checkPage({
       notAsked: r.notAsked,
       category: loc.category as VendorCategory,
@@ -1490,7 +1502,10 @@ export async function recordVerifications(
     else if (outcome.verdict === "confirmed" && (await countyMeetings(db, loc, r)))
       outcome = { verdict: "rejected", reason: "meetings_county_page" };
     if (recheck && (await recheckWaits(db, loc, outcome))) {
-      await recheckAttempt(db, loc, via, outcome.reason, r.status, summary, now, r);
+      await recheckAttempt(db, loc, via, outcome.reason, r.status, summary, now, {
+        ...r,
+        wallKey,
+      });
       continue;
     }
     let key: string | null = null;
@@ -1551,6 +1566,7 @@ export async function recordVerifications(
         reason: outcome.reason,
         http_status: r.status,
         ...asked(r),
+        ...(wallKey === null ? {} : { wall_r2_key: wallKey }),
         ...elsewhere(loc, r.finalUrl),
         ...(typeof r.tenantFound === "boolean" ? { tenant_found: r.tenantFound } : {}),
         ...(typeof r.homeEcho === "boolean" ? { home_echo: r.homeEcho } : {}),
@@ -1616,7 +1632,7 @@ async function recheckAttempt(
   httpStatus: number,
   summary: EssentialsVerifySummary,
   now: () => Date,
-  report: Partial<Pick<VerifyReport, "notAsked" | "finalUrl">> = {},
+  report: Partial<Pick<VerifyReport, "notAsked" | "finalUrl">> & { wallKey?: string | null } = {},
 ): Promise<void> {
   const prior = await db
     .prepare(
@@ -1646,6 +1662,7 @@ async function recheckAttempt(
     http_status: httpStatus,
     attempt,
     ...asked(report),
+    ...(report.wallKey ? { wall_r2_key: report.wallKey } : {}),
     ...elsewhere(loc, report.finalUrl),
   };
   await recordFlowRun(db, {
@@ -1695,6 +1712,32 @@ const elsewhere = (loc: PendingRow, finalUrl: string | undefined): { final_url?:
 /** Where the rendered copy of a verified page is kept: beside the raw page's key. */
 export function renderedKey(rawKey: string): string {
   return rawKey.replace(/\.html$/, "-rendered.html");
+}
+
+/** Keeps the page a check called a block, apart from any page read; its key, or null for none. */
+async function keepWallPage(
+  bucket: R2Bucket,
+  loc: PendingRow,
+  r: VerifyReport,
+  via: string,
+): Promise<string | null> {
+  if (r.access !== "blocked_waf" || r.notAsked || !r.wallBody) return null;
+  if (isPrivateUrl(loc.url) || isPrivateUrl(r.finalUrl)) return null;
+  const body = r.wallBody.slice(0, MAX_WALL_BODY_CHARS);
+  const key = (await verifyKey(loc, r.fetchedAt, body)).replace(/\.html$/, ".wall.html");
+  await bucket.put(key, body, {
+    httpMetadata: { contentType: "text/html; charset=utf-8" },
+    customMetadata: {
+      government_id: loc.government_id,
+      location_id: String(loc.id),
+      url: loc.url,
+      final_url: r.finalUrl,
+      http_status: String(r.status),
+      fetched_at: r.fetchedAt,
+      via,
+    },
+  });
+  return key;
 }
 
 async function verifyKey(loc: PendingRow, fetchedAt: string, body: string): Promise<string> {
