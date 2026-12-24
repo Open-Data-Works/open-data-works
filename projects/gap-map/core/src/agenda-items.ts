@@ -27,6 +27,7 @@ import { clientOpenSql } from "./client-refusals.js";
 import { consentMotionsFor } from "./consent-motions.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { sameAgendaPdfSql } from "./website-move-log.js";
 import { PLATFORM_REFUSAL_FLOW } from "./platform-refusal.js";
 import { MAX_MEETING_RESPONSE_BYTES } from "./meeting-limits.js";
 import type { MeetingPlatform } from "./meetings.js";
@@ -4534,7 +4535,7 @@ export async function listAgendaMeetings(
                  AND f.method = 'items'
                  AND (f.status = 'loaded' OR (f.status = 'parse_failed'
                         AND json_extract(f.detail, '$.parser') IN (${refusers})))
-                 AND json_extract(f.detail, '$.url') = substr(m.agenda_url, 1, 500)
+                 AND ${sameAgendaPdfSql("json_extract(f.detail, '$.url')", "substr(m.agenda_url, 1, 500)")}
                  AND (substr(f.ran_at, 1, 10) > date(m.meeting_date, '+1 day') OR f.ran_at > ${recent})))`;
   }
   const small =

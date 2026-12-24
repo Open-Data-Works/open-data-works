@@ -29,10 +29,10 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  */
 export const NIGHTLY_EXPORT_RULES = {
   directory: "2",
-  meetings: "9",
+  meetings: "10",
   finance: "1",
   officials: "1",
-  links: "2",
+  links: "3",
   jobs: "1",
   permits: "1",
   water: "1",

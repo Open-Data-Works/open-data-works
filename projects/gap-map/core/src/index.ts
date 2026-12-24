@@ -462,6 +462,13 @@ export {
 } from "./essentials-auto-requeue.js";
 export type { AutoRequeueSummary, RequeueCohort } from "./essentials-auto-requeue.js";
 export {
+  isWebsiteMovesTick,
+  logPastMoves,
+  runWebsiteMoves,
+  websiteMovesLimit,
+} from "./website-moves.js";
+export type { PastMove, WebsiteMovesSummary } from "./website-moves.js";
+export {
   MAX_CRAWL_DELAY_MS,
   PoliteGetter,
   USER_AGENT,

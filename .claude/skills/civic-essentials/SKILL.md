@@ -321,6 +321,31 @@ file and a `REQUEUE_COHORTS` entry, never a second copy by hand. Turn it on by s
 e.g. `"100"` in a PR (CI deploys); `"0"` stops it, and `exhausted: true` in the log means every
 cohort is done.
 
+## When a website moves to a new domain
+
+`core/src/website-moves.ts`, on the api cron once an hour at :08 (`WEBSITE_MOVES` in `wrangler.toml`,
+now `"20"` governments per run; `"0"` pauses it). No step writes a website or a verdict.
+
+1. **Seen early.** A civic page on the website's own host, or its AgendaCenter
+   (`redirected_off_tenant`), that answers from another host is logged `website_forwarded`. The job
+   re-checks that website once (`website_forward_recheck`; again only after 30 days), through the
+   usual verifier with the day's cap on withdrawals. A site that refused us is not asked.
+2. **Followed through.** A check that accepts the current website on another host logs
+   `website_moved`; the job proposes the same paths on the new host for every confirmed link on the
+   old one, `pending`, `source_ref` `website_move:<move>:<location>`, and logs
+   `website_move_followed`. Once a page is confirmed there, it is the one shown.
+3. **Meetings.** When the new AgendaCenter link is confirmed, the existing `meeting_sources` row takes
+   the new address (`meeting_source_moved`), so no meeting or document is listed twice. Never add a
+   second AgendaCenter source by hand for a website that moved.
+
+Limit: this follows one recorded website to its new address. When a different candidate becomes the
+website (a `.gov` from the registry replacing the old `.org`), the new site is crawled as usual, but its
+AgendaCenter is added as a second source beside the old one: check for a pair before loading it.
+
+A move onto a hosting vendor's own address (`isVendorHost`) is never followed. For a website that
+moved before 2026-12-24: `POST /admin/websites/moves {government_ids}` logs the move from the checks
+on record, and the job does the rest.
+
 ## Validation run (the lead runs the admin calls)
 
 From a checkout of `main` in a session whose environment injects the admin key (ops-admin skill,

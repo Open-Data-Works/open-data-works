@@ -10,6 +10,7 @@ import {
   validateGovernment,
   upsertGovernments,
   SnapshotMismatchError,
+  logPastMoves,
   verifyWebsiteCandidates,
   MAX_VERIFY_BATCH,
   loadSiteAnswers,
@@ -330,6 +331,24 @@ admin.post("/websites/verify", async (c) => {
   });
   log.info("website verify (admin)", { ...summary, count: summary.checked });
   return c.json(summary);
+});
+
+// POST /admin/websites/moves {government_ids} — log the moves of websites that moved before the move
+// log existed (website-moves.ts); the hourly job then proposes their links on the new host.
+admin.post("/websites/moves", async (c) => {
+  const ids = (await readJson(c.req.raw))["government_ids"];
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.length > 100 ||
+    !ids.every((id) => typeof id === "string" && /^\d{1,12}$/.test(id))
+  ) {
+    return c.json({ error: "government_ids must be 1 to 100 government ids (strings)" }, 400);
+  }
+  const moves = await logPastMoves(c.env.GAPMAP_DB, ids as string[]);
+  const logged = moves.filter((m) => m.status === "logged").length;
+  log.info("website moves logged (admin)", { count: logged });
+  return c.json({ logged, moves });
 });
 
 // POST /admin/websites/repair-dates {apply?} — current websites dated by a check that confirmed

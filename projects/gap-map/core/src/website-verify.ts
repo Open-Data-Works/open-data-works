@@ -11,6 +11,7 @@
  * @module
  */
 import { WEBSITE_VERIFY_FLOW } from "./flow-names.js";
+import { MOVED_FLOW, movedHosts } from "./website-move-log.js";
 import { HOSTED_PAGE_REF, PROBE_SOURCE } from "./address-probe.js";
 import { WEBSITE_STATUSES, refreshNoneStatusStatement } from "./website-absence.js";
 import {
@@ -186,6 +187,8 @@ export interface VerifyOptions {
   limit: number;
   /** Re-check these candidate ids whatever their verdict, instead of claiming pending ones. */
   candidateIds?: readonly number[];
+  /** `candidateIds` came from a job, not a person: the day's cap on withdrawals holds (heldWithdrawals). */
+  scheduled?: boolean;
   /** When fewer than `limit` are pending, top the batch up with verdicts due a re-check. */
   recheckStale?: boolean;
   /**
@@ -249,6 +252,8 @@ export interface VerifySummary {
   outOfTime: number;
   /** Not asked: the site's last answer to one of our readers was a refusal (site-refusals.ts). */
   notAsked: number;
+  /** Their candidate ids, when there are any. */
+  notAskedIds?: number[];
 }
 
 interface ClaimedCandidate {
@@ -1563,7 +1568,7 @@ export async function verifyWebsiteCandidates(
     govs,
     now().toISOString(),
     summary,
-    !(opts.candidateIds && opts.candidateIds.length > 0),
+    opts.scheduled === true || !(opts.candidateIds && opts.candidateIds.length > 0),
   );
   return summary;
 }
@@ -2337,8 +2342,10 @@ async function writeResults(
         summary.blockedByRobots++;
         reasons.push(`${ROBOTS_NO}${page.robots.reason}`);
         stmts.push(robotsBlockedRow(db, c, r.via, page.robots, doneIso));
-      } else if (page.notAsked) summary.notAsked++;
-      else summary.outOfTime++;
+      } else if (page.notAsked) {
+        summary.notAsked++;
+        (summary.notAskedIds ??= []).push(c.id);
+      } else summary.outOfTime++;
       const undecided = page.robots
         ? { verdict: a.verdict, verified_at: doneIso, reasons: JSON.stringify(a.reasons) }
         : { verdict: "pending", verified_at: null, reasons: c.reasons };
@@ -2452,6 +2459,36 @@ async function writeResults(
         gov.website_candidate_id !== null &&
         gov.website_candidate_id !== c.id &&
         acceptedRank(r, gov) > currentRank(gov);
+      if (current && gov?.website_url) {
+        const now = websiteUrlFor(page, { url: c.url, gov });
+        const moved = movedHosts(gov.website_url, now);
+        // Before the write it reports, and only if that write will find the website it replaces.
+        if (moved)
+          stmts.push(
+            db
+              .prepare(
+                `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+                 SELECT ?, ?, 'moved', ?, ?, ? FROM government_websites
+                 WHERE government_id = ? AND candidate_id = ? AND website_url = ?
+                   AND status = 'found'`,
+              )
+              .bind(
+                MOVED_FLOW,
+                c.government_id,
+                r.via,
+                JSON.stringify({
+                  candidate_id: c.id,
+                  ...moved,
+                  from_url: gov.website_url,
+                  to_url: now,
+                }),
+                doneIso,
+                c.government_id,
+                c.id,
+                gov.website_url,
+              ),
+          );
+      }
       stmts.push(
         db
           .prepare(
