@@ -3199,34 +3199,27 @@ describe("narrow pages the blind read of 2026-12-24 found", () => {
     ).toBe("confirmed");
   });
 
-  it("rejects a page whose builder is empty, not a full page with one empty block", () => {
-    const empty = `<p>No pagebuilder data.</p>${text}`;
+  it("rejects a page whose main block is empty, not a full page with one empty block", () => {
+    const EMPTY = '<span class="rz-builder-info rz-builder-empty-data">No pagebuilder data.</span>';
+    const at = "https://x.gov/news_release.php";
+    // Menu and footer links to documents and videos are on every page of the site.
+    const footer = '<footer><a href="https://www.youtube.com/@x">Videos</a></footer>';
     expect(
       judge(
         "notices_news",
-        "https://x.gov/news_release.php",
+        at,
         "X County, VA",
         "News Release",
-        empty,
+        `<div class="post-content h-100"> <!-- main content --> ${EMPTY} </div>${text}${footer}`,
       ),
     ).toEqual({ verdict: "rejected", reason: "placeholder_page" });
     expect(
       judge(
         "notices_news",
-        "https://x.gov/news_release.php",
+        at,
         "X County, VA",
         "News Release",
-        `${text}<p>No pagebuilder data.</p>${text}`,
-      ).verdict,
-    ).toBe("confirmed");
-    // A document beside the empty block is content.
-    expect(
-      judge(
-        "notices_news",
-        "https://x.gov/news_release.php",
-        "X County, VA",
-        "News Release",
-        `${empty}<a href="/docs/release.pdf">Release</a>`,
+        `<div class="hero-caption-wrap">${EMPTY}</div><div class="post-content h-100">${text}</div>`,
       ).verdict,
     ).toBe("confirmed");
   });
@@ -3263,7 +3256,71 @@ describe("narrow pages the blind read of 2026-12-24 found", () => {
     );
   });
 
+  it.each([
+    "Building and Burning Permits",
+    "Zoning &amp; Burning Permits",
+    "Building, Zoning, Burning Permits",
+    "Stormwater, Grading and Right-of-Way Permits",
+    "Grading/Stormwater Permits",
+  ])("keeps a list of permits: %s", (heading) => {
+    expect(
+      judge("permits_licensing", "https://x.gov/permits", "Town of X", heading, text).verdict,
+    ).toBe("confirmed");
+  });
+
+  it.each([
+    "Dog, Noise and Blight Ordinances",
+    "Noise, Animal, Junk Vehicle &amp; Parking Ordinances",
+    "Ordinances: Animals, Noise, Fireworks, Parking",
+    "Leash Law &amp; Other Ordinances",
+    "Building, Fire and Property Maintenance Codes",
+    "Lone Tree Ordinances",
+    "Wind Gap Ordinances",
+    "Blue Grass Ordinances",
+    "Big Water Ordinances",
+    "Grass Lake: Ordinances",
+    "Ordinances for Wind Gap",
+  ])("keeps a list of topics or a place named like one: %s", (heading) => {
+    expect(
+      judge(
+        "ordinances_code",
+        "https://x.gov/ordinances",
+        "Town of X",
+        heading,
+        `${text}<p>city code, city code, city code</p>`,
+      ).reason,
+    ).not.toBe("ordinances_one_topic");
+  });
+
+  it("reads two spellings of one topic as one", () => {
+    for (const [title, heading] of [
+      ["Snow Ordinance", "Snow Removal Ordinance"],
+      ["Marijuana Ordinance", "Marihuana Ordinance"],
+    ] as const)
+      expect(
+        judge("ordinances_code", "https://x.gov/ordinances", title, heading, text).reason,
+      ).toBe("ordinances_one_topic");
+    expect(
+      judge(
+        "permits_licensing",
+        "https://x.gov/permits",
+        "Town of X",
+        "Storm Water Permit",
+        `<h2>Stormwater Permit Fees</h2>${text}`,
+      ).reason,
+    ).toBe("single_permit");
+  });
+
   it("keeps a list of ordinances whose first heading is one topic", () => {
+    expect(
+      judge(
+        "ordinances_code",
+        "https://x.gov/ordinances",
+        "Welcome to X",
+        "Noise Ordinance",
+        `${text}<h2>Dogs</h2>${text}<h2>Fireworks</h2>${text}`,
+      ).verdict,
+    ).toBe("confirmed");
     expect(
       judge(
         "ordinances_code",
@@ -3298,6 +3355,11 @@ describe("narrow pages the blind read of 2026-12-24 found", () => {
     expect(
       budgetDocumentLinks('<a href="/boards/budget_committee/2026-budget.pdf">2026</a>', at),
     ).toBe(1);
+    // So does a file there that does not say so itself, but not the committee's minutes.
+    expect(budgetDocumentLinks('<a href="/boards/budget_committee/fy2026.pdf">FY</a>', at)).toBe(1);
+    expect(
+      budgetDocumentLinks('<a href="/boards/budget_committee/minutes-2026.pdf">May</a>', at),
+    ).toBe(0);
     // Another office's folder is read as before.
     expect(
       budgetDocumentLinks(

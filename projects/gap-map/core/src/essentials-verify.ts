@@ -559,8 +559,7 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
   )
     outcome = { verdict: "confirmed", reason: "body_match" };
   if (outcome.verdict !== "confirmed") return outcome;
-  if (isEmptyBuilderPage(features) && !MEETING_DOCUMENT_HREF_RE.test(page.body))
-    return { verdict: "rejected", reason: "placeholder_page" };
+  if (EMPTY_BUILDER_RE.test(page.body)) return { verdict: "rejected", reason: "placeholder_page" };
   if (page.category === "permits_licensing") return permitsGuard(features, page.label) ?? outcome;
   if (page.category === "notices_news")
     return (
@@ -614,15 +613,13 @@ const MEETING_DOCUMENT_HREF_RE =
 const PLACEHOLDER_RE =
   /\b(under construction|coming soon|this page (is )?(currently )?(being|under) (updated|built|developed|construction)|page (is )?being (updated|built)|no (ordinances?|elections?|results|records|documents?|information|items?|meetings?) (found|available|to (display|show)|at this time|posted|yet))\b/i;
 /**
- * A Revize page nobody has filled: the template prints this where the content belongs, right after
- * the page's own heading (Isle of Wight County VA's news release page, 2026-12-24). A full page can
- * carry the same words for one empty block (Decatur AL's finance page), so the place matters.
+ * A Revize page nobody has filled: the template prints "No pagebuilder data." as the page's main block
+ * (Isle of Wight County VA's news release page, 2026-12-24). A full page can carry the same words in
+ * another block (Decatur AL's finance page), so only the main one counts; menu and footer links
+ * beside it say nothing. On the 7 stored pages with the words: 4 empty, 3 full, told apart.
  */
-const EMPTY_BUILDER = "No pagebuilder data.";
-function isEmptyBuilderPage(f: PageFeatures): boolean {
-  const heading = f.headings[0]?.trim();
-  return !!heading && f.text.includes(`${heading} ${EMPTY_BUILDER}`);
-}
+const EMPTY_BUILDER_RE =
+  /<div class="post-content[^"]{0,200}">\s{0,200}(<!--[^>]{0,200}-->\s{0,200})?<span class="rz-builder-info rz-builder-empty-data">/;
 const PLACEHOLDER_WINDOW = 800;
 const PLACEHOLDER_MAX_TEXT = 2500;
 /** Public-records request process named outright: it keeps an office page. */
@@ -639,44 +636,56 @@ const RECORDS_NARROW_RE =
  */
 const ORDINANCE_TOPIC =
   "(?:mari[hj]uana|cannabis|cannabinoids?|dogs?|leash|animals?|livestock|chickens?|noise|burn(?:ing)?|fires?|fireworks?|signs?|(?:short[- ]term |vacation )?rentals?|fences?|weeds?|grass|nuisances?|sewers?|water|storm ?water|sidewalks?|skate ?boards?|junk|blight|flood ?plains?|flood|parking|snow(?: removal| plow| parking)?|snowplow|golf carts?|atvs?|utvs?|snowmobiles?|trash|garbage|solar|wind(?: energy)?|trees?|curfew|tobacco|vaping|smoking|panhandling|camping|solicit(?:ation|ors?|ing)|peddlers?|open containers?|alcohol)";
+/** Places named with a topic's word: Lone Tree, Big Water, Wind Gap, Grass Lake, Snow Hill. */
+const TOPIC = `(?<!\\b(?:lone|big|blue|sweet|white|clear|still|cold|red|green|black|deep|twin|three) )\\b${ORDINANCE_TOPIC}\\b(?! (?:gap|lake|hill|creek|river|springs?|valley|city|falls|island|point|mound|grove|beach|harbor|ridge)\\b)`;
 const ORDINANCE_WORD = "(?:ordinances?|by-?laws?|local laws?|codes?)";
 const PLACE_WORD =
   "(?:cit(?:y|ies)|towns?|villages?|townships?|boroughs?|count(?:y|ies)|municipal)";
 const ONE_TOPIC_ORDINANCE_RE = new RegExp(
-  `\\b${ORDINANCE_TOPIC}\\b(?:(?!\\b${PLACE_WORD}\\b)[^|.]){0,30}?\\b${ORDINANCE_WORD}\\b` +
-    `|\\bordinances?\\s*(?:[-–—:]|regulating|on|for|concerning|prohibiting)\\s*(?:the |use of )?${ORDINANCE_TOPIC}\\b`,
+  `${TOPIC}(?:(?!\\b${PLACE_WORD}\\b)[^|.]){0,30}?\\b${ORDINANCE_WORD}\\b` +
+    `|\\bordinances?\\s*(?:[-–—:]|regulating|on|for|concerning|prohibiting)\\s*(?:the |use of )?${TOPIC}`,
   "i",
 );
+const TOPIC_RE = new RegExp(TOPIC, "gi");
 const ORDINANCE_WORD_RE = new RegExp(`\\b${ORDINANCE_WORD}\\b|\\bcharter\\b`, "i");
 /** More than one topic's law, whatever topic it names too. */
 const ORDINANCE_WHOLE_RE =
-  /\b(zoning|subdivision|land (use|development)|charter|code of|codified|(city|town|village|township|borough|county|municipal|general) (codes?|ordinances?|by-?laws?))\b/i;
+  /\b(zoning|subdivision|land (use|development)|charter|code of|codified|other ordinances|building,? (?:and |& ?)?\w+|(city|town|village|township|borough|county|municipal|general) (codes?|ordinances?|by-?laws?))\b/i;
 
-/** The topic a title or heading's one-topic ordinance names, lowercased; null if it names none. */
-function ordinanceTopic(text: string): string | null {
-  if (ORDINANCE_WHOLE_RE.test(text)) return null;
-  const m = ONE_TOPIC_ORDINANCE_RE.exec(text);
-  if (!m) return null;
-  const topic = new RegExp(`\\b${ORDINANCE_TOPIC}\\b`, "i").exec(m[0])?.[0] ?? "";
-  return topic.toLowerCase().replace(/s$/, "");
+/** The topics a title or heading names, one spelling each ("snow removal" and "snow" are one). */
+function ordinanceTopics(text: string): string[] {
+  return [...text.matchAll(TOPIC_RE)].map((m) =>
+    m[0]
+      .toLowerCase()
+      .replace("marihuana", "marijuana")
+      .replace("storm water", "stormwater")
+      .replace(/^(snow|flood|wind|solicit|burn|vap|smok).*$/, "$1")
+      .replace(/^.* rentals?$/, "rental")
+      .replace(/s$/, ""),
+  );
+}
+
+/** Whether a title or heading names one topic's ordinance and not the ordinances as a whole. */
+function isTopicOrdinance(text: string): boolean {
+  return !ORDINANCE_WHOLE_RE.test(text) && ONE_TOPIC_ORDINANCE_RE.test(text);
 }
 
 /**
  * Whether a page's own title or first heading names one topic's ordinance and nothing on the page
- * names the government's ordinances as a whole: any other part of the title or any heading that
- * speaks of ordinances without a topic keeps it, and so do headings for two topics (a list).
+ * names the government's ordinances as a whole. Kept: any other part of the title or any heading that
+ * speaks of ordinances without a topic, and titles or headings that name two topics ("Dog, Noise and
+ * Blight Ordinances", or "Noise Ordinance" over sections "Dogs" and "Fireworks"): a list.
  */
 export function namesOneTopicOrdinance(f: Pick<PageFeatures, "title" | "headings">): boolean {
   const titleParts = decodeDashes(f.title).split(/\s[|–—»:-]\s/);
   const headings = f.headings.map(decodeDashes);
-  if (![titleParts[0] ?? "", headings[0] ?? ""].some((s) => ordinanceTopic(s) !== null))
-    return false;
+  if (![titleParts[0] ?? "", headings[0] ?? ""].some(isTopicOrdinance)) return false;
   const topics = new Set<string>();
   for (const s of [...titleParts, ...headings]) {
-    const topic = ordinanceTopic(s);
-    if (topic !== null) topics.add(topic);
     // A sentence set as a heading ("This ordinance takes effect ...") names no list.
-    else if (ORDINANCE_WORD_RE.test(s) && s.length <= 60) return false;
+    if (s.length > 60 && !isTopicOrdinance(s)) continue;
+    if (ORDINANCE_WORD_RE.test(s) && !isTopicOrdinance(s)) return false;
+    for (const topic of ordinanceTopics(s)) topics.add(topic);
   }
   return topics.size === 1;
 }
@@ -958,8 +967,8 @@ function samePage(a: string, b: string): boolean {
 
 /**
  * A budget committee's own folder ("/boards_commissions/service_budget_committee/"): every page in it
- * has "budget" in its address, its forms and minutes too, so what a link leads to is read from the
- * rest of the address. Null when the page is not a committee's.
+ * has "budget" in its address, its forms and minutes too, so what a page there is about is read from the
+ * rest of the address. A file there is read by its whole address ("budget_committee/fy2026.pdf"). Null when the page is not a committee's.
  */
 function committeeFolder(baseUrl: string): string | null {
   const path = pathnameOf(baseUrl).replace(/\/[^/]*\.[a-z]{2,5}$/i, "/");
@@ -1006,9 +1015,9 @@ export function budgetDocumentLinks(
     if (samePage(url, baseUrl)) return false;
     if (documentsOnly && !isDocumentAddress(u)) return false;
     // The site editor's sign-in link carries this page's own address, "budget" and all.
-    if (folder !== null && /\blog ?-?in\b/i.test(text)) return false;
+    if (folder !== null && u.search.toLowerCase().includes(folder)) return false;
     let path =
-      folder !== null && u.pathname.toLowerCase().startsWith(folder)
+      folder !== null && !isDocumentAddress(u) && u.pathname.toLowerCase().startsWith(folder)
         ? u.pathname.slice(folder.length) + u.search
         : u.pathname + u.search;
     try {

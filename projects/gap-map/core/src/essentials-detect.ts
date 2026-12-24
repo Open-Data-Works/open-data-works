@@ -67,10 +67,11 @@ const NARROW_PERMIT_RE =
  * Kinds only verification knows (blind read of 2026-12-24: a burning and a stormwater permit page passed
  * as the permits page). Not in `NARROW_PERMIT_RE`, which also steers the crawl's choice of link: the
  * hand-checked pilot counts one village's open-burning page as its permits page, and that floor
- * stays. In a list ("Building, Zoning and Stormwater Permits") it is one of several.
+ * stays. In a list ("Building and Burning Permits", "Stormwater, Grading and Driveway Permits") it is
+ * one of several.
  */
 const NARROW_PERMIT_VERIFY_RE =
-  /\b(burning|(?<!(&|and|\/|,) )storm ?water)\b[^.]{0,30}\b(permit(s|ting)?|licen[sc]es?)\b/i;
+  /(?<![&,/] ?|\b(?:and|or) )\b(burning|storm ?water)\b(?! ?[,/]| ?(?:&|and|or) (?!permit))[^.]{0,30}\b(?:permit(?:s|ting)?|licen[sc]es?)\b/i;
 
 /**
  * Whether a label, title or heading names one kind of permit or license (`NARROW_PERMIT_RE`,
@@ -87,6 +88,7 @@ export function permitKind(text: string): string | null {
     m?.[1]
       ?.toLowerCase()
       .replace(/^burning$/, "burn")
+      .replace(/^storm water$/, "stormwater")
       .replace(/s$/, "") ?? null
   );
 }
