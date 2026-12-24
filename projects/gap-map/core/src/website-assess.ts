@@ -11,6 +11,7 @@
  * reviewed and the rules tuned (ops query 08-rejections).
  * @module
  */
+import { FIREWALL_PAGE_RE, withoutRecaptchaLoader } from "./bot-wall.js";
 import { pageBaseUrl } from "./html.js";
 
 /** Every verdict a website_candidates row can hold. Owned by code, not a CHECK constraint. */
@@ -2399,9 +2400,14 @@ function judgeHomepage(
     return { verdict: "unreachable", score: 0, reasons: ["dead_host:cloudflare_dns"], title };
   const blocked = BLOCKED_STATUSES.has(page.status);
   const bareMarkLimit = bareMarkIsWall ? CHALLENGE_PAGE_CHARS : SMALL_PAGE_CHARS;
+  // A tag that only loads Google's reCAPTCHA says nothing on a small page either (bot-wall.ts). On
+  // the second reading it does: a page that is not plainly the site stays the wall it was.
+  const marked = bareMarkIsWall ? head : withoutRecaptchaLoader(head);
   const challenge =
     html.length < CHALLENGE_PAGE_CHARS &&
-    (CHALLENGE_RE.test(head) || (html.length < bareMarkLimit && SMALL_CHALLENGE_RE.test(head)));
+    (CHALLENGE_RE.test(head) ||
+      FIREWALL_PAGE_RE.test(head) ||
+      (html.length < bareMarkLimit && SMALL_CHALLENGE_RE.test(marked)));
   if (blocked || challenge) {
     return {
       verdict: "inconclusive",

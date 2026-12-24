@@ -20,6 +20,8 @@ import {
   permitKind,
 } from "./essentials-detect.js";
 import type { EssentialVerdict } from "./essentials-crawl.js";
+import type { LinkEvidence } from "./essentials-link-evidence.js";
+import { storedLinkTo } from "./essentials-link-evidence.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { slowSiteDelayMs } from "./platform-refusal.js";
 import {
@@ -223,7 +225,7 @@ function countMatches(re: RegExp, text: string): number {
 }
 
 export interface VerifyPage {
-  /** Nobody asked for it: the site refused us before, so it is evidence of nothing today. */
+  /** Nobody asked for it: the site refused us before, so the answer says nothing of the page. */
   notAsked?: true | undefined;
   category: VendorCategory;
   /** The proposed location. */
@@ -319,18 +321,17 @@ function documentLabelConfirms(page: VerifyPage): boolean {
  * A code, records or meetings vendor that walls our honest User-Agent (Municode, ecode360 and
  * AmLegal answer 403) says nothing about the government. When the government's own website links to
  * a portal that names it (its subdomain, path or id), that published link is the evidence; the wall
- * is recorded in the reason and nothing is worked around. A 404 still rejects.
+ * is recorded in the reason and nothing is worked around. The same when the vendor refused us before
+ * and nobody asked it now. Who records it finds the stored page with the link first (storedLinkTo).
+ * A 404 still rejects.
  */
 function vendorWallConfirms(page: VerifyPage): boolean {
-  if (
-    page.notAsked === true ||
-    page.ownSiteLink !== true ||
-    vendorStanding(page.category, page.url) !== "portal"
-  )
+  if (page.ownSiteLink !== true || vendorStanding(page.category, page.url) !== "portal")
     return false;
-  // Sent on to an address robots.txt closes: still that vendor's portal, or no evidence at all.
+  // Sent on to an address that robots.txt closes, or whose site refused us before: still that
+  // vendor's portal, or no evidence at all.
   if (
-    page.access === "blocked_robots" &&
+    (page.access === "blocked_robots" || page.notAsked === true) &&
     page.finalUrl !== undefined &&
     vendorStanding(page.category, page.finalUrl) !== "portal"
   )
@@ -1574,14 +1575,22 @@ export async function recordVerifications(
       continue;
     }
     const refused = r.access === "blocked_waf" || (r.access === "ok" && isRefusalStatus(r.status));
+    // A page that cannot be kept stops the run as before, once the refusal is written down.
+    let lost: { error: unknown } | null = null;
+    const wallKey = await keepWallPage(bucket, loc, r, via).catch((error: unknown) => {
+      lost = { error };
+      return null;
+    });
     if (!r.notAsked && (refused || (r.access === "ok" && r.status < 500)))
       await noteSiteAnswer(db, {
         url: r.finalUrl || loc.url,
         reader: via === "cron" ? "worker" : "outside",
         refused,
         at: r.fetchedAt,
+        status: r.wallRobotsStatus ?? r.status,
+        wallKey,
       });
-    const wallKey = await keepWallPage(bucket, loc, r, via);
+    if (lost !== null) throw (lost as { error: unknown }).error;
     let outcome = checkPage({
       notAsked: r.notAsked,
       category: loc.category as VendorCategory,
@@ -1604,12 +1613,20 @@ export async function recordVerifications(
       r.renderedBody && loc.category === "budget_finance"
         ? budgetDocumentLinks(r.renderedBody, r.finalUrl || loc.url, { documentsOnly: true })
         : null;
+    // A recheck that met the wall learned nothing new: the earlier check stands (recheckWaits).
+    if (recheck && outcome.reason === "vendor_page_blocked")
+      outcome = { verdict: "unreadable", reason: walledReason(r.access) };
     // A page that passed but is another government's is held for a person (heldLocations).
     const held =
       outcome.verdict === "confirmed" ? await otherGovernmentHold(db, loc, r, indexes) : null;
     if (held !== null) outcome = { verdict: "unreadable", reason: "other_government" };
     else if (outcome.verdict === "confirmed" && (await countyMeetings(db, loc, r)))
       outcome = { verdict: "rejected", reason: "meetings_county_page" };
+    let link: LinkEvidence | null = null;
+    if (outcome.reason === "vendor_page_blocked") {
+      link = await storedLinkTo(db, bucket, loc.id);
+      if (link === null) outcome = { verdict: "unreadable", reason: walledReason(r.access) };
+    }
     if (recheck && (await recheckWaits(db, loc, outcome))) {
       await recheckAttempt(db, loc, via, outcome.reason, r.status, summary, now, {
         ...r,
@@ -1620,7 +1637,8 @@ export async function recordVerifications(
     let key: string | null = null;
     // An address carrying an email or a token is not kept, not even in the evidence's metadata
     // (the proposed one, or where a sign-in redirect ended: `?login_hint=<email>`).
-    if (r.body && !isPrivateUrl(loc.url) && !isPrivateUrl(r.finalUrl)) {
+    // Nor is a wall's page: `evidence_r2_key` is the location's own page (unopenedSql).
+    if (r.body && link === null && !isPrivateUrl(loc.url) && !isPrivateUrl(r.finalUrl)) {
       key = await verifyKey(loc, r.fetchedAt, r.body);
       await bucket.put(key, r.body, {
         httpMetadata: { contentType: "text/html; charset=utf-8" },
@@ -1660,7 +1678,7 @@ export async function recordVerifications(
         `UPDATE essential_locations SET verdict = ?, verified_at = ?, evidence_r2_key = ?
          WHERE id = ? AND ${awaitingVerificationSql("essential_locations")}`,
       )
-      .bind(outcome.verdict, r.fetchedAt, key, loc.id)
+      .bind(outcome.verdict, link?.readAt ?? r.fetchedAt, key, loc.id)
       .run();
     await refreshEssentials(db, loc.government_id, loc.website_candidate_id, at);
     await recordFlowRun(db, {
@@ -1677,6 +1695,7 @@ export async function recordVerifications(
         ...asked(r),
         ...wallLog(r, wallKey),
         ...elsewhere(loc, r.finalUrl),
+        ...linkedFrom(link),
         ...(typeof r.tenantFound === "boolean" ? { tenant_found: r.tenantFound } : {}),
         ...(typeof r.homeEcho === "boolean" ? { home_echo: r.homeEcho } : {}),
         ...(rendered !== null ? { rendered_documents: rendered } : {}),
@@ -1814,6 +1833,12 @@ async function recheckAttempt(
 /** The log's mark on a page settled by the site's earlier refusal: no request was made. */
 const asked = (r: Pick<VerifyReport, "notAsked">): { asked?: false } =>
   r.notAsked ? { asked: false } : {};
+/** What a location's unopened page was before its link was looked for. */
+const walledReason = (access: VerifyAccess): "blocked_robots" | "blocked" =>
+  access === "blocked_robots" ? "blocked_robots" : "blocked";
+/** The log's pointer to the stored page of the government's website that has the link. */
+const linkedFrom = (link: LinkEvidence | null): { link_page?: LinkEvidence } =>
+  link ? { link_page: link } : {};
 /** Where the answer came from, when a redirect led to another site: that one gave it. */
 const elsewhere = (loc: PendingRow, finalUrl: string | undefined): { final_url?: string } =>
   finalUrl && siteHostOf(finalUrl) !== siteHostOf(loc.url) && !isPrivateUrl(finalUrl)
@@ -2213,18 +2238,21 @@ export async function rejectLocations(
   return { rejected, skipped: locationIds.length - rejected };
 }
 
-export const MAX_REJUDGE_LOCATIONS = 200;
+/** Each one may read every stored page of a crawl. */
+export const MAX_REJUDGE_LOCATIONS = 50;
 
 /**
- * One-time rejudge for locations stuck `unreadable` behind a vendor's wall before the rule in
- * `checkPage` (vendor_page_blocked) existed: the government's own site links to a portal that names it
- * and the vendor walled us. No re-fetch is needed (the stored reason says it was a wall); each is
- * confirmed with the same reason a fresh verification would give, and logged. Paged by `afterId`
- * (the ones that do not qualify stay unreadable and must not be offered again).
+ * Rejudge for locations left `unreadable` behind a vendor's wall before the rule in `checkPage`
+ * (vendor_page_blocked) covered them: the government's own site links to a portal that names it and
+ * the vendor walled us, then or on an earlier visit. No re-fetch is needed (the stored reason says it
+ * was a wall); each whose stored page has the link is confirmed with the same reason a fresh
+ * verification would give, and logged. Paged by `afterId`
+ * (the ones that do not qualify stay unreadable and must not be offered again). `dryRun` only counts.
  */
 export async function rejudgeWalledVendorLocations(
   db: D1Database,
-  opts: { afterId?: number; limit?: number; reason: string },
+  bucket: R2Bucket,
+  opts: { afterId?: number; limit?: number; reason: string; dryRun?: boolean },
   now: () => Date = () => new Date(),
 ): Promise<{ confirmed: number; skipped: number; next: number | null }> {
   const limit = Math.min(Math.max(opts.limit ?? MAX_REJUDGE_LOCATIONS, 1), MAX_REJUDGE_LOCATIONS);
@@ -2237,12 +2265,16 @@ export async function rejudgeWalledVendorLocations(
          AND w.status = 'found' AND w.candidate_id = l.website_candidate_id
        JOIN governments g ON g.id = l.government_id
        WHERE l.id > ? AND l.verdict = 'unreadable' AND l.method = 'vendor_link'
+         -- Its last check: a page we could read since is no walled one.
          AND EXISTS (SELECT 1 FROM flow_runs f
-                     WHERE f.flow = ? AND f.subject_id = l.government_id AND f.status = 'unreadable'
-                       AND json_extract(f.detail, '$.location_id') = l.id
+                     WHERE f.id = (SELECT MAX(v.id) FROM flow_runs v
+                                   WHERE v.flow = ? AND v.subject_id = l.government_id
+                                     AND json_extract(v.detail, '$.location_id') = l.id)
+                       AND f.status = 'unreadable'
                        AND json_extract(f.detail, '$.reason') IN ('blocked', 'blocked_robots')
                        -- Closed where a redirect led, not at the vendor's own address (checkPage).
-                       AND json_extract(f.detail, '$.closed_url') IS NULL)
+                       AND json_extract(f.detail, '$.closed_url') IS NULL
+                       AND json_extract(f.detail, '$.final_url') IS NULL)
        ORDER BY l.id LIMIT ?`,
     )
     .bind(opts.afterId ?? 0, ESSENTIALS_VERIFY_FLOW, limit)
@@ -2281,13 +2313,17 @@ export async function rejudgeWalledVendorLocations(
       }) !== null
     )
       continue;
+    const link = await storedLinkTo(db, bucket, loc.id);
+    if (link === null) continue;
+    confirmed++;
+    if (opts.dryRun) continue;
     const at = now().toISOString();
     await db
       .prepare(
         `UPDATE essential_locations SET verdict = 'confirmed', verified_at = ?, evidence_r2_key = NULL
          WHERE id = ? AND verdict = 'unreadable'`,
       )
-      .bind(at, loc.id)
+      .bind(link.readAt, loc.id)
       .run();
     await refreshEssentials(db, loc.government_id, loc.website_candidate_id, at);
     await recordFlowRun(db, {
@@ -2301,9 +2337,10 @@ export async function rejudgeWalledVendorLocations(
         category: loc.category,
         reason: "vendor_page_blocked",
         was: "unreadable",
+        asked: false,
+        ...linkedFrom(link),
       },
     });
-    confirmed++;
   }
   const last = results[results.length - 1];
   return {

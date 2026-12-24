@@ -81,6 +81,7 @@ import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.
 import { allowed, isWall, parseRobots, sleep, MIN_DELAY_MS, USER_AGENT } from "./lib/polite.mjs";
 import {
   maxPlatformDelayMs,
+  vendorPace,
   platformDelayMs,
   REFUSALS_TO_STOP,
   REFUSALS_TO_STOP_KNOWN,
@@ -196,7 +197,9 @@ await (dryRun ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
 // ── Polite fetching ────────────────────────────────────────────────────────────────────────
 
 const robotsByHost = new Map();
-/** By site (siteOf): http, https and www. are one server, asked at one pace. */
+/** What one pace is kept for: a site (http, https and www. alike), or all of a vendor's (core vendorPace). */
+const paceKey = (url) => vendorPace(url)?.key ?? siteOf(url);
+/** By paceKey. */
 const lastHitByHost = new Map();
 /** The longest delay a site's robots.txt asked for: kept before its other robots.txt files too. */
 const delayBySite = new Map();
@@ -210,11 +213,12 @@ const pace = agendaCenterPace({
  * time first, so none share it.
  */
 async function turn(url, delayMs = MIN_DELAY_MS) {
-  const site = siteOf(url);
+  const site = paceKey(url);
   const now = Date.now();
   const at = Math.max(
     now,
-    (lastHitByHost.get(site) ?? 0) + Math.max(delayMs, delayBySite.get(site) ?? 0),
+    (lastHitByHost.get(site) ?? 0) +
+      Math.max(delayMs, delayBySite.get(site) ?? 0, vendorPace(url)?.delayMs ?? 0),
   );
   lastHitByHost.set(site, at);
   if (at > now) await sleep(at - now);
@@ -268,7 +272,7 @@ async function robotsFor(origin, platform) {
     // After a refused robots.txt it is asked for again: no sooner than any other request.
     const r = await askRobots(origin, (at) => fetchRaw(at, "text/plain,*/*;q=0.5"), turn);
     if (!r) return null; // not cached: the next source on this host asks again
-    lastHitByHost.set(siteOf(origin), Date.now());
+    lastHitByHost.set(paceKey(origin), Date.now());
     const refused = robotsRefusal(platform, r, origin);
     if (refused) return refused;
     if (r.status >= 500) {
@@ -281,7 +285,7 @@ async function robotsFor(origin, platform) {
       const delayMs = platformDelayMs(platform, robots.delayMs);
       robotsByHost.set(origin, { ...robots, delayMs });
       if (delayMs <= maxPlatformDelayMs(platform))
-        delayBySite.set(siteOf(origin), Math.max(delayMs, delayBySite.get(siteOf(origin)) ?? 0));
+        delayBySite.set(paceKey(origin), Math.max(delayMs, delayBySite.get(paceKey(origin)) ?? 0));
     }
   }
   return robotsByHost.get(origin);
@@ -303,7 +307,7 @@ async function politeAsk(url, accept, platform, { stays, offSite }) {
     if (!allowed(robots, req.url)) return { failure: "robots" };
     await turn(req.url, robots.delayMs);
     const page = await fetchRaw(req.url, accept, req.method === "POST" ? req : undefined);
-    lastHitByHost.set(siteOf(origin), Date.now());
+    lastHitByHost.set(paceKey(origin), Date.now());
     if (!page) return { failure: "no_answer" };
     if (page.redirect) return { page };
     if (isWall(page)) return { failure: `wall_${page.status}` };

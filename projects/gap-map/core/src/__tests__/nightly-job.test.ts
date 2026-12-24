@@ -146,6 +146,8 @@ const directoryRow = (n: number) =>
         candidate_source: null,
         candidate_verdict: null,
         candidate_verified_at: null,
+        candidate_reasons: null,
+        candidate_http_status: null,
         not_found_run_id: null,
         not_found_searched_at: null,
       },
@@ -270,6 +272,35 @@ describe("a full run", { timeout: 30_000 }, () => {
     const later = new Date(T0.getTime() + 60 * 60_000);
     expect((await drive(bucket, reads, later)).at(-1)).toMatchObject({ status: "published" });
     expect((await nightlyCounts(bucket))!.answers).toBeNull();
+  });
+
+  it("counts passed items their motion did not approve, and says so when the share moves", async () => {
+    const { bucket } = memoryBucket();
+    const inner = scripted(ROWS).reads;
+    // Every fourth item is `passed` with a motion against it; a page fails once and is read again.
+    let failures = 1;
+    const reads: NightlyReads = {
+      ...inner,
+      page: async (d, table, cursor) => {
+        const page = await inner.page(d, table, cursor);
+        if (table.name !== "agenda_items") return page;
+        if (failures-- > 0) throw new Error("D1 went away");
+        const rows = page.rows.map((r, i) => ({
+          ...r,
+          ...{ outcome: "passed", outcome_reading: i % 4 === 0 ? "against" : "subsidiary" },
+        }));
+        return { ...page, rows };
+      },
+    };
+    await expect(drive(bucket, reads, T0)).rejects.toThrow("D1 went away");
+    await drive(bucket, reads, new Date(T0.getTime() + 60 * 60_000));
+    const m = JSON.parse(await text(bucket, "2026-12-16/manifest.json")) as NightlyManifest;
+    expect(m.agenda_passed).toEqual({ passed: ROWS.agenda_items, not_approved: 10 });
+    const result = await nightlyResult(bucket, T0);
+    expect(result).toMatchObject({ status: "published", problem: true });
+    expect(result.note).toMatch(
+      /^2026-12-16; 25\.0% of the agenda items marked passed .*\(10 of 40; 1\.9%/,
+    );
   });
 
   it("counts the directory's answers once each, over a failed page and a second reading", async () => {

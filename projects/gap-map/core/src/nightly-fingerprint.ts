@@ -8,6 +8,7 @@
 // (sameNightlyContent), so a false "changed" costs a few minutes of CI and a false "unchanged"
 // cannot happen for a gated row that was inserted, edited or withdrawn.
 
+import type { PassedCounts } from "./agenda-outcome.js";
 import type { AnswerCounts } from "./directory-answers.js";
 import { AGENDA_CHECK_VERSION } from "./agenda-crosscheck.js";
 import { officialPublishedSql } from "./officials-public.js";
@@ -27,7 +28,7 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  * change check would keep the old files. export-rules.test.ts fails when this is forgotten.
  */
 export const NIGHTLY_EXPORT_RULES = {
-  directory: "1",
+  directory: "2",
   meetings: "9",
   finance: "1",
   officials: "1",
@@ -212,6 +213,15 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
   directory: [
     src("governments", "governments", "updated_at"),
     src("government_websites", "government_websites", "updated_at"),
+    // `website_check` comes from the check's reasons, and a mark (refused:worker, an unread re-check)
+    // changes them without touching updated_at. Not checked_at: it moves with every check.
+    {
+      key: "website_check_reasons",
+      sql:
+        "SELECT COUNT(*) AS n, SUM(length(c.reasons)) || ':' || SUM(c.http_status IS NULL) AS latest " +
+        "FROM government_websites w JOIN website_candidates c ON c.id = w.candidate_id " +
+        "WHERE w.status = 'found'",
+    },
     src("essential_locations", "essential_locations", "COALESCE(verified_at, found_at)"),
     src(
       "essential_locations_confirmed",
@@ -430,6 +440,8 @@ export interface NightlyManifest {
   not_rebuilt?: NightlyNotRebuilt[];
   /** The directory's answers, counted from its rows as they were read; absent in older builds. */
   directory_answers?: AnswerCounts;
+  /** Of the agenda items as they were read; absent in older builds. */
+  agenda_passed?: PassedCounts;
 }
 export interface NightlyNotRebuilt {
   pack: NightlyPackId;
@@ -447,6 +459,7 @@ export function buildNightlyManifest(input: {
   fingerprint: NightlyFingerprint;
   notRebuilt?: NightlyNotRebuilt[];
   directoryAnswers?: AnswerCounts | undefined;
+  agendaPassed?: PassedCounts | undefined;
 }): NightlyManifest {
   const buildDate = input.builtAt.slice(0, 10);
   if (!isNightlyDate(buildDate))
@@ -476,6 +489,7 @@ export function buildNightlyManifest(input: {
     fingerprint: input.fingerprint,
     ...(notRebuilt.length > 0 ? { not_rebuilt: notRebuilt } : {}),
     ...(input.directoryAnswers ? { directory_answers: input.directoryAnswers } : {}),
+    ...(input.agendaPassed ? { agenda_passed: input.agendaPassed } : {}),
   };
 }
 

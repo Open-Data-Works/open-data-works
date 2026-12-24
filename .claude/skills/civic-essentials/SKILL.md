@@ -92,8 +92,12 @@ A code, records or meetings vendor that walls our honest User-Agent (Municode, e
 answer 403) says nothing about the government: when the government's own site linked a portal that
 names it (`method vendor_link`, a subdomain, path or id) the published link is the evidence and the
 location is confirmed with reason `vendor_page_blocked` (a 404 still rejects, a timeout stays a
-no-answer). Nothing is worked around. Locations already stuck `unreadable` behind such a wall are
-confirmed once by `essentials-requeue.mjs --rejudge-walled --reason <slug>` (no fetch; paged).
+no-answer). Nothing is worked around. A vendor that refused us before is not asked again
+(`site-refusals.ts`): the cron confirms its new pages by the same rule without a request. Each needs a
+stored crawl page that has the link (`storedLinkTo`; the log's `link_page`), its date is that page's, and
+the town page says "linked from the government's own website; we did not open it". Without one it stays
+`unreadable`. Locations already stuck `unreadable` behind such a wall are confirmed by
+`essentials-requeue.mjs --rejudge-walled --reason <slug>` (no fetch; paged).
 The page a check called a block is kept (`.wall.html` in R2, `wall_r2_key` in the log row) and is never
 a location's evidence. To see whether a block was real or our own word check, read
 `GET /admin/essentials/stored-pages/<location id>` (`page`, `blocked`); do not ask the site again.
@@ -1104,7 +1108,7 @@ cancelled meeting is renamed "CANCELLED MEETING". A meeting the platform deletes
 benchmark `meetings-iqm2-2026-12-24.json`; the first check did not pass). One page holds a whole window
 (`/Citizens/Calendar.aspx?From=&To=`), each meeting with the platform's own id; its status says when
 it is cancelled. robots.txt asks for 60 s between requests: the loader waits that long here
-(`maxPlatformDelayMs`; 30 s elsewhere is the most) and stops at the first refusal. A video has no
+between any two of its sites too (`vendorPace`; 30 s elsewhere is the most) and stops at the first refusal. A video has no
 address of its own there. We read listings only: its documents are not fetched in bulk.
 
 **Municode Meetings** (`<place>-<st>.municodemeetings.com`, tenant e.g. `clearlake-ca`; allowed by the

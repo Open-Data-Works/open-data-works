@@ -29,6 +29,8 @@ A column worked out at export (`compute` on the `V1Column`, such as `outcome_rea
 
 ## Troubleshooting
 
+- The daily report says "… of the agenda items marked passed were not approved by that motion": that share is more than half away from the 1.9% checked on 2026-12-23. The files are published. Compare `agenda_passed` in this manifest and the last ones, then read some rows of the platform whose `outcome_reading` counts moved: a platform's new wording, a loader change or `outcomeReading` is the usual cause.
+
 `GET /admin/export-nightly/status` with `run: null` and yesterday's `latest` after 06:45 UTC means no start got through: `POST …/run?start=1` prints why. "D1 DB is overloaded" at the start (2026-12-22) was the change check scanning every table back to back; `nightlyFingerprint` now rests between scans and retries. If it returns, the tables have outgrown the pacing.
 
 `node projects/gap-map/scripts/nightly-export.mjs --build-only` builds without uploading; `--force` ignores the change check and the upload skip; `--store-dir DIR` uses a folder instead of R2.

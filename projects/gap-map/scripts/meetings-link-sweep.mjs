@@ -405,7 +405,14 @@ await Promise.all(
           keepProof(answer, seen);
           refusedHosts.add(hostname);
           await pace.refused(hostname);
-          metRefusal(seen.finalUrl ?? url);
+          metRefusal(
+            seen.finalUrl ?? url,
+            seen.robotsPage ?? {
+              status: seen.httpStatus,
+              body: seen.bodyStart,
+              wafAction: seen.wafAction,
+            },
+          );
         }
       }
     }

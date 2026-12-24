@@ -25,6 +25,8 @@ import {
   SITE_REFUSAL_FLOW,
   WEBSITE_VERIFY_FLOW,
 } from "./flow-names.js";
+import { challengePage, isWall } from "./bot-wall.js";
+import { isPrivateUrl } from "./refused-urls.js";
 
 /** The api Worker, on Cloudflare's network, or anything a session runs outside it. */
 export type SiteReader = "worker" | "outside";
@@ -178,6 +180,33 @@ export const SITE_REFUSAL_STATUSES = ["refused", "answered"] as const;
 export const SHARED_API_HOST = "webapi.legistar.com";
 /** A refusal met twice at once (by a script, and in what it then posts) is noted once. */
 const SAME_REFUSAL_MS = 60 * 60 * 1000;
+/** A script writes a refusal down right after the page it read. */
+const MISREAD_PAGE_MS = 5 * 60 * 1000;
+/** Refusals written down later have their status, all but a crawl's. */
+const STATUS_KEPT_SINCE = "2026-12-25";
+/** Refusals of one reader and host that one correction answers for. */
+const MAX_STANDING = 10;
+
+/** Whether a check of ours logged a refusal by this host around then (a batch's rows come later). */
+async function refusedInLog(db: D1Database, host: string, at: string): Promise<boolean> {
+  const near = (ms: number) => new Date(Date.parse(at) + ms).toISOString();
+  const row = await db
+    .prepare(
+      `SELECT 1 AS x FROM flow_runs f
+       LEFT JOIN essential_locations l ON l.id = json_extract(f.detail, '$.location_id')
+       WHERE f.ran_at BETWEEN ?1 AND ?2 AND f.flow <> ?3
+         AND (f.failure_reason LIKE '%wall_4%'
+           OR f.detail LIKE '%"blocked:http_4%'
+           OR (json_extract(f.detail, '$.http_status') BETWEEN 400 AND 499
+             AND json_extract(f.detail, '$.http_status') NOT IN (404, 410)))
+         AND (instr(f.subject_id, ?4) > 0 OR instr(f.note, ?4) > 0 OR instr(f.detail, ?4) > 0
+           OR instr(l.url, ?4) > 0)
+       LIMIT 1`,
+    )
+    .bind(near(-MISREAD_PAGE_MS), near(SAME_REFUSAL_MS), SITE_REFUSAL_FLOW, host)
+    .first();
+  return row !== null;
+}
 
 /**
  * Notes what a host said to a reader, for every government with pages there: each refusal, and the
@@ -185,27 +214,256 @@ const SAME_REFUSAL_MS = 60 * 60 * 1000;
  */
 export async function noteSiteAnswer(
   db: D1Database,
-  a: { url: string; reader: SiteReader; refused: boolean; at: string },
+  a: {
+    url: string;
+    reader: SiteReader;
+    refused: boolean;
+    at: string;
+    /** Of the page called a refusal, when known: what correctMisreadRefusal has to go by. */
+    status?: number | undefined;
+    /** That page, kept in R2 (keepRefusalPage, or a page check's own). */
+    wallKey?: string | null | undefined;
+    /** A firewall's header said it was a challenge: the site's own no, whatever the page shows. */
+    byHeader?: boolean | undefined;
+  },
 ): Promise<void> {
   const host = siteHostOf(a.url);
   if (host === null || host === SHARED_API_HOST) return;
   const last = await db
     .prepare(
-      `SELECT status, ran_at FROM flow_runs WHERE flow = ? AND subject_id = ? AND method = ?
-       ORDER BY ran_at DESC, id DESC LIMIT 1`,
+      `SELECT status, ran_at, json_extract(detail, '$.http_status') AS http,
+              json_extract(detail, '$.wall_r2_key') AS key FROM flow_runs
+       WHERE flow = ? AND subject_id = ? AND method = ? ORDER BY ran_at DESC, id DESC LIMIT 1`,
     )
     .bind(SITE_REFUSAL_FLOW, host, a.reader)
-    .first<{ status: string; ran_at: string }>();
+    .first<{ status: string; ran_at: string; http: number | null; key: string | null }>();
   const stands = last?.status === "refused";
   // A page read before the refusal may be reported after it.
   if (!a.refused && (!stands || a.at <= last.ran_at)) return;
-  if (a.refused && stands && Date.parse(a.at) - Date.parse(last.ran_at) < SAME_REFUSAL_MS) return;
+  // After a page we only took for a refusal, anything but that page again is news: the correction of
+  // the first (correctMisreadRefusal) must not lift the second.
+  const again =
+    isRefusalStatus(last?.http ?? 0) ||
+    (last?.http == null && last?.key == null && a.status === undefined) ||
+    (last?.key != null &&
+      a.wallKey != null &&
+      a.status === last.http &&
+      pageHash(last.key) === pageHash(a.wallKey));
+  if (a.refused && stands && again && Date.parse(a.at) - Date.parse(last.ran_at) < SAME_REFUSAL_MS)
+    return;
+  const detail = {
+    ...(a.status === undefined ? {} : { http_status: a.status }),
+    ...(a.wallKey ? { wall_r2_key: a.wallKey } : {}),
+    ...(a.byHeader ? { challenge_header: true } : {}),
+    ...(isPrivateUrl(a.url) ? {} : { url: a.url }),
+  };
   await db
     .prepare(
-      "INSERT INTO flow_runs (flow, subject_id, status, method, ran_at) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO flow_runs (flow, subject_id, status, method, ran_at, detail) VALUES (?, ?, ?, ?, ?, ?)",
     )
-    .bind(SITE_REFUSAL_FLOW, host, a.refused ? "refused" : "answered", a.reader, a.at)
+    .bind(
+      SITE_REFUSAL_FLOW,
+      host,
+      a.refused ? "refused" : "answered",
+      a.reader,
+      a.at,
+      a.refused ? JSON.stringify(detail) : null,
+    )
     .run();
+}
+
+/** The page's own hash, which ends every key a refused page is kept under. */
+const pageHash = (key: string): string => /-([0-9a-f]{24})(?:\.wall)?\.html$/.exec(key)?.[1] ?? key;
+
+/** Longest page kept as proof of a refusal, or of its misreading. */
+export const MAX_REFUSAL_PAGE_CHARS = 64_000;
+
+/** Keeps a page that was called a refusal; its key, or null when it may not be kept. */
+export async function keepRefusalPage(
+  bucket: R2Bucket,
+  p: { url: string; status: number; at: string; body: string },
+): Promise<string | null> {
+  const host = siteHostOf(p.url);
+  if (host === null || p.body === "" || isPrivateUrl(p.url)) return null;
+  const body = p.body.slice(0, MAX_REFUSAL_PAGE_CHARS);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+  const hex = [...new Uint8Array(digest)]
+    .slice(0, 12)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const stamp = new Date(p.at)
+    .toISOString()
+    .replace(/\.\d+Z$/, "Z")
+    .replace(/[-:]/g, "");
+  const key = `site-refusals/${host}/${stamp}-${hex}.html`;
+  await bucket.put(key, body, {
+    httpMetadata: { contentType: "text/html; charset=utf-8" },
+    customMetadata: { url: p.url, http_status: String(p.status), fetched_at: p.at },
+  });
+  return key;
+}
+
+/** One refusal on record that was our own misreading of a page the site did serve. */
+export interface MisreadRefusal {
+  host: string;
+  reader: SiteReader;
+  /** A short slug: what was misread. */
+  reason: string;
+  /** The page read then, for a refusal recorded without it. */
+  page?: { url: string; status: number; at: string; body: string };
+  /** Governments whose own logs may keep the host closed: the answer says whether they do. */
+  governmentIds?: readonly string[];
+  /** False: say what would be written. */
+  apply: boolean;
+}
+export type MisreadOutcome =
+  | {
+      ok: true;
+      applied: boolean;
+      refusal_ids: number[];
+      answered_at: string;
+      proof: string | null;
+      /** Whether another log (a page check, a crawl) of `governmentIds` still closes the host to this
+       * reader; null when none were named, so not looked up. */
+      still_closed: boolean | null;
+    }
+  | { ok: false; error: string };
+
+/**
+ * Notes that a site answered where we wrote down a refusal, and never deletes the refusal. Only our
+ * own reading can be undone: the page must have come with status 200 and be no wall by today's rule,
+ * and it must be the page of the reader's standing refusal. Where several stand, each needs its page or
+ * must be the same reading noted again. A site that said no (401, 403, 429, 451) stays closed. The note
+ * carries the moment of the refusal, so a later one still stands: also the same misreading in a
+ * government's own page checks or crawls (`still_closed`).
+ */
+export async function correctMisreadRefusal(
+  db: D1Database,
+  bucket: R2Bucket,
+  m: MisreadRefusal,
+): Promise<MisreadOutcome> {
+  const no = (error: string): MisreadOutcome => ({ ok: false, error });
+  interface Standing {
+    id: number;
+    ran_at: string;
+    note: string | null;
+    status: number | null;
+    key: string | null;
+    url: string | null;
+    by_header: number | null;
+  }
+  const { results: rows } = await db
+    .prepare(
+      `SELECT id, ran_at, note, json_extract(detail, '$.http_status') AS status,
+              json_extract(detail, '$.wall_r2_key') AS key, json_extract(detail, '$.url') AS url,
+              json_extract(detail, '$.challenge_header') AS by_header
+       FROM flow_runs f WHERE flow = ?1 AND subject_id = ?2 AND method = ?3 AND status = 'refused'
+         AND NOT EXISTS (SELECT 1 FROM flow_runs a WHERE a.flow = ?1 AND a.subject_id = ?2
+           AND a.method = ?3 AND a.status = 'answered' AND a.ran_at > f.ran_at)
+       ORDER BY ran_at LIMIT ${MAX_STANDING + 1}`,
+    )
+    .bind(SITE_REFUSAL_FLOW, m.host, m.reader)
+    .all<Standing>();
+  const newest = rows.at(-1);
+  if (newest === undefined) return no("no refusal of this reader stands for this host");
+  if (rows.length > MAX_STANDING) return no("too many refusals stand for this host");
+  if (rows.some((r) => r.by_header))
+    return no("a firewall's header named it a challenge: it is the site's own, not a misreading");
+  const own = rows.find((r) => r.status !== null && r.status !== 200);
+  if (own)
+    return no(`a refusal came with HTTP ${own.status}: it is the site's own, not a misreading`);
+
+  const misread = (body: string): string | null =>
+    body.trim() === ""
+      ? "an empty page proves nothing"
+      : isWall({ status: 200, body }) || challengePage(body) !== null
+        ? "today's rule still reads this page as a wall"
+        : null;
+  // Each refusal kept with its page is proved by that page.
+  const proved: { url: string | null; ran_at: string }[] = [];
+  for (const r of rows) {
+    if (r.key === null || r.status !== 200) continue;
+    const object = await bucket.get(r.key);
+    const wrong = object ? misread(await object.text()) : "the page kept of it cannot be read";
+    if (wrong) return no(wrong);
+    proved.push(r);
+  }
+  let page: MisreadRefusal["page"];
+  if (proved.length > 0) {
+    if (m.page) return no("the page of this refusal is kept: it is the proof, send no other");
+  } else {
+    const first = rows[0]!;
+    page = m.page;
+    if (!page) return no("no page of this refusal is kept: send the page that was read");
+    if (siteHostOf(page.url) !== m.host || isPrivateUrl(page.url))
+      return no("the page is not one of this host's that may be kept");
+    if (Math.abs(Date.parse(page.at) - Date.parse(first.ran_at)) > MISREAD_PAGE_MS)
+      return no("the page was not read when the refusal was written down");
+    if (first.url !== null && first.url !== page.url)
+      return no(`the page is not the one that was read as a refusal: ${first.url}`);
+    if (page.status !== 200) return no("the page must have come with status 200");
+    if (page.body.length > MAX_REFUSAL_PAGE_CHARS) return no("the page is too long to keep whole");
+    const wrong = misread(page.body);
+    if (wrong) return no(wrong);
+    if (first.status === null && (first.note !== null || first.ran_at >= STATUS_KEPT_SINCE))
+      return no("this refusal was written down without its status: it may be the site's own");
+    proved.push(first);
+  }
+  for (const r of rows) {
+    // A run's own report notes the reading again without its page: a crawl's, which has no status
+    // either, or a batch sent twice. Any other status 200 may be a real challenge at that address.
+    const same = proved.some(
+      (p) =>
+        p === r ||
+        (r.key === null &&
+          r.url !== null &&
+          r.url === p.url &&
+          (r.status === null || r.ran_at === p.ran_at) &&
+          Math.abs(Date.parse(r.ran_at) - Date.parse(p.ran_at)) <= MISREAD_PAGE_MS),
+    );
+    if (!same) return no("another refusal stands that the page says nothing about");
+    if (r.status === null && (await refusedInLog(db, m.host, r.ran_at)))
+      return no("a check of this host was refused at that time: it may be the site's own");
+  }
+
+  const answeredAt = new Date(Date.parse(newest.ran_at) + 1).toISOString();
+  let stillClosed: boolean | null = null;
+  if (m.governmentIds && m.governmentIds.length > 0) {
+    const seen = await loadSiteAnswers(db, m.governmentIds, { everywhere: true });
+    seen.add({
+      ...{ url: m.host, landed: null, outside: m.reader === "outside" ? 1 : 0, refused: 0 },
+      ...{ since: answeredAt, at: answeredAt },
+    });
+    stillClosed = seen.refusal(m.host, m.reader, new Date()) !== null;
+  }
+  const answer = {
+    refusal_ids: rows.map((r) => r.id),
+    answered_at: answeredAt,
+    still_closed: stillClosed,
+  };
+  const kept = rows.find((r) => r.key !== null)?.key ?? null;
+  if (!m.apply) return { ok: true, applied: false, proof: kept, ...answer };
+  const proof = kept ?? (page ? await keepRefusalPage(bucket, page) : null);
+  if (proof === null) return no("the page could not be kept");
+  await db
+    .prepare(
+      `INSERT INTO flow_runs (flow, subject_id, status, method, ran_at, note, detail)
+       VALUES (?, ?, 'answered', ?, ?, ?, ?)`,
+    )
+    .bind(
+      SITE_REFUSAL_FLOW,
+      m.host,
+      m.reader,
+      answeredAt,
+      `misread: ${m.reason}`,
+      JSON.stringify({
+        corrects: answer.refusal_ids,
+        r2_key: proof,
+        noted_at: new Date().toISOString(),
+      }),
+    )
+    .run();
+  return { ok: true, applied: true, proof, ...answer };
 }
 
 /**

@@ -12,7 +12,7 @@
  * so no migration; its (flow, subject_id, id) index serves "the latest check of these URLs".
  * @module
  */
-import { wallMarker } from "./bot-wall.js";
+import { challengePage, wallMarker } from "./bot-wall.js";
 import { isRefusalStatus, siteHostOf } from "./site-refusals.js";
 import {
   classifyDocText,
@@ -141,32 +141,12 @@ export interface LinkResponse {
   wafAction?: string | null;
 }
 
-/**
- * Bot-challenge interstitials served in place of the document, often with a 200 (tasks/odw-
- * meetings-selfhosted-v10): Cloudflare (a challenge's own script, not the `scripts/jsd` beacon
- * real pages carry), Imperva/Incapsula and Distil, Akamai Bot Manager, AWS WAF, DataDome,
- * PerimeterX, Vercel, DDoS-Guard, Radware, Sucuri, SiteGround, Wordfence, DDoSNull. A challenge
- * is a wall: recorded unknown/blocked_waf, never live, never worked around.
- */
-const CHALLENGE_PAGE_RE =
-  /<title>\s*(?:just a moment|attention required|checking your browser|pardon our interruption|access to this page has been denied|vercel security checkpoint|ddos-guard|you are being redirected|your access to this site has been limited|verifying your browser)|_cf_chl_opt|cf-chl-|\/cdn-cgi\/challenge-platform\/h\/|_incapsula_resource|sec-if-cpt|\bbm-verify\b|\bgokuprops\b|awswafcookiedomainlist|captcha-delivery\.com|\bpx-captcha\b|perfdrive\.com|sucuri_cloudproxy_js|sgcaptcha|app\.ddosnull\.com|errors\.edgesuite\.net/i;
-/**
- * Words that are a wall only on a page too small to be a document: a challenge page is a few KB,
- * while a real agenda page may carry a contact form's reCAPTCHA.
- */
-const SMALL_CHALLENGE_RE =
-  /captcha|verify (?:that )?you are (?:a )?human|are you a robot|enable javascript and cookies to continue/i;
-const SMALL_PAGE_CHARS = 10_000;
 const WAF_ACTION_RE = /challenge|captcha|block/i;
 
 /** What makes an answer a bot challenge: the WAF's header or the page's own words. Null: none. */
 function challengeMarker(r: Pick<LinkResponse, "wafAction" | "bodyStart">): string | null {
   if (r.wafAction && WAF_ACTION_RE.test(r.wafAction)) return `waf ${r.wafAction}`;
-  const body = r.bodyStart.slice(0, 32_000);
-  const found =
-    CHALLENGE_PAGE_RE.exec(body) ??
-    (body.length < SMALL_PAGE_CHARS ? SMALL_CHALLENGE_RE.exec(body) : null);
-  return found?.[0] ?? null;
+  return challengePage(r.bodyStart);
 }
 
 /** For the record of a refusal: the first thing in the answer that made it one. */

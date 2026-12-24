@@ -44,6 +44,15 @@ export function slowSiteDelayMs(url: string): number | null {
   const delay = platform === undefined ? 0 : maxPlatformDelayMs(platform);
   return delay > 30_000 ? delay : null;
 }
+/**
+ * For a page of such a platform: its clients' sites are one server of the vendor's, so they share one
+ * pace. The name to keep it under, and the least time between two requests; null for every other page.
+ */
+export function vendorPace(url: string): { key: string; delayMs: number } | null {
+  const platform = meetingTenant(url)?.platform;
+  const delayMs = platform && ONE_REFUSAL_PLATFORMS.get(platform);
+  return platform && delayMs ? { key: `platform ${platform}`, delayMs } : null;
+}
 /** A refusal under that condition: a wall, or robots.txt disallowing us or asking for more than 30 s. */
 const STRICT_REFUSAL_RE = /^((?:robots_)?wall_|robots$|robots_crawl_delay$|robots_changed$)/;
 
