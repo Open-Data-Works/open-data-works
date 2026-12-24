@@ -100,9 +100,19 @@ kinds mean:
 
 The definition is the one in `topics.json`. The label rule above holds, and for this topic:
 
-- On the topic: the record ties the technology to police, a sheriff, another law enforcement body or
-  public safety, or calls the program "drone as first responder", or sets local rules on
-  surveillance technology. A program that the record gives to a fire department is not.
+- On the topic by itself, also when no police are named: license plate readers ("Flock cameras" and
+  "Flock Safety" too), facial recognition, gunshot detection, a real-time crime center, a cell-site
+  simulator, "drone as first responder", and local rules on surveillance technology.
+- Only when the record ties it to police, a sheriff, another law enforcement body or public safety:
+  a data platform, any other drone, security cameras, a camera trailer. A tie can stand in the item,
+  the headings above it, its description or its department.
+- Off the topic, whatever it names: a use that the record gives to a fire department, parking,
+  permits, traffic counts or a private owner; body cameras alone; counter-drone equipment. A
+  company's name without a technology is not enough, Flock Safety excepted. A remark on
+  "surveillance" in general is not enough.
+  (Made clearer on 2026-12-24 after the first pass of the full read and before the rows were judged
+  again: the sentence before it asked for a tie to police of every item, and readers applied it
+  differently.)
 - "New contract or purchase": also a request for proposals, a trial and an equipment buy.
 - "Grant, budget or payment": applying for or accepting a grant, a budget change, forfeiture funds,
   a payment.

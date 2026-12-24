@@ -2853,7 +2853,7 @@
       "id": "surveillance-technology",
       "prefix": "st",
       "title": "Police surveillance technology",
-      "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, on programs called “drone as first responder” (a drone sent ahead to an emergency call), and local rules on surveillance technology. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
+      "definition": "Agenda items on license plate readers, facial recognition, gunshot detection, real-time crime centers, cell-site simulators and programs called “drone as first responder” (a drone sent ahead to an emergency call), whether or not the item names the police; on the data platforms that join them, other drones, security cameras and camera trailers when the record ties them to police or public safety; and on local rules on surveillance technology. Left out: a use that the record gives to a fire department, parking, permits, traffic counts or a private owner, body cameras, and public health surveillance.",
       "categories": {
         "contract_new": "New contract or purchase",
         "contract_renewal": "Renewal or amendment",
@@ -3068,6 +3068,7 @@
       "limits": [
         "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
         "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+        "Our search does not look for plain security cameras, so most items about them are missed.",
         "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
         "A quote shows the names in the published agenda title. [name withheld] marks a name that we could not read back from it; it can also be a company or an official.",
         "Rows show what governments put on their agendas, not which agencies use a technology."
