@@ -19,7 +19,7 @@ local to the government, timestamps ISO 8601 UTC.
 | `odw-finance.csv` | One row per county, city or township finance unit and Census survey year: revenue, expenditure and debt totals from the Census Bureau's State and Local Government Finances individual unit files. Amounts are thousands of dollars, as Census publishes them. | Only units Census identifies by the same PID6, state and government type as a row of the directory (`government_id` is set); an unjoined unit is not exported. When Census reissues a year's file, only the newest load of it is exported. Census imputes non-respondents: `imputed` = 1 marks a unit whose every item is imputed. An empty amount means Census lists no amount for it: it may be zero, or it may be missing. Files built before 2026-12-24 show 0 there. |
 | `odw-officials.csv` | One row per person we hold in an office of a government, or named in its recorded votes. A person is never shared between governments: the same name in two is two rows. | Every person except one taken down on request and, for now, people who sit only on a youth or student council (they may be under 18; the government's page counts them). `observed` rows are published too: they are not a claim that the person is an elected official. |
 | `odw-official-terms.csv` | One row per office a source states for a person in `odw-officials`, past ones included. | The person is in `odw-officials`. |
-| `odw-meeting-documents.csv` | One row per document or recording a meeting platform lists for a meeting: agendas, packets, minutes, notices, videos. Links only, no files. | The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings. |
+| `odw-meeting-documents.csv` | One row per document or recording a meeting platform lists for a meeting: agendas, packets, minutes, notices, videos. Also minutes our software found inside the packet of a later meeting, which no platform lists (kind minutes_in_packet). Links only, no files. | The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings. A minutes_in_packet row is left out once the platform lists minutes for its meeting. |
 | `odw-item-attachments.csv` | One row per file a meeting platform attaches to an agenda item: staff reports, resolutions, contracts, maps. Names and links only, no files. | The attachment's item passes the agenda-items gate, so every item_id is in odw-agenda-items (its `agenda_check` is there). |
 
 Keys: `government_id` is the Census of Governments id in every file. `meeting_id` in
@@ -284,9 +284,9 @@ One row per office a source states for a person in `odw-officials`, past ones in
 
 ## `odw-meeting-documents`
 
-One row per document or recording a meeting platform lists for a meeting: agendas, packets, minutes, notices, videos. Links only, no files.
+One row per document or recording a meeting platform lists for a meeting: agendas, packets, minutes, notices, videos. Also minutes our software found inside the packet of a later meeting, which no platform lists (kind minutes_in_packet). Links only, no files.
 
-**Which rows:** The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings.
+**Which rows:** The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings. A minutes_in_packet row is left out once the platform lists minutes for its meeting.
 
 **Left out:** Our copies of the documents, and what we read from them.
 
@@ -295,7 +295,7 @@ One row per document or recording a meeting platform lists for a meeting: agenda
 | `document_id` | integer | `meeting_documents.id` | INTEGER NOT NULL |  |
 | `meeting_id` | integer | `meeting_documents.meeting_id` | INTEGER NOT NULL → meetings.id |  |
 | `government_id` | string | `meetings.government_id` | TEXT NOT NULL → governments.id |  |
-| `kind` | string | `meeting_documents.kind` | TEXT NOT NULL | agenda \| packet \| minutes \| video \| audio \| notice \| other |
+| `kind` | string | `meeting_documents.kind` | TEXT NOT NULL | minutes_in_packet is ours, not the platform's: the label says so and the link opens at the page. In our check, 74 of 76 such finds were right (docs/research/minutes-in-packets in our code repository). agenda \| packet \| minutes \| video \| audio \| notice \| other |
 | `label` | string | `meeting_documents.label` | TEXT | as the platform shows it ("Agenda (PDF)") |
 | `document_url` | string | `meeting_documents.url` | TEXT NOT NULL | as the platform gave it; we have not opened every link, and a government can move or remove a file. Empty when what it gives is not a web address |
 | `format` | string | `meeting_documents.format` | TEXT | pdf \| html \| video \| ... when the platform says |

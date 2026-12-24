@@ -29,7 +29,7 @@ export const NIGHTLY_EXPORT_RULES = {
   meetings: "5",
   finance: "1",
   officials: "1",
-  links: "1",
+  links: "2",
 } as const;
 /** Dated nightly folders kept in R2 (the latest is one of them). */
 export const NIGHTLY_KEEP = 30;

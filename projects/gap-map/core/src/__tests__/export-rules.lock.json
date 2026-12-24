@@ -24,16 +24,16 @@
     }
   },
   "links_names": {
-    "rules": "export_rules=1 name_screen_rules=names-v4",
+    "rules": "export_rules=2 name_screen_rules=names-v4",
     "tables": {
-      "meeting_documents": "c934e7bc42268efa",
+      "meeting_documents": "d13f2acd10b91bb1",
       "agenda_item_attachments": "e019f5f47f74ee76"
     }
   },
   "links_full": {
-    "rules": "export_rules=1 name_screen_rules=full-v1",
+    "rules": "export_rules=2 name_screen_rules=full-v1",
     "tables": {
-      "meeting_documents": "c934e7bc42268efa",
+      "meeting_documents": "d13f2acd10b91bb1",
       "agenda_item_attachments": "e019f5f47f74ee76"
     }
   },

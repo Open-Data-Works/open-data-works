@@ -27,6 +27,7 @@ import {
   v1ExportPage,
   type MeetingPageItem,
 } from "../release-v1.js";
+import { packetMinutesLabel } from "../packet-minutes-kind.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { voteReceipt, wilson } from "../trust.js";
 import { MEETING_READINGS, type MeetingReading } from "../meetings-links.js";
@@ -230,6 +231,30 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
     expect(rows[0]).toMatchObject({ item_id: 10, meeting_id: 1, government_id: "1" });
     const count = await db.prepare(v1CountSql("agenda_item_votes")).first<Record<string, number>>();
     expect(count).toEqual({ n: 3, governments: 1 });
+  });
+
+  it("packet minutes go out under our label until the platform lists minutes", async () => {
+    const { db, run } = await seeded();
+    const label = packetMinutesLabel(9);
+    const url = "https://one.example/p.pdf?packet=true#page=9";
+    run(
+      `INSERT INTO meeting_documents (id, meeting_id, kind, label, url, format, snapshot_id,
+                                      first_seen_at, updated_at)
+       VALUES (35, 1, 'minutes_in_packet', ?, ?, 'pdf', 2, 'x', 'x')`,
+      label,
+      url,
+    );
+    run("UPDATE meetings SET minutes_url = NULL WHERE id = 1");
+    const ours = async () =>
+      (await v1ExportPage(db, "meeting_documents", 0, 10)).rows.filter(
+        (r) => r["kind"] === "minutes_in_packet",
+      );
+    expect(await ours()).toMatchObject([{ document_id: 35, label, document_url: url }]);
+    run("UPDATE meetings SET minutes_url = 'https://one.example/m.pdf' WHERE id = 1");
+    expect(await ours()).toEqual([]);
+    run("UPDATE meetings SET minutes_url = NULL WHERE id = 1");
+    run("UPDATE meeting_documents SET kind = 'minutes' WHERE id = 30");
+    expect(await ours()).toEqual([]);
   });
 
   it("documents follow their meeting and attachments their item; a bad link empties one cell", async () => {
