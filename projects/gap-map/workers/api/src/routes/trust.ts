@@ -905,7 +905,7 @@ trust.get("/status", async (c) => {
                   )}
                 </table>
               </div>`
-          : html`<p>Not counted yet: there is no nightly build to read the counts from.</p>`}
+          : html`<p>Not counted yet.</p>`}
 
         <h2>Website directory</h2>
         ${counts?.answers && dir

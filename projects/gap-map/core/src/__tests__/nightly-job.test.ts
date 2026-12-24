@@ -30,7 +30,10 @@ import {
   runNightlyStep,
   type NightlyOutcome,
   type NightlyReads,
+  NIGHTLY_WORK_STATE_KEY,
+  type NightlyRunState,
 } from "../nightly-job.js";
+import type { AnswerCounts } from "../directory-answers.js";
 import {
   V1_DIRECTORY,
   V1_TABLES,
@@ -239,6 +242,36 @@ describe("the dictionary the job carries", () => {
 });
 
 describe("a full run", { timeout: 30_000 }, () => {
+  it.each([
+    ["by the code from before they were counted", undefined],
+    ["with a count that cannot be added to", {} as AnswerCounts],
+  ])("publishes without the directory's answers when a run was left %s", async (_, left) => {
+    const { bucket } = memoryBucket();
+    const inner = scripted(ROWS).reads;
+    let failures = 1;
+    const reads: NightlyReads = {
+      ...inner,
+      page: async (d, table, cursor) => {
+        if (table.name !== V1_DIRECTORY.name) return inner.page(d, table, cursor);
+        const n = cursor && typeof cursor.after === "number" ? cursor.after : 0;
+        if (n === 7 && failures-- > 0) throw new Error("D1 went away");
+        return {
+          rows: [directoryRow(n + 1)],
+          next: n + 1 < ROWS.governments ? { after: n + 1 } : null,
+        };
+      },
+    };
+    await expect(drive(bucket, reads, T0)).rejects.toThrow("D1 went away");
+    const state = JSON.parse(await text(bucket, NIGHTLY_WORK_STATE_KEY)) as NightlyRunState;
+    expect(state.tables[V1_DIRECTORY.name]!.rows).toBe(5);
+    if (left) state.answers = left;
+    else delete state.answers;
+    await bucket.put(NIGHTLY_WORK_STATE_KEY, JSON.stringify(state));
+    const later = new Date(T0.getTime() + 60 * 60_000);
+    expect((await drive(bucket, reads, later)).at(-1)).toMatchObject({ status: "published" });
+    expect((await nightlyCounts(bucket))!.answers).toBeNull();
+  });
+
   it("counts the directory's answers once each, over a failed page and a second reading", async () => {
     const { bucket } = memoryBucket();
     const inner = scripted(ROWS).reads;

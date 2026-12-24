@@ -557,11 +557,22 @@ async function startRun(
 // ---------------------------------------------------------------------------------------------
 // Collect.
 
-function countAnswers(answers: AnswerCounts, rows: Row[]): void {
-  for (const r of rows) {
-    const answer = r["directory_status"] as DirectoryAnswer;
-    answers.governments[answer]++;
-    answers.population[answer] += Number(r["population"] ?? 0);
+/**
+ * `answers` with these rows added, or null when they cannot be counted. A count is never a reason to
+ * stop the build: from then on this run has none, and its manifest says nothing about answers.
+ */
+function countAnswers(answers: AnswerCounts, rows: Row[]): AnswerCounts | null {
+  try {
+    for (const r of rows) {
+      const answer = r["directory_status"] as DirectoryAnswer;
+      answers.governments[answer]++;
+      answers.population[answer] += Number(r["population"] ?? 0);
+    }
+    // An answer this code does not know, or a population that is no number, leaves a NaN.
+    const all = [...Object.values(answers.governments), ...Object.values(answers.population)];
+    return all.every(Number.isFinite) ? answers : null;
+  } catch {
+    return null;
   }
 }
 
@@ -591,18 +602,18 @@ async function collectStep(
       let done = false;
       // Kept with the cursor below, like the rows: a table read again from its start, or a part
       // read again after an error, is counted once.
-      const answers =
-        source.table.name !== V1_DIRECTORY.name
-          ? null
-          : cursor === null
-            ? emptyAnswerCounts()
-            : structuredClone(state.answers ?? null);
+      const isDirectory = source.table.name === V1_DIRECTORY.name;
+      let answers: AnswerCounts | null = !isDirectory
+        ? null
+        : cursor === null
+          ? emptyAnswerCounts()
+          : structuredClone(state.answers ?? null);
       for (let p = 0; p < PAGES_PER_PART && !done; p++) {
         const page = await reads.page(deps.db, source.table, cursor);
         units += source.unitsPerPage;
         pages++;
         for (const r of page.rows) lines.push(`${JSON.stringify(r)}\n`);
-        if (answers) countAnswers(answers, page.rows);
+        if (answers) answers = countAnswers(answers, page.rows);
         rows += page.rows.length;
         cursor = page.next;
         done = page.next === null;
@@ -616,6 +627,7 @@ async function collectStep(
       progress.rows += rows;
       progress.done = done;
       if (answers) state.answers = answers;
+      else if (isDirectory) delete state.answers;
       await checkpoint();
       units += 1;
     }
