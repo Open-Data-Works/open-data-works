@@ -143,6 +143,9 @@ describe("private names never reach the repository", () => {
   });
   it("puts an approved phrase back at the end of a sentence", () => {
     const text = t.answerText(JSON.stringify([{ a: "Signs that are Free Standing." }, { a: "Next item" }])); // prettier-ignore
+    const by = (q: string) => t.unmask(q, "motion by councilmembers quorvath and voss on cameras", ["Councilmembers [name withheld]"]).text; // prettier-ignore
+    expect(by("Motion by [name withheld] and Voss on cameras")).toBe("Motion by Councilmembers [name withheld] and Voss on cameras"); // prettier-ignore
+    expect(by("[name withheld] and Voss on cameras")).toBe("[name withheld] and Voss on cameras");
     expect(t.unmask("Signs that are [name withheld].", text, ["Free Standing"]).text).toBe("Signs that are Free Standing."); // prettier-ignore
   });
   it("never cuts a quote inside a mask", () => {
@@ -573,6 +576,71 @@ describe("the confirming round", () => {
     const how = { on: "2026-12-23", from: data_sha256, to: "new", rows: [{ row: "dm-5", why: "kind" }], idsOf: () => ["dm-5"] }; // prettier-ignore
     const after = t.correctedAfter({ ...checks, accuracy: { ...checks.accuracy, wrong: { "dm-9": "x", "dm-8": "y" } } }, how, wilsonOf); // prettier-ignore
     expect(after.accuracy).toMatchObject({ right: 117, n: 120, passed: true, data_sha256: "new" });
+  });
+  it("checks a whole file anew once, when the chief allows it after a rule changed the rows", () => {
+    const main = { seed: 1, n: 120, right: 115 };
+    const added = { accuracy: { seed: 2, n: 100, right: 94 } };
+    const old = { full_read: { on: "d", read: 9, wrong: 1, earlier: [] }, earlier: [], accuracy: main, additions: [added] }; // prettier-ignore
+    const how = {
+      on: "2026-12-24",
+      read: 9,
+      wrong: 2,
+      again: "a label needs the record's own word.",
+    };
+    const next = t.startFullRead(old, how);
+    expect(next.full_read.earlier).toEqual([main, added.accuracy]);
+    expect(next).toMatchObject({ additions: undefined, accuracy: undefined });
+    expect(() => t.startFullRead({ ...old, ...next }, how)).toThrow(/one check only/);
+    const text = "rows";
+    const data_sha256 = createHash("sha256").update(text).digest("hex");
+    const accuracy = { ...main, right: 118, rows_to_draw_from: 600, wrong: {}, private_names_found: 0, passed: true, data_sha256 }; // prettier-ignore
+    const { method } = t.checkBlock({ ...next, accuracy }, text);
+    expect(method).toContain("a label needs the record's own word.");
+    expect(method).toContain("115 of 120, 94 of 100 right");
+  });
+  it("does not call a checked row wrong because the public files no longer carry it", () => {
+    const was = { id: "dm-1", status: "shown", quote: "x" };
+    const now = { id: "dm-1", status: "held", hold_reason: "not_in_public_data", quote: null };
+    const rows = t.correctionsOf([was], [now], new Map([["dm-1", "gone from the files"]]));
+    expect(rows).toEqual([{ row: "dm-1", why: "gone from the files", change: "withdrawn" }]);
+    const accuracy = { seed: 1, n: 120, right: 118, wrong: { "dm-8": "x", "dm-9": "y" }, private_names_found: 0, passed: true, data_sha256: "a" }; // prettier-ignore
+    const how = { on: "d", from: "a", to: "b", rows, idsOf: () => ["dm-1"] };
+    const wilsonOf = () => ({ low: 90, high: 99 });
+    expect(t.correctedAfter({ full_read: {}, accuracy }, how, wilsonOf).accuracy.right).toBe(118);
+  });
+  it("shows a technology or a kind of tax break only when the record names it, never from a company", () => {
+    const { topics } = JSON.parse(readFileSync(join(HOME, "topics.json"), "utf8"));
+    const facets = (id: string) => topics.find((x: { id: string }) => x.id === id).facets;
+    const seen = facets("surveillance-technology");
+    const companies = seen.vendor.values.map((v: { value: string }) => v.value);
+    const products = ["Flock cameras", "Clearview AI", "ShotSpotter", "Fusus", "Peregrine", "DroneSense", "Vigilant Solutions", "BRINC", "Skydio", "Amarillo Regional Crime Center"]; // prettier-ignore
+    for (const name of [...companies.filter((c: string) => c !== "Insight LPR"), ...products])
+      expect(t.facetsOf(seen, `Agreement with ${name}`).technology, name).toBeUndefined();
+    // A company is shown under the name the record uses, not under its owner's.
+    for (const v of seen.vendor.values)
+      expect(t.facetsOf(seen, `Agreement with ${v.value}`).vendor, v.value).toContain(v.value);
+    expect(t.facetsOf(seen, "Fusus")).toEqual({ vendor: "Fusus" });
+    expect(t.facetsOf(seen, "Flock ALPR cameras").technology).toBe("License plate readers");
+    const tax = (text: string) => t.facetsOf(facets("tax-incentives"), text).instrument;
+    expect(tax("Discuss an economic development incentive")).toBe("Incentive, kind not named");
+    expect(tax("Economic Development Incentive Agreement")).toBe("Grant or incentive agreement");
+    expect(tax("Brownfield plan for Main Street")).toBe("Brownfield plan");
+    const paid = facets("opioid-settlements");
+    expect(t.facetsOf(paid, "Janssen settlement").settlement).toBe("Janssen");
+    expect(t.facetsOf(paid, "Purdue Pharma settlement").settlement).toBe("Purdue");
+  });
+  it("lets a rule keep an item as a kind, and marks the row as a resident's words", () => {
+    const rule = { pattern: "hear from a citizen", keep: "open", reason: t.RESIDENT_WORDS };
+    const own = { ...topic, drop_rules: [rule] };
+    const i = item({ title: "Hear from a citizen on the proposed data centers in town" });
+    const plan = t.planJudgements(own, [i], new Map());
+    expect(plan.settled.get(1)).toMatchObject({ decision: "keep", category: "open", by: "rule" });
+    // An earlier drop by the same rule does not stand.
+    const drop = { ...plan.settled.get(1), decision: "drop", category: "" };
+    expect(t.planJudgements(own, [i], new Map([[1, drop]])).settled.get(1).decision).toBe("keep");
+    const text = t.answerText(JSON.stringify([{ EventItemTitle: i.title }]));
+    const { rows } = t.buildRows(own, { mask: repoText, maskBody: repoMeetingName, kept: [i], judgements: plan.settled, previous: [], stored: () => ({ text, sha256: "a", source_url: null }), asOf: "2026-12-24" }); // prettier-ignore
+    expect(rows[0]).toMatchObject({ status: "shown", resident_words: true });
   });
   it("adds rows to a checked file with one check of their own", () => {
     const wilsonOf = () => ({ low: 90, high: 99 });

@@ -8,8 +8,8 @@ import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSyn
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { repoMeetingName, repoText } from "../../core/dist/index.js";
-import { RAW, readCsv } from "./trackers.mjs";
+import { AGENDA_CHECKS, repoMeetingName, repoText } from "../../core/dist/index.js";
+import { AGENDA_NOT_MATCHED, RAW, readCsv } from "./trackers.mjs";
 
 const PACKS = {
   "odw-meetings-csv.zip": ["odw-agenda-items.csv", "odw-meetings.csv"],
@@ -48,6 +48,17 @@ export async function fetchExport(
   );
   writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest));
   return manifest;
+}
+
+/**
+ * The label of an item the nightly file could not tie to its meeting's printed agenda. Undefined
+ * when it was found there, or when the platform makes the agenda from the same records. A value we
+ * do not know, or a file without the column, is an error: a row must never lose its note silently.
+ */
+export function agendaLabel(check) {
+  if (!Object.hasOwn(AGENDA_CHECKS, check ?? ""))
+    throw new Error(`agenda_check "${check}" is unknown: is the file older than the column?`);
+  return check === "not_matched" || check === "not_checked" ? AGENDA_NOT_MATCHED : undefined;
 }
 
 const csv = (file) => readCsv(createReadStream(file, { encoding: "utf8", highWaterMark: 1 << 20 }));
@@ -92,7 +103,8 @@ export async function readExport(dir, want) {
     const meeting = meetings.get(r.meeting_id);
     const government = governments.get(r.government_id);
     if (!meeting || !government) throw new Error(`item ${r.item_id}: no meeting or government`);
-    return maskItem({ ...r, meeting, government });
+    const label = agendaLabel(r.agenda_check);
+    return maskItem({ ...r, ...(label ? { label } : {}), meeting, government });
   });
   const govs = [...governments.values()];
   return {

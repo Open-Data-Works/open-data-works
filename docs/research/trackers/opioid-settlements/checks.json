@@ -245,7 +245,7 @@
       "os-0157": "kind: not a transfer between funds; a supplemental appropriation request that reduces the 2026 Opioid Fund budget and re-budgets the money in 2027",
       "os-0062": "kind: the item is a committee discussion of potential uses for the settlement money, continued to 12/2/2026; no report or update is in the record"
     },
-    "data_sha256": "eb58fea8c4503b03617b2dbd1abdeaaabe5ef29ca35c48f78bfaf8cfa9440b24"
+    "data_sha256": "791cf7c98b1a3285977a7aaccbf587b0143da053052d87fd58b6b8125131e0e4"
   },
   "checked_ids": [
     "os-0009",
@@ -370,9 +370,9 @@
     "os-0564"
   ],
   "corrected_after": {
-    "on": "2026-12-23",
+    "on": "2026-12-24",
     "from_sha256": "bf1dbaf32928745e939479f508eb1dbfc6a70882750a75083a8fa8c5e9d1086f",
-    "to_sha256": "eb58fea8c4503b03617b2dbd1abdeaaabe5ef29ca35c48f78bfaf8cfa9440b24",
+    "to_sha256": "791cf7c98b1a3285977a7aaccbf587b0143da053052d87fd58b6b8125131e0e4",
     "right_before": 117,
     "rows": [
       {
@@ -452,6 +452,112 @@
           "amounts": [
             100
           ]
+        }
+      },
+      {
+        "row": "os-0062",
+        "why": "one of its five meetings is no longer in the public files",
+        "was": {
+          "item_ids": {
+            "0": 109704,
+            "1": 110885,
+            "2": 111436,
+            "3": 112850,
+            "4": 675536
+          },
+          "dates": {
+            "0": "2026-09-09",
+            "1": "2026-10-07",
+            "2": "2026-10-21",
+            "3": "2026-11-04",
+            "4": "2026-12-02"
+          }
+        },
+        "now": {
+          "item_ids": {
+            "0": 109704,
+            "1": 110885,
+            "2": 111436,
+            "3": 675536
+          },
+          "dates": {
+            "0": "2026-09-09",
+            "1": "2026-10-07",
+            "2": "2026-10-21",
+            "3": "2026-11-04"
+          }
+        }
+      },
+      {
+        "row": "os-0222",
+        "why": "the record says Janssen, not Johnson & Johnson",
+        "was": {
+          "detail": {
+            "settlement": "Johnson & Johnson; Teva; Allergan; CVS; Walgreens; Kroger"
+          }
+        },
+        "now": {
+          "detail": {
+            "settlement": "Janssen; Teva; Allergan; CVS; Walgreens; Kroger"
+          }
+        }
+      },
+      {
+        "row": "os-0243",
+        "why": "its items are no longer in the public files",
+        "change": "withdrawn"
+      },
+      {
+        "row": "os-0244",
+        "why": "its items are no longer in the public files",
+        "change": "withdrawn"
+      },
+      {
+        "row": "os-0245",
+        "why": "its items are no longer in the public files",
+        "change": "withdrawn"
+      },
+      {
+        "row": "os-0492",
+        "why": "wrong topic",
+        "fields": [
+          "quote",
+          "matter_key",
+          "status",
+          "hold_reason",
+          "label"
+        ]
+      },
+      {
+        "row": "os-0509",
+        "why": "its items are no longer in the public files",
+        "change": "withdrawn"
+      },
+      {
+        "row": "os-0510",
+        "why": "its items are no longer in the public files",
+        "change": "withdrawn"
+      },
+      {
+        "row": "os-0545",
+        "why": "its items are no longer in the public files",
+        "change": "withdrawn"
+      },
+      {
+        "row": "os-0551",
+        "why": "its items are no longer in the public files",
+        "change": "withdrawn"
+      },
+      {
+        "row": "os-0675",
+        "why": "outcome: the record does not say what was approved",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve Item"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve Item (the record does not say what was approved)"
         }
       }
     ]
@@ -570,19 +676,131 @@
         "seed": 640217893,
         "rows_to_draw_from": 100,
         "n": 100,
-        "right": 97,
-        "percent": 97,
-        "ci_low": 91.5,
-        "ci_high": 99,
+        "right": 96,
+        "percent": 96,
+        "ci_low": 90.2,
+        "ci_high": 98.4,
         "bar": 95,
         "passed": true,
         "private_names_found": 0,
         "wrong": {
           "os-0063": "kind: the county receives this money",
           "os-0355": "amounts: only $100 is opioid money",
-          "os-0287": "kind: the sheriff receives this money from the state"
+          "os-0287": "kind: the sheriff receives this money from the state",
+          "os-0492": "counted wrong later: wrong topic"
         },
         "data_sha256": "bac1af356aa57dbd8a76ba089e7d8a580a806812c9fd96c6c1cf5d6a3658861b"
+      }
+    },
+    {
+      "on": "2026-12-24",
+      "from_sha256": "f8c2296bec57634aaa8a01fc79947ce54d4981910285fe0e9eec81c84bcafc3d",
+      "to_sha256": "f5ab8e457281464e34ec6b637fc8f9cbb6d37235b6aa81c6b40146bd0e1ac027",
+      "read": 75,
+      "wrong": 9,
+      "ids": [
+        "os-0105",
+        "os-0231",
+        "os-0246",
+        "os-0429",
+        "os-0430",
+        "os-0431",
+        "os-0512",
+        "os-0541",
+        "os-0544",
+        "os-0618",
+        "os-0619",
+        "os-0620",
+        "os-0621",
+        "os-0622",
+        "os-0623",
+        "os-0624",
+        "os-0625",
+        "os-0626",
+        "os-0627",
+        "os-0628",
+        "os-0629",
+        "os-0630",
+        "os-0631",
+        "os-0632",
+        "os-0633",
+        "os-0634",
+        "os-0635",
+        "os-0636",
+        "os-0637",
+        "os-0638",
+        "os-0639",
+        "os-0640",
+        "os-0641",
+        "os-0642",
+        "os-0643",
+        "os-0644",
+        "os-0645",
+        "os-0646",
+        "os-0647",
+        "os-0648",
+        "os-0649",
+        "os-0650",
+        "os-0651",
+        "os-0652",
+        "os-0653",
+        "os-0654",
+        "os-0655",
+        "os-0657",
+        "os-0658",
+        "os-0659",
+        "os-0660",
+        "os-0661",
+        "os-0662",
+        "os-0663",
+        "os-0664",
+        "os-0665",
+        "os-0666",
+        "os-0667",
+        "os-0668",
+        "os-0669",
+        "os-0670",
+        "os-0671",
+        "os-0672",
+        "os-0673",
+        "os-0674",
+        "os-0675",
+        "os-0676",
+        "os-0677",
+        "os-0678",
+        "os-0679",
+        "os-0680",
+        "os-0681",
+        "os-0682",
+        "os-0683"
+      ],
+      "joined": [
+        "os-0105",
+        "os-0231",
+        "os-0246",
+        "os-0429",
+        "os-0430",
+        "os-0431",
+        "os-0512",
+        "os-0541",
+        "os-0544"
+      ],
+      "accuracy": {
+        "checked_at": "2026-12-24",
+        "seed": 208063281,
+        "rows_to_draw_from": 74,
+        "n": 74,
+        "right": 73,
+        "percent": 98.6,
+        "ci_low": 92.7,
+        "ci_high": 99.8,
+        "bar": 95,
+        "passed": true,
+        "private_names_found": 0,
+        "wrong": {
+          "os-0675": "outcome 'passed' not confirmable: item is 'receive briefing and take appropriate action' on several lawsuits, vote says only 'Approve Item'; the record does not say what was decided (could be a direction to counsel)"
+        },
+        "data_sha256": "f5ab8e457281464e34ec6b637fc8f9cbb6d37235b6aa81c6b40146bd0e1ac027"
       }
     }
   ]

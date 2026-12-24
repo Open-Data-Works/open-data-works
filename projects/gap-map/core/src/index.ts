@@ -2537,6 +2537,8 @@ export {
   fillNames,
   filterTopicRows,
   isResidentComment,
+  RESIDENT_WORDS_NOTE,
+  topicRowNotes,
   outcomeWords,
   parseTopicFilter,
   publicText,

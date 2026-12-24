@@ -16,8 +16,8 @@ every field. Only rows with status `shown` are read, for the page and the downlo
 ## Publish or refresh a topic
 
 1. Refresh `rows.json` and `meta.json` with the trackers' own script (skill `topic-trackers`). Both files are public, so they
-   must already be clean: no private person's name, email, phone or home address, and no row that
-   only reports a resident's comment. A quote is at most 300 characters (`TOPIC_QUOTE_MAX`): the
+   must already be clean: no private person's name, email, phone or home address. A row that only
+   reports a resident's words is marked `resident_words` and shown with a note. A quote is at most 300 characters (`TOPIC_QUOTE_MAX`): the
    words that show the point, with "..." where cut.
 2. Hand check a fresh seeded sample of that exact `rows.json` (`trackers.mjs sample`): 60 rows, or
    every shown row when there are fewer. Is the quote in the official record, and are the place,

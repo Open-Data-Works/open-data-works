@@ -9,6 +9,8 @@ import {
   fillNames,
   filterTopicRows,
   isResidentComment,
+  RESIDENT_WORDS_NOTE,
+  topicRowNotes,
   outcomeWords,
   parseTopicCheck,
   parseTopicFilter,
@@ -360,7 +362,7 @@ describe("the pages' own privacy guard", () => {
     expect(marked.masked).toEqual([]);
   });
 
-  it("leaves out a row that only reports a resident's words, and keeps the government's own", () => {
+  it("shows a row that only reports a resident's words with a note, and the government's own without", () => {
     for (const t of [
       "Resident #1 — Expressed support for the moratorium",
       "[resident] advocated for approval of a moratorium",
@@ -386,8 +388,13 @@ describe("the pages' own privacy guard", () => {
     expect(isResidentComment("the site", "Project raised in public comment")).toBe(true);
     expect(isResidentComment("City code", "Code changes to protect residents")).toBe(false);
     const s = shape(row(), row({ id: "st-0002", quote: "A resident asked for a ban" }));
-    expect(s.rows.map((r) => r.id)).toEqual(["st-0001"]);
+    const notes = Object.fromEntries(s.rows.map((r) => [r.id, topicRowNotes(r)]));
+    expect(notes).toEqual({ "st-0001": [], "st-0002": [RESIDENT_WORDS_NOTE] });
     expect(s).toMatchObject({ resident: ["st-0002"], file_rows: 2 });
+    // A reader's mark counts too, where the words alone do not show it.
+    const marked = shape(row({ resident_words: true, label: "agenda_not_matched" })).rows[0]!;
+    expect(topicRowNotes(marked)).toHaveLength(2);
+    expect(() => shape(row({ resident_words: "yes" }))).toThrow(/resident_words/);
   });
 });
 
@@ -592,11 +599,16 @@ describe("fillNames", () => {
     for (const [q, t] of [
       [`Permit for ${M}, Main St`, "Permit to Acme, Main St"],
       [`Permit for ${M}, Main St`, ""],
-      [`Permit for ${M} ...`, "Permit for Acme LLC and others"],
-      [`... ${M} asks for cameras`, "Then Acme asks for cameras"],
+      [`Permit for ${M} ... cameras`, "Permit for Acme LLC and others, cameras"],
+      [`... ${M} asks for cameras`, "Then nobody asked for cameras"],
     ] as const)
       expect(fillNames(q, t)).toBe(q);
     expect(fillNames("No mask (a+b)", "x")).toBe("No mask (a+b)");
+  });
+  it("lets the cut take in a mask at the quote's own start or end, once the title fits", () => {
+    expect(fillNames(`... ${M} asks for cameras`, "Then Acme asks for cameras")).toBe("... asks for cameras"); // prettier-ignore
+    const t = "First. Avery spoke. Acme asked. Birch left. Then more";
+    expect(fillNames(`... ${M} spoke. ${M} asked. ${M} ...`, t)).toBe("... spoke. Acme asked. ...");
   });
   it("fills nothing but a name, however long the title grew", () => {
     for (const more of ["; call 2 people", " and nine more words that no one name would ever have"])

@@ -12,6 +12,7 @@
 //   $T tally ... --confirms   joins that seed's round with the passing one: the published figure
 //   $T fullread   --dir D --topic T --read N --wrong M --on YYYY-MM-DD [--reread F]
 //                 every row was read: ends the old rounds; the next sample draws from all rows
+//                 --again WHY (a sentence for the page): once more, when a rule changed the rows
 //   $T addition   --dir D --topic T --before F --read N --wrong M --on YYYY-MM-DD
 //                 rows were added to the checked file F, each read; then sample --added --n 120
 //                 and tally --added: one check of their own; --again WHY for the chief's one second check
@@ -37,7 +38,6 @@ import { adminClient, option } from "./lib/admin.mjs";
 import {
   contactDetail,
   drawSeeded,
-  isResidentComment,
   parseCsv,
   repoMeetingName,
   repoText,
@@ -136,7 +136,10 @@ async function candidates() {
   );
 }
 
-/** Answers: lines "n category" (keep) or "n - reason" (drop). Every packet needs one. */
+/**
+ * Answers: lines "n category" (keep) or "n - reason" (drop). Every packet needs one. A kept item
+ * that only reports what a member of the public said takes RESIDENT_WORDS as its reason.
+ */
 function judge() {
   const topic = topicOf();
   if (!option(args, "answers", undefined)) fail("--answers FILE is required");
@@ -250,10 +253,7 @@ async function build() {
         .flatMap((t) => [t, repoText(t)])
         .map(contactDetail)
         .find(Boolean);
-      return [
-        ...(contact ? [`${x.id}: ${contact}`] : []),
-        ...(isResidentComment(x.quote, x.title) ? [`${x.id}: only a resident's words`] : []),
-      ];
+      return [...(contact ? [`${x.id}: ${contact}`] : [])];
     });
   if (problems.length)
     fail(`fix first (a drop rule, removed_rows or withheld_names):\n${problems.join("\n")}`);
@@ -348,7 +348,7 @@ function fullRead() {
     return Number.isInteger(n) && n >= 0 ? n : fail(`--${name} must be a whole number`);
   };
   const reread = option(args, "reread", null);
-  const change = { on: dayOf(), read: number("read"), wrong: number("wrong"), reread: reread ? readJson(reread) : [] }; // prettier-ignore
+  const change = { on: dayOf(), read: number("read"), wrong: number("wrong"), reread: reread ? readJson(reread) : [], again: option(args, "again", null) }; // prettier-ignore
   writeChecks(topic, (old) => startFullRead(old, change));
   say(`${topic.id}: every row read, ${change.wrong} of ${change.read} wrong and dealt with; draw its one check`); // prettier-ignore
 }

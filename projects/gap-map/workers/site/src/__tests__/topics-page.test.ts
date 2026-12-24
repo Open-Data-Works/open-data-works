@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
   SITE_NAV,
+  RESIDENT_WORDS_NOTE,
   TOPIC_ROW_NOTES,
   SITE_FOOTER_HTML,
   SITE_HEADER_HTML,
@@ -135,7 +136,9 @@ describe("the committed data file", () => {
         ]) {
           expect(publicText(s, t.meta.reviewed_names), `${r.id} name`).toBe(s);
           expect(contactDetail(s), `${r.id} contact detail`).toBeNull();
-          expect(isResidentComment(s, r.title), `${r.id} resident's words`).toBe(false);
+          // Allowed only on a row that says so: the page then prints a note (docs/pr-gate.md).
+          if (!r.resident_words)
+            expect(isResidentComment(s, r.title), `${r.id} resident's words`).toBe(false);
         }
   }, 30_000);
 });
@@ -409,6 +412,17 @@ describe("names, notes and the way in", () => {
     expect(h).toContain(TOPIC_ROW_NOTES["agenda_not_matched"]!.split("; ")[1]!.split("'")[0]!);
     expect(h.match(/>Data source</g)).toHaveLength(1);
     expect(await (await ask(undefined, `${PATH}.csv`))!.text()).toContain("we have not matched");
+  });
+  it("says when the record names no technology, and when only a resident spoke", async () => {
+    const file = { ...FILE, topics: [topic("surveillance-technology", [
+      one(1, { detail: { vendor: "Flock Safety" }, resident_words: true }),
+      one(2, { detail: { technology: "Drones" } }),
+    ])] }; // prettier-ignore
+    const url = `https://site.test${PATH}`;
+    const h = await (await serveTopics(new Request(url), new URL(url), { file }))!.text();
+    expect(h.match(/not named in the record/g)).toHaveLength(1);
+    expect(h).toContain(RESIDENT_WORDS_NOTE);
+    expect(h.match(/class="sm tnote"/g)).toHaveLength(1);
   });
   it("is in the menu and on the home page, for exactly the published topics", () => {
     expect(SITE_NAV.map((n) => n.href)).toContain("/topics");

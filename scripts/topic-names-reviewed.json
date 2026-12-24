@@ -2,9 +2,29 @@
   "about": "Names in the generated topic file that a person read and found to be a place, an agency, a company, a statute or ordinary words: hash of topic|name. Never a person. docs/pr-gate.md.",
   "entries": [
     {
+      "key": "00809de67c9d8436",
+      "topic": "data-centers",
+      "kind": "place"
+    },
+    {
+      "key": "0217c7ebef72872b",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
       "key": "087a8a9970fb37fd",
       "topic": "data-centers",
       "kind": "ordinary words"
+    },
+    {
+      "key": "1574f46f49f69864",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "283c684cef109294",
+      "topic": "data-centers",
+      "kind": "company"
     },
     {
       "key": "318d94ec5c6784d7",
@@ -12,7 +32,52 @@
       "kind": "ordinary words"
     },
     {
+      "key": "3fe9ff0cca2c5174",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "4d1004c94adca308",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "4e2bf3817a55368b",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
       "key": "6c6ecfca6d621934",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "80cbf31e06d7f76a",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "83e72138c929dcbe",
+      "topic": "data-centers",
+      "kind": "place"
+    },
+    {
+      "key": "b0ade40896be1d2d",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "b9827d1e9e67de3f",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "bac21859406d4163",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "d78602b7f9e9ecf3",
       "topic": "data-centers",
       "kind": "ordinary words"
     },
@@ -25,6 +90,11 @@
       "key": "2c71f538298461ad",
       "topic": "opioid-settlements",
       "kind": "ordinary words"
+    },
+    {
+      "key": "444d2416fd70c411",
+      "topic": "opioid-settlements",
+      "kind": "place"
     },
     {
       "key": "6616d888b9d2800e",
@@ -57,6 +127,11 @@
       "kind": "place"
     },
     {
+      "key": "266719feee306263",
+      "topic": "surveillance-technology",
+      "kind": "place"
+    },
+    {
       "key": "70dffd020cd48015",
       "topic": "surveillance-technology",
       "kind": "place"
@@ -68,6 +143,11 @@
     },
     {
       "key": "115ac29b6e262356",
+      "topic": "tax-incentives",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "51e0f654d6afbbe2",
       "topic": "tax-incentives",
       "kind": "ordinary words"
     },
@@ -102,9 +182,19 @@
       "kind": "ordinary words"
     },
     {
+      "key": "dc240714a6d7c78c",
+      "topic": "tax-incentives",
+      "kind": "place"
+    },
+    {
       "key": "f1bf83578a74e48c",
       "topic": "tax-incentives",
       "kind": "place"
+    },
+    {
+      "key": "f26f911d1de12760",
+      "topic": "tax-incentives",
+      "kind": "ordinary words"
     }
   ]
 }

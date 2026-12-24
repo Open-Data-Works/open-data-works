@@ -46,7 +46,7 @@ describe("trackers.mjs", { timeout: 30_000 }, () => {
     mkdirSync(files);
     const said = `Appeal by ${NAME}`;
     writeFileSync(join(files, "manifest.json"), JSON.stringify({ build_date: "2026-12-24", files: [] })); // prettier-ignore
-    writeFileSync(join(files, "odw-agenda-items.csv"), `item_id,meeting_id,government_id,section,title,matter_file,action\n1,2,3,${said},"${said}, 12 Elm Street, of the ordinance",${said},Approve the appeal by ${NAME}\n`); // prettier-ignore
+    writeFileSync(join(files, "odw-agenda-items.csv"), `item_id,meeting_id,government_id,agenda_check,section,title,matter_file,action\n1,2,3,not_checked,${said},"${said}, 12 Elm Street, of the ordinance",${said},Approve the appeal by ${NAME}\n`); // prettier-ignore
     writeFileSync(join(files, "odw-meetings.csv"), `meeting_id,body,title\n2,${said},${said}\n`);
     writeFileSync(join(files, "odw-governments.csv"), "government_id,name,state,population\n3,TOWN,OH,10\n"); // prettier-ignore
     const url = pathToFileURL(join(tree.scripts, "lib/trackers-export.mjs")).href;
@@ -56,6 +56,7 @@ describe("trackers.mjs", { timeout: 30_000 }, () => {
     const items = JSON.parse(out) as { title: string }[];
     expect(items).toHaveLength(1);
     expect(items[0]!.title).toContain("Appeal by [name withheld]");
+    expect(items[0]).toMatchObject({ label: "agenda_not_matched" });
     expect(JSON.stringify(items)).not.toMatch(/Zquorvath|Elm Street/);
   });
   it("writes no private name: not from a title, a stored motion, a reader's reason or a verdict", () => {
@@ -64,8 +65,9 @@ describe("trackers.mjs", { timeout: 30_000 }, () => {
     mkdirSync(join(dir, "stored"), { recursive: true });
     mkdirSync(home);
     writeFileSync(join(dir, "manifest.json"), JSON.stringify({ build_date: "2026-12-24", files: [] })); // prettier-ignore
-    const item = (id: number, title: string) => `${id},2,3,civicclerk,Hearings,"${title}",,,,9\n`;
-    writeFileSync(join(dir, "odw-agenda-items.csv"), `item_id,meeting_id,government_id,platform,section,title,matter_file,action,outcome,snapshot_id\n${item(1, keep)}${item(4, drop)}`); // prettier-ignore
+    const item = (id: number, title: string) =>
+      `${id},2,3,civicclerk,matched,Hearings,"${title}",,,,9\n`;
+    writeFileSync(join(dir, "odw-agenda-items.csv"), `item_id,meeting_id,government_id,platform,agenda_check,section,title,matter_file,action,outcome,snapshot_id\n${item(1, keep)}${item(4, drop)}`); // prettier-ignore
     writeFileSync(join(dir, "odw-meetings.csv"), "meeting_id,body,title,meeting_date,detail_url\n2,City Council,Regular,2026-05-01,https://example.gov/1\n"); // prettier-ignore
     writeFileSync(join(dir, "odw-governments.csv"), "government_id,name,state,population\n3,CITY OF EXAMPLE,OH,10\n"); // prettier-ignore
     const body = JSON.stringify([{ agendaObjectItemName: keep, minutesItemVotes: [{ motionName: `Approve the appeal by ${NAME}`, passFail: 1, yesVotes: 5, noVotes: 0 }] }]); // prettier-ignore

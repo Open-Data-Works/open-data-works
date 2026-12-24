@@ -44,8 +44,9 @@ lower-case text such as `matter_key` entirely. The comment rule is a floor too: 
 wordings only, and reads columns that hold a quote or title. A person still reads new quotes.
 `officials-roster/` tables list seat holders from public rosters, so their names are not screened.
 The pre-commit hook runs the same check when a file there changes.
-A phone number, email or comment has no exception; an official text that cites residents
-("WHEREAS, residents ...") is not a comment.
+A phone number or email has no exception; an official text that cites residents
+("WHEREAS, residents ...") is not a comment. A comment has one exception: a row of
+`trackers/<topic>/rows.json` marked `resident_words: true` whose quote has no name left in it.
 
 ## Export rule numbers
 

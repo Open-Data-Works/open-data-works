@@ -4,7 +4,8 @@
 //   email     an address outside the pr-gate allowlist
 //   phone     a phone number
 //   name      a person-like name (core's screenTitle) that nobody has reviewed
-//   comment   a quote that records what a resident said or wrote
+//   comment   a quote that records what a resident said or wrote. One exception: a tracker row that
+//             says so itself (`resident_words: true`) and leaves no name in the quote
 //   excerpt   a stored excerpt holding more than the row's own quote (the text around a quote can
 //             name speakers), or one no row uses
 //
@@ -84,6 +85,21 @@ export function parseCsv(text) {
   return rows;
 }
 
+/** Tracker rows may carry a resident's words when the row says so: the page then prints a note. */
+const TRACKER_ROWS = /^trackers\/[^/]+\/rows\.json$/;
+const NAME = "\\p{Lu}[\\p{L}.'’-]*(?: \\p{Lu}[\\p{L}.'’-]*){1,3}";
+/** Where a speaker's name stands in minutes and speaker lists: the name screen misses many there. */
+const NAMED_SPEAKER = new RegExp(
+  `${NAME},? (?:did not appear|appeared|spoke|expressed|voiced|commented|urged|asked|to appear|to address|regarding|letter)\\b|\\bfrom ${NAME}|\\((?!In Person\\))${NAME}\\)|(?:^\\W*|\\d ?[ap]m\\W+)${NAME} ?(?:-|–|:|and \\p{Lu})`,
+  "u",
+);
+/** A resident's words that name nobody: the row is marked, and neither rule finds a name. */
+export const isMarkedAndNameless = (file, row, text, screen) =>
+  TRACKER_ROWS.test(file) &&
+  row?.resident_words === true &&
+  !screen(text).flagged &&
+  !NAMED_SPEAKER.test(text);
+
 /** Every text of a file as {at, col, text}; `at` is a row id or a line number. */
 export function textsOf(file, content) {
   if (file.endsWith(".csv")) {
@@ -98,14 +114,14 @@ export function textsOf(file, content) {
   }
   if (/\.jsonl?$/.test(file)) {
     const out = [];
-    const walk = (v, col, at) => {
-      if (typeof v === "string") out.push({ at, col, text: v });
-      else if (Array.isArray(v)) v.forEach((x, i) => walk(x, col, at || String(i)));
+    const walk = (v, col, at, row) => {
+      if (typeof v === "string") out.push({ at, col, text: v, row });
+      else if (Array.isArray(v)) v.forEach((x, i) => walk(x, col, at || String(i), row));
       else if (v && typeof v === "object") {
         const id = String(v.row_id ?? v.id ?? v.item_id ?? at);
         for (const [k, x] of Object.entries(v)) {
           out.push({ at: id, col: "key", text: k });
-          walk(x, k, id);
+          walk(x, k, id, v);
         }
       }
     };
@@ -142,13 +158,14 @@ export function reviewKey(file, span) {
 /** One file's findings: [{rule, file, at, key?}]. Never carries the matched text. */
 export function scanFile(file, content, screen, reviewed) {
   const found = [];
-  for (const { at, col, text } of textsOf(file, content)) {
+  for (const { at, col, text, row } of textsOf(file, content)) {
     if (text.length < 6) continue;
     const hit = (rule, key) => found.push({ rule, file, at, ...(key ? { key } : {}) });
     if ((text.match(EMAIL_RE) ?? []).some((a) => !isAllowedEmail(a))) hit("email");
     if (/^https?:\S+$/.test(text)) continue;
     if (PHONE_RE.test(phoneText(text))) hit("phone");
-    if (RECORD_COL.test(col) && isComment(text)) hit("comment");
+    if (RECORD_COL.test(col) && isComment(text) && !isMarkedAndNameless(file, row, text, screen))
+      hit("comment");
     const r = OFFICIALS_FILE.test(file) ? { flagged: false } : screen(text);
     if (!r.flagged) continue;
     for (const span of maskedSpans(text, r.masked)) {

@@ -109,6 +109,24 @@ test("quotes of a resident's comment fail; official wording passes", () => {
     assert.deepEqual(rules("p/e.csv", row(q)), [], q);
 });
 
+test("a tracker row marked as a resident's words passes only when no name is left in it", () => {
+  const file = "trackers/data-centers/rows.json";
+  const row = (quote, more = { resident_words: true }) =>
+    JSON.stringify({ rows: [{ id: "a-1", quote, ...more }] });
+  const ok = "Hear from a citizen regarding cameras ([name withheld])";
+  assert.deepEqual(rules(file, row(ok)), []);
+  assert.deepEqual(rules(file, row(ok, {})), ["comment"]);
+  assert.deepEqual(rules(file, row(ok, { resident_words: "true" })), ["comment"]);
+  assert.deepEqual(rules("p/rows.json", row(ok)), ["comment"]);
+  assert.deepEqual(rules("trackers/data-centers/checks.json", row(ok)), ["comment"]);
+  for (const q of [
+    `Hear from a citizen regarding cameras (${NAME})`,
+    `Residents spoke in opposition. ${NAME} spoke about cameras`,
+    `Public Comment - letter from ${NAME}`,
+  ])
+    assert.ok(rules(file, row(q)).includes("comment"), q);
+});
+
 test("a scheduled public comment is caught by its type, and our own descriptions are not", () => {
   const f = (type) => `id,matter_type,item\na-1,${type},residents spoke in opposition\n`;
   assert.deepEqual(rules("p/e.csv", f("Scheduled Public Comment")), ["comment"]);

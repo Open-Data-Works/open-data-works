@@ -5,7 +5,7 @@ import {
   SITE_FOOTER_HTML,
   SITE_HEADER_HTML,
   SITE_HEAD_FONTS_HTML,
-  TOPIC_ROW_NOTES,
+  topicRowNotes,
   facetCounts,
   fillNames,
   filterTopicRows,
@@ -184,6 +184,10 @@ function item(topic: TrackerTopic, data: TopicData, r: TopicRow): string {
       : "";
   const facts = [
     outcomeWords(r),
+    // The record named no technology, or no kind of tax break: say so, never guess it from a company.
+    topic.facet && !r.detail[topic.facet]
+      ? `${detail_labels[topic.facet] ?? topic.facet}: not named in the record`
+      : "",
     ...topicDetailKeys(data)
       .filter((k) => k !== topic.facet && r.detail[k])
       .map((k) => `${detail_labels[k]}: ${r.detail[k]}`),
@@ -198,7 +202,11 @@ function item(topic: TrackerTopic, data: TopicData, r: TopicRow): string {
 <p class="tkind">${tags.map((t) => `<span class="tag t-none">${esc(t)}</span>`).join(" ")}</p>
 ${title ? `<p>${esc(title)}</p>\n` : ""}<blockquote>${esc(r.quote)}</blockquote>
 <p class="sm">${esc(facts.join(" · "))}</p>
-${r.label && TOPIC_ROW_NOTES[r.label] ? `<p class="sm tnote">${esc(TOPIC_ROW_NOTES[r.label]!)}</p>\n` : ""}<p class="tlinks"><a href="${esc(r.url)}" rel="noopener noreferrer" aria-label="Official record for ${esc(place)}, ${esc(day(r.date))}">Official record</a> ${source}<a href="${esc(link)}" aria-label="Link to item ${esc(r.id)}"><code>${esc(r.id)}</code></a></p>
+${topicRowNotes(r)
+  .map((n) => `<p class="sm tnote">${esc(n)}</p>\n`)
+  .join(
+    "",
+  )}<p class="tlinks"><a href="${esc(r.url)}" rel="noopener noreferrer" aria-label="Official record for ${esc(place)}, ${esc(day(r.date))}">Official record</a> ${source}<a href="${esc(link)}" aria-label="Link to item ${esc(r.id)}"><code>${esc(r.id)}</code></a></p>
 </li>`;
 }
 

@@ -29,6 +29,7 @@ government, at the meeting it reports.
 | `evidence`                                    | `document`, `record` or `partial` (`evidence_levels` in the meta file)                                                                                     |
 | `status`, `hold_reason`                       | Show only `shown` rows. `held` rows are kept with the reason                                                                                               |
 | `label`                                       | Only when the row needs a note. `agenda_not_matched`: the meeting system's record, whose full item list we have not matched to the printed agenda          |
+| `resident_words`                              | `true` when the item only reports what a member of the public said or signed up to say; the page and the CSV say so                                        |
 | `added_on`                                    | The run that added the row                                                                                                                                 |
 
 `meta.json` has the title, definition, `as_of` date, what was `searched` (items, governments,
