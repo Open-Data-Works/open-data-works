@@ -64,6 +64,27 @@ describe("admin routes", () => {
     expect((await run({ apply: "yes" })).status).toBe(400);
   });
 
+  it("logs past website moves for named governments only", async () => {
+    const { env: e } = env();
+    const none = { bind: () => none, all: async () => ({ results: [] }), first: async () => null };
+    const run = (body: unknown) =>
+      app.request("/admin/websites/moves", post("", body), {
+        ...e,
+        GAPMAP_DB: { prepare: () => none },
+      });
+    expect(await (await run({ government_ids: ["12"] })).json()).toEqual({
+      logged: 0,
+      moves: [{ governmentId: "12", status: "no_move" }],
+    });
+    for (const bad of [
+      {},
+      { government_ids: [] },
+      { government_ids: [12] },
+      { government_ids: ["x"] },
+    ])
+      expect((await run(bad)).status).toBe(400);
+  });
+
   it("rejects an unknown source name and lists the known ones", async () => {
     const { env: e } = env();
     const res = await app.request("/admin/sources/nope/snapshot", post("", {}), e);

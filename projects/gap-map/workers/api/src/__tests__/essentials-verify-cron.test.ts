@@ -115,6 +115,19 @@ describe("essentials verification cron", () => {
     await expect(scheduled(at(3), e, ctx)).resolves.toBeUndefined();
   });
 
+  it("follows moved websites once an hour, only while WEBSITE_MOVES is on", async () => {
+    const asksForMoves = async (minute: number, value?: string) => {
+      const { env: e, sql } = env("0");
+      if (value !== undefined) e.WEBSITE_MOVES = value;
+      await scheduled(at(minute), e, ctx);
+      return sql.some((s) => s.includes("FROM flow_runs m"));
+    };
+    expect(await asksForMoves(8, "20")).toBe(true);
+    expect(await asksForMoves(10, "20")).toBe(false);
+    expect(await asksForMoves(8, "0")).toBe(false);
+    expect(await asksForMoves(8)).toBe(false);
+  });
+
   describe("auto-requeue tick", () => {
     const asksCohort = (sql: string[]) => sql.some((s) => s.includes("notices_news"));
     const withRequeue = (value?: string, batch = "0") => {

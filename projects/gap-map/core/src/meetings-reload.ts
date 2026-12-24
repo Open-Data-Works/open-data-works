@@ -15,6 +15,7 @@ import {
 } from "./meetings.js";
 import type { MeetingPlatform } from "./meetings.js";
 import { clientOpenSql } from "./client-refusals.js";
+import { SOURCE_MOVED_FLOW } from "./website-move-log.js";
 
 export const RELOAD_AFTER_DAYS = 6;
 export const RECENT_DAYS_BACK = 30;
@@ -103,6 +104,9 @@ export const COMPLETE_RECORDED_AFTER = "2026-12-22";
 /** SQL: the days source `listed` was loaded, or failed to, since its last complete load. */
 const TRIED = `SELECT COUNT(DISTINCT substr(f.ran_at, 1, 10)) FROM flow_runs f
   WHERE f.flow = ?3 AND f.subject_id = 'meeting_source:' || listed.id
+    -- What it answered at an address it has since moved from says nothing about the new one.
+    AND f.id > COALESCE((SELECT MAX(v.id) FROM flow_runs v WHERE v.flow = '${SOURCE_MOVED_FLOW}'
+      AND v.subject_id = 'meeting_source:' || listed.id), 0)
     AND substr(f.ran_at, 1, 10) > MAX('${COMPLETE_RECORDED_AFTER}', COALESCE(substr(complete_at, 1, 10), ''))`;
 
 /**

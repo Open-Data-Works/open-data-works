@@ -18,6 +18,9 @@ import {
   verifyEssentialsBatch,
   autoRequeueBatchSize,
   autoRequeueEssentials,
+  isWebsiteMovesTick,
+  runWebsiteMoves,
+  websiteMovesLimit,
   isAutoRequeueTick,
   cronTurns,
   ensureTakedownMark,
@@ -68,6 +71,8 @@ export interface Env {
   NIGHTLY_EXPORT?: string;
   /** Locations per tick the cron sends back from the pre-guard cohorts; unset or 0 is off. */
   ESSENTIALS_AUTO_REQUEUE?: string;
+  /** Governments per hourly run that follows moved websites (website-moves.ts); 0 or unset: off. */
+  WEBSITE_MOVES?: string;
   /**
    * Trust pages (routes/trust.ts): "public" opens /status and /receipts/* to everyone. Unset (the
    * default) or any other value keeps them behind the admin key, so merging publishes nothing.
@@ -536,6 +541,28 @@ export async function scheduled(
   }
   const minute = new Date(controller.scheduledTime).getUTCMinutes();
   await exploreExports(env, minute);
+  const movesLimit = websiteMovesLimit(env);
+  if (movesLimit > 0 && isWebsiteMovesTick(controller.scheduledTime)) {
+    const { serverOf, stats } = tickServers();
+    const { busyServer, runsOn, finish } = await cronTurns(env.GAPMAP_DB);
+    const job = runWebsiteMoves(env.GAPMAP_DB, env.SOURCES, {
+      limit: movesLimit,
+      verify: { serverOf, busyServer, runsOn },
+    })
+      .then((r) => {
+        const { rechecked, skipped } = r.forwarded;
+        const did = rechecked + skipped + r.moves.followed + r.moves.skipped + r.sourcesMoved;
+        if (did > 0) log.info("website moves tick", { ...r, count: did });
+        return rechecked > 0;
+      })
+      .catch((err: unknown) => {
+        log.error("website moves tick failed", { error: err, error_kind: "website_moves" });
+        return true;
+      })
+      .finally(() => finish(stats));
+    ctx.waitUntil(job);
+    if (await job) return; // this minute's requests were the re-checks'
+  }
   const essentialsLimit = essentialsVerifyBatchSize(env);
   if (essentialsLimit > 0 && isEssentialsVerifyTick(controller.scheduledTime)) {
     const { serverOf, stats } = tickServers();

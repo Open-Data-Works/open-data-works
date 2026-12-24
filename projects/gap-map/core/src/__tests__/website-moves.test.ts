@@ -1,0 +1,434 @@
+import { readFileSync as read } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { recordVerifications, type VerifyReport } from "../essentials-verify.js";
+import { recordMeetingFetchFailure, recordMeetingSnapshot } from "../meetings.js";
+import { listDueMeetingSources } from "../meetings-reload.js";
+import {
+  FORWARD_RECHECK_STATUSES,
+  MAX_WEBSITE_MOVES,
+  MOVE_FOLLOWED_STATUSES,
+  followMoves,
+  isWebsiteMovesTick,
+  logPastMoves,
+  moveMeetingSources,
+  recheckForwarded,
+  runWebsiteMoves,
+  websiteMovesLimit,
+} from "../website-moves.js";
+import { forwardedHosts, isVendorHost, movedHosts, sameAgendaPdfSql } from "../website-move-log.js";
+import {
+  WITHDRAWALS_PER_DAY,
+  WITHDRAWAL_FLOW,
+  verifyWebsiteCandidates,
+} from "../website-verify.js";
+import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+
+const OLD = "https://www.oakmere.org";
+const NEW = "https://www.oakmere.gov";
+const NOW = "2026-12-24T12:00:00.000Z";
+const HOME = `<title>Town of Oakmere</title><nav>Agendas Minutes Clerk Council Permits</nav>
+  <p>Town of Oakmere, Indiana</p>`;
+const PARKED = `<title>oakmere.org is for sale</title><p>Buy this domain. This domain is for sale.</p>`;
+
+/** Answers of a pretend web: a page's text, or where it forwards. Everything else is a 404. */
+type Web = Record<string, string | { to: string } | { status: number }>;
+
+async function town(web: Web = {}, count = 1) {
+  const { db, sqlite } = await migratedD1();
+  const ids = Array.from({ length: count }, (_, i) => `g${i + 1}`);
+  seedGovernments(
+    sqlite,
+    ids.map((id) => ({ id, name: "TOWN OF OAKMERE" })),
+  );
+  sqlite.exec("UPDATE governments SET gov_type = 'municipal'");
+  ids.forEach((id, i) => {
+    const url = i === 0 ? `${OLD}/` : `https://www.oakmere${i + 1}.org/`;
+    sqlite.exec(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at)
+      VALUES (${i + 1}, '${id}', '${url}', 'directory', '2026-10-01', 'accepted', '2026-10-08T00:00:00Z');
+      INSERT INTO government_websites (government_id, website_url, status, candidate_id, checked_at, updated_at)
+      VALUES ('${id}', '${url}', 'found', ${i + 1}, '2026-10-08', '2026-10-08')`);
+  });
+  const asked: string[] = [];
+  const fetchImpl = ((url: string) => {
+    asked.push(url);
+    const a = web[url] ?? { status: 404 };
+    const res =
+      typeof a === "string"
+        ? new Response(a, { status: 200, headers: { "content-type": "text/html" } })
+        : "to" in a
+          ? new Response(null, { status: 301, headers: { location: a.to } })
+          : new Response("", { status: a.status });
+    Object.defineProperty(res, "url", { value: url });
+    return Promise.resolve(res);
+  }) as unknown as typeof fetch;
+  const bucket = { put: () => Promise.resolve(null) } as unknown as R2Bucket;
+  const verify = {
+    fetchImpl,
+    sleep: () => Promise.resolve(),
+    now: () => new Date(NOW),
+  };
+  const rows = (sql: string) => sqlite.prepare(sql).all();
+  const location = (id: number, url: string, more = "") =>
+    sqlite.exec(`INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+        host_kind, method, score, label, verdict, found_at, verified_at)
+      VALUES (${id}, 'g1', 1, 'meetings', '${url}', 'own_site', 'module_path', 0.9, 'Agendas',
+              'confirmed', '2026-10-09', '2026-10-09');${more}`);
+  const site = () => rows("SELECT website_url, status FROM government_websites")[0];
+  const statuses = (flow: string) =>
+    rows(`SELECT status FROM flow_runs WHERE flow = '${flow}' ORDER BY id`).map((r) => r["status"]);
+  const forwarded = (id = "g1", from = "oakmere.org", at = "2026-12-23T00:00:00Z", c = 1) =>
+    sqlite.exec(`INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at)
+      VALUES ('website_forwarded', '${id}', 'page', '{"from":"${from}","website_candidate_id":${c}}', '${at}')`);
+  return { db, sqlite, bucket, verify, asked, rows, location, site, statuses, forwarded };
+}
+const recheck = (t: Awaited<ReturnType<typeof town>>, limit = 20) =>
+  recheckForwarded(t.db, t.bucket, { limit, verify: t.verify });
+const check = (t: Awaited<ReturnType<typeof town>>) =>
+  verifyWebsiteCandidates(t.db, t.bucket, { limit: 1, candidateIds: [1], ...t.verify });
+
+const MOVED_WEB: Web = { [`${OLD}/`]: { to: `${NEW}/` }, [`${NEW}/`]: HOME };
+const report = (locationId: number, finalUrl: string, body: string): VerifyReport => ({
+  locationId,
+  access: "ok",
+  fetchedAt: NOW,
+  status: 200,
+  finalUrl,
+  contentType: "text/html",
+  body,
+});
+const AC_BODY = `<title>Agenda Center</title><h1>Agenda Center</h1><p>${"Town council agendas and minutes. ".repeat(12)}</p>
+  <a href="/AgendaCenter/ViewFile/Agenda/_12152026-114">Agenda</a>`;
+
+describe("what counts as a move", () => {
+  it("is the website's own host forwarded to another", () => {
+    expect(forwardedHosts(`${OLD}/`, `${OLD}/a`, `${NEW}/a`)).toEqual({
+      from: "oakmere.org",
+      to: "oakmere.gov",
+    });
+    expect(forwardedHosts(`${OLD}/`, `${OLD}/a`, "https://oakmere.org/b")).toBeNull();
+    expect(forwardedHosts(`${OLD}/`, `${OLD}/a`, "https://docs.oakmere.org/a")).toBeNull();
+    expect(forwardedHosts(`${OLD}/`, "https://other.org/a", `${NEW}/a`)).toBeNull();
+    expect(forwardedHosts(`${OLD}/`, `${OLD}/a`, "")).toBeNull();
+  });
+  it("is never onto a vendor's own address", () => {
+    for (const h of [
+      "in-oakmere.civicplus.com",
+      "cms2.revize.com",
+      "library.municode.com",
+      "oakmere.granicus.com",
+    ]) {
+      expect(isVendorHost(h), h).toBe(true);
+      expect(forwardedHosts(`${OLD}/`, `${OLD}/a`, `https://${h}/a`), h).toBeNull();
+      expect(movedHosts(`${OLD}/`, `https://${h}/`), h).toBeNull();
+    }
+    expect(isVendorHost("notrevize.com")).toBe(false);
+  });
+});
+
+describe("reacting to a forwarded page", () => {
+  it("logs a civic page and the website's own AgendaCenter that answer from another host", async () => {
+    const t = await town();
+    t.location(1, `${OLD}/AgendaCenter`);
+    t.sqlite.exec("UPDATE essential_locations SET verified_at = NULL");
+    await recordVerifications(
+      t.db,
+      t.bucket,
+      [report(1, `${NEW}/AgendaCenter`, AC_BODY)],
+      "cron",
+      () => new Date(NOW),
+    );
+    t.sqlite.exec(`INSERT INTO meeting_sources (id, government_id, website_candidate_id,
+        essential_location_id, platform, tenant, portal_url, status, created_at)
+      VALUES (7, 'g1', 1, 1, 'agendacenter', '${OLD}', '${OLD}/AgendaCenter', 'active', '2026-10-10')`);
+    const failure = { meetingSourceId: 7, url: `${OLD}/AgendaCenter` };
+    await recordMeetingFetchFailure(t.db, { ...failure, reason: "redirected_off_tenant" });
+    await recordMeetingFetchFailure(t.db, { ...failure, reason: "timeout" });
+    expect(t.statuses("website_forwarded")).toEqual(["page", "agendacenter"]);
+  });
+
+  it("re-checks the website once, and the verifier moves it", async () => {
+    const t = await town(MOVED_WEB);
+    t.forwarded();
+    t.forwarded();
+    expect(await recheck(t)).toMatchObject({ rechecked: 1, skipped: 0 });
+    expect(t.site()).toMatchObject({ website_url: `${NEW}/`, status: "found" });
+    expect(t.statuses("website_moved")).toEqual(["moved"]);
+    const asked = t.asked.length;
+    // The same signals, and a new one in the same month, ask for nothing more.
+    t.forwarded("g1", "oakmere.org", "2026-12-24T13:00:00Z");
+    expect(await recheck(t)).toMatchObject({ rechecked: 0, skipped: 0 });
+    expect(t.asked).toHaveLength(asked);
+  });
+
+  it("does not ask a website that refused us, or one found again since", async () => {
+    const t = await town(MOVED_WEB, 2);
+    t.sqlite.exec(`INSERT INTO flow_runs (flow, subject_id, status, method, note, detail, ran_at)
+      VALUES ('website_verify', 'g1', 'inconclusive', 'worker', '${OLD}/',
+        '{"candidate_id":1,"http_status":403,"final_url":"${OLD}/","reasons":["blocked"]}',
+        '2026-12-20T00:00:00Z')`);
+    t.forwarded("g1");
+    t.forwarded("g2", "oakmere2.org", "2026-10-01T00:00:00Z", 2);
+    expect(await recheck(t)).toMatchObject({ rechecked: 0, skipped: 2 });
+    expect(t.asked).toEqual([]);
+    expect(t.statuses("website_forward_recheck")).toEqual(["refused", "superseded"]);
+  });
+
+  it("works off a vendor-wide move a few at a time", async () => {
+    const t = await town({}, 7);
+    for (let i = 1; i <= 7; i++)
+      t.forwarded(`g${i}`, i === 1 ? "oakmere.org" : `oakmere${i}.org`, undefined, i);
+    expect((await recheck(t, 3)).rechecked).toBe(3);
+    expect((await recheck(t, 3)).rechecked).toBe(3);
+    expect((await recheck(t, 3)).rechecked).toBe(1);
+    expect((await recheck(t, 3)).rechecked).toBe(0);
+  });
+
+  it("a parked domain is no move: nothing is carried over", async () => {
+    const t = await town({
+      [`${OLD}/`]: { to: "https://parking.example/" },
+      "https://parking.example/": PARKED,
+    });
+    t.location(1, `${OLD}/AgendaCenter`);
+    t.forwarded();
+    const r = await recheck(t);
+    expect(r.verify?.verdicts).not.toHaveProperty("accepted");
+    expect(t.statuses("website_moved")).toEqual([]);
+    expect(await followMoves(t.db, { limit: 20 })).toEqual({
+      followed: 0,
+      skipped: 0,
+      proposed: 0,
+    });
+    expect(t.rows("SELECT id FROM essential_locations")).toHaveLength(1);
+  });
+
+  it("holds a withdrawal when the day's cap is spent, unlike a person's own check", async () => {
+    const t = await town({ [`${OLD}/`]: PARKED });
+    const spent = Array.from(
+      { length: WITHDRAWALS_PER_DAY },
+      () => `('${WITHDRAWAL_FLOW}', '2026-12-24', 'withdrawn', '2026-12-24T11:00:00.000Z')`,
+    );
+    t.sqlite.exec(
+      `INSERT INTO flow_runs (flow, subject_id, status, ran_at) VALUES ${spent.join(",")}`,
+    );
+    t.forwarded();
+    expect((await recheck(t)).verify).toMatchObject({ held: 1, websitesWithdrawn: 0 });
+    expect(t.site()).toMatchObject({ website_url: `${OLD}/`, status: "found" });
+    expect(await check(t)).toMatchObject({ held: 0, websitesWithdrawn: 1 });
+  });
+});
+
+describe("following a move", () => {
+  const moved = async (web = MOVED_WEB) => {
+    const t = await town(web);
+    t.location(1, `${OLD}/AgendaCenter`);
+    t.location(2, `${OLD}/Archive.aspx?AMID=36`, "");
+    t.location(3, "https://oakmere.legistar.com/Calendar.aspx");
+    await check(t);
+    return t;
+  };
+
+  it("proposes the same paths on the new host, for the verifier to judge", async () => {
+    const t = await moved();
+    expect(await followMoves(t.db, { limit: 20, now: new Date(NOW) })).toEqual({
+      followed: 1,
+      skipped: 0,
+      proposed: 2,
+    });
+    expect(
+      t.rows(
+        "SELECT url, verdict, score, label, verified_at FROM essential_locations WHERE id > 3",
+      ),
+    ).toEqual([
+      {
+        url: `${NEW}/AgendaCenter`,
+        verdict: "pending",
+        score: 0.9,
+        label: "Agendas",
+        verified_at: null,
+      },
+      {
+        url: `${NEW}/Archive.aspx?AMID=36`,
+        verdict: "pending",
+        score: 0.9,
+        label: "Agendas",
+        verified_at: null,
+      },
+    ]);
+    expect(await followMoves(t.db, { limit: 20 })).toEqual({
+      followed: 0,
+      skipped: 0,
+      proposed: 0,
+    });
+  });
+
+  it("shows the new address once confirmed, even beside a better-scored old one", async () => {
+    const t = await moved();
+    await followMoves(t.db, { limit: 20 });
+    t.sqlite.exec("UPDATE essential_locations SET score = 0.1 WHERE id = 4");
+    t.sqlite.exec("DELETE FROM essential_locations WHERE id IN (2, 3, 5)");
+    await recordVerifications(
+      t.db,
+      t.bucket,
+      [report(4, `${NEW}/AgendaCenter`, AC_BODY)],
+      "cron",
+      () => new Date(NOW),
+    );
+    expect(
+      t.rows("SELECT status, location_id FROM government_essentials WHERE category = 'meetings'"),
+    ).toEqual([{ status: "found", location_id: 4 }]);
+  });
+
+  it("a website that lands on a vendor's own address is not followed", async () => {
+    const vendor = "https://in-oakmere.civicplus.com/";
+    const t = await moved({ [`${OLD}/`]: { to: vendor }, [vendor]: HOME });
+    expect(t.statuses("website_moved")).toEqual([]);
+    expect(t.site()).toMatchObject({ website_url: `${OLD}/` });
+  });
+
+  it("a redirect that turns around leaves the old move unfollowed and returns to the old links", async () => {
+    const web: Web = { ...MOVED_WEB };
+    const t = await moved(web);
+    // Before the first move was followed, the domains swap roles.
+    web[`${OLD}/`] = HOME;
+    web[`${NEW}/`] = { to: `${OLD}/` };
+    await check(t);
+    expect(t.site()).toMatchObject({ website_url: `${OLD}/` });
+    expect(await followMoves(t.db, { limit: 20 })).toEqual({
+      followed: 1,
+      skipped: 1,
+      proposed: 0,
+    });
+    expect(t.statuses("website_move_followed")).toEqual(["superseded", "followed"]);
+    expect(t.rows("SELECT id FROM essential_locations")).toHaveLength(3);
+  });
+
+  it("proposes nothing on a new host that refused us", async () => {
+    const t = await moved();
+    t.sqlite.exec(`INSERT INTO flow_runs (flow, subject_id, status, method, note, detail, ran_at)
+      VALUES ('website_verify', 'g1', 'inconclusive', 'worker', '${NEW}/',
+        '{"candidate_id":1,"http_status":403,"final_url":"${NEW}/","reasons":["blocked"]}',
+        '2026-12-24T12:30:00Z')`);
+    expect(
+      await followMoves(t.db, { limit: 20, now: new Date("2026-12-24T13:00:00Z") }),
+    ).toMatchObject({ followed: 0, skipped: 1, proposed: 0 });
+    expect(t.statuses("website_move_followed")).toEqual(["refused"]);
+  });
+
+  it("does not carry paths from or to a page on another government's site", async () => {
+    const t = await moved();
+    t.sqlite.exec(`UPDATE government_websites SET website_url = '${NEW}/360/Town-of-Oakmere'`);
+    await followMoves(t.db, { limit: 20 });
+    expect(t.statuses("website_move_followed")).toEqual(["not_whole_site"]);
+  });
+
+  it("logs moves older than the log from the checks on record, once", async () => {
+    const t = await moved();
+    t.sqlite.exec("DELETE FROM flow_runs WHERE flow = 'website_moved'");
+    expect(await logPastMoves(t.db, ["g1"])).toEqual([{ governmentId: "g1", status: "no_move" }]);
+    t.sqlite.exec(`INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at)
+      VALUES ('website_verify', 'g1', 'accepted', '{"candidate_id":1,"final_url":"${OLD}/"}', '2026-10-08')`);
+    const past = { governmentId: "g1", from: "oakmere.org", to: "oakmere.gov" };
+    expect(await logPastMoves(t.db, ["g1"])).toEqual([{ ...past, status: "logged" }]);
+    expect(await logPastMoves(t.db, ["g1"])).toEqual([{ ...past, status: "already_logged" }]);
+    expect(await followMoves(t.db, { limit: 20 })).toMatchObject({ followed: 1, proposed: 2 });
+  });
+});
+
+// The package targets Workers: node:fs has no types here.
+const readText = read as unknown as (path: URL, encoding: "utf8") => string;
+const PAGE = readText(
+  new URL("./fixtures/meetings/agendacenter-watsonville.html", import.meta.url),
+  "utf8",
+);
+
+describe("the AgendaCenter moves with the website", () => {
+  const listing = (host: string) => ({
+    meetingSourceId: 7,
+    url: `${host}/AgendaCenter`,
+    contentType: "text/html",
+    body: `${PAGE}<!-- ${host} -->`,
+  });
+
+  it("keeps one source, one meeting and one row a document", async () => {
+    const t = await town(MOVED_WEB);
+    t.location(1, `${OLD}/AgendaCenter`);
+    t.sqlite.exec(`INSERT INTO meeting_sources (id, government_id, website_candidate_id,
+        essential_location_id, platform, tenant, portal_url, status, created_at)
+      VALUES (7, 'g1', 1, 1, 'agendacenter', '${OLD}', '${OLD}/AgendaCenter', 'active', '2026-10-10')`);
+    await recordMeetingSnapshot(t.db, t.bucket, listing(OLD), new Date("2026-12-16T00:00:00Z"));
+    const counts = () =>
+      t.rows(`SELECT (SELECT COUNT(*) FROM meeting_sources) sources,
+        (SELECT COUNT(*) FROM meetings) meetings, (SELECT COUNT(*) FROM meeting_documents) documents`)[0];
+    const before = counts();
+    expect(before).toMatchObject({ sources: 1 });
+    expect(before!["documents"]).toBeGreaterThan(2);
+    for (const day of ["20", "21", "22"])
+      await recordMeetingFetchFailure(
+        t.db,
+        { meetingSourceId: 7, url: `${OLD}/AgendaCenter`, reason: "redirected_off_tenant" },
+        new Date(`2026-12-${day}T00:00:00Z`),
+      );
+
+    // Hour 1: the website is re-checked and moves. Hour 2: its links are proposed.
+    const run = () => runWebsiteMoves(t.db, t.bucket, { limit: 20, verify: t.verify });
+    expect((await run()).forwarded.rechecked).toBe(1);
+    expect((await run()).moves.proposed).toBe(1);
+    expect(await moveMeetingSources(t.db)).toBe(0); // its new link is not confirmed yet
+    t.sqlite.exec(
+      "UPDATE essential_locations SET verdict = 'confirmed', verified_at = '2026-12-24' WHERE id = 2",
+    );
+    expect((await run()).sourcesMoved).toBe(1);
+    expect(t.rows("SELECT id, tenant, essential_location_id, status FROM meeting_sources")).toEqual(
+      [{ id: 7, tenant: NEW, essential_location_id: 2, status: "active" }],
+    );
+    expect((await run()).sourcesMoved).toBe(0);
+    // The failures were the old address's: the new one is due at once.
+    const due = await listDueMeetingSources(t.db, { now: new Date(NOW) });
+    expect(due.map((d) => d.tenant)).toEqual([NEW]);
+
+    await recordMeetingSnapshot(t.db, t.bucket, listing(NEW), new Date(NOW));
+    expect(counts()).toEqual(before);
+    expect(
+      t.rows(`SELECT url FROM meeting_documents WHERE url LIKE '${OLD}/%'
+              UNION ALL SELECT agenda_url FROM meetings WHERE agenda_url LIKE '${OLD}/%'`),
+    ).toEqual([]);
+  });
+});
+
+describe("an agenda already read", () => {
+  it("is the same PDF after the website moved, and another one at another path", async () => {
+    const { sqlite } = await migratedD1();
+    const same = (a: string, b: string) =>
+      sqlite.prepare(`SELECT ${sameAgendaPdfSql(`'${a}'`, `'${b}'`)} AS same`).get()?.["same"];
+    const pdf = "/AgendaCenter/ViewFile/Agenda/_12152026-114";
+    expect(same(OLD + pdf, NEW + pdf)).toBe(1);
+    expect(same(OLD + pdf, `${OLD}/AgendaCenter/ViewFile/Agenda/_12152026-115`)).toBe(0);
+    expect(same("https://a.org/x.pdf", "https://b.org/x.pdf")).toBe(0);
+  });
+});
+
+describe("the hourly job's switch and vocabularies", () => {
+  it("is off unless WEBSITE_MOVES is a number, and capped", () => {
+    expect(websiteMovesLimit({})).toBe(0);
+    expect(websiteMovesLimit({ WEBSITE_MOVES: "0" })).toBe(0);
+    expect(websiteMovesLimit({ WEBSITE_MOVES: "all" })).toBe(0);
+    expect(websiteMovesLimit({ WEBSITE_MOVES: "20" })).toBe(20);
+    expect(websiteMovesLimit({ WEBSITE_MOVES: "999" })).toBe(MAX_WEBSITE_MOVES);
+    const hours = Array.from({ length: 60 }, (_, m) => Date.UTC(2026, 11, 24, 5, m));
+    expect(hours.filter(isWebsiteMovesTick)).toHaveLength(1);
+  });
+  it("lists every status", () => {
+    expect([...FORWARD_RECHECK_STATUSES]).toEqual([
+      "rechecked",
+      "refused",
+      "superseded",
+      "outside",
+    ]);
+    expect([...MOVE_FOLLOWED_STATUSES]).toEqual([
+      "followed",
+      "refused",
+      "superseded",
+      "not_whole_site",
+    ]);
+  });
+});

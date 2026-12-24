@@ -448,7 +448,10 @@ describe("verifyEssentialsBatch: etiquette and limits", () => {
   const lastReason = (sqlite: Awaited<ReturnType<typeof seed>>["sqlite"]) =>
     (
       sqlite
-        .prepare(`SELECT json_extract(detail, '$.reason') reason FROM flow_runs ORDER BY id DESC`)
+        .prepare(
+          `SELECT json_extract(detail, '$.reason') reason FROM flow_runs
+           WHERE flow = 'essentials_verify' ORDER BY id DESC`,
+        )
         .get() as { reason: string }
     ).reason;
 

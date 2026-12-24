@@ -21,6 +21,7 @@ import { PACKET_MINUTES_KIND } from "./packet-minutes-kind.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { MAX_MEETING_RESPONSE_BYTES } from "./meeting-limits.js";
+import { FORWARDED_FLOW, MOVED_FLOW, SOURCE_MOVED_FLOW } from "./website-move-log.js";
 import { recordSaysCancelled, titleSaysCancelled } from "./meeting-flags.js";
 import {
   isHomePage,
@@ -2003,6 +2004,88 @@ async function agendaCenterSpellings(
 }
 
 /**
+ * A government's AgendaCenter moved with its website (website-moves.ts): the source on the old
+ * domain takes the new one, so its meetings stay the same rows. A second source would list every
+ * meeting twice. Only for a source whose host the log says the website moved from, and only while
+ * the government has no source on the new host.
+ */
+async function moveAgendaCenters(
+  db: D1Database,
+  wanted: readonly {
+    row: { id: number; government_id: string; website_candidate_id: number; url: string };
+    platform: MeetingPlatform;
+    tenant: string;
+  }[],
+  at: string,
+): Promise<number> {
+  const sites = wanted.filter((w) => w.platform === "agendacenter");
+  const ids = [...new Set(sites.map((w) => w.row.government_id))];
+  const moves = new Map<string, Set<string>>();
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const { results } = await db
+      .prepare(
+        `SELECT subject_id, json_extract(detail, '$.from') AS host FROM flow_runs
+         WHERE flow = '${MOVED_FLOW}' AND subject_id IN (${chunk.map(() => "?").join(",")})`,
+      )
+      .bind(...chunk)
+      .all<{ subject_id: string; host: string }>();
+    for (const r of results)
+      moves.set(r.subject_id, (moves.get(r.subject_id) ?? new Set()).add(r.host));
+  }
+  let moved = 0;
+  for (const w of sites) {
+    const from = moves.get(w.row.government_id);
+    if (!from) continue;
+    const { results: sources } = await db
+      .prepare(
+        `SELECT id, tenant, status FROM meeting_sources
+         WHERE government_id = ? AND platform = 'agendacenter' ORDER BY id`,
+      )
+      .bind(w.row.government_id)
+      .all<{ id: number; tenant: string; status: string }>();
+    if (sources.some((s) => bareHost(s.tenant) === bareHost(w.tenant))) continue;
+    const old = sources.find((s) => s.status !== "shared" && from.has(bareHost(s.tenant) ?? ""));
+    if (!old) continue;
+    await db.batch([
+      db
+        .prepare(
+          `UPDATE meeting_sources SET tenant = ?, portal_url = ?, essential_location_id = ?,
+                  website_candidate_id = ?, status = 'active', last_outcome = NULL
+           WHERE id = ? AND tenant = ?`,
+        )
+        .bind(w.tenant, w.row.url, w.row.id, w.row.website_candidate_id, old.id, old.tenant),
+      db
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at)
+           VALUES (?, ?, 'moved', ?, ?)`,
+        )
+        .bind(
+          SOURCE_MOVED_FLOW,
+          `meeting_source:${old.id}`,
+          JSON.stringify({ from: old.tenant, to: w.tenant, location_id: w.row.id }),
+          at,
+        ),
+    ]);
+    moved++;
+  }
+  return moved;
+}
+
+/** The addresses an AgendaCenter source had before it moved, its present one left out. */
+async function formerTenants(db: D1Database, source: SourceRecord): Promise<string[]> {
+  if (source.platform !== "agendacenter") return [];
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT json_extract(detail, '$.from') AS tenant FROM flow_runs
+       WHERE flow = '${SOURCE_MOVED_FLOW}' AND subject_id = ?`,
+    )
+    .bind(`meeting_source:${source.id}`)
+    .all<{ tenant: string }>();
+  return results.map((r) => r.tenant).filter((t) => t !== source.tenant);
+}
+
+/**
  * Turns meetings locations (layer 2) into meeting sources: every CONFIRMED location on the website
  * layer 1 currently stands behind, whose URL is a supported platform. AgendaCenter must be on the
  * government's own site (a county's AgendaCenter its towns link to lists the county's boards). A
@@ -2139,6 +2222,11 @@ export async function refreshMeetingSources(
       })),
   );
   const held = new Set(holds.map((h) => h.locationId));
+  const movedSources = await moveAgendaCenters(
+    db,
+    wanted.filter((w) => !claimedByOthers(w) && !held.has(w.row.id)),
+    at,
+  );
   const spelling = await agendaCenterSpellings(db, wanted);
 
   let shared = 0;
@@ -2175,7 +2263,7 @@ export async function refreshMeetingSources(
         ),
     );
   }
-  let changed = 0;
+  let changed = movedSources;
   for (let i = 0; i < statements.length; i += 50) {
     const out = (await db.batch(statements.slice(i, i + 50))) as {
       meta?: { changes?: number };
@@ -2492,7 +2580,8 @@ export async function recordMeetingSnapshot(
     });
   }
 
-  const documents = await writeMeetingDepth(db, src.id, meetings, snap.snapshotId, at);
+  const former = await formerTenants(db, src);
+  const documents = await writeMeetingDepth(db, src, former, meetings, snap.snapshotId, at);
   const placeholdersRemoved = await removeStoredPlaceholders(db, src.id, dates.placeholderIds);
   const placeholdersWithdrawn = await withdrawStoredPlaceholders(
     db,
@@ -2585,10 +2674,13 @@ function multiRow(
  * and a meeting_documents row per listed document. A document a later listing drops is kept (rows
  * are never deleted); a changed kind, label or format moves it to this snapshot. Multi-row
  * statements keep a 1,000-meeting page to a few dozen queries. Returns documents added or changed.
+ * A document listed again after its AgendaCenter moved (`former` addresses) keeps its row, with the
+ * new address: the address is what tells two documents apart.
  */
 async function writeMeetingDepth(
   db: D1Database,
-  sourceId: number,
+  source: SourceRecord,
+  former: readonly string[],
   meetings: readonly ParsedMeeting[],
   snapshotId: number,
   at: string,
@@ -2602,7 +2694,7 @@ async function writeMeetingDepth(
         `SELECT id, vendor_event_id FROM meetings
          WHERE meeting_source_id = ? AND vendor_event_id IN (${chunk.map(() => "?").join(",")})`,
       )
-      .bind(sourceId, ...chunk)
+      .bind(source.id, ...chunk)
       .all<{ id: number; vendor_event_id: string }>();
     for (const r of results) idOf.set(r.vendor_event_id, r.id);
   }
@@ -2623,6 +2715,21 @@ async function writeMeetingDepth(
   const docRows = [...byId].flatMap(([id, m]) =>
     m.documents.map((d) => [id, d.kind, d.label, d.url, d.format, snapshotId, at, at]),
   );
+  const readdressed = [...byId].flatMap(([id, m]) =>
+    m.documents
+      .filter((d) => d.url.startsWith(`${source.tenant}/`))
+      .flatMap((d) =>
+        former.map((tenant) =>
+          db
+            .prepare(
+              `UPDATE OR IGNORE meeting_documents SET url = ?, snapshot_id = ?, updated_at = ?
+               WHERE meeting_id = ? AND url = ?`,
+            )
+            .bind(d.url, snapshotId, at, id, tenant + d.url.slice(source.tenant.length)),
+        ),
+      ),
+  );
+  await runBatched(db, readdressed);
   await runBatched(
     db,
     multiRow(
@@ -3422,6 +3529,24 @@ export async function recordMeetingFetchFailure(
     detail: { url: input.url.slice(0, 500) },
   });
   await markSource(db, src.id, "fetch_failed", now.toISOString());
+  if (src.platform !== "agendacenter" || input.reason !== "redirected_off_tenant") return;
+  // The website's own AgendaCenter answers from another host: maybe the website moved.
+  const website = await db
+    .prepare(
+      `SELECT website_url, candidate_id FROM government_websites
+       WHERE government_id = ? AND status = 'found'`,
+    )
+    .bind(src.government_id)
+    .first<{ website_url: string | null; candidate_id: number | null }>();
+  const from = bareHost(src.tenant);
+  if (!website || from === null || bareHost(website.website_url ?? "") !== from) return;
+  await recordFlowRun(db, {
+    flow: FORWARDED_FLOW,
+    subjectId: src.government_id,
+    status: "agendacenter",
+    detail: { from, website_candidate_id: website.candidate_id, meeting_source_id: src.id },
+    ranAt: now.toISOString(),
+  });
 }
 
 /** Validates the body of `POST /admin/meetings/responses`. */

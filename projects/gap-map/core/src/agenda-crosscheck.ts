@@ -14,6 +14,7 @@
 // table: a verdict for an older tree does not count. Nothing here publishes anything.
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { sameAgendaPdfSql } from "./website-move-log.js";
 import {
   AGENDA_ITEMS_FLOW,
   PLATFORM_TOKEN_RE,
@@ -1612,7 +1613,7 @@ export function agendaItemPublishableSql(alias: string): string {
           AND f2.status IN ('loaded', 'parse_failed') AND f2.method = 'items')
         AND f.status = 'loaded'
         AND json_extract(f.detail, '$.parser') IN (${AGENDA_PDF_CHECKED_PARSERS.map((v) => `'${v}'`).join(", ")})
-        AND json_extract(f.detail, '$.url') = substr(gm.agenda_url, 1, 500)))
+        AND ${sameAgendaPdfSql("json_extract(f.detail, '$.url')", "substr(gm.agenda_url, 1, 500)")}))
     AND (${alias}.platform <> 'civicclerk' OR NOT EXISTS (
       SELECT 1 FROM flow_runs f WHERE f.status = 'template' AND f.id = (
         SELECT MAX(f2.id) FROM flow_runs f2 WHERE f2.flow = '${AGENDA_CROSSCHECK_FLOW}'

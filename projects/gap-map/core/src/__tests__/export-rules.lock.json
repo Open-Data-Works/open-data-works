@@ -15,12 +15,12 @@
     }
   },
   "meetings_full": {
-    "rules": "agenda_check_rule=2 export_rules=9 name_screen_rules=full-v1 outcome_reading_rule=2",
+    "rules": "agenda_check_rule=2 export_rules=10 name_screen_rules=full-v1 outcome_reading_rule=2",
     "tables": {
       "meetings": "6bedf4069aab26ca",
       "meeting_pages": "f3ac5ebc63636142",
-      "agenda_items": "8463519720e72fd4",
-      "agenda_item_votes": "18c63dc22a89160b"
+      "agenda_items": "8081f6fb4ee76adb",
+      "agenda_item_votes": "354b298b3c7f0d13"
     }
   },
   "links_names": {
@@ -31,10 +31,10 @@
     }
   },
   "links_full": {
-    "rules": "agenda_check_rule=2 export_rules=2 name_screen_rules=full-v1",
+    "rules": "agenda_check_rule=2 export_rules=3 name_screen_rules=full-v1",
     "tables": {
       "meeting_documents": "6c53736fd37c9fc0",
-      "agenda_item_attachments": "306c97d8e787d142"
+      "agenda_item_attachments": "d216ff8ddccf1e1c"
     }
   },
   "finance": {

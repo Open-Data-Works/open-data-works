@@ -24,6 +24,7 @@ import type { LinkEvidence } from "./essentials-link-evidence.js";
 import { storedLinkTo } from "./essentials-link-evidence.js";
 import { ownerPortal } from "./essentials-owner-portal.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { FORWARDED_FLOW, forwardedHosts } from "./website-move-log.js";
 import { slowSiteDelayMs } from "./platform-refusal.js";
 import {
   QUEUE_PAGE,
@@ -1637,6 +1638,7 @@ export async function recordVerifications(
         ...r,
         wallKey,
       });
+      await noteForward(db, loc, r, via);
       continue;
     }
     let key: string | null = null;
@@ -1712,6 +1714,7 @@ export async function recordVerifications(
         ...(owners !== null ? { site_owner: owners } : {}),
       },
     });
+    await noteForward(db, loc, r, via);
     summary.checked++;
     summary[outcome.verdict]++;
   }
@@ -1845,6 +1848,23 @@ const walledReason = (access: VerifyAccess): "blocked_robots" | "blocked" =>
 /** The log's pointer to the stored page of the government's website that has the link. */
 const linkedFrom = (link: LinkEvidence | null): { link_page?: LinkEvidence } =>
   link ? { link_page: link } : {};
+/** Logs a page of the website's own host that was forwarded to another: maybe the site moved. */
+async function noteForward(
+  db: D1Database,
+  loc: PendingRow,
+  r: Pick<VerifyReport, "finalUrl" | "notAsked">,
+  via: string,
+): Promise<void> {
+  const hosts = r.notAsked ? null : forwardedHosts(loc.website_url, loc.url, r.finalUrl);
+  if (hosts === null) return;
+  await recordFlowRun(db, {
+    flow: FORWARDED_FLOW,
+    subjectId: loc.government_id,
+    status: "page",
+    method: via,
+    detail: { ...hosts, website_candidate_id: loc.website_candidate_id, location_id: loc.id },
+  });
+}
 /** Where the answer came from, when a redirect led to another site: that one gave it. */
 const elsewhere = (loc: PendingRow, finalUrl: string | undefined): { final_url?: string } =>
   finalUrl && siteHostOf(finalUrl) !== siteHostOf(loc.url) && !isPrivateUrl(finalUrl)
