@@ -1313,7 +1313,7 @@ const turnout: NumberDataset = {
           headline: "Not shown",
           period: `General election of ${periodText(file.election)}`,
           source: SURVEY_LINK,
-          citation: `The federal election survey's counts for ${place.name} in ${year} do not fit its size or earlier surveys, so CivicDirectory does not show them. Source: ${TURNOUT_LABEL}, ${year}, ${TURNOUT_PAGE_URL}`,
+          citation: `The federal election survey's counts for ${place.name} in ${year} do not fit its size or earlier surveys, so Open Data Works does not show them. Source: ${TURNOUT_LABEL}, ${year}, ${TURNOUT_PAGE_URL}`,
           details: [{ label: "Row in the file", value: facts.rows.join("; ") }],
           cautions: [why, "The survey's own files are at the link."],
         },
