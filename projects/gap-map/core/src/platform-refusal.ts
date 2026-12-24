@@ -363,10 +363,10 @@ export class RefusalStop {
 export const isClientRefusal = (platform: string, reason: string): boolean =>
   (platform === OWN_SITE_PLATFORM ? /^(?:robots_)?wall_\d{3}$/ : /^wall_40[13]$/).test(reason);
 
-/** `flow_runs`: one row per run that stopped asking a platform; subject_id is the platform. */
+/** `flow_runs`: one row per run that stopped asking a platform, and per reopening; subject_id is the platform. */
 export const PLATFORM_REFUSAL_FLOW = "platform_refusal";
-/** Every value `flow_runs.status` takes for this flow. */
-export const PLATFORM_REFUSAL_STATUSES = ["refused"] as const;
+/** Every value `flow_runs.status` takes for this flow. `reopened`: core client-refusals.ts reopenPlatform. */
+export const PLATFORM_REFUSAL_STATUSES = ["refused", "reopened"] as const;
 const MAX_REFUSALS_RECORDED = 50;
 const RECORDED_REASON_RE = /^(?:(?:robots_)?wall_\d{3}|robots|robots_crawl_delay|robots_changed)$/;
 

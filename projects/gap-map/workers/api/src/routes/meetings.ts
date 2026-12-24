@@ -8,11 +8,13 @@ import {
   parseSubpageRead,
   recordSubpageRead,
   parsePlatformRefusal,
+  parsePlatformReopen,
   loadClientRefusals,
   parseClientRefusal,
   recordClientRefusal,
   recordPlatformRefusal,
   releaseClients,
+  reopenPlatform,
   AGENDA_BUSY_MINUTES,
   AGENDA_ITEMS_FLOW,
   MAX_DUE_SOURCES_PAGE,
@@ -239,6 +241,16 @@ meetings.post("/platform-refusal", async (c) => {
     count: input.refusals.length,
   });
   return c.json({ recorded: true });
+});
+
+// POST /admin/meetings/platform-reopen {platform: legistar, reason} — ends the shared host's closing
+// before its date (core reopenPlatform). Only when the principal has decided it, never to retry.
+meetings.post("/platform-reopen", async (c) => {
+  const input = parsePlatformReopen(await readBody(c.req));
+  if ("error" in input) return c.json(input, 400);
+  const reopened = await reopenPlatform(c.env.GAPMAP_DB, input, new Date());
+  if (reopened) log.warn("a closed platform was reopened", { platform: input.platform });
+  return c.json({ reopened });
 });
 
 // POST /admin/meetings/complete {meeting_source_id, since, until, loaded_from, loaded_through,

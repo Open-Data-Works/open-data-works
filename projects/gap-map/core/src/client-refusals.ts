@@ -3,7 +3,9 @@
  * (webapi.legistar.com/v1/<client>/…). A client that refuses us is left alone by every reader of ours
  * for CLIENT_REFUSAL_DAYS: no second try the same day, none from another session. When
  * CLIENTS_TO_STOP different clients refuse in one run, or any 429 or a refused robots.txt comes, it is
- * the vendor speaking: the run stops (RefusalStop) and nobody asks the host for VENDOR_REFUSAL_HOURS.
+ * the vendor speaking: the run stops (RefusalStop) and nobody asks the host for VENDOR_REFUSAL_DAYS,
+ * as long as any other site that refuses us (the chief's decision, 2026-12-24, after the host refused
+ * its robots.txt; until then it was a day). Only `reopenPlatform` ends that earlier.
  * A client whose last answer was a refusal too is asked again after its days, and when it refuses
  * again it is no news about the vendor: closed for as long again, not counted (`again`; clients
  * refused on one day come back on one day).
@@ -35,7 +37,7 @@ import { noteSiteAnswer } from "./site-refusals.js";
 import type { PlatformRefusalInput } from "./platform-refusal.js";
 
 export const CLIENT_REFUSAL_DAYS = 30;
-export const VENDOR_REFUSAL_HOURS = 24;
+export const VENDOR_REFUSAL_DAYS = CLIENT_REFUSAL_DAYS;
 /** `flow_runs`: subject_id is `<platform>:<client>`; the newest row of a client is its state. */
 export const CLIENT_REFUSAL_FLOW = "client_refusal";
 /**
@@ -62,7 +64,13 @@ export function unsettledRefusalsLine(platform: string, n: number): string {
 const clientsSince = (now: Date) =>
   new Date(now.getTime() - CLIENT_REFUSAL_DAYS * 24 * HOUR).toISOString();
 const vendorSince = (now: Date) =>
-  new Date(now.getTime() - VENDOR_REFUSAL_HOURS * HOUR).toISOString();
+  new Date(now.getTime() - VENDOR_REFUSAL_DAYS * 24 * HOUR).toISOString();
+
+/** SQL: row `v` of flow_runs is a refusal by the shared host that nobody has ended since. */
+const vendorClosedSql = (v: string) => `${v}.flow = '${PLATFORM_REFUSAL_FLOW}'
+      AND ${v}.subject_id = '${SHARED}' AND ${v}.status = 'refused'
+      AND NOT EXISTS (SELECT 1 FROM flow_runs o WHERE o.flow = '${PLATFORM_REFUSAL_FLOW}'
+        AND o.subject_id = '${SHARED}' AND o.status = 'reopened' AND o.id > ${v}.id)`;
 
 const subjectOf = (platform: string, client: string) =>
   `${platform}:${clientKey(platform, client)}`;
@@ -81,8 +89,8 @@ const clientKeySql = (ms: string) => {
 export function clientOpenSql(ms: string, now: Date): string {
   // Neither inner query names `ms`, so each runs once however many rows are looked at.
   return `((${ms}.platform <> '${SHARED}' OR
-    NOT EXISTS (SELECT 1 FROM flow_runs v WHERE v.flow = '${PLATFORM_REFUSAL_FLOW}'
-      AND v.subject_id = '${SHARED}' AND v.ran_at > '${vendorSince(now)}'))
+    NOT EXISTS (SELECT 1 FROM flow_runs v WHERE ${vendorClosedSql("v")}
+      AND v.ran_at > '${vendorSince(now)}'))
     AND (${ms}.platform NOT IN ('${SHARED}', '${OWN_SITE}') OR
       ${ms}.platform || ':' || ${clientKeySql(ms)} NOT IN (
       SELECT r.subject_id FROM flow_runs r WHERE r.id IN (
@@ -105,9 +113,9 @@ export interface ClientRefusals {
 export async function loadClientRefusals(db: D1Database, now: Date): Promise<ClientRefusals> {
   const vendor = await db
     .prepare(
-      `SELECT MAX(ran_at) at FROM flow_runs WHERE flow = ?1 AND subject_id = '${SHARED}' AND ran_at > ?2`,
+      `SELECT MAX(v.ran_at) at FROM flow_runs v WHERE ${vendorClosedSql("v")} AND v.ran_at > ?1`,
     )
-    .bind(PLATFORM_REFUSAL_FLOW, vendorSince(now))
+    .bind(vendorSince(now))
     .first<{ at: string | null }>();
   const { results } = await db
     .prepare(
@@ -136,7 +144,9 @@ export async function loadClientRefusals(db: D1Database, now: Date): Promise<Cli
     }));
   const isClosed = (r: { at: string }) => r.at > clientsSince(now);
   return {
-    closed: vendor?.at ? [{ platform: SHARED, until: until(vendor.at, VENDOR_REFUSAL_HOURS) }] : [],
+    closed: vendor?.at
+      ? [{ platform: SHARED, until: until(vendor.at, VENDOR_REFUSAL_DAYS * 24) }]
+      : [],
     clients: refused.filter(isClosed).map(({ platform, client, at }) => ({
       ...{ platform, client, until: until(at, CLIENT_REFUSAL_DAYS * 24) },
     })),
@@ -244,4 +254,37 @@ export async function releaseClients(
       method: input.script,
       ranAt: now.toISOString(),
     });
+}
+
+/** The request body of a reopening, or why it is none. */
+export function parsePlatformReopen(
+  body: unknown,
+): { platform: typeof SHARED; reason: string } | { error: string } {
+  const { platform, reason } = (body ?? {}) as Record<string, unknown>;
+  if (platform !== SHARED) return { error: `platform must be ${SHARED}` };
+  if (typeof reason !== "string" || reason.trim().length < 10 || reason.length > 300)
+    return { error: "reason must say who decided it and why, in 10 to 300 characters" };
+  return { platform, reason: reason.trim() };
+}
+
+/**
+ * Ends the shared host's closing before its date, for every reader: only on the principal's word, such
+ * as the vendor's permission. The refusal stays on record, and a new one closes the host again. Clients
+ * that refused by themselves stay closed. False when the host was not closed: nothing is written.
+ */
+export async function reopenPlatform(
+  db: D1Database,
+  input: { platform: typeof SHARED; reason: string },
+  now: Date,
+): Promise<boolean> {
+  const { closed } = await loadClientRefusals(db, now);
+  if (!closed.some((c) => c.platform === input.platform)) return false;
+  await recordFlowRun(db, {
+    flow: PLATFORM_REFUSAL_FLOW,
+    subjectId: input.platform,
+    status: "reopened",
+    note: input.reason,
+    ranAt: now.toISOString(),
+  });
+  return true;
 }
