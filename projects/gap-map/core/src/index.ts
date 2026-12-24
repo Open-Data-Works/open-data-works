@@ -2114,6 +2114,16 @@ export {
   parseLibraryRow,
 } from "./libraries.js";
 export type { LibraryBundle } from "./libraries.js";
+// HUD's community grants set aside by formula (scripts/load-hud.mjs).
+export {
+  HUD_FILE_URL,
+  HUD_SOURCE,
+  HUD_YEAR,
+  buildHud,
+  hudFacts,
+  parseHudRows,
+} from "./hud-allocations.js";
+export type { HudBundle } from "./hud-allocations.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,
