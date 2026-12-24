@@ -35,6 +35,39 @@ export type OutcomeReading = (typeof OUTCOME_READINGS)[number];
  */
 export const OUTCOME_READING_VERSION = "2";
 
+/** Items marked `passed`, and those whose passed motion did not approve them, by their action. */
+export interface PassedCounts {
+  passed: number;
+  not_approved: number;
+}
+const NOT_APPROVED: readonly unknown[] = ["against", "put_off", "contradicts"];
+/** The counts with these public rows (`outcome`, `outcome_reading`) added. */
+export function countPassed(counts: PassedCounts, rows: Record<string, unknown>[]): PassedCounts {
+  const passed = rows.filter((r) => r["outcome"] === "passed");
+  return {
+    passed: counts.passed + passed.length,
+    not_approved:
+      counts.not_approved +
+      passed.filter((r) => NOT_APPROVED.includes(r["outcome_reading"])).length,
+  };
+}
+/** 2,635 of 139,000 on 2026-12-23 (docs/audits/agenda-outcome-2026-12-23). */
+const AUDITED_SHARE = 2_635 / 139_000;
+/**
+ * A line for the daily report when the share of `passed` items their motion did not approve is more
+ * than half away from the audited one: the platform's words, a loader or our rule changed. Else null.
+ */
+export function passedShareNote({ passed, not_approved }: PassedCounts): string | null {
+  if (passed === 0) return null;
+  const share = not_approved / passed;
+  if (Math.abs(share - AUDITED_SHARE) <= AUDITED_SHARE / 2) return null;
+  const pct = (n: number) => `${(100 * n).toFixed(1)}%`;
+  return (
+    `${pct(share)} of the agenda items marked passed were not approved by that motion ` +
+    `(${not_approved} of ${passed}; ${pct(AUDITED_SHARE)} in the check of 2026-12-23)`
+  );
+}
+
 /** Where an outcome comes from: the public `outcome_from` column. */
 export const OUTCOME_SOURCES = ["platform", "action", "vote"] as const;
 export type OutcomeSource = (typeof OUTCOME_SOURCES)[number];
