@@ -4,6 +4,9 @@
  * for CLIENT_REFUSAL_DAYS: no second try the same day, none from another session. When
  * CLIENTS_TO_STOP different clients refuse in one run, or any 429 or a refused robots.txt comes, it is
  * the vendor speaking: the run stops (RefusalStop) and nobody asks the host for VENDOR_REFUSAL_HOURS.
+ * A client whose last answer was a refusal too is asked again after its days, and when it refuses
+ * again it is no news about the vendor: closed for as long again, not counted (`again`; clients
+ * refused on one day come back on one day).
  * (The chief's decision, 2026-12-24, after two clients were asked again within hours.)
  *
  * AgendaCenter's clients are read on their own websites, so each speaks for itself alone: a 401, 403,
@@ -18,6 +21,7 @@
  * @module
  */
 import { recordFlowRun } from "./flow-runs.js";
+import { MEETINGS_LOAD_FLOW } from "./meetings.js";
 import {
   OWN_SITE_PLATFORM as OWN_SITE,
   PLATFORM_REFUSAL_FLOW,
@@ -79,6 +83,8 @@ export interface ClientRefusals {
   closed: { platform: string; until: string }[];
   /** The clients nobody asks now. */
   clients: { platform: string; client: string; until: string }[];
+  /** Clients of the shared host that may be asked again, and refused us the last time we asked. */
+  again: { platform: string; client: string }[];
 }
 
 /** Who may not be asked now, on the platforms whose refusals are remembered. */
@@ -92,7 +98,8 @@ export async function loadClientRefusals(db: D1Database, now: Date): Promise<Cli
   const { results } = await db
     .prepare(
       `SELECT subject_id, status, ran_at FROM flow_runs
-       WHERE flow = ?1 AND subject_id LIKE '%:%' AND ran_at > ?2
+       WHERE flow = ?1 AND subject_id LIKE '%:%'
+         AND (ran_at > ?2 OR subject_id LIKE '${SHARED}:%')
        ORDER BY id`,
     )
     .bind(CLIENT_REFUSAL_FLOW, clientsSince(now))
@@ -106,16 +113,47 @@ export async function loadClientRefusals(db: D1Database, now: Date): Promise<Cli
   }
   const until = (at: string, hours: number) =>
     new Date(Date.parse(at) + hours * HOUR).toISOString();
+  const refused = [...last.values()]
+    .filter((r) => r.status === "refused")
+    .map((r) => ({
+      platform: r.subject_id.slice(0, r.subject_id.indexOf(":")),
+      client: r.subject_id.slice(r.subject_id.indexOf(":") + 1),
+      at: r.ran_at,
+    }));
+  const isClosed = (r: { at: string }) => r.at > clientsSince(now);
   return {
     closed: vendor?.at ? [{ platform: SHARED, until: until(vendor.at, VENDOR_REFUSAL_HOURS) }] : [],
-    clients: [...last.values()]
-      .filter((r) => r.status === "refused")
-      .map((r) => ({
-        platform: r.subject_id.slice(0, r.subject_id.indexOf(":")),
-        client: r.subject_id.slice(r.subject_id.indexOf(":") + 1),
-        until: until(r.ran_at, CLIENT_REFUSAL_DAYS * 24),
-      })),
+    clients: refused.filter(isClosed).map(({ platform, client, at }) => ({
+      ...{ platform, client, until: until(at, CLIENT_REFUSAL_DAYS * 24) },
+    })),
+    again: await notAnsweredSince(
+      db,
+      refused.filter((r) => !isClosed(r)),
+    ),
   };
+}
+
+/** Those among these clients of the shared host whose meeting list was not read since, by the log. */
+async function notAnsweredSince(
+  db: D1Database,
+  refused: { platform: string; client: string; at: string }[],
+): Promise<ClientRefusals["again"]> {
+  if (refused.length === 0) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT lower(ms.tenant) client,
+              MAX((SELECT MAX(f.ran_at) FROM flow_runs f WHERE f.flow = '${MEETINGS_LOAD_FLOW}'
+                   AND f.subject_id = 'meeting_source:' || ms.id AND f.status <> 'fetch_failed')) at
+       FROM meeting_sources ms
+       WHERE ms.platform = '${SHARED}' AND lower(ms.tenant) IN (SELECT value FROM json_each(?1))
+       GROUP BY 1`,
+    )
+    .bind(JSON.stringify(refused.map((r) => r.client)))
+    .all<{ client: string; at: string | null }>();
+  const answered = new Map(results.map((r) => [r.client, r.at ?? ""]));
+  return refused
+    .filter((r) => (answered.get(r.client) ?? "") <= r.at)
+    .map(({ platform, client }) => ({ platform, client }));
 }
 
 export interface ClientRefusalInput {

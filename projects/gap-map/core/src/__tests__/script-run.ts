@@ -87,13 +87,14 @@ export function scriptRig(): ScriptRig {
     api.close();
     rmSync(TREE, { recursive: true, force: true });
   });
-  const refusals: ScriptRig["refusals"] = { closed: [], clients: [], sent: [] };
-  beforeEach(() => void Object.assign(refusals, { closed: [], clients: [], sent: [] }));
+  const refusals: ScriptRig["refusals"] = { closed: [], clients: [], again: [], sent: [] };
+  beforeEach(() => void Object.assign(refusals, { closed: [], clients: [], again: [], sent: [] }));
 
   const answersRunMarker = (req: IncomingMessage, res: ServerResponse): boolean => {
     if (req.url === "/admin/meetings/client-refusals") {
       res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ closed: refusals.closed, clients: refusals.clients }));
+      const { closed, clients, again } = refusals;
+      res.end(JSON.stringify({ closed, clients, again }));
       return true;
     }
     if (req.url === "/admin/meetings/client-refusal") {

@@ -70,7 +70,7 @@ export async function startRefusals(args) {
     return refusals;
   }
   const read = async (first) => {
-    const { closed, clients } = await api("GET", "/admin/meetings/client-refusals");
+    const { closed, clients, again } = await api("GET", "/admin/meetings/client-refusals");
     for (const c of closed) {
       if (refusals.stopped(c.platform)) continue;
       refusals.leave(c.platform);
@@ -78,6 +78,8 @@ export async function startRefusals(args) {
     }
     for (const c of clients)
       if (!refusals.refused(c.platform, c.client)) refusals.leave(c.platform, c.client);
+    // An api older than this script does not say.
+    for (const c of again ?? []) refusals.expect(c.platform, c.client);
     if (first && clients.length > 0)
       process.stdout.write(`${clients.length} clients refused us in the last days: not asked\n`);
   };

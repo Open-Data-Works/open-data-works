@@ -1073,6 +1073,16 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
     ]);
   });
 
+  it("goes on when clients that refused last time refuse again", async () => {
+    const old = ["a", "b", "c", "d", "e", "f"];
+    refusals.again = old.map((client) => ({ platform: "legistar", client }));
+    due = [...old, "good"].map((c, i) => source(i + 1, c, { platform: "legistar" }));
+    const r = await reload([], old.join(","));
+    expect(readFileSync(log, "utf8"), r.stderr).toContain("/good/");
+    expect(refusals.sent.map((s) => s["client"]).sort()).toEqual(old);
+    expect(posted.filter((p) => p.path.endsWith("/platform-refusal"))).toEqual([]);
+  });
+
   it("asks nothing of Legistar while its last refusal of all is fresh", async () => {
     refusals.closed = [{ platform: "legistar", until: "2027-01-01" }];
     due = [source(1, "good", { platform: "legistar" }), source(9, "fine")];

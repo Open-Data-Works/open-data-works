@@ -1394,7 +1394,8 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    platform has answered another client after it. **Legistar** is one host for all its clients
    (`core/src/client-refusals.ts`): a client that answers 401 or 403 is written down at once and left
    alone by every reader for 30 days, and 5 different clients in one run, any 429 or a refused
-   robots.txt close the host to every reader for 24 hours. The queues leave them out, and each loader
+   robots.txt close the host to every reader for 24 hours. A client that refused the last time too is
+   closed for 30 days again and does not count toward the 5. The queues leave them out, and each loader
    reads `GET /admin/meetings/client-refusals` first. **AgendaCenter** clients are read on their own
    websites, so each site speaks for itself (chief, 2026-12-24): any 401, 403, 429 or challenge, on a
    page or on robots.txt, closes that site's AgendaCenter for 30 days in the same way, and never the

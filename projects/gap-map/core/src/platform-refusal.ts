@@ -73,7 +73,10 @@ export function clientKey(platform: string, client: string): string {
   if (platform !== OWN_SITE_PLATFORM) return name;
   return bareHost(name.includes("://") ? name : `https://${name}`) ?? name;
 }
-/** Different clients of a shared host that may refuse in one run before it is the vendor's refusal. */
+/**
+ * Different clients of a shared host that may refuse in one run before it is the vendor's refusal.
+ * One that refused us the last time too does not count (RefusalStop.expect).
+ */
 export const CLIENTS_TO_STOP = 5;
 
 /** Whether the first refusal closes the platform. */
@@ -105,9 +108,11 @@ interface PlatformState {
   /** Clients that refused while the platform answered others. */
   own: Set<string>;
   closed: boolean;
-  /** remembersRefusals only: every client that refused in this run, and those that usually answer. */
+  /** remembersRefusals only: every client whose refusal was written down in this run. */
+  told: Set<string>;
+  /** Those that count toward CLIENTS_TO_STOP, and those that usually answer. */
   clients: Set<string>;
-  /** Clients not asked again in this run: `clients`, and those behind a wall page. */
+  /** Clients not asked again in this run: `told`, and those behind a wall page. */
   turnedAway: Set<string>;
   usual: Set<string>;
 }
@@ -125,8 +130,8 @@ export interface RefusalHooks {
  * CivicClerk and eScribe give every client a host of its own.
  *
  * On a shared host (SHARED_API_PLATFORM) a client that refuses is asked nothing more, and
- * CLIENTS_TO_STOP of them in the run, a 429 or a refused robots.txt stop the platform. A website of
- * its own (OWN_SITE_PLATFORM) is asked nothing more after any refusal, and it speaks for itself: only
+ * CLIENTS_TO_STOP of them in the run (not those that refused last time: `expect`), a 429 or a refused
+ * robots.txt stop the platform. A website of its own (OWN_SITE_PLATFORM) is asked nothing more after any refusal, and it speaks for itself: only
  * refusals in a row, with no page from any other site between them, stop the platform, and even then
  * each stays closed.
  */
@@ -135,6 +140,10 @@ export class RefusalStop {
   private ready: Waiting[] = [];
   /** Not to be asked from the start: refused an earlier run. `<platform>` or `<platform>|<client>`. */
   private readonly before = new Set<string>();
+  /** Refused us the last time they were asked, some while ago: `<platform>|<client>`. */
+  private readonly lastRefused = new Set<string>();
+  /** Clients of a shared host that answered in this run: a refusal after that is news. */
+  private readonly answered = new Set<string>();
 
   constructor(private readonly hooks: RefusalHooks | null = null) {}
 
@@ -147,6 +156,7 @@ export class RefusalStop {
         waiting: [],
         own: new Set(),
         closed: false,
+        told: new Set(),
         clients: new Set(),
         turnedAway: new Set(),
         usual: new Set(),
@@ -167,6 +177,7 @@ export class RefusalStop {
     if (failure !== null && isRefusal(platform, failure)) {
       const wasClosed = s.closed;
       if (remembersRefusals(platform)) this.noteClient(s, platform, tenant, failure, limit);
+      if (this.isRepeat(platform, tenant, failure)) return;
       // One that refused while the platform answered others shows nothing by refusing again.
       if (!s.row.has(tenant) && !s.own.has(tenant)) s.share += 1 / limit;
       if (!s.row.has(tenant)) s.row.set(tenant, failure);
@@ -175,6 +186,8 @@ export class RefusalStop {
       if (s.closed && !wasClosed && remembersRefusals(platform))
         this.now(platform, () => this.hooks?.onStop(platform));
     } else if (failure === null || !/^(no_answer|robots|http_5)/.test(failure)) {
+      if (isSharedApiPlatform(platform))
+        this.answered.add(`${platform}|${clientKey(platform, tenant)}`);
       // An answer still on its way when the platform was closed changes nothing.
       if (s.closed) return;
       s.row.clear();
@@ -183,6 +196,16 @@ export class RefusalStop {
       this.ready.push(...s.waiting);
       s.waiting = [];
     }
+  }
+
+  private isRepeat(platform: string, tenant: string, failure: string): boolean {
+    const key = `${platform}|${clientKey(platform, tenant)}`;
+    return (
+      isSharedApiPlatform(platform) &&
+      isClientRefusal(platform, failure) &&
+      this.lastRefused.has(key) &&
+      !this.answered.has(key)
+    );
   }
 
   private now(tenant: string, settle: () => Promise<void> | undefined): void {
@@ -206,16 +229,26 @@ export class RefusalStop {
     // On a shared host only a 401 or 403 is the client's own answer, for 30 days. A challenge page is
     // one for this run.
     if (!isClientRefusal(platform, failure)) return;
-    if (limit === REFUSALS_TO_STOP) s.usual.add(client);
-    if (s.clients.has(client)) return;
-    s.clients.add(client);
+    const repeat = this.isRepeat(platform, tenant, failure);
+    if (limit === REFUSALS_TO_STOP && !repeat) s.usual.add(client);
+    if (s.told.has(client)) return;
+    s.told.add(client);
     this.now(tenant, () => this.hooks?.onClient(platform, tenant, failure));
+    if (!repeat) s.clients.add(client);
     if (shared && s.clients.size >= CLIENTS_TO_STOP) s.closed = true;
   }
 
   /** Leaves a platform, or one client of it, alone from the start. */
   leave(platform: string, client?: string): void {
     this.before.add(client === undefined ? platform : `${platform}|${clientKey(platform, client)}`);
+  }
+
+  /**
+   * A client of a shared host that may be asked again after an earlier refusal. When it refuses again
+   * that is its own answer, whoever else refuses: it counts for nothing toward the platform's stop.
+   */
+  expect(platform: string, client: string): void {
+    this.lastRefused.add(`${platform}|${clientKey(platform, client)}`);
   }
 
   /** Whether this client may not be asked again: it refused this run or an earlier one. */
