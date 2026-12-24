@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  vendorPace,
   PLATFORM_REFUSAL_FLOW,
   PLATFORM_REFUSAL_STATUSES,
   REFUSALS_TO_STOP,
@@ -247,5 +248,21 @@ describe("slowSiteDelayMs", () => {
       "https://www.sampletown.gov/iqm2.com",
     ])
       expect(slowSiteDelayMs(url), url).toBeNull();
+  });
+});
+
+describe("vendorPace", () => {
+  it("keeps one pace for all of a vendor's sites, robots.txt and http included", () => {
+    const iqm2 = { key: "platform iqm2", delayMs: 60_000 };
+    expect(vendorPace("https://bullochga.iqm2.com/robots.txt")).toEqual(iqm2);
+    expect(vendorPace("http://hobokennj.iqm2.com/Citizens/Calendar.aspx")).toEqual(iqm2);
+    expect(vendorPace("https://clearlake-ca.municodemeetings.com/robots.txt")).toEqual({
+      key: "platform municode_meetings",
+      delayMs: 15_000,
+    });
+  });
+  it("leaves every other site to its own pace", () => {
+    for (const url of ["https://x.gov/AgendaCenter", "https://webapi.legistar.com/v1/x/events"])
+      expect(vendorPace(url)).toBeNull();
   });
 });
