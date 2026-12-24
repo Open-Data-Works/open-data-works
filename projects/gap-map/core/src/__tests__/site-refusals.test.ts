@@ -873,13 +873,13 @@ describe("a refusal that was our own misreading", () => {
   it("counts the same reading noted again without its page, and no other", async () => {
     const t = await setup({ status: 200, page: LOGIN });
     await t.note("2026-12-24T08:17:00.000Z", undefined, "outside", null); // a crawl's own report
-    await t.note("2026-12-24T08:18:00.000Z", 200, "outside", null);
     const done = await t.fix();
-    expect(done).toMatchObject({ ok: true, answered_at: "2026-12-24T08:18:00.001Z" });
-    expect(done.ok && done.refusal_ids).toHaveLength(3);
+    expect(done).toMatchObject({ ok: true, answered_at: "2026-12-24T08:17:00.001Z" });
+    expect(done.ok && done.refusal_ids).toHaveLength(2);
     expect(await t.closed()).toBe(false);
+    // A website check keeps no page: it may have met a real challenge.
     const late = await setup({ status: 200, page: LOGIN });
-    await late.note("2026-12-24T08:40:00.000Z", 200, "outside", null);
+    await late.note("2026-12-24T08:18:00.000Z", 200, "outside", null);
     expect(await late.fix()).toMatchObject({ ok: false });
   });
 
@@ -888,6 +888,19 @@ describe("a refusal that was our own misreading", () => {
     await t.note("2026-12-24T08:20:00.000Z", 403);
     expect(t.rows()).toHaveLength(2);
     expect(await t.fix()).toMatchObject({ ok: false });
+  });
+
+  it("asks for the very page that was read, and minds any 4xx logged within the hour", async () => {
+    const t = await setup({ status: 200 });
+    const other = { ...page, url: "https://portal.example/login" };
+    expect(await t.fix({ page: other })).toMatchObject({ ok: false });
+    t.sql("UPDATE flow_runs SET detail = NULL");
+    t.sql(`INSERT INTO flow_runs (flow, subject_id, status, ran_at, note, detail) VALUES
+      ('website_verify', '1', 'inconclusive', '2026-12-24T08:50:00.000Z', 'https://portal.example/',
+       '{"http_status":406}')`);
+    expect(await t.fix({ page })).toMatchObject({ ok: false });
+    t.sql("DELETE FROM flow_runs WHERE flow = 'website_verify'");
+    expect(await t.fix({ page })).toMatchObject({ ok: true });
   });
 
   it("leaves a real refusal soon after standing", async () => {

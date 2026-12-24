@@ -187,7 +187,7 @@ const STATUS_KEPT_SINCE = "2026-12-25";
 /** Refusals of one reader and host that one correction answers for. */
 const MAX_STANDING = 10;
 
-/** Whether a check of ours logged a refusal by this host around then (its row may come a bit later). */
+/** Whether a check of ours logged a refusal by this host around then (a batch's rows come later). */
 async function refusedInLog(db: D1Database, host: string, at: string): Promise<boolean> {
   const near = (ms: number) => new Date(Date.parse(at) + ms).toISOString();
   const row = await db
@@ -196,12 +196,14 @@ async function refusedInLog(db: D1Database, host: string, at: string): Promise<b
        LEFT JOIN essential_locations l ON l.id = json_extract(f.detail, '$.location_id')
        WHERE f.ran_at BETWEEN ?1 AND ?2 AND f.flow <> ?3
          AND (f.failure_reason LIKE '%wall_4%'
-           OR json_extract(f.detail, '$.http_status') IN (401, 403, 429, 451))
+           OR f.detail LIKE '%"blocked:http_4%'
+           OR (json_extract(f.detail, '$.http_status') BETWEEN 400 AND 499
+             AND json_extract(f.detail, '$.http_status') NOT IN (404, 410)))
          AND (instr(f.subject_id, ?4) > 0 OR instr(f.note, ?4) > 0 OR instr(f.detail, ?4) > 0
            OR instr(l.url, ?4) > 0)
        LIMIT 1`,
     )
-    .bind(near(-MISREAD_PAGE_MS), near(MISREAD_PAGE_MS), SITE_REFUSAL_FLOW, host)
+    .bind(near(-MISREAD_PAGE_MS), near(SAME_REFUSAL_MS), SITE_REFUSAL_FLOW, host)
     .first();
   return row !== null;
 }
@@ -390,6 +392,8 @@ export async function correctMisreadRefusal(
       return no("the page is not one of this host's that may be kept");
     if (Math.abs(Date.parse(page.at) - Date.parse(first.ran_at)) > MISREAD_PAGE_MS)
       return no("the page was not read when the refusal was written down");
+    if (first.url !== null && first.url !== page.url)
+      return no(`the page is not the one that was read as a refusal: ${first.url}`);
     if (page.status !== 200) return no("the page must have come with status 200");
     if (page.body.length > MAX_REFUSAL_PAGE_CHARS) return no("the page is too long to keep whole");
     const wrong = misread(page.body);
@@ -399,13 +403,15 @@ export async function correctMisreadRefusal(
     proved.push(first);
   }
   for (const r of rows) {
-    // A run's own report notes the reading again, without its page (a crawl's, a repeated batch's).
+    // A run's own report notes the reading again without its page: a crawl's, which has no status
+    // either, or a batch sent twice. Any other status 200 may be a real challenge at that address.
     const same = proved.some(
       (p) =>
         p === r ||
         (r.key === null &&
           r.url !== null &&
           r.url === p.url &&
+          (r.status === null || r.ran_at === p.ran_at) &&
           Math.abs(Date.parse(r.ran_at) - Date.parse(p.ran_at)) <= MISREAD_PAGE_MS),
     );
     if (!same) return no("another refusal stands that the page says nothing about");
