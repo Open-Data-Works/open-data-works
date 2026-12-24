@@ -104,13 +104,18 @@ interface TableSource {
   unitsPerPage: number;
 }
 
+/**
+ * The most D1 calls one page of EXTRACTIONS_PAGE own-website rows makes: the rows, then their link
+ * checks, document texts and governments (nightly-lookups.test.ts counts them).
+ */
+export const MEETING_PAGES_UNITS = 8;
+
 /** The directory first, then the v1 tables in file order. */
 const SOURCES: readonly TableSource[] = [
   { table: V1_DIRECTORY, unitsPerPage: 4 },
   ...V1_TABLES.map((table) => ({
     table,
-    // A page of 500 extractions makes ~36 D1 calls (link checks and document texts in chunks).
-    unitsPerPage: table.name === "meeting_pages" ? 40 : 1,
+    unitsPerPage: table.name === "meeting_pages" ? MEETING_PAGES_UNITS : 1,
   })),
 ];
 const sourceOf = (name: string): TableSource => {
@@ -133,7 +138,7 @@ export interface NightlyReads {
   page(db: D1Database, table: V1Table, cursor: Cursor | null): Promise<Page>;
 }
 
-const EXTRACTIONS_PAGE = 500;
+export const EXTRACTIONS_PAGE = 500;
 
 export const defaultReads: NightlyReads = {
   fingerprint: nightlyFingerprint,
