@@ -296,7 +296,9 @@ describe("a full run", { timeout: 30_000 }, () => {
     expect(m.agenda_passed).toEqual({ passed: ROWS.agenda_items, not_approved: 10 });
     const result = await nightlyResult(bucket, T0);
     expect(result).toMatchObject({ status: "published", problem: true });
-    expect(result.note).toMatch(/^25\.0% of the agenda items marked passed .*\(10 of 40; 1\.9%/);
+    expect(result.note).toMatch(
+      /^2026-12-16; 25\.0% of the agenda items marked passed .*\(10 of 40; 1\.9%/,
+    );
   });
 
   it("counts the directory's answers once each, over a failed page and a second reading", async () => {

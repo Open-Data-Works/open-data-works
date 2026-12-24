@@ -64,5 +64,6 @@ or the votes). The first build with them agrees with this check:
 | **Not approved by that motion (these three)** |  **2,635** | **1.9%** |           **3,105** | **1.9%** |
 | `subsidiary`                                  |      3,286 |    2.36% |               3,522 |    2.14% |
 
-Every nightly build counts the three again (`agenda_passed` in its manifest). The daily report says so
+Every nightly build by the Worker counts the three again (`agenda_passed` in its manifest; a build run
+by hand with `nightly-export.mjs` does not). The daily report says so
 when their share is more than half away from 1.9%.

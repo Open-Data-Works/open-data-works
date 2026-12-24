@@ -1149,7 +1149,11 @@ export async function nightlyResult(bucket: R2Bucket, now: Date): Promise<Nightl
     );
     const moved = m?.agenda_passed ? passedShareNote(m.agenda_passed) : null;
     if (old.length === 0)
-      return { status: "published", note: moved ?? day, problem: moved !== null };
+      return {
+        status: "published",
+        note: moved ? `${day}; ${moved}` : day,
+        problem: moved !== null,
+      };
     const note = [...old, ...(moved ? [moved] : [])].join(", ");
     return { status: "published, with packs not rebuilt", note, problem: true };
   }
