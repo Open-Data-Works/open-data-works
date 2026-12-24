@@ -29,6 +29,7 @@ export const NIGHTLY_EXPORT_RULES = {
   meetings: "5",
   finance: "1",
   officials: "1",
+  links: "1",
 } as const;
 /** Dated nightly folders kept in R2 (the latest is one of them). */
 export const NIGHTLY_KEEP = 30;
@@ -58,8 +59,21 @@ export const NIGHTLY_PACKS = [
     what: "People in office by name, with each office and term a source states.",
     tables: ["officials", "official_terms"],
   },
+  {
+    id: "links",
+    label: "Document links",
+    what: "Links to meeting documents and to the files attached to agenda items.",
+    tables: ["meeting_documents", "agenda_item_attachments"],
+  },
 ] as const;
 export type NightlyPackId = (typeof NIGHTLY_PACKS)[number]["id"];
+/**
+ * Packs that fail alone: when one cannot be built, the others are published without waiting for it,
+ * its files stay the last ones built (none, if a name was removed on request since), and the next
+ * night tries again. They come last in
+ * NIGHTLY_PACKS and V1_TABLES, so nothing else is still to do when one fails (tested).
+ */
+export const NIGHTLY_ALONE_PACKS: readonly NightlyPackId[] = ["links"];
 export const NIGHTLY_FORMATS = ["csv", "parquet"] as const;
 export type NightlyFormat = (typeof NIGHTLY_FORMATS)[number];
 
@@ -88,6 +102,9 @@ export function isNightlyDate(s: string): boolean {
   return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
 }
 
+/** The change check of names removed on request (takedowns.ts), in every pack with platform text. */
+export const TAKEDOWNS_KEY = "takedowns";
+
 /** One source the change check reads: its row count and (where it has one) latest timestamp. */
 export interface FingerprintSource {
   key: string;
@@ -100,6 +117,22 @@ const src = (key: string, table: string, column: string | null): FingerprintSour
     ? `SELECT COUNT(*) AS n, MAX(${column}) AS latest FROM ${table}`
     : `SELECT COUNT(*) AS n, MAX(snapshot_id) AS latest FROM ${table}`,
 });
+
+const takedownSource = () =>
+  src(TAKEDOWNS_KEY, `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at");
+
+/** The checks of names removed on request, read again before a build is published. */
+const REMOVAL_SOURCES: readonly FingerprintSource[] = [takedownSource()];
+
+/** The removed names as they are now, by check: a build's own checks were read when it started. */
+export async function readRemovals(db: D1Database): Promise<Record<string, FingerprintEntry>> {
+  const out: Record<string, FingerprintEntry> = {};
+  for (const { key, sql } of REMOVAL_SOURCES) {
+    const r = await db.prepare(sql).first<{ n: number; latest: string | number | null }>();
+    out[key] = { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+  }
+  return out;
+}
 
 /**
  * A safety net for changes no timestamp shows (an UPDATE that skips updated_at, a re-parse that
@@ -162,7 +195,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("meeting_checks", "meeting_checks", "checked_at"),
     src("agenda_items", "agenda_items", "updated_at"),
     // A takedown, or one lifted, changes no row of its own table.
-    src("takedowns", `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
+    takedownSource(),
     // The screen writes titles without touching updated_at, so new rules must show here.
     rule("name_screen_rules", NAME_SCREEN_VERSION),
     // Superseding a row (empty headings, items no longer listed) does not touch updated_at.
@@ -182,6 +215,22 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     // The rule behind `agenda_check`: a new comparison shows above, a new rule only here.
     rule("agenda_check_rule", AGENDA_CHECK_VERSION),
     rule("export_rules", NIGHTLY_EXPORT_RULES.meetings),
+  ],
+  // Their own tables, and what the meetings and agenda-items gates read (the same queries as above:
+  // nightlyFingerprint runs each once).
+  links: [
+    takedownSource(),
+    // The "names" setting masks document and attachment names by these rules.
+    rule("name_screen_rules", NAME_SCREEN_VERSION),
+    src("meeting_documents", "meeting_documents", "updated_at"),
+    src("agenda_item_attachments", "agenda_item_attachments", "updated_at"),
+    src("meetings", "meetings", "updated_at"),
+    src("meeting_sources_unshared", "meeting_sources WHERE status <> 'shared'", "created_at"),
+    src("meeting_details", "meeting_details", "updated_at"),
+    src("agenda_items_live", "agenda_items WHERE superseded_at IS NULL", "updated_at"),
+    src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
+    rule("export_rules", NIGHTLY_EXPORT_RULES.links),
+    weekly(),
   ],
   finance: [
     src("src_census_finance", "src_census_finance WHERE government_id IS NOT NULL", null),
@@ -230,7 +279,11 @@ export async function nightlyFingerprint(
   const sleep = opts.sleep ?? wait;
   const now = opts.now ?? Date.now;
   let retries = 0;
+  // A table two packs read is scanned once.
+  const seen = new Map<string, FingerprintEntry>();
   const read = async (source: FingerprintSource): Promise<FingerprintEntry> => {
+    const known = seen.get(source.sql);
+    if (known) return known;
     for (;;) {
       try {
         const started = now();
@@ -239,7 +292,9 @@ export async function nightlyFingerprint(
           .first<{ n: number; latest: string | number | null }>();
         const rest = Math.min((now() - started) * FINGERPRINT_REST_FACTOR, FINGERPRINT_MAX_REST_MS);
         if (rest > 0) await sleep(rest);
-        return { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+        const entry = { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+        seen.set(source.sql, entry);
+        return entry;
       } catch (err) {
         if (!isD1Overloaded(err) || retries >= FINGERPRINT_OVERLOAD_RETRIES) throw err;
         retries++;
@@ -250,9 +305,17 @@ export async function nightlyFingerprint(
   const out = {} as NightlyFingerprint;
   for (const pack of NIGHTLY_PACKS) {
     const entries: Record<string, FingerprintEntry> = {};
-    for (const source of NIGHTLY_FINGERPRINT_SOURCES[pack.id])
-      entries[source.key] = await read(source);
-    out[pack.id] = entries;
+    try {
+      for (const source of NIGHTLY_FINGERPRINT_SOURCES[pack.id])
+        entries[source.key] = await read(source);
+      out[pack.id] = entries;
+    } catch (err) {
+      if (!NIGHTLY_ALONE_PACKS.includes(pack.id)) throw err;
+      // Never equal to an earlier check, so the pack counts as changed.
+      out[pack.id] = {
+        check_failed: { rows: 0, latest: `${new Date(now()).toISOString()} ${String(err)}` },
+      };
+    }
   }
   return out;
 }
@@ -296,6 +359,13 @@ export interface NightlyManifest {
   /** Latest timestamp in the published data, a human "Last changed". */
   files: NightlyFileInfo[];
   fingerprint: NightlyFingerprint;
+  /** Packs this build could not make; absent when it made all of them. */
+  not_rebuilt?: NightlyNotRebuilt[];
+}
+export interface NightlyNotRebuilt {
+  pack: NightlyPackId;
+  /** The build its files in this folder come from; null when there are none, so it has no files. */
+  files_from: string | null;
 }
 
 export class NightlyError extends Error {
@@ -306,12 +376,19 @@ export function buildNightlyManifest(input: {
   builtAt: string;
   files: NightlyFileInfo[];
   fingerprint: NightlyFingerprint;
+  notRebuilt?: NightlyNotRebuilt[];
 }): NightlyManifest {
   const buildDate = input.builtAt.slice(0, 10);
   if (!isNightlyDate(buildDate))
     throw new NightlyError(`builtAt is not a timestamp: ${input.builtAt}`);
   const names = input.files.map((f) => f.name).sort();
-  const want = NIGHTLY_FILE_NAMES.filter((n) => n !== NIGHTLY_MANIFEST).sort();
+  const notRebuilt = input.notRebuilt ?? [];
+  const bad = notRebuilt.find((n) => !NIGHTLY_ALONE_PACKS.includes(n.pack));
+  if (bad) throw new NightlyError(`${bad.pack} may not be missing from a build`);
+  const absent = new Set(notRebuilt.filter((n) => n.files_from === null).map((n) => n.pack));
+  const want = NIGHTLY_PACKS.filter((p) => !absent.has(p.id))
+    .flatMap((p) => NIGHTLY_FORMATS.map((f) => nightlyZipName(p.id, f)))
+    .sort();
   if (JSON.stringify(names) !== JSON.stringify(want))
     throw new NightlyError(
       `manifest files ${names.join(",")} are not the published set ${want.join(",")}`,
@@ -327,6 +404,7 @@ export function buildNightlyManifest(input: {
     built_at: input.builtAt,
     files: [...input.files].sort((a, b) => a.name.localeCompare(b.name)),
     fingerprint: input.fingerprint,
+    ...(notRebuilt.length > 0 ? { not_rebuilt: notRebuilt } : {}),
   };
 }
 

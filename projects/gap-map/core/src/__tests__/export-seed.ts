@@ -138,6 +138,9 @@ export async function seeded() {
         attribution,
       );
   };
+  // Every meeting has a document; every item gets an attachment below.
+  run(`INSERT INTO meeting_documents (meeting_id, kind, label, url, snapshot_id, first_seen_at, updated_at)
+       SELECT id, 'agenda', 'Agenda', 'https://one.example/' || id, 2, 'x', 'y' FROM meetings`);
   for (const outcome of OUTCOMES)
     for (const action of ACTIONS) item(1, "Approve the budget", { action, outcome });
   for (const title of TITLES) for (const meeting of [1, 6]) item(meeting, title);
@@ -166,6 +169,11 @@ export async function seeded() {
       }),
     );
   }
+
+  run(`INSERT INTO agenda_item_attachments (agenda_item_id, vendor_attachment_id, label, url,
+                                            snapshot_id, updated_at)
+       SELECT id, 'v', 'Report', CASE WHEN id % 2 THEN 'https://one.example/f' || id END, 2, 'y'
+       FROM agenda_items`);
 
   const measures = FINANCE_MEASURE_KEYS.join(", ");
   const finance = (snapshot: number, unit: string, gov: string | null, amount: number) =>

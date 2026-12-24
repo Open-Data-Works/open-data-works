@@ -72,6 +72,12 @@ async function textsOf(db: D1Database, meetingId: number): Promise<string[] | nu
          JOIN agenda_item_votes v ON v.agenda_item_id = i.id WHERE i.meeting_id = ?1`,
       )
       .bind(meetingId),
+    db
+      .prepare(
+        `SELECT l.label FROM agenda_items i
+         JOIN agenda_item_attachments l ON l.agenda_item_id = i.id WHERE i.meeting_id = ?1`,
+      )
+      .bind(meetingId),
   ]);
   if (!res[0]?.results.length) return null;
   return res
@@ -128,7 +134,12 @@ async function otherMeetings(
            AND ${has("i.title", "i.section", "i.matter_file", "i.action", "i.outcome_raw")}
          UNION SELECT i.meeting_id FROM agenda_items i
            JOIN agenda_item_votes v ON v.agenda_item_id = i.id
-           WHERE i.government_id = ${gov} AND ${has("v.motion")})
+           WHERE i.government_id = ${gov} AND ${has("v.motion")}
+         UNION SELECT l.meeting_id FROM meetings m JOIN meeting_documents l ON l.meeting_id = m.id
+           WHERE m.government_id = ${gov} AND ${has("l.label")}
+         UNION SELECT i.meeting_id FROM agenda_items i
+           JOIN agenda_item_attachments l ON l.agenda_item_id = i.id
+           WHERE i.government_id = ${gov} AND ${has("l.label")})
        WHERE id <> ?1 ORDER BY id DESC LIMIT 50`,
     )
     .bind(meetingId, JSON.stringify(spellings))

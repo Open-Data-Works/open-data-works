@@ -442,6 +442,76 @@ export const V1_OFFICIAL_TERMS: V1Table = {
   ],
 };
 
+/**
+ * A link as a platform gave it, or null when it is no plain http(s) address: one odd link among a
+ * million must cost its own cell, not the night's build (checkUrl stops the export).
+ */
+export function publicLinkOrNull(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  try {
+    checkUrl(v, "link");
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+const LINK_NOTE =
+  "as the platform gave it; we have not opened every link, and a government can move or remove a file";
+const NOT_A_LINK = "what it gives is not a web address";
+const linkColumn = (name: string, from: string, note: string): V1Column => ({
+  ...s(name, from, note),
+  compute: (raw) => publicLinkOrNull(raw["url"]),
+});
+
+export const V1_MEETING_DOCUMENTS: V1Table = {
+  name: "meeting_documents",
+  file: "odw-meeting-documents",
+  what:
+    "One row per document or recording a meeting platform lists for a meeting: agendas, packets, " +
+    "minutes, notices, videos. Links only, no files.",
+  gate: "The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings.",
+  omitted: "Our copies of the documents, and what we read from them.",
+  columns: [
+    i("document_id", "meeting_documents.id"),
+    i("meeting_id", "meeting_documents.meeting_id"),
+    s("government_id", "meetings.government_id"),
+    s("kind", "meeting_documents.kind"),
+    s("label", "meeting_documents.label"),
+    linkColumn("document_url", "meeting_documents.url", `${LINK_NOTE}. Empty when ${NOT_A_LINK}`),
+    s("format", "meeting_documents.format"),
+    i("snapshot_id", "meeting_documents.snapshot_id"),
+    s("updated_at", "meeting_documents.updated_at"),
+  ],
+};
+
+export const V1_ITEM_ATTACHMENTS: V1Table = {
+  name: "agenda_item_attachments",
+  file: "odw-item-attachments",
+  what:
+    "One row per file a meeting platform attaches to an agenda item: staff reports, resolutions, " +
+    "contracts, maps. Names and links only, no files.",
+  gate:
+    "The attachment's item passes the agenda-items gate, so every item_id is in odw-agenda-items " +
+    "(its `agenda_check` is there).",
+  omitted: "The platform's own attachment ids.",
+  columns: [
+    i("attachment_id", "agenda_item_attachments.id"),
+    i("item_id", "agenda_item_attachments.agenda_item_id"),
+    i("meeting_id", "agenda_items.meeting_id"),
+    s("government_id", "agenda_items.government_id"),
+    s("label", "agenda_item_attachments.label", "as the platform shows it"),
+    linkColumn(
+      "attachment_url",
+      "agenda_item_attachments.url",
+      `${LINK_NOTE}. Empty when the platform names the file but gives no link (common on ` +
+        `CivicClerk) or when ${NOT_A_LINK}: open the meeting's page to find it`,
+    ),
+    i("snapshot_id", "agenda_item_attachments.snapshot_id"),
+    s("updated_at", "agenda_item_attachments.updated_at"),
+  ],
+};
+
 export const V1_FINANCE: V1Table = {
   name: "census_finance",
   file: "odw-finance",
@@ -507,6 +577,8 @@ export const V1_SQL_TABLES = [
   V1_FINANCE,
   V1_OFFICIALS,
   V1_OFFICIAL_TERMS,
+  V1_MEETING_DOCUMENTS,
+  V1_ITEM_ATTACHMENTS,
 ] as const;
 export type V1SqlTableName = (typeof V1_SQL_TABLES)[number]["name"];
 /** Every meetings-index table in v1, in file order. */
@@ -518,6 +590,8 @@ export const V1_TABLES: readonly V1Table[] = [
   V1_FINANCE,
   V1_OFFICIALS,
   V1_OFFICIAL_TERMS,
+  V1_MEETING_DOCUMENTS,
+  V1_ITEM_ATTACHMENTS,
 ];
 
 export function isV1SqlTable(name: unknown): name is V1SqlTableName {
@@ -712,6 +786,22 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
               t.body, t.body_kind, t.start_date, t.end_date, t.source, t.source_url, t.snapshot_id,
               ss.fetched_at source_fetched_at, t.updated_at`,
   },
+  // CROSS JOIN keeps D1 walking the links in id order, so a page reads its own rows only.
+  meeting_documents: {
+    from: `meeting_documents l CROSS JOIN meetings m ON m.id = l.meeting_id ${MEETING_JOINS}`,
+    where: MEETING_GATE_SQL,
+    key: "l.id",
+    select: `l.id document_id, l.meeting_id, m.government_id, l.kind, ${publicTextSql("document", "l", "label")} AS label, l.url, l.format,
+              l.snapshot_id, l.updated_at`,
+  },
+  agenda_item_attachments: {
+    from: "agenda_item_attachments l CROSS JOIN agenda_items i ON i.id = l.agenda_item_id",
+    where: ITEM_GATE_SQL,
+    key: "l.id",
+    select: `l.id attachment_id, l.agenda_item_id item_id, i.meeting_id, i.government_id,
+              ${publicTextSql("attachment", "l", "label")} AS label,
+              l.url, l.snapshot_id, l.updated_at`,
+  },
   // The table's primary key is (snapshot_id, finance_id), so the page cursor is the rowid. It is
   // a paging aid only and is not exported (it can change on VACUUM).
   census_finance: {
@@ -760,7 +850,9 @@ export function screenV1Row(
       ? ["section", "matter_file", "action"]
       : table === "agenda_item_votes"
         ? ["motion"]
-        : [];
+        : table === "meeting_documents" || table === "agenda_item_attachments"
+          ? ["label"]
+          : [];
   if (fields.length === 0) return raw;
   const out = { ...raw };
   for (const f of fields) out[f] = screenPublicText(text(raw[f]));
@@ -799,6 +891,8 @@ export function v1CountSql(table: V1SqlTableName): string {
     census_finance: "f.government_id",
     officials: "o.government_id",
     official_terms: "t.government_id",
+    meeting_documents: "m.government_id",
+    agenda_item_attachments: "i.government_id",
   }[table];
   return `SELECT COUNT(*) n, COUNT(DISTINCT ${gov}) governments FROM ${q.from} WHERE ${q.where}`;
 }
@@ -1182,9 +1276,9 @@ export function renderDataDictionary(schema: Schema): string {
     "<!-- Generated by projects/gap-map/scripts/release-v1-docs.mjs from core/src/release-v1.ts",
     "     and projects/gap-map/migrations/*.sql. Do not edit by hand; a test fails if it drifts. -->",
     "",
-    "# Open Data Works v1: data dictionary (DRAFT)",
+    "# Open Data Works v1: data dictionary",
     "",
-    "DRAFT, unpublished. Every file is UTF-8 CSV (RFC 4180, CRLF, empty cell = null) with a typed",
+    "Every file is UTF-8 CSV (RFC 4180, CRLF, empty cell = null) with a typed",
     "Parquet twin of the same rows. Column types: `integer` or `string`; dates are `YYYY-MM-DD`",
     "local to the government, timestamps ISO 8601 UTC.",
     "",
@@ -1195,8 +1289,9 @@ export function renderDataDictionary(schema: Schema): string {
     ...tables.map((t) => `| \`${t.file}.csv\` | ${md(t.what)} | ${md(t.gate)} |`),
     "",
     "Keys: `government_id` is the Census of Governments id in every file. `meeting_id` in",
-    "`odw-agenda-items` and `odw-votes` points at `odw-meetings`; `item_id` in `odw-votes` points at",
-    "`odw-agenda-items`; `official_id` in `odw-official-terms` and `odw-votes` points at `odw-officials`.",
+    "`odw-agenda-items`, `odw-votes`, `odw-meeting-documents` and `odw-item-attachments` points at",
+    "`odw-meetings`; `item_id` in `odw-votes` and `odw-item-attachments` points at `odw-agenda-items`;",
+    "`official_id` in `odw-official-terms` and `odw-votes` points at `odw-officials`.",
     "",
     "## Provenance",
     "",
@@ -1474,9 +1569,9 @@ export function renderTrustPage(
     "     the directory coverage in release/v1/manifest-v1.json. Do not edit the numbers by hand;",
     "     change the benchmark file or re-export, and regenerate. -->",
     "",
-    "# How much to trust Open Data Works v1 (DRAFT)",
+    "# How much to trust Open Data Works v1",
     "",
-    "DRAFT, unpublished. Every accuracy number below comes from a seeded random sample of stored rows, each",
+    "Every accuracy number below comes from a seeded random sample of stored rows, each",
     "compared with an official source (the government's page, the posted document, or the",
     "platform's own record); each check's method below says which. Accuracy is correct / judged",
     "(rows that could not be judged are left out and counted separately), with a 95% Wilson score",
