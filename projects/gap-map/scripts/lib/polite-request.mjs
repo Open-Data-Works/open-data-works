@@ -55,6 +55,7 @@ export function politeFetcher({ refusedBefore = () => false, ...options } = {}) 
       headers: more,
       ...init,
     });
+    if ("refusedNow" in got) metRefusal(got.refusedNow);
     if ("notAsked" in got) throw new SiteRefusedBefore(`${got.url}: the site refused us before`);
     if (!("refused" in got)) {
       // The getter answers for a walled site without a request: its response has no address.
@@ -71,6 +72,7 @@ export function politeFetcher({ refusedBefore = () => false, ...options } = {}) 
    */
   async function delayFor(url) {
     const robots = await getter.robotsFor(new URL(url).origin);
+    if (robots.kind === "closed" && robots.now) metRefusal(robots.url);
     if (robots.kind === "closed")
       throw new SiteRefusedBefore(`${robots.url}: the site refused us before`);
     if (robots.kind === "site_answer")

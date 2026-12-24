@@ -867,6 +867,8 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
   let listedHost = "";
   let refusing: string[] = [];
   let robotsAway = false;
+  let vendorRefuses = false;
+  let told: string[] = [];
   let tried = new Set<number>();
 
   beforeAll(async () => {
@@ -878,7 +880,14 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
         return;
       }
       siteHits.push(req.url ?? "");
-      if (refusing.length > 0 && req.url === (robotsAway ? "/robots.txt" : "/c1")) {
+      if (req.url === "/town/robots.txt") {
+        res.statusCode = 403;
+        return void res.end();
+      }
+      if (
+        (vendorRefuses || refusing.length > 0) &&
+        req.url === (robotsAway ? "/robots.txt" : "/c1")
+      ) {
         const to = robotsAway ? "town/robots.txt" : "home";
         res.statusCode = 302;
         res.setHeader("location", `${siteBase.replace("127.0.0.1", "localhost")}/${to}`);
@@ -890,6 +899,10 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
     const api = createServer((req, res) => {
       if (!locked && req.url === "/admin/sites/refusing")
         return void res.end(JSON.stringify({ sites: refusing }));
+      if (req.url === "/admin/sites/refused") {
+        req.on("data", (d: Buffer) => told.push(d.toString()));
+        return void req.on("end", () => res.end("{}"));
+      }
       const u = new URL(req.url ?? "", "http://x");
       asked.push(`${req.method} ${u.pathname}${u.search}`);
       res.setHeader("content-type", "application/json");
@@ -945,7 +958,7 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
     [siteHits, asked, scopeKnown, refusePost, count, hiccups] = [[], [], true, false, 3, 0];
     listedHost = "127.0.0.1";
     refusing = [];
-    robotsAway = false;
+    [robotsAway, vendorRefuses, told] = [false, false, []];
     locked = false;
     twinFlags = [];
     tried = new Set();
@@ -1016,6 +1029,14 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
     [refusing, robotsAway, count] = [["localhost"], true, 1];
     const r = await run();
     expect(siteHits, r.stderr).toEqual(["/robots.txt"]);
+    expect(twinFlags).toEqual([]);
+  }, 60_000);
+
+  it("writes down a vendor that refuses a site's robots.txt, and not the site", async () => {
+    [vendorRefuses, robotsAway, count] = [true, true, 1];
+    const r = await run();
+    expect(siteHits, r.stderr).toEqual(["/robots.txt", "/town/robots.txt"]);
+    expect(told).toEqual([expect.stringContaining("//localhost:")]);
     expect(twinFlags).toEqual([]);
   }, 60_000);
 

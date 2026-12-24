@@ -120,6 +120,7 @@ async function rawGet(url, accept, host) {
 /** At most this many redirects are followed for robots.txt (RFC 9309 §2.3.1.2: at least five). */
 const MAX_ROBOTS_REDIRECTS = 5;
 
+/** Null when the file is kept on a site that refused us before: that is not asked. */
 async function robotsFor(origin, host) {
   const h = hosts.get(host);
   if (h?.robots) return h.robots;
@@ -133,6 +134,7 @@ async function robotsFor(origin, host) {
     // A redirected robots.txt is still this host's file (RFC 9309): followed, spaced per host.
     if (hop >= MAX_ROBOTS_REDIRECTS) throw new Stop(`${origin}/robots.txt redirects too often`);
     url = new URL(r.location, url).toString();
+    if (refusedBefore(url)) return null;
   }
   if (!hosts.has(host)) hosts.set(host, { robots: null, lastHit: 0 });
   // Only a 200 text file has rules; any other answer means none (RFC 9309 "unavailable").
@@ -147,6 +149,7 @@ async function fetchPage(url) {
   const u = new URL(url);
   if (refusedBefore(url)) return { failure: "refused_before" };
   const robots = await robotsFor(u.origin, u.host);
+  if (!robots) return { failure: "refused_before" };
   if (robots.delayMs > MAX_CRAWL_DELAY_MS)
     return { failure: `robots crawl-delay ${robots.delayMs}` };
   if (!allowed(robots, url)) return { failure: "robots" };

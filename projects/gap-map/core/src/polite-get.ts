@@ -7,7 +7,7 @@
  */
 import { robotsAnswer } from "./bot-wall.js";
 import { robotsAllowsPath, type RobotsRule } from "./robots-match.js";
-import type { SiteRefusal } from "./site-refusals.js";
+import { REFUSAL_RETRY_DAYS, isRefusalStatus, type SiteRefusal } from "./site-refusals.js";
 
 /** Least time between the starts of two requests to one site. */
 export const MIN_DELAY_MS = 2_000;
@@ -145,8 +145,11 @@ type RobotsAnswer =
       landed: string;
       said: { status: number; body: string };
     }
-  /** Its robots.txt is kept on a site that refused one of our readers: not asked, so not known. */
-  | { kind: "closed"; url: string; refusal: SiteRefusal };
+  /**
+   * Its robots.txt is kept on a site that refused one of our readers: before, so not asked, or `now`,
+   * when it was. Its rules are not known, and it refused nobody itself.
+   */
+  | { kind: "closed"; url: string; refusal: SiteRefusal; now?: true };
 
 export type PoliteAnswer =
   /**
@@ -163,6 +166,8 @@ export type PoliteAnswer =
       byRobotsTxt?: true;
       said?: { status: number; body: string };
       notAsked?: SiteRefusal;
+      /** The other site that refused us its robots.txt just now, for the caller to write down. */
+      refusedNow?: string;
     }
   /** `status`: what robots.txt answered, for `robots_unreachable`. */
   | { refused: RobotsRefusal; blockedUrl: string; status?: number };
@@ -217,6 +222,8 @@ export interface RequestExtras {
 export class PoliteGetter {
   private readonly robots = new Map<string, Promise<RobotsAnswer>>();
   private readonly servers = new Map<string, Promise<string>>();
+  /** Sites that refused us a client's robots.txt in this run. */
+  private readonly refusedHere = new Map<string, SiteRefusal>();
   private readonly nextSlot: Map<string, number>;
   private readonly endsAt: number;
   private readonly sleep: (ms: number) => Promise<void>;
@@ -295,12 +302,29 @@ export class PoliteGetter {
       if (hop === MAX_ROBOTS_REDIRECTS) return { kind: "policy", policy: readRobots("") };
       // A vendor may keep its clients' files on its own host (www.x.gov/robots.txt leads to
       // cms2.revize.com/...): when that host refused us, neither it nor the site is asked.
-      const refusal = this.opts.closed?.(next) ?? null;
+      const refusal = this.opts.closed?.(next) ?? this.refusedHere.get(siteOf(next)) ?? null;
       if (refusal) return { kind: "closed", url: next, refusal };
       passed.push(url);
       url = next;
     }
     const answer = await readAnswer(res, res.url || url);
+    if (
+      keptElsewhere(origin, url) &&
+      (isRefusalStatus(res.status) ||
+        (answer.kind === "site_answer" && isRefusalStatus(answer.status)))
+    ) {
+      const at = this.clock();
+      const refusal: SiteRefusal = {
+        reader: "worker",
+        at: new Date(at).toISOString(),
+        until: new Date(at + REFUSAL_RETRY_DAYS * 86_400_000).toISOString(),
+      };
+      this.refusedHere.set(siteOf(url), refusal);
+      return { kind: "closed", url, refusal, now: true };
+    }
+    // A vendor's server that is down (52x) says nothing of the site: only that no rules came.
+    if (keptElsewhere(origin, url) && answer.kind === "site_answer")
+      return { kind: "unreachable", status: answer.status };
     // The Crawl-delay it asks for counts from this request, not only from the next one.
     if (answer.kind === "policy") {
       const delayMs = Math.min(answer.policy.delayMs, this.maxDelayMs);
@@ -352,7 +376,12 @@ export class PoliteGetter {
       if (notAsked) return { res: new Response(null, { status: 403 }), url, notAsked };
       const robots = await this.robotsFor(new URL(url).origin);
       if (robots.kind === "closed")
-        return { res: new Response(null, { status: 403 }), url, notAsked: robots.refusal };
+        return {
+          res: new Response(null, { status: 403 }),
+          url,
+          notAsked: robots.refusal,
+          ...(robots.now ? { refusedNow: robots.url } : {}),
+        };
       if (robots.kind === "unreachable")
         return { refused: "robots_unreachable", blockedUrl: url, status: robots.status };
       if (robots.kind === "site_answer")
@@ -425,6 +454,14 @@ async function readAnswer(res: Response, landed: string): Promise<RobotsAnswer> 
 
 /** www. and the bare name are one site. */
 const siteOf = (url: string): string => new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+
+/**
+ * A vendor's host keeps this client's robots.txt in a folder of the client's
+ * (cms2.revize.com/revize/town/robots.txt): the site itself is where it was. A domain that lapsed or
+ * moved leads to the other site's own /robots.txt.
+ */
+const keptElsewhere = (url: string, landed: string): boolean =>
+  siteOf(url) !== siteOf(landed) && new URL(landed).pathname !== "/robots.txt";
 
 /** The page's address when robots.txt's answer stands for it: its own, or the other site's. */
 function landing(url: string, landed: string): string {

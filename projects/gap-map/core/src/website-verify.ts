@@ -436,6 +436,7 @@ export async function fetchPage(getter: PoliteGetter, url: string): Promise<Fetc
       contentType: got.res.headers.get("content-type"),
       body: await readCapped(got.res),
       ...(got.notAsked ? { notAsked: got.notAsked } : {}),
+      ...(got.refusedNow ? { refusedNow: got.refusedNow } : {}),
     };
   } catch (err) {
     if (err instanceof OutOfTimeError) return { ...none, outOfTime: true };
@@ -658,7 +659,7 @@ export async function fetchCandidate(
     if (target && target !== page.finalUrl) {
       const hop = await fetchPage(getter, target);
       // The page only points on to one we may not read: nothing here says whose site it is.
-      if (hop.robots || hop.outOfTime) return hop;
+      if (hop.robots || hop.outOfTime || hop.notAsked) return hop;
       if (hop.status !== null && hop.status < 400)
         page = page.twinFor ? { ...hop, twinFor: page.twinFor } : hop;
     }
@@ -2314,6 +2315,13 @@ async function writeResults(
         url: page.finalUrl,
         reader: r.via === "worker" ? "worker" : "outside",
         refused,
+        at: doneIso,
+      });
+    if (page.refusedNow)
+      await noteSiteAnswer(db, {
+        url: page.refusedNow,
+        reader: "worker",
+        refused: true,
         at: doneIso,
       });
     const gov = govs.get(c.government_id);
