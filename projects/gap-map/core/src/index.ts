@@ -2617,3 +2617,5 @@ export {
   loadSiteAnswers,
   siteHostOf,
 } from "./site-refusals.js";
+export { MAX_SERVER_HOSTS, UNKNOWN_SERVER, serverKey, serversOf } from "./server-lookup.js";
+export type { ServerLookup } from "./server-lookup.js";
