@@ -1151,9 +1151,10 @@ const COVERAGE_ITEMS: readonly { key: string; label: string; sql: string }[] = [
   },
   {
     // Sources the loader still reads (the release gate's source conditions) that hold at least one
-    // meeting: a source never loaded, or loaded empty, is not a government "with meetings".
+    // meeting: a source never loaded, or loaded empty, is not counted. Meetings read from
+    // governments' own pages are another count (stored-coverage.ts, OWN_SITE_MEETINGS).
     key: "meetings",
-    label: "with meetings",
+    label: "with meetings read from a meeting platform",
     sql: `SELECT COUNT(DISTINCT s.government_id) n FROM meeting_sources s
           JOIN governments g ON g.id = s.government_id AND g.is_active = 1
           WHERE s.status = 'active'
