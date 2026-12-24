@@ -4,6 +4,8 @@
  * and the pages an audit rejected (which must not come back). Reads only.
  * @module
  */
+import { MAX_VERIFY_PAGE_CHARS } from "./essentials-verify.js";
+import { ESSENTIALS_VERIFY_FLOW } from "./flow-names.js";
 import { AUDIT_PREFIX } from "./website-verify.js";
 
 /** Most stored pages one listing returns. */
@@ -69,4 +71,73 @@ export async function readStoredPage(
     .first<{ key: string }>();
   const object = row ? await bucket.get(row.key) : null;
   return object ? object.text() : null;
+}
+
+/** What is stored of one civic page (essential_locations), for a person to look at. */
+export interface StoredLocation {
+  id: number;
+  government_id: string;
+  category: string;
+  url: string;
+  verdict: string;
+  verified_at: string | null;
+  /** The page its verdict rests on; null when none was read. */
+  page: string | null;
+  /** The last page a check of it called a block, when one was kept. */
+  blocked: {
+    at: string;
+    /** What was refused: the page, or robots.txt before it (the page was then not asked for). */
+    served_for: "page" | "robots.txt";
+    http_status: number | null;
+    page: string | null;
+  } | null;
+}
+
+/** One civic page by its location id, each stored page cut to MAX_VERIFY_PAGE_CHARS; null: no such id. */
+export async function readStoredLocation(
+  db: D1Database,
+  bucket: R2Bucket,
+  id: number,
+): Promise<StoredLocation | null> {
+  const row = await db
+    .prepare(
+      `SELECT id, government_id, category, url, verdict, verified_at, evidence_r2_key AS key
+       FROM essential_locations WHERE id = ?`,
+    )
+    .bind(id)
+    .first<Omit<StoredLocation, "page" | "blocked"> & { key: string | null }>();
+  if (!row) return null;
+  // By government, on idx_flow_runs_subject.
+  const wall = await db
+    .prepare(
+      `SELECT ran_at AS at, json_extract(detail, '$.http_status') AS http_status,
+              json_extract(detail, '$.wall_robots_status') AS robots_status,
+              json_extract(detail, '$.wall_r2_key') AS key
+       FROM flow_runs
+       WHERE flow = ? AND subject_id = ? AND json_extract(detail, '$.location_id') = ?
+         AND json_extract(detail, '$.wall_r2_key') IS NOT NULL
+       ORDER BY id DESC LIMIT 1`,
+    )
+    .bind(ESSENTIALS_VERIFY_FLOW, row.government_id, id)
+    .first<{
+      at: string;
+      http_status: number | null;
+      robots_status: number | null;
+      key: string;
+    }>();
+  const read = async (key: string | null) => {
+    const object = key === null ? null : await bucket.get(key);
+    return object ? (await object.text()).slice(0, MAX_VERIFY_PAGE_CHARS) : null;
+  };
+  const { key, ...location } = row;
+  return {
+    ...location,
+    page: await read(key),
+    blocked: wall && {
+      at: wall.at,
+      served_for: wall.robots_status === null ? "page" : "robots.txt",
+      http_status: wall.robots_status ?? wall.http_status,
+      page: await read(wall.key),
+    },
+  };
 }
