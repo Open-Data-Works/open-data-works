@@ -2029,7 +2029,7 @@ export const NO_PENSION_LINE =
 
 /** None of the three files has a county government in it. */
 export const COUNTY_PENSION_LINE =
-  "The state's file does not cover counties. This county may have a pension plan of its own.";
+  "The state file we use does not cover counties. This county may have a pension plan of its own.";
 
 /** "57.3%", never "100.0%" for a plan with a little less than all of it. */
 const shareText = (share: number): string =>

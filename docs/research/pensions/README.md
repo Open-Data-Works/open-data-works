@@ -16,8 +16,8 @@ files are in the data file, under `files`.
 | Connecticut  | Office of Policy and Management | one, all years | budget years 2020 to 2023   | promised and set aside, for each plan |
 
 **Pennsylvania and Connecticut list plans.** California does not: it gives what each city reported, by type of fund. For many
-cities that includes their part of a plan the state runs, such as CalPERS. **No file covers county governments;** a county's
-page says so. San Francisco and Philadelphia are in as cities.
+cities that includes their part of a plan the state runs, such as CalPERS. **The files we use do not cover county governments;** a county's
+page says so. California has files for counties, and for cities before 2021, that we found later and have not loaded. San Francisco and Philadelphia are in as cities.
 
 ### What each publisher says about reuse
 
