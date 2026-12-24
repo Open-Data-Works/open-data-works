@@ -18,8 +18,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { reviewedKeys, topicWaiver, TOPICS_FILE } from "./pr-gate-topics.mjs";
-import { essentialsWaiver, reviewedTexts } from "./pr-gate-essentials.mjs";
-import { reviewedPlaces, turnoutWaiver } from "./pr-gate-turnout.mjs";
+import { reviewedTexts, reviewedWaiver } from "./pr-gate-reviewed.mjs";
 
 export const ALLOW_MARKER = "pr-gate: allow";
 
@@ -150,8 +149,7 @@ export function addedLines(diff) {
  * Scans added lines. `screen(text)` is core's screenTitle (injected so tests need no build);
  * it returns {flagged, masked}. `topics` (pr-gate-topics.mjs) adds the generated topic file's two
  * rules: `waives` excuses a reviewed name there, `contact` finds a contact detail, never excused.
- * `isReviewed` excuses a reviewed text in the turnout file (pr-gate-turnout.mjs) or in the saved
- * essentials pages (pr-gate-essentials.mjs).
+ * `isReviewed` (pr-gate-reviewed.mjs) excuses a reviewed text in the file it was reviewed for.
  * Returns findings [{rule, file, line}], never the matched text.
  */
 export function scanAdded(added, screen, topics = null, isReviewed = () => false) {
@@ -225,17 +223,15 @@ function main() {
         },
       );
       const added = addedLines(diff);
-      const list = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8"));
-      const waivers = [
-        turnoutWaiver(reviewedPlaces(list("turnout-places-reviewed.json"))),
-        essentialsWaiver(reviewedTexts(list("essentials-names-reviewed.json")), screenTitle),
-      ];
+      const reviewed = JSON.parse(
+        readFileSync(new URL("names-reviewed.json", import.meta.url), "utf8"),
+      );
       const contact = (s) => (/^https?:\S+$/.test(s) ? null : contactDetail(s));
       const findings = scanAdded(
         added,
         (s) => screenTitle(s),
         topicRules(added, contact, (s) => screenTitle(s, officeHolders(s)).masked),
-        (at) => waivers.some((waives) => waives(at)),
+        reviewedWaiver(reviewedTexts(reviewed), screenTitle),
       );
       for (const f of findings) process.stdout.write(`${f.rule}\t${f.file}:${f.line}\n`);
       process.stdout.write(
