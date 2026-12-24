@@ -27,6 +27,7 @@ government, at the meeting it reports.
 | `source_url`, `sha256`, `stored_copy`         | The file the quote was found in, the hash of the copy stored, and its `source_snapshots` id                                                                |
 | `item_ids`, `matter_key`                      | Agenda item ids in the public files; the key that groups one matter's rows                                                                                 |
 | `evidence`                                    | `document`, `record` or `partial` (`evidence_levels` in the meta file)                                                                                     |
+| `label`                                       | `agenda_not_matched`: the meeting system lists the item, but it was not matched to the printed agenda. The page must say so                                |
 | `status`, `hold_reason`                       | Show only `shown` rows. `held` rows are kept with the reason                                                                                               |
 | `added_on`                                    | The run that added the row                                                                                                                                 |
 
@@ -47,7 +48,7 @@ screen takes for people. **Publish a page only when `publishable` is true.**
   (seeded; ids of the rows that differed). The build writes it into every topic's `limits`.
 - Quotes are at most 300 characters, exact, with "..." where cut.
 
-Six more topics have an entry with `rules` and wait for their data (`awaiting_data`): government AI,
+Six more topics have an entry with `rules`; none is a page yet: government AI,
 housing and zoning, contracts without bidding, energy siting, immigration enforcement, and claims and
 lawsuits. A module in `scripts/lib/topic-candidates/` decides what is on the topic; the skill has the
 details. Settlements goes to the principal as a private preview first, and its rows have no quote but

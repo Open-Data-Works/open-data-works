@@ -2493,33 +2493,591 @@
     {
       "id": "government-ai",
       "rules": "government-ai",
-      "awaiting_data": true
+      "not_names": [
+        "Madison Ave",
+        "Roadmap",
+        "Intelligence",
+        "Purchasing Dept",
+        "Comm. Dev. Mgr",
+        "Government Relations Associate"
+      ],
+      "read_outcomes": {
+        "ai-0030": {
+          "on": "2026-11-10",
+          "outcome": "other",
+          "outcome_text": "motion to direct staff to look into a policy failed; vote 1 to 4",
+          "outcome_basis": "platform"
+        },
+        "ai-0252": {
+          "on": "2026-08-13",
+          "outcome": "passed",
+          "outcome_text": "approved (by the Library Board)",
+          "outcome_basis": "platform"
+        },
+        "ai-0062": {
+          "on": "2026-10-13",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "ai-0063": {
+          "on": "2026-10-27",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "ai-0189": {
+          "on": "2026-06-23",
+          "outcome": "passed",
+          "outcome_text": "so moved (with the consent agenda)",
+          "outcome_basis": "platform"
+        },
+        "ai-0002": {
+          "on": "2026-12-01",
+          "quote": "08-1259 Approve purchase order to STONS, Inc. for annual renewal of Monday.COM project management software, support, and AI credits for Gulf Coast Technology Center; $107,386.00 (sponsored by Mayor Cheriogotis) ..."
+        },
+        "ai-0191": {
+          "on": "2026-04-28",
+          "quote": "... C. Presentation and discussion regarding an Artificial Intelligence (AI) Strategy and Roadmap. ..."
+        }
+      },
+      "withheld_names": [
+        "1641646b660c4a01",
+        "18d6073f897cbaef",
+        "25bf0bdc8f70932e",
+        "29ccb66fc19bcff4",
+        "3b01b6c435012052",
+        "6a935333a6cc092f",
+        "6b6825b8f8851d91",
+        "6ff576439bea4522",
+        "759fe7de3797fbb1",
+        "8646184e7539ad9f",
+        "899f6e21a5378987",
+        "8b5e3968f9f31b2c",
+        "9473e16a51a66530",
+        "980f0a0a2b5cbd23",
+        "a62ec1fba2246ee7",
+        "e5968b6a047e773a",
+        "e8c551968926e9c0"
+      ]
     },
     {
       "id": "housing-zoning",
       "rules": "housing-rules",
-      "awaiting_data": true
+      "not_names": [
+        "Requiring",
+        "Adding",
+        "Parking Ratios",
+        "U.S. Route",
+        "Short Term Rentals",
+        "Logan Simpson",
+        "Local Law",
+        "Coastal Family Homes",
+        "B. Adding"
+      ],
+      "read_outcomes": {
+        "hz-0004": {
+          "on": "2026-08-24",
+          "outcome": "other",
+          "outcome_text": "recommended approval (a planning body's vote)",
+          "outcome_basis": "platform"
+        },
+        "hz-0084": {
+          "on": "2026-02-10",
+          "outcome": "other",
+          "outcome_text": "adopt (the record does not say if this was the final reading)",
+          "outcome_basis": "platform"
+        },
+        "hz-0142": {
+          "on": "2026-05-26",
+          "outcome": "other",
+          "outcome_text": "resolution adopted, ordinance introduced",
+          "outcome_basis": "platform"
+        },
+        "hz-0256": {
+          "on": "2026-09-15",
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "hz-0262": {
+          "on": "2026-03-31",
+          "outcome": "other",
+          "outcome_text": "approved (a direction to staff)",
+          "outcome_basis": "platform"
+        },
+        "hz-0264": {
+          "on": "2026-03-24",
+          "outcome": "other",
+          "outcome_text": "Approved (reports received; staff told to evaluate the General Plan and update the Housing Element)",
+          "outcome_basis": "platform"
+        },
+        "hz-0266": {
+          "on": "2026-02-10",
+          "outcome": "other",
+          "outcome_text": "approved as recommended; the record also says \"directed staff\"",
+          "outcome_basis": "platform"
+        },
+        "hz-0267": {
+          "on": "2026-02-03",
+          "outcome": "other",
+          "outcome_text": "the record does not say clearly what was decided",
+          "outcome_basis": "platform"
+        },
+        "hz-0279": {
+          "on": "2026-02-11",
+          "outcome": "other",
+          "outcome_text": "moved to deny, 7 yes to 1 no (a planning body's vote)",
+          "outcome_basis": "platform"
+        },
+        "hz-0280": {
+          "on": "2026-03-11",
+          "outcome": "other",
+          "outcome_text": "recommended (a planning body's vote)",
+          "outcome_basis": "platform"
+        },
+        "hz-0288": {
+          "on": "2026-10-14",
+          "outcome": "other",
+          "outcome_text": "recommended a new fee schedule; the ordinance comes back later (a committee's vote)",
+          "outcome_basis": "platform"
+        },
+        "hz-0392": {
+          "on": "2026-03-10",
+          "outcome": "other",
+          "outcome_text": "Adopted (the record does not say what was adopted)",
+          "outcome_basis": "platform"
+        },
+        "hz-0601": {
+          "on": "2026-11-10",
+          "outcome": "other",
+          "outcome_text": "two motions passed that do not agree; the record does not say which holds",
+          "outcome_basis": "platform"
+        },
+        "hz-0671": {
+          "on": "2026-10-20",
+          "outcome": "other",
+          "outcome_text": "introduced; public hearing set for November 3",
+          "outcome_basis": "platform"
+        },
+        "hz-0699": {
+          "on": "2026-08-12",
+          "outcome": "other",
+          "outcome_text": "retain referral (a planning body's vote)",
+          "outcome_basis": "platform"
+        },
+        "hz-0773": {
+          "on": "2026-02-23",
+          "outcome": "passed",
+          "outcome_text": "adopted",
+          "outcome_basis": "platform"
+        },
+        "hz-0779": {
+          "on": "2026-04-02",
+          "outcome": "passed",
+          "outcome_text": "approve",
+          "outcome_basis": "platform"
+        },
+        "hz-0892": {
+          "on": "2026-02-26",
+          "outcome": "other",
+          "outcome_text": "votes on amendments only (a planning body's vote)",
+          "outcome_basis": "platform"
+        },
+        "hz-0893": {
+          "on": "2026-03-12",
+          "outcome": "other",
+          "outcome_text": "votes on amendments only (a planning body's vote)",
+          "outcome_basis": "platform"
+        },
+        "hz-0894": {
+          "on": "2026-03-18",
+          "outcome": "other",
+          "outcome_text": "votes on parts of the plan (a planning body's vote)",
+          "outcome_basis": "platform"
+        },
+        "hz-0899": {
+          "on": "2026-07-23",
+          "outcome": "other",
+          "outcome_text": "several motions passed on this discussion item (a planning body's vote)",
+          "outcome_basis": "platform"
+        },
+        "hz-0089": {
+          "on": "2026-02-25",
+          "quote": "Consider Adoption of a Resolution of the Planning Commission Recommending that the Fort Bragg City Council Adopt Resolutions to: 1) Amend the Fort Bragg Inland General Plan by Adopting the 2019 Housing Element Amendment (GPA 1-26) ..."
+        },
+        "hz-0270": {
+          "on": "2026-09-15",
+          "quote": "Discussion and Possible Action Including Acceptance of an Informational Report from Planning and Building Services Regarding California Assembly Bill 2533 (AB-2533), which Establishes a Statewide Amnesty Program to Support the Legalization of Non-Permitted Accessory Dwelling Units (ADU) ..."
+        },
+        "hz-0382": {
+          "on": "2026-11-18",
+          "quote": "A RESOLUTION OF THE MAYOR AND CITY COMMISSION ... URGING THE FLORIDA LEGISLATURE TO REPEAL SECTION 166.04151, FLORIDA STATUTES (THE LIVE LOCAL ACT) OR, IN THE ALTERNATIVE, ADOPT AMENDMENTS TO THE LIVE LOCAL ACT THAT ALLOW MUNICIPALITIES TO ADOPT INCLUSIONARY ZONING INCENTIVES ..."
+        },
+        "hz-0488": {
+          "on": "2026-12-03",
+          "quote": "An Ordinance to amend the Ordinance relative to Zoning, relative to the Coastal Resiliency Overlay District. ... the City hereby establishes land use rules reflective of anticipated future sea level rise and coastal flooding scenarios ..."
+        },
+        "hz-0521": {
+          "on": "2026-10-15",
+          "quote": "... eliminating minimum parking requirements for properties in a Transit Parking Overlay District (TPOD) , except for residential uses in an overlay district, per Sec. 5.06, where minimum parking is specified. ... [Petitioners are not moving article.]"
+        },
+        "hz-0672": {
+          "on": "2026-10-20",
+          "quote": "Consider and approve the Business Impact Statement, pursuant to NRS Chapter 237, for the proposed amendments to Title 7, Chapter 7.100 of the Clark County Code to revise the purposes and regulations governing short-term rental units ..."
+        },
+        "hz-0858": {
+          "on": "2026-11-18",
+          "quote": "... adding in its entirety Chapter 17.58 “R-2 Single-Family Residential Zone” ... amending Chapter 17.92 “Accessory Dwelling Unit”, Section 17.92.020 “Conditions”, and Chapter 17.120 “Use Matrix Table” ..."
+        },
+        "hz-0860": {
+          "on": "2026-12-02",
+          "quote": "... adding in its entirety Chapter 17.58 “R-2 Single-Family Residential Zone” ... amending Chapter 17.92 “Accessory Dwelling Unit”, Section 17.92.020 “Conditions”, and Chapter 17.120 “Use Matrix Table” ..."
+        },
+        "hz-0464": {
+          "on": "2026-11-18",
+          "outcome": "passed",
+          "outcome_text": "Approve (as amended)",
+          "outcome_basis": "platform"
+        },
+        "hz-0453": {
+          "on": "2026-11-09",
+          "quote": "Ordinance 26-56: Common Council of the City of Westfield Regulating Short-Term Rentals and Requiring Owners of Short-Term Rentals to Obtain Permits ... Adoption Consideration: November 9, 2026"
+        },
+        "hz-0438": {
+          "on": "2026-07-14",
+          "outcome": "other",
+          "outcome_text": "approve; vote 16 to 0 (a step: to be put into one ordinance later)",
+          "outcome_basis": "platform"
+        }
+      },
+      "withheld_names": [
+        "0b823ba7845a8150",
+        "100d0004803518f0",
+        "10e30cccf6d9b1ff",
+        "21b88a39b5e8c8de",
+        "299d6631d639256a",
+        "36973c89b2c9797c",
+        "39f4a1e7d17a375d",
+        "3d488028aeb9b40a",
+        "3e1e6df1fa57644b",
+        "3e8e40c0af5f5ea5",
+        "54ea7e6a467cf8e0",
+        "5eb67f9f8409b9c3",
+        "64ecb7c9e51894ca",
+        "6a50515642cf7e31",
+        "7aa10b6e4693eddb",
+        "9597e01ca853dadd",
+        "9893b0d02c22049f",
+        "99668308aac11de0",
+        "adc95d6dc5a444d8",
+        "b1219643852a1914",
+        "c42936c0f8d6e349",
+        "c8c2bcd5c00bbcae",
+        "e18c09a67a158add",
+        "e6ae529a1f05ff3c",
+        "e87c79c5fdd4e507",
+        "ec47860233d36cad",
+        "ed7e8b51e99cbb0b",
+        "ee59c906d228b111",
+        "f4390f9915c5a1a1",
+        "f90314b0dc186b03",
+        "faa90cd6b0a2475a"
+      ]
     },
     {
       "id": "no-competitive-bidding",
       "rules": "no-bid",
-      "awaiting_data": true
+      "not_names": [
+        "Roland Machinery Exchange",
+        "Michael Baker International",
+        "Thomas Reuters",
+        "U.S. Production",
+        "W.W. Williams Parts",
+        "Tyler Assist Basic",
+        "O.E.M. Ford",
+        "Lucas Mechanical CPR",
+        "Sole Source",
+        "John Deere",
+        "Stages Learning",
+        "James Graham Brown Cancer Center",
+        "P.C. Entity",
+        "P.O. Box",
+        "Dell Marketing L.P.",
+        "Ralph Andersen",
+        "MOTION",
+        "Curtis Blue",
+        "Paul Conway Shield",
+        "Tyler PACE",
+        "James Driver Park",
+        "Tom Bass",
+        "Ryan White",
+        "D’Angelo P.C.",
+        "Tina Rose Produce"
+      ],
+      "read_outcomes": {
+        "nb-0207": {
+          "on": "2026-04-14",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "nb-0324": {
+          "on": "2026-11-24",
+          "amount_usd": 5800,
+          "amounts": [5800]
+        },
+        "nb-1062": {
+          "on": "2026-01-20",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "nb-1102": {
+          "on": "2026-06-23",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "nb-1103": {
+          "on": "2026-06-23",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "nb-1196": {
+          "on": "2026-02-25",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "nb-1432": {
+          "on": "2026-11-09",
+          "amount_usd": null,
+          "amounts": [],
+          "outcome": "other",
+          "outcome_text": "motion passed, 5 to 0 (a commission's vote; a committee took it up later)",
+          "outcome_basis": "platform"
+        },
+        "nb-1483": {
+          "on": "2026-12-08",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "nb-1542": {
+          "on": "2026-06-16",
+          "amount_usd": 208193,
+          "amounts": [208193]
+        },
+        "nb-0318": {
+          "on": "2026-07-01",
+          "outcome": "passed",
+          "outcome_text": "Approved (by the Town Council)",
+          "outcome_basis": "platform"
+        },
+        "nb-0323": {
+          "on": "2026-10-27",
+          "outcome": "other",
+          "outcome_text": "recommended for approval (a committee's vote)",
+          "outcome_basis": "platform"
+        },
+        "nb-1532": {
+          "on": "2026-11-10",
+          "outcome": "other",
+          "outcome_text": "Approve as Amended (the record does not name the body)",
+          "outcome_basis": "platform"
+        },
+        "nb-0686": {
+          "on": "2026-08-27",
+          "quote": "... NONCOMPETITIVELY NEGOTIATED PROFESSIONAL SERVICE CONTRACT FOR THE LOUISVILLE ZOOLOGICAL GARDENS FOR ITS MENTOR/INTERNSHIP PROGRAM FOR JEFFERSON COMMUNITY TECHNICAL COLLEGE STUDENTS - $140,000.00."
+        },
+        "nb-0816": {
+          "on": "2026-10-19",
+          "quote": "Motion to approve the purchase of the Cellebrite forensic tool from Cellebrite Inc. ... Due to the proprietary nature of this technology, this acquisition qualifies as a sole-source purchase. ..."
+        },
+        "nb-0896": {
+          "on": "2026-11-17",
+          "quote": "An Ordinance Authorizing the Purchase of One Hundred (100) Glock 45 duty Handguns ... from Amchar Wholesale, Inc., at a Total Cost not to Exceed $117,628.65, and Authorizing the Waiver of Competitive Bidding Requirements ..."
+        },
+        "nb-0897": {
+          "on": "2026-11-17",
+          "quote": "An Ordinance Amending Ordinance No. 5 ... entitled \"An Ordinance Authorizing the Purchase of One (1) Ford Police Interceptor ... at a Cost of $74,055.90 ... and Authorizing a Waiver of Competitive Bidding Requirements\""
+        },
+        "nb-1310": {
+          "on": "2026-05-14",
+          "quote": "... discretionary exemption from the competitive bid requirements and that the County Judge execute an agreement with Empresarios Latinos Foundation in the amount of $43,500 for mural ..."
+        }
+      },
+      "withheld_names": [
+        "00bc8af8cbdcc43e",
+        "0c6831b9affa56eb",
+        "11003e998186941d",
+        "128910e2d78cc4b4",
+        "16aff1444640689b",
+        "18a88a157c069c98",
+        "1bacdbb08fd45c46",
+        "208ad55e4c4200ca",
+        "26f49e0bd9ad1756",
+        "2e9fb968a1b643a2",
+        "3c0b22bb55dc1a05",
+        "409c1ec0f7620b56",
+        "4792d2bb25f48c55",
+        "4aa605939edba191",
+        "4c0ebf1b925124da",
+        "4d9e12db78f02bde",
+        "6f6337736891e4a2",
+        "71f4bbbb2071e9f1",
+        "88954fd1ac0cd63f",
+        "8a0dfb12d039a40c",
+        "9cd36820889f84ee",
+        "a8f43336acfc42de",
+        "aa3b957280221e0a",
+        "ac7b69f569e49f59",
+        "b58728cbd8215fbc",
+        "cf6793854daef8c6",
+        "df1699a2a8608ce0",
+        "ed4253bee03ace7c",
+        "f5271fc557c751e3"
+      ]
     },
     {
       "id": "energy-siting",
       "rules": "energy-siting",
-      "awaiting_data": true
+      "not_names": ["Lawrence Aviation", "Commercial Lodging Establishments"],
+      "read_outcomes": {
+        "es-0070": {
+          "on": "2026-09-08",
+          "outcome": "passed",
+          "outcome_text": "Approved (first reading waived)",
+          "outcome_basis": "platform"
+        },
+        "es-0143": {
+          "on": "2026-08-19",
+          "outcome": "other",
+          "outcome_text": "approved with the routine items (a planning body's vote)",
+          "outcome_basis": "platform"
+        },
+        "es-0145": {
+          "on": "2026-11-18",
+          "outcome": "other",
+          "outcome_text": "approved with the routine items (a planning body's vote)",
+          "outcome_basis": "platform"
+        },
+        "es-0196": {
+          "on": "2026-04-23",
+          "outcome": "other",
+          "outcome_text": "Adopted (at the public hearing)",
+          "outcome_basis": "platform"
+        },
+        "es-0262": {
+          "on": "2026-10-27",
+          "outcome": "other",
+          "outcome_text": "denial (a planning body's vote)",
+          "outcome_basis": "platform"
+        },
+        "es-0277": {
+          "on": "2026-02-03",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "es-0069": {
+          "on": "2026-08-04",
+          "quote": "T-2-2026 Proposed Text Amendments: Request to proceed with a public hearing before the DuPage County Zoning Board of Appeals to consider proposed Text Amendments T-2-2026. The proposed amendments will update the zoning ordinance to be in compliance with ... Energy Storage Systems (ESS) ..."
+        },
+        "es-0203": {
+          "on": "2026-05-20",
+          "quote": "7. Request for a Special Use Permit for Standalone Solar Field for the property located at 627 Lotus Ave. (SUP26-0003). The Plan Commission recommends approval ..."
+        },
+        "es-0263": {
+          "on": "2026-11-10",
+          "quote": "Application CSUP-26-4 of Carver Solar 1, LLC ... for an amendment to conditional use permit CUP-06-22 for a 71 megawatt utility-scale solar energy generation facility and substation on 637 acres ... for the purpose of extending the validity of the permit for an additional year"
+        }
+      },
+      "withheld_names": [
+        "01bad36554856303",
+        "2368c40839442d3a",
+        "4a1a22af25ba8fe1",
+        "4f5d48a80deaca85",
+        "59b460b6b3bb3524",
+        "65c304855eb12a7b",
+        "6c155b951c36bd5c",
+        "8dbf85fe96b72676",
+        "ac3c3cc8ff99eef3",
+        "bc56fcef043c71fb",
+        "d6ad038b0b514a1c",
+        "ff060a7012202da6"
+      ]
     },
     {
       "id": "immigration-enforcement",
       "rules": "immigration-enforcement",
-      "awaiting_data": true
+      "not_names": [
+        "U.S. Immigration",
+        "Customs Enforcement",
+        "Customs Enforcement Intergovernmental",
+        "U.S. Customs",
+        "Border Protection",
+        "Homeland Security U.S. Immigration",
+        "U.S. Constitution",
+        "Boston",
+        "Twin Cities",
+        "Salem",
+        "Homeland Security Investigations",
+        "Customs Enforcement’s",
+        "Urging Protection"
+      ],
+      "withheld_names": [
+        "01a063c0525a8492",
+        "180434624670e7aa",
+        "2f33dc5982c1f10d",
+        "60fb1594bf6b4442",
+        "6b3b350e86b76c98",
+        "6c646c73bc6dc3ca",
+        "7e79d66471161569",
+        "e41014ecc41d4f84"
+      ],
+      "read_outcomes": {
+        "im-0043": {
+          "on": "2026-02-09",
+          "outcome": "other",
+          "outcome_text": "Approved supporting the request for a Select Committee (a committee's vote)",
+          "outcome_basis": "platform"
+        },
+        "im-0170": {
+          "on": "2026-02-25",
+          "quote": "... to prohibit sharing any real-time data, information or footage obtained through City-owned surveillance technology ... with any third-party for the purpose of assisting or supporting civil immigration enforcement unless mandated by law, a Court order, or judicial warrant."
+        },
+        "im-0211": {
+          "on": "2026-06-11",
+          "quote": "Request for approval of FY 2026 State and Local Overtime (SLOT) funding allotment from the U.S. Immigration and Customs Enforcement, Homeland Security Investigations (HSI) Joint Operations Program in the amount of $36,000.00 for the period of October 1, 2025 - September 30, 2026."
+        },
+        "im-0238": {
+          "on": "2026-02-24",
+          "quote": "Approval of a Resolution Calling for an End to Dangerous Immigration Enforcement Tactics by U.S. Immigration and Customs Enforcement and U.S. Customs and Border Protection, Urging Protection of Constitutional Rights, and Requiring Meaningful Guardrails on Department of Homeland Security Funding"
+        }
+      }
     },
     {
       "id": "settlements",
       "rules": "settlements",
       "titles": "published_only",
-      "awaiting_data": true
+      "read_outcomes": {
+        "se-0021": {
+          "on": "2026-12-15",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "se-0409": {
+          "on": "2026-06-09",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "se-0211": {
+          "on": "2026-07-22",
+          "outcome": "passed",
+          "outcome_text": "Approved",
+          "outcome_basis": "platform"
+        },
+        "se-0328": {
+          "on": "2026-05-08",
+          "outcome": "other",
+          "outcome_text": "no action",
+          "outcome_basis": "platform"
+        }
+      }
     }
   ]
 }

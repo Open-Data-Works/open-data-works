@@ -1,0 +1,137 @@
+{
+  "format": "odw-tracker-meta/1",
+  "topic": "settlements",
+  "title": "Settlements of claims and lawsuits in local meetings",
+  "definition": "Agenda items to settle a claim or a lawsuit against a local government. Workers' compensation, cases about a child or a person's health, tax appeals, land purchases, payments to suppliers, opioid and other national settlements, and money the government received are left out.",
+  "as_of": "2026-12-24",
+  "publishable": true,
+  "searched": {
+    "build_date": "2026-12-24",
+    "files": {
+      "odw-directory-csv.zip": "814400989b5ecc89734dbf3132400783c0db0538ce0ca8935199ebd80e77916c",
+      "odw-meetings-csv.zip": "c4c2ef7d5c092b8453c16e20a390c92f80085627ba22f32445c6bb15721f5295"
+    },
+    "items": 606854,
+    "governments": 782,
+    "states": 50,
+    "population": 89052148,
+    "platforms": [
+      "Legistar",
+      "CivicClerk",
+      "eScribe"
+    ],
+    "first_row": "2026-01-05"
+  },
+  "categories": {
+    "police_jail": "Police, sheriff or jail named in the title",
+    "vehicle": "Vehicle accident",
+    "injury": "Injury or death",
+    "property": "Damage to property",
+    "contract": "Contract or construction dispute",
+    "not_said": "The title does not say what the case was about"
+  },
+  "detail_labels": {
+    "recipient": "Recipient",
+    "term": "Term",
+    "jobs": "Jobs",
+    "limit": "Amount is"
+  },
+  "evidence_levels": {
+    "document": "The quote is word for word in the government's own document (agenda, packet, minutes or matter record), stored with its sha256.",
+    "record": "The quote is word for word in the meeting platform's official answer for the meeting, stored with its sha256.",
+    "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
+  },
+  "counts": {
+    "rows": 426,
+    "matters": 426,
+    "governments": 103,
+    "states": 32,
+    "population": 32510001,
+    "held_rows": 0,
+    "first_date": "2026-01-05",
+    "last_date": "2026-12-16",
+    "by_category": {
+      "not_said": 339,
+      "police_jail": 30,
+      "property": 28,
+      "injury": 20,
+      "vehicle": 8,
+      "contract": 1
+    },
+    "by_state": {
+      "TX": 68,
+      "NY": 47,
+      "CO": 43,
+      "FL": 41,
+      "WI": 33,
+      "NJ": 28,
+      "MN": 23,
+      "CA": 19,
+      "NV": 14,
+      "NC": 12,
+      "IL": 11,
+      "MI": 9,
+      "OH": 9,
+      "AZ": 7,
+      "LA": 7,
+      "OK": 7,
+      "AL": 6,
+      "HI": 6,
+      "MA": 6,
+      "MO": 5,
+      "CT": 4,
+      "ID": 4,
+      "VA": 3,
+      "WA": 3,
+      "GA": 2,
+      "MS": 2,
+      "WV": 2,
+      "AR": 1,
+      "IA": 1,
+      "OR": 1,
+      "SC": 1,
+      "UT": 1
+    },
+    "by_outcome": {
+      "passed": 276,
+      "none_recorded": 133,
+      "other": 17
+    },
+    "by_evidence": {
+      "record": 426
+    },
+    "with_amount": 203
+  },
+  "accuracy": {
+    "data_sha256": "53e6e1de2668a051d9dc9b1ce080c5ab9a79d65f91aa0c3d26bf8d4e3b6c14de",
+    "checked_at": "2026-12-24",
+    "seed": 24122406,
+    "n": 120,
+    "right": 120,
+    "ci_low": 96.9,
+    "ci_high": 100,
+    "private_names_found": 0,
+    "checks": [
+      "the topic and the kind of item",
+      "the government",
+      "the outcome and the amounts",
+      "the quote, word for word",
+      "the link to the record"
+    ],
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 120 right. The first reading of 455 rows found 35 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ.",
+    "passed": true
+  },
+  "missed": null,
+  "limits": [
+    "For many items the record gives no result, so the list does not show what was paid.",
+    "Many titles do not say what a case was about, so police and jail cases are undercounted here.",
+    "Many titles give no amount. An amount can be a limit (\"not to exceed\") rather than the sum paid, and insurance may have paid part of it.",
+    "Settling a case is not admitting fault. A title holds the claim's name, not what a court found.",
+    "Places write these titles in different ways, so counts cannot be compared between places, and the amounts are not added up.",
+    "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates, and places cannot be compared.",
+    "Only the title of each agenda item is searched, not the documents behind it.",
+    "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
+    "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
+  ],
+  "reviewed_names": []
+}

@@ -42,6 +42,8 @@ An entry in `topics.json` with `rules` takes its title, kinds, limits and page t
   Reasons (verdicts, corrections, hand calls) are the fixed `REASON_CODES`, and an outcome worded with
   anything but plain voting words is replaced: free words can name a claimant, so the script refuses them.
   Give the other topics' quotes a read for private names before each commit.
+- An item with `agenda_check` `not_matched` in the public file gets `"label": "agenda_not_matched"`: it is
+  shown, and the page says that its meeting's list does not match the printed agenda.
 - `"awaiting_data": true`: no rows are committed yet; remove it with the first `rows.json`.
 
 ## Reading candidates
@@ -81,6 +83,8 @@ changed is asked again.
 8. The readers need the whole context in the packet: every motion on the item with its vote, the
    heading and its vote, the consent agenda's motions, the action's running text. A doubt about the
    packet is a wrong verdict, so a thin packet costs rows.
+   `$T packets --topic ... [--seed S]` (after `build`) writes them, for every shown row or for a drawn
+   sample: `$D/<topic>/packets-*.jsonl`. They hold names as published, so they stay in `$D`.
 9. `$T probe` and `$T missed` estimate what the search did not find.
 
 ## Outcomes

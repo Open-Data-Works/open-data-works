@@ -7,15 +7,17 @@ import { describe, expect, it } from "vitest";
 
 /** What the script's own modules give back is checked by these tests, not by the compiler. */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument */
-const LIB = resolve(__dirname, "../../../scripts/lib");
+const LIB = resolve(__dirname, "../../../scripts");
 const HOME = resolve(__dirname, "../../../../../docs/research/trackers");
 const lib = async (name: string): Promise<any> => import(pathToFileURL(join(LIB, name)).href);
-const t = await lib("trackers.mjs");
-const { advises, stepBeyond, COMMON_LIMITS } = await lib("topic-candidates/steps.mjs");
+const t = await lib("lib/trackers.mjs");
+const { advises, readMotion, stepBeyond, COMMON_LIMITS } = await lib(
+  "lib/topic-candidates/steps.mjs",
+);
 const config = JSON.parse(readFileSync(join(HOME, "topics.json"), "utf8"));
 const TOPICS = new Map<string, any>();
 for (const x of config.topics.filter((y: any) => y.rules))
-  TOPICS.set(x.id, { ...(await lib(`topic-candidates/${x.rules}.mjs`)).default, ...x });
+  TOPICS.set(x.id, { ...(await lib(`lib/topic-candidates/${x.rules}.mjs`)).default, ...x });
 
 const item = (over: Record<string, unknown> = {}) => ({
   item_id: "1",
@@ -318,5 +320,132 @@ describe("a topic whose titles stay out of git", () => {
     expect(t.withoutTitle(ai(), row)).toBe(row);
     expect(row).not.toHaveProperty("title_item_id");
     expect(t.rowProblems({ ...row, quote: null }, ai())).toContain("quote");
+  });
+});
+
+describe("the readers' packets", () => {
+  it("hold every motion on the item, its heading and the consent vote", async () => {
+    const { packetOf } = await lib("lib/trackers-packets.mjs");
+    const line = (EventItemTitle: string, over: object = {}) => ({ EventItemTitle, ...over });
+    const body = JSON.stringify([
+      line("CONSENT AGENDA", { EventItemActionName: "Approved", EventItemPassedFlagName: "Pass" }),
+      line("Contract with Example Labs", { EventItemMatterId: 5, EventItemConsent: 1 }),
+      line("PUBLIC HEARINGS"),
+      line("Artificial Intelligence (AI) Use Policy", { EventItemMatterId: 6, EventItemActionName: "Amended", EventItemPassedFlagName: "Pass", EventItemActionText: "to amend" }), // prettier-ignore
+      line("Artificial Intelligence (AI) Use Policy", { EventItemMatterId: 6, EventItemActionName: "Adopted", EventItemPassedFlagName: "Fail" }), // prettier-ignore
+    ]);
+    const [row] = build(ai(), [item()]);
+    const i = item({ agenda_check: "not_matched" });
+    const [record] = packetOf(row, [i], () => body, (x: any) => x.title).record; // prettier-ignore
+    expect(record.stored_record).toHaveLength(2);
+    expect(record.stored_record[0]).toMatchObject({ heading: "PUBLIC HEARINGS", action: "Amended", motion_text: "to amend" }); // prettier-ignore
+    expect(record.stored_record[1]).toMatchObject({ action: "Adopted", vote: "Fail" });
+    expect(record.agenda_check).toBe("not_matched");
+    const c = item({ title: "Contract with Example Labs", action: "", outcome: "" });
+    expect(packetOf(row, [c], () => body, (x: any) => x.title).record[0].consent_vote).toMatch(/passed/); // prettier-ignore
+  });
+});
+
+describe("an item that does not match its printed agenda", () => {
+  it("stays in, with a label", async () => {
+    const [row] = build(ai(), [item({ agenda_check: "not_matched" })]);
+    expect(row).toMatchObject({ status: "shown", label: "agenda_not_matched" });
+    expect(t.rowProblems(row, ai())).toEqual([]);
+    expect(t.rowsFile(ai(), "2026-12-24", [row], 1)).toContain('"label":"agenda_not_matched"');
+    expect(build(ai(), [item({ agenda_check: "matched" })])[0]).not.toHaveProperty("label"); // prettier-ignore
+  });
+});
+
+describe("a motion's own words", () => {
+  const read = (over: object) =>
+    readMotion({ action: "Approved", outcome: "passed", tally: null, body: "City Council", notes: [], motions: [], ...over }); // prettier-ignore
+  const said = (text: string, action = "Approved") => ({ action, motions: [{ action, text }] });
+  it("are used where the portal's action name says less, or something else", () => {
+    const follows = "acted on as follows:";
+    expect(read(said("... be acted on as follows: a) Approved; and b) Adopted. The motion carried by the following vote:", follows))).toEqual({ action: "a) Approved; and b) Adopted" }); // prettier-ignore
+    expect(read(said("... be acted on as follows: a) Received and filed; and b) Approved. The motion carried", follows))).toMatchObject({ decided: "other" }); // prettier-ignore
+    expect(read(said("be acted on as follows: The motion carried by the following vote:", follows))).toMatchObject({ action: expect.stringMatching(/does not give its words/), outcome: "other" }); // prettier-ignore
+    expect(read(said("On motion, that the above Action to Withdrawal the Resolution was APPROVED."))).toEqual({ action: "withdrawn" }); // prettier-ignore
+    expect(read(said("A motion was made, seconded, to receive the report."))).toEqual({ action: "received the report" }); // prettier-ignore
+    expect(read(said("adopt Resolution 5, granting the appeal and approving the permit"))).toMatchObject({ action: "appeal granted", outcome: "other" }); // prettier-ignore
+    expect(read(said("to approve the contract"))).toBeNull();
+    expect(read({ action: "Move to" })).toMatchObject({ outcome: "other" });
+  });
+  it("say who turned an item down, and that an item died", () => {
+    expect(read({ outcome: "failed" })).toEqual({ action: "motion to approve failed", decided: "failed" }); // prettier-ignore
+    expect(read({ outcome: "failed", body: "Finance Committee" })).toMatchObject({ decided: "other", action: expect.stringMatching(/a committee's vote/) }); // prettier-ignore
+    expect(read({ action: "", outcome: null, notes: [{ text: "Dies for lack of motion." }] })).toMatchObject({ action: "died for lack of a motion" }); // prettier-ignore
+    expect(read({ outcome: null, tally: "0 to 1" })).toEqual({ tally: null });
+  });
+  it("reach the row", () => {
+    const topic = { ...ai(), read_motion: readMotion };
+    const [row] = build(topic, [item({ outcome: "failed", action: "approved" })]);
+    expect(row).toMatchObject({ outcome: "failed", outcome_text: "motion to approve failed" });
+  });
+  it.each([
+    ["MOTION, WE MOVE that the Administration take the necessary steps to prohibit it", /direction to staff/], // prettier-ignore
+    ["Discussion and action to direct the City Manager to develop a plan", /direction to staff/],
+    ["A RESOLUTION SETTING A DATE FOR A PUBLIC HEARING TO EXTEND THE MORATORIUM", /sets a date/],
+    ["Update to City Council on the use policy", /report was received/],
+  ])("%s is a step", (title, note) => {
+    expect(stepBeyond({ title, body: "City Council", action: "Approved" })).toMatch(note);
+  });
+  it("an ordinance listed for adoption, or read a second time, is decided", () => {
+    const at = { title: "Amending the Unified Development Code on wind energy", body: "City Council", action: "Approve" }; // prettier-ignore
+    expect(stepBeyond(at)).toMatch(/final reading/);
+    expect(stepBeyond({ ...at, section: "Ordinance(s) for Adoption" })).toBeNull();
+    expect(stepBeyond({ ...at, title: "SECOND READING & PUBLIC HEARING: An Ordinance on solar" })).toBeNull(); // prettier-ignore
+  });
+});
+
+describe("what reading every row found", () => {
+  const read = (over: object) =>
+    readMotion({ title: "", action: "Approved", outcome: "passed", tally: null, body: "City Council", notes: [], motions: [], ...over }); // prettier-ignore
+  const step = (over: object) =>
+    stepBeyond({ title: "Ordinance amending the zoning code on duplexes", body: "City Council", action: "Approved", ...over }); // prettier-ignore
+
+  it("an approval the portal says in its own way is one", () => {
+    expect(read({ action: "Approved as Recommended" })).toMatchObject({ decided: "passed" });
+    expect(read({ action: "Ordinance ordained" })).toMatchObject({ decided: "passed" });
+    const text = "This Consent Item was approve.";
+    expect(read({ action: "approve", outcome: null, motions: [{ action: "approve", text }] })).toMatchObject({ decided: "passed" }); // prettier-ignore
+    expect(read({ action: "", outcome: null, notes: [{ text: "Approved." }] })).toMatchObject({ decided: "passed" }); // prettier-ignore
+    expect(read({ action: "", outcome: null, notes: [{ text: "Staff continued this item to the May 6 meeting." }] })).toMatchObject({ outcome: "other" }); // prettier-ignore
+    expect(read({ action: "made", outcome: null })).toEqual({ action: "", outcome: null });
+    const action = "Move to waive the bidding rules";
+    expect(read({ title: `${action} for a roof`, action })).toMatchObject({ action: "motion passed", decided: "passed" }); // prettier-ignore
+  });
+  it("the heading over the item can say that this is the last reading", () => {
+    expect(step({})).toMatch(/final reading/);
+    expect(step({ section: "Public hearings and second reading of ordinances" })).toBeNull();
+    expect(step({ section: "Informational Items" })).toMatch(/report was received/);
+    expect(step({ action: "Ordinance ordained" })).toBeNull();
+    expect(step({ title: "First & Second Reading of Ordinance 5 on duplexes" })).toMatch(/a reading, not the adoption/); // prettier-ignore
+    expect(step({ title: "Notice of exceptions", section: "Correspondence to Note" })).toMatch(/noted/); // prettier-ignore
+  });
+  it("the governing body's decision outranks a committee's, also of the same day", () => {
+    const at = (id: string, date: string, body: string) =>
+      item({ item_id: id, meeting: { meeting_date: date, body, detail_url: `https://example.gov/${id}` } }); // prettier-ignore
+    for (const day of ["2026-05-01", "2026-05-09"]) {
+      const [row] = build(ai(), [at("1", "2026-05-01", "City Council"), at("2", day, "Finance Committee")]); // prettier-ignore
+      expect(row).toMatchObject({ outcome: "passed", body: "City Council" });
+    }
+  });
+  it("the limit of the law, or an increase's old and new total, is not the amount", () => {
+    const amounts = (title: string) =>
+      build(TOPICS.get("no-competitive-bidding"), [item({ title })])[0].amounts;
+    expect(amounts("Sole source purchase for $19,558.75, exempt for purchases which do not exceed $35,000")).toEqual([19558.75]); // prettier-ignore
+    expect(amounts("Sole source - Not to exceed $100, from $500 to $600 - Financing: Example Fund")).toEqual([100]); // prettier-ignore
+    expect(amounts("Sole source purchase of $300 and $400 of pumps")).toEqual([300, 400]);
+  });
+  it("puts back a hidden phrase from the item's own title only", () => {
+    const topic = TOPICS.get("no-competitive-bidding");
+    const titles = ["Approval of a bid waiver to Example Learning", "Approval of a bid waiver to Example Produce"]; // prettier-ignore
+    const kept = titles.map((title, n) => item({ item_id: String(n + 1), matter_file: `26-${n}`, title: "Approval of a bid waiver to [name withheld]", [t.RAW]: { title, action: "Approved" } })); // prettier-ignore
+    const { settled } = t.planJudgements(topic, kept, new Map());
+    const text = t.answerText(JSON.stringify(titles.map((x) => ({ EventItemTitle: x }))));
+    const stored = () => ({ source_url: "https://example.gov/api", sha256: "a".repeat(64), text, votes: [] }); // prettier-ignore
+    const { rows } = t.buildRows(topic, { mask: (x: any) => x, maskBody: (x: any) => x, kept, judgements: settled, previous: [], stored, asOf: "2026-12-23", notNames: ["Example Learning", "Example Produce"] }); // prettier-ignore
+    expect(rows.map((r: any) => r.quote).sort()).toEqual(titles);
   });
 });

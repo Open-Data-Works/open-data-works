@@ -257,6 +257,20 @@ export function motionsOf(body) {
   })); // prettier-ignore
 }
 
+/** What the clerk wrote at an item that has no action name of its own: [{name, text}]. */
+export function notesOf(body) {
+  let j;
+  try {
+    j = JSON.parse(body);
+  } catch {
+    return [];
+  }
+  const plain = (x) => oneLine(String(x ?? "").replace(/<[^>]+>/g, " "));
+  return (Array.isArray(j) ? j : [])
+    .filter((x) => !x?.EventItemActionName && plain(x?.EventItemActionText))
+    .map((x) => ({ name: wordsOf(plain(x.EventItemTitle)), text: plain(x.EventItemActionText) }));
+}
+
 const TO_STAFF = /\bdirect(s|ing|ed)? (the )?((city|county|town|village|legal) )*(staff|manager|attorney|administrat)|\b(staff|attorney) to (draft|prepare|return|bring)\b/i; // prettier-ignore
 const OF_SUBSTANCE = /\b(approv|adopt|authoriz|accept|award|enact|continu|extend|grant|pass)\w*/i;
 /**
@@ -575,14 +589,44 @@ export function quoteInText(quote, text) {
 }
 
 /**
+ * maskedWords, also where only a comma stands between two masks ("X, Y"). The words of such a run
+ * are known together; they are shared out so that the most masks get a phrase of `byWords`.
+ */
+function sideBySide(parts, stored, byWords) {
+  const inRun = (n) => n > 0 && n < parts.length - 1 && /^\.?$/.test(parts[n]);
+  const found = maskedWords(parts.filter((_, n) => !inRun(n)), stored); // prettier-ignore
+  if (!found) return null;
+  const share = (words, masks) => {
+    if (masks === 1) return [words.join(" ")];
+    const known = (list) => list.filter((w) => byWords.has(w?.replace(/\.$/, ""))).length;
+    let best = Array(masks).fill(undefined);
+    for (let n = 1; n <= words.length - masks + 1; n++) {
+      const list = [words.slice(0, n).join(" "), ...share(words.slice(n), masks - 1)];
+      if (known(list) > known(best)) best = list;
+    }
+    return best;
+  };
+  const out = [];
+  let run = 1;
+  for (let n = 1, k = 0; n < parts.length; n++)
+    if (inRun(n)) run++;
+    else {
+      const words = found[k++].split(" ");
+      out.push(...share(words, run));
+      run = 1;
+    }
+  return out;
+}
+
+/**
  * Puts back phrases the name screen hid although they are not names. `known` lists phrases a
  * person approved (topics.json "not_names"). Returns the text and the phrases still hidden.
  */
 export function unmask(text, stored, known) {
   const parts = String(text).split(NAME_MASK);
   if (parts.length === 1) return { text, hidden: [] };
-  const found = maskedWords(parts.map(wordsOf), stored);
   const byWords = new Map(known.map((k) => [wordsOf(k).replace(/\.$/, ""), k]));
+  const found = sideBySide(parts.map(wordsOf), stored, byWords);
   // At the start or end of a title only one side of the name is known, so the words found there
   // are the 8 next to it: a known phrase must touch the title.
   const phraseAt = (n) => {
@@ -675,6 +719,7 @@ export function matterOutcome(outcome, action) {
  * portal often gives these no mark), 0 a step or nothing ("Taken off table", "Suspend the rules").
  */
 export function weightOf(item) {
+  if (item.decided) return ["passed", "failed"].includes(item.decided) ? 2 : 0;
   // "Denied" marked "Fail" can also be a motion to deny that failed: a later step weighs as much.
   if (item.outcome === "failed" && TURNED_DOWN.test(item.action ?? "")) return 1;
   if (["passed", "failed"].includes(matterOutcome(item.outcome, item.action))) return 2;
@@ -893,7 +938,8 @@ export function rowProblems(row, topic) {
   const need = (ok, what) => ok || p.push(what);
   const keys = rowKeys(topic);
   for (const k of keys) need(k in row, `no ${k}`);
-  for (const k of Object.keys(row)) need(keys.includes(k), `unknown field ${k}`);
+  for (const k of Object.keys(row)) need(keys.includes(k) || k === "label", `unknown field ${k}`);
+  need([undefined, AGENDA_NOT_MATCHED].includes(row.label), `label ${row.label}`);
   need(row.topic === topic.id, "topic");
   need(/^\d{4}-\d{2}-\d{2}$/.test(row.date), "date");
   need(row.category in topic.categories, `category ${row.category}`);
@@ -946,7 +992,7 @@ export function rowsFile(topic, asOf, rows, lastId) {
     seen.add(r.id);
     if (p.length) throw new Error(`${r.id}: ${p.join(", ")}`);
   }
-  const line = (r) => JSON.stringify(Object.fromEntries(rowKeys(topic).map((k) => [k, r[k]])));
+  const line = (r) => JSON.stringify(Object.fromEntries([...rowKeys(topic), ...(r.label ? ["label"] : [])].map((k) => [k, r[k]]))); // prettier-ignore
   const head = { format: ROWS_FORMAT, topic: topic.id, as_of: asOf, last_id: lastId };
   return `${JSON.stringify(head).slice(0, -1)},"rows":[\n${rows.map(line).join(",\n")}\n]}\n`;
 }
@@ -1418,6 +1464,8 @@ export function missedOf({ seed, on, pool, checked, found, shown, interval }) {
   };
 }
 
+/** The label of a row from a meeting whose item list was not matched to its printed agenda. */
+export const AGENDA_NOT_MATCHED = "agenda_not_matched";
 export const QUOTE_MAX = 300;
 /**
  * The words that prove the point, at most `max` characters: the text itself, else a window around
@@ -1531,6 +1579,13 @@ export function buildRows(topic, options) {
     const tally = item.platform === "civicclerk" && !vote ? unmarkedVote(stored(item)?.votes, raw.title, raw.action) : null; // prettier-ignore
     const i = vote ? { ...item, action: vote.name, outcome: vote.result } : { ...item, tally };
     i[RAW] = { title: raw.title, action: vote ? vote.name : (raw.action ?? "") };
+    // The words of the motion, where the portal's action name says less or something else.
+    const same = (x) => x.name === wordsOf(raw.title);
+    const read = topic.read_motion?.({ title: raw.title, action: i[RAW].action, outcome: i.outcome, body: item.meeting.body, tally: i.tally, motions: (stored(item)?.motions ?? []).filter(same), notes: (stored(item)?.notes ?? []).filter(same) }); // prettier-ignore
+    if (read) {
+      Object.assign(i, read);
+      i[RAW].action = read.action ?? i[RAW].action;
+    }
     i.title = mask(i.title);
     i.action = mask(i.action ?? "");
     const k = matterKey({ ...i, title: raw.title });
@@ -1579,7 +1634,9 @@ export function buildRows(topic, options) {
     // one meeting's motions the one that weighs most.
     const decided = group.some((i) => weightOf(i) === 2);
     const says = (i) => Number(decided ? weightOf(i) > 0 : Boolean(i.outcome || i.action));
-    group.sort((a, b) => says(a) - says(b) || a.meeting.meeting_date.localeCompare(b.meeting.meeting_date) || weightOf(a) - weightOf(b) || (weightOf(a) === 1 ? 0 : (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0)) || a.item_id - b.item_id); // prettier-ignore
+    // The governing body's decision outranks a committee's, also of the same day or a later one.
+    const governs = (i) => Number(Boolean(topic.advises) && weightOf(i) === 2 && !topic.advises(i.meeting.body)); // prettier-ignore
+    group.sort((a, b) => says(a) - says(b) || governs(a) - governs(b) || a.meeting.meeting_date.localeCompare(b.meeting.meeting_date) || weightOf(a) - weightOf(b) || (weightOf(a) === 1 ? 0 : (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0)) || a.item_id - b.item_id); // prettier-ignore
     const m = group.at(-1);
     const k = storedKey(m);
     const olds =
@@ -1589,7 +1646,9 @@ export function buildRows(topic, options) {
     for (const o of olds) used.add(o.id);
     const s = stored(m);
     const raw = m[RAW];
-    const shown = unmask(oneLine(m.title), s?.text ?? "", notNames);
+    // From the item's own title: the same words can stand before another name on that agenda.
+    const ownText = raw.title.search(MASKS) < 0 ? wordsOf(raw.title) : (s?.text ?? "");
+    const shown = unmask(oneLine(m.title), ownText, notNames);
     for (const h of shown.hidden) hidden.push({ item_id: Number(m.item_id), hidden: h });
     // An email address is cut from the quote like any other words, marked "...".
     const said = maskPeople(withholdNames(shown.text, withheld)).replace(/\S+@\S+\.\w+/g, CUT);
@@ -1598,14 +1657,21 @@ export function buildRows(topic, options) {
       ? focusQuote(said, [call?.focus].filter(Boolean), QUOTE_MAX, { wholeNot: true })
       : focusQuote(said, patterns);
     const mixed = mixedVotes(m, group);
-    const own = cleanAction(mixed ?? m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
+    // "[AGENDA_ITEM_NAME]" is a placeholder the portal did not fill in.
+    const own =
+      cleanAction(mixed ?? m.action.replace(/\s*\[AGENDA_ITEM_NAME\]/g, ""), withheld) ||
+      RESULT_IN_TITLE.exec(said)?.[1] ||
+      "";
     const consent = !own && !m.outcome ? consentOf(s?.consent, raw.title) : undefined; // prettier-ignore
     const action = consent?.approved ? BY_CONSENT : own;
-    const marked = consent?.approved
-      ? "passed"
-      : action || m.outcome !== "other"
-        ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
-        : null;
+    // `decided`: the rules read the result from the motion's own words (read_motion).
+    const marked = m.decided
+      ? m.decided
+      : consent?.approved
+        ? "passed"
+        : action || m.outcome !== "other"
+          ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
+          : null;
     // A first reading is a step: the adoption comes at a later one.
     const firstReading =
       marked === "passed" && FIRST_READING.test(said) && !LATER_READING.test(said);
@@ -1618,6 +1684,7 @@ export function buildRows(topic, options) {
             title: raw.title,
             body: m.meeting.body,
             action,
+            section: under ?? m.section,
             status: m.matter_status,
             government: m.government,
           }) ?? // prettier-ignore
@@ -1638,7 +1705,11 @@ export function buildRows(topic, options) {
     // table that failed.
     const disputed = marked === "passed" && s !== null && markDisputed(raw, s.text);
     const lost =
-      !mixed && !advises && action && ((outcome === "other" && m.outcome === "failed") || disputed);
+      !mixed &&
+      !advises &&
+      !m.decided &&
+      action &&
+      ((outcome === "other" && m.outcome === "failed") || disputed);
     // "Adopt" without a result is only what was to be moved: it reads like a decision.
     const unvoted = bare && !m.tally;
     const secondReading = outcome === "passed" && SECOND_READING.test(said) && !LAST_READING.test(said) && !/reading/i.test(quote + action); // prettier-ignore
@@ -1662,7 +1733,7 @@ export function buildRows(topic, options) {
     const category = outcome === "passed" ? judged : (topic.undecided?.[judged] ?? judged);
     const label = topic.categories[category];
     const facts = { ...call?.detail, ...facetsOf(topic.facets, topic.facets_ignore ? said.replace(new RegExp(topic.facets_ignore, "gi"), " ") : said) }; // prettier-ignore
-    const amounts = topic.classify ? wholeAmounts(quote, said) : dollarAmounts(ownFundText(quote, topic.own_fund)); // prettier-ignore
+    const amounts = topic.classify ? wholeAmounts(...[quote, said].map(topic.own_amounts ?? String)) : dollarAmounts(ownFundText(quote, topic.own_fund)); // prettier-ignore
     const found = s !== null && quoteInText(quote, s.text);
     const row = {
       ...(topic.titles === TITLES_PUBLISHED_ONLY ? { title_item_id: Number(m.item_id) } : {}),
@@ -1679,7 +1750,7 @@ export function buildRows(topic, options) {
       title: facts.technology ? `${facts.technology}: ${label.toLowerCase()}` : label,
       detail: { ...Object.fromEntries(Object.entries(olds[0]?.detail ?? {}).filter(([d]) => ["recipient", "settlement_share", "jobs", ...(manyTerms(said) ? [] : ["term"])].includes(d))), ...facts }, // prettier-ignore
       outcome,
-      outcome_text: consent && !consent.approved ? ON_CONSENT : focusQuote(unvoted ? "" : action, [], 120) + note + counted || null, // prettier-ignore
+      outcome_text: consent && !consent.approved ? ON_CONSENT : (focusQuote(unvoted ? "" : action, [], 120) + note + counted).replace(topic.classify ? /^; / : /$^/, "") || null, // prettier-ignore
       outcome_basis: outcome ? "platform" : null,
       amount_usd: amounts.length ? Math.max(...amounts) : null,
       amounts,
@@ -1695,6 +1766,10 @@ export function buildRows(topic, options) {
       status: found ? "shown" : "held",
       hold_reason: found ? null : s ? "quote_not_in_stored_copy" : "stored_copy_not_read",
       added_on: olds[0]?.added_on ?? asOf,
+      // Shown with a note: the page must say that this meeting's list was not matched.
+      ...(group.some((i) => i.label || i.agenda_check === "not_matched")
+        ? { label: AGENDA_NOT_MATCHED }
+        : {}),
     };
     if (topic.titles === TITLES_PUBLISHED_ONLY) row.outcome_text = plainOutcome(row);
     const out = found ? row : holdRow(row, row.hold_reason);

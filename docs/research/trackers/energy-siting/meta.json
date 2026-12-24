@@ -1,0 +1,139 @@
+{
+  "format": "odw-tracker-meta/1",
+  "topic": "energy-siting",
+  "title": "Where energy projects go",
+  "definition": "Agenda items whose title names solar, wind, battery storage or electric transmission lines as something to be sited: moratoria, zoning rules, and named projects. A government's own panels, power purchases and equipment contracts are left out.",
+  "as_of": "2026-12-24",
+  "publishable": true,
+  "searched": {
+    "build_date": "2026-12-24",
+    "files": {
+      "odw-directory-csv.zip": "814400989b5ecc89734dbf3132400783c0db0538ce0ca8935199ebd80e77916c",
+      "odw-meetings-csv.zip": "c4c2ef7d5c092b8453c16e20a390c92f80085627ba22f32445c6bb15721f5295"
+    },
+    "items": 606854,
+    "governments": 782,
+    "states": 50,
+    "population": 89052148,
+    "platforms": [
+      "Legistar",
+      "CivicClerk",
+      "eScribe"
+    ],
+    "first_row": "2026-01-05"
+  },
+  "categories": {
+    "moratorium": "Moratorium",
+    "rules": "Zoning or siting rules",
+    "project": "Project: review, permit or agreement",
+    "position": "Position on state rules or an outside project",
+    "discussion": "Presentation, report or discussion"
+  },
+  "detail_labels": {
+    "recipient": "Recipient",
+    "term": "Term",
+    "jobs": "Jobs",
+    "technology": "Technology"
+  },
+  "evidence_levels": {
+    "document": "The quote is word for word in the government's own document (agenda, packet, minutes or matter record), stored with its sha256.",
+    "record": "The quote is word for word in the meeting platform's official answer for the meeting, stored with its sha256.",
+    "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
+  },
+  "counts": {
+    "rows": 262,
+    "matters": 262,
+    "governments": 89,
+    "states": 31,
+    "population": 21829480,
+    "held_rows": 0,
+    "first_date": "2026-01-05",
+    "last_date": "2026-12-22",
+    "by_category": {
+      "project": 134,
+      "rules": 64,
+      "moratorium": 36,
+      "position": 15,
+      "discussion": 13
+    },
+    "by_state": {
+      "NY": 47,
+      "TX": 21,
+      "IL": 20,
+      "MD": 18,
+      "CA": 16,
+      "WI": 15,
+      "VA": 14,
+      "NV": 12,
+      "CO": 11,
+      "GA": 11,
+      "TN": 11,
+      "KS": 8,
+      "MI": 8,
+      "FL": 7,
+      "MN": 7,
+      "OH": 5,
+      "MO": 4,
+      "AL": 3,
+      "IA": 3,
+      "SD": 3,
+      "UT": 3,
+      "WA": 3,
+      "MA": 2,
+      "ME": 2,
+      "MS": 2,
+      "AK": 1,
+      "NC": 1,
+      "NJ": 1,
+      "NM": 1,
+      "OR": 1,
+      "SC": 1
+    },
+    "by_outcome": {
+      "none_recorded": 159,
+      "other": 62,
+      "passed": 41
+    },
+    "by_evidence": {
+      "record": 262
+    },
+    "with_amount": 4
+  },
+  "accuracy": {
+    "data_sha256": "9f6ed34b3c2d3ede5fd63f82f6c6ccb08730248244e2230a32f8bd3133a4a96c",
+    "checked_at": "2026-12-24",
+    "seed": 24122404,
+    "n": 120,
+    "right": 117,
+    "ci_low": 92.9,
+    "ci_high": 99.1,
+    "private_names_found": 0,
+    "checks": [
+      "the topic and the kind of item",
+      "the government",
+      "the outcome and the amounts",
+      "the quote, word for word",
+      "the link to the record",
+      "no private person is named"
+    ],
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 117 right. The first reading of 287 rows found 48 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "passed": true
+  },
+  "missed": null,
+  "limits": [
+    "A project listed only under a company or a case number, without the words solar, wind, battery or transmission, is missed.",
+    "For some projects the title names the technology only in the company's name, such as \"Sample Solar LLC\". We show it as the title gives it.",
+    "A vote on a road use or easement agreement is not approval of the project itself.",
+    "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates, and places cannot be compared.",
+    "Only the title of each agenda item is searched, not the documents behind it.",
+    "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
+    "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
+  ],
+  "reviewed_names": [
+    "Large Scale",
+    "Free Standing",
+    "specifically",
+    "Lawrence Aviation",
+    "Commercial Lodging Establishments"
+  ]
+}

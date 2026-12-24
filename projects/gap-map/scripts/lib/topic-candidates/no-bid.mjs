@@ -9,9 +9,21 @@ const EXEMPT =
 const WITHOUT =
   /\bnon-?competitive(ly)?\b|\bwithout (the )?(\w+ )?(competitive|formal|public) (bid|bidding|solicitation|advertis\w+)|\bwithout (bid|bidding)\b/i;
 const NOT_THIS =
-  /\bminutes\b|^waiver of bid request ?- ?(highway|airport|land and water|clerk of courts|sheriff)$|^approval to waive procurement process$|using competitively bid|correct the exemption type|upcoming invitations? for bids|bid bond|waiv\w+ [^.;]{0,60}(irregularit|informalit|technicalit|minor|defect)|calling for bids|call for bids|reject\w* (all )?bids|\badd [^.;]{0,60}bid waiver list|non-?competitive [^.;]{0,90}\bgrant\b|non-?competitive (flex pool|rates?)\b|non-?competitive (grant|fund|allocation|application|award of grant)|grants? [^.;]{0,40}non-?competitive|proclam|personnel rule|opioid|tax credit|LIHTC/i;
+  /\bsingle source,? inc\b|^\W*notice of purchasing policy exceptions|\bminutes\b|^waiver of bid request ?- ?(highway|airport|land and water|clerk of courts|sheriff)$|^approval to waive procurement process$|using competitively bid|correct the exemption type|upcoming invitations? for bids|bid bond|waiv\w+ [^.;]{0,60}(irregularit|informalit|technicalit|minor|defect)|calling for bids|call for bids|reject\w* (all )?bids|\badd [^.;]{0,60}bid waiver list|non-?competitive [^.;]{0,90}\bgrant\b|non-?competitive (flex pool|rates?)\b|non-?competitive (grant|fund|allocation|application|award of grant)|grants? [^.;]{0,40}non-?competitive|proclam|personnel rule|opioid|tax credit|LIHTC/i;
 const RULES =
-  /\b(amend\w*|revis\w+|updat\w+|adopt\w*) [^.;]{0,80}(purchasing|procurement) (code|polic\w+|ordinance|manual|procedures?)|report (of|on) (all )?(sole|emergency)|informing [^.;]{0,60} of waivers granted|quarterly|annual (list|report)|list of/i;
+  /\b(amend\w*|revis\w+|updat\w+|adopt\w*) [^.;]{0,80}(purchasing|procurement) (code|polic\w+|ordinance|manual|procedures?)|report (of|on) (all )?(sole|emergency)|informing [^.;]{0,60} of waivers granted|overview of requested|quarterly|annual (list|report)|list of/i;
+
+/**
+ * The text without amounts that are not the purchase's own: the limit of the law or policy it is
+ * exempt under, a floor, the old and new totals of an increase, and money moved into a budget.
+ */
+const NOT_ITS_OWN = [
+  /\bpurchases (which )?(do(es)? not exceed|under|over|above) \$[\d,.]*\d/gi,
+  /\bthreshold of [\w ]{0,40}\(?\$[\d,.]*\d/gi,
+  /\bfrom \$[\d,.]*\d to \$[\d,.]*\d/gi,
+  /\bappropriate \$[\d,.]*\d from\b/gi,
+];
+export const ownAmounts = (text) => NOT_ITS_OWN.reduce((t, re) => t.replace(re, " "), String(text));
 
 export const KINDS = {
   sole_source: "Described as sole source or single source",
@@ -44,6 +56,7 @@ export default {
   // What is bought, and from whom: a cut quote must still say it.
   subject:
     /\b(agreements?|contracts?|purchas(e|es|ing)|amendments?|orders?)\b[^.;]{0,30}?\b(with|from|to|for|of|by)\b(?! (the|this|an?) (competitive|bid|county|city|requirement))/i,
+  own_amounts: ownAmounts,
   classify(title) {
     if (NOT_THIS.test(title)) return null;
     const re = [SOLE, WAIVE, EXEMPT, WITHOUT].find((r) => r.test(title));

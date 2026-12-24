@@ -16,13 +16,13 @@ const NOT_THIS = [
   // Taxes and assessments. Connecticut's tax appeals carry the docket code HHB.
   /\bcertiorari\b|\btax(es)? (settle|appeal|collect|matter|court|grievance|refund)|\btax\b.{0,30}\bsettlement|settle\w*.{0,30}\btax(es)?\b|\bassess(or|ment)s?\b|\bBAA\b|\bboard of equalization\b|\bproperty valuation\b|\bHHB\b/i,
   // Land.
-  /\bright[- ]of[- ]way\b|\beminent domain\b|(?<!inverse )\bcondemn\w*|\d\dED\d|\bparcel (no|number|id|\d)|\bpurchase (and sale|agreement)\b|\bland acquisition\b|\bacquisition of\b|\beasements?\b|\bconvey real estate\b|\blease agreement\b|\bsite plan\b|\bannual compliance\b/i,
+  /\bEMD\d|\badministrative settlement\b|\bright[- ]of[- ]way\b|\beminent domain\b|(?<!inverse )\bcondemn\w*|\d\dED\d|\bparcel (no|number|id|\d)|\bpurchase (and sale|agreement)\b|\bland acquisition\b|\bacquisition of\b|\beasements?\b|\bconvey real estate\b|\blease agreement\b|\bsite plan\b|\bannual compliance\b/i,
   // Paying a supplier, closing a contract, or a contract that only mentions settling.
   /\b(full )?compensation for (the )?(goods|services|products)|\bprovide settlement and full\b|\bto provide full compensation\b|\baddendum to\b.{0,80}\bsettlement agreement\b|settlement of said contract|\bfinal payment\b.{0,60}\bcontract\b|\baccepting the work of\b|\boutstanding (fees|invoices)\b|\bsettlement of professional services\b|\bservices (agreement|contract) with\b|\bsupplemental agreement\b/i,
   // Money coming in, and debts to the government.
-  /\baccepting funds\b|\bsettlement (proceeds|funds?|revenues?)\b|\baffirmative claims\b|\bpayment to the (city|county|town) of\b|\b(accept\w*|receiv\w*|deposit\w*)\b.{0,60}\b(payments?|proceeds|check|settlement from|funds)\b|\binsurance (companies )?settlement\b|\bpayable to the (county|city)\b|\bcode (enforcement|cases?)\b|\bliens?\b|\bsubmit a claim\b/i,
+  /\baccepting funds\b|\bwill recover\b|\breimbursement claim\b|\bacceptance of (property damage settlement|settlement of \$)|\bclaim by [\w ]{2,30}county against\b|\bdamages? (caused )?to (a|the county['’]s) (water main|wastewater)|\bsettlement (proceeds|funds?|revenues?)\b|\baffirmative claims\b|\bpayment to the (city|county|town) of\b|\b(accept\w*|receiv\w*|deposit\w*)\b.{0,60}\b(payments?|proceeds|check|settlement from|funds)\b|\binsurance (companies )?settlement\b|\bpayable to the (county|city)\b|\bcode (enforcement|cases?)\b|\bliens?\b|\bsubmit a claim\b/i,
   // Lists, rules, budget moves and reports about settlements.
-  /\b(approv\w+ (of )?(the )?|meeting )minutes\b|\bminutes (of|from|for)\b|\breports? (of|on|regarding)\b.{0,40}\bsettle|\binformational report\b|\bsummary of contracts\b|\ball settlements\b|\bsettlement authority\b|\bprospective litigation settlement|\bprocess and procedure\b|\b(request )?transfer from\b|\b(quarterly|monthly|annual) .{0,30}\bsettle|\bno fiscal impact\b|\bsettlement (program|conference)\b|\bcollective bargaining\b|\b(wage|labor) (settlement|relations)|\bunion\b|\belection results\b|\brationale for prior statements\b/i,
+  /\b(approv\w+ (of )?(the )?|meeting )minutes\b|\bminutes (of|from|for)\b|\breports? (of|on|regarding)\b.{0,40}\bsettle|\binformational report\b|\bsummary of contracts\b|\ball settlements\b|\bsettlement authority\b|\btown attorney to (initiate|settle)\b|\bclaims fund special\b|\bprospective litigation settlement|\bprocess and procedure\b|\b(request )?transfer from\b|\b(quarterly|monthly|annual) .{0,30}\bsettle|\bno fiscal impact\b|\bsettlement (program|conference)\b|\bcollective bargaining\b|\b(wage|labor) (settlement|relations)|\bunion\b|\belection results\b|\brationale for prior statements\b/i,
 ];
 /** An offer, or a refusal, pays nothing. */
 const ONLY_AN_OFFER =
@@ -35,22 +35,26 @@ const APPROVES =
 
 const PLACE =
   /\b((city|county|town|village|township|borough|parish) of( the)? [\w.' ]{2,30}|[\w.']+ (county|parish|township))((,)? (florida|texas|missouri)|( board of)?( county)? commissioners|\s+flood control district)?$/i;
+/** The other side of the case, without the court it is in. */
+const OTHER_SIDE = /,| case | et al/i;
 const BODY = /\b(city|county|town|village|township|borough|parish|school district|board of)\b/i;
 /** Whether the caption's first side is a government and the other side is not: it is the one suing. */
 export function governmentSues(title) {
   const m = /^(.*?),?\s+(?:v|vs|versus)\.?,?\s+(.*)$/i.exec(title);
-  return m !== null && PLACE.test(m[1].trim()) && !BODY.test(m[2].slice(0, 60));
+  return (
+    m !== null && PLACE.test(m[1].trim()) && !BODY.test(m[2].split(OTHER_SIDE)[0].slice(0, 60))
+  );
 }
 
 // Only what the title says outright. A party's name ("Dallas Police Association") is not a subject.
 const POLICE =
   /\b(police (department|officers?|chief)|sheriff(['’]?s)?\b(?! sale)|jail|detention (center|facility|officer)|department of (safety|corrections)|correction(s|al)? officers?|inmate|excessive force|false arrest|wrongful (arrest|conviction|imprisonment))\b/i;
 const VEHICLE =
-  /\b(motor vehicle|city (vehicle|truck|bus)|auto(mobile)? (accident|liability|bodily)|car accident|collision|traffic accident|personal injury protection|PIP claim)\b/i;
+  /\b(vehicle (accident|collided)|city[- ]driven vehicle|motor vehicle|city (vehicle|truck|bus)|auto(mobile)? (accident|liability|bodily)|car accident|collision|traffic accident|personal injury protection|PIP claim)\b/i;
 const INJURY =
   /\b(bodily injur\w*|personal injur\w*|wrongful death|slip(ped)? and f[ae]ll|trip(ped)? and f[ae]ll|fall down)\b/i;
 const PROPERTY =
-  /\b((personal )?property (damages?|claims?)|damages? to (the |a |his |her |their )?(property|home|house|building|roof|vehicle)|water damage|flood(ing)? damage|sewer (backup|back-up))\b/i;
+  /\b((personal )?property (damages?|claims?)|damages? to (private |the |a |his |her |their )?(property|home|house|building|roof|vehicle)|water damage|flood(ing)? damage|sewer (backup|back-up))\b/i;
 const CONTRACT =
   /\b(breach of contract|contract (dispute|claim)|construction (claim|dispute|defect)s?)\b/i;
 

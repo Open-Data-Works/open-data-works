@@ -144,6 +144,12 @@ describe("private names never reach the repository", () => {
   it("puts an approved phrase back at the end of a sentence", () => {
     const text = t.answerText(JSON.stringify([{ a: "Signs that are Free Standing." }, { a: "Next item" }])); // prettier-ignore
     expect(t.unmask("Signs that are [name withheld].", text, ["Free Standing"]).text).toBe("Signs that are Free Standing."); // prettier-ignore
+    const M = "[name withheld]";
+    const agency = ["Coastal Patrol", "Harbor Investigations"];
+    expect(t.unmask(`Money from the ${M}, ${M} (HI) program`, "money from the coastal patrol harbor investigations hi program", agency).text).toBe("Money from the Coastal Patrol, Harbor Investigations (HI) program"); // prettier-ignore
+    // A real name beside a phrase that is none stays hidden, and so do two names.
+    expect(t.unmask(`Submitted by ${M}, ${M} today`, "submitted by gerald voss coastal patrol today", agency).text).toBe(`Submitted by ${M}, Coastal Patrol today`); // prettier-ignore
+    expect(t.unmask(`Submitted by ${M}, ${M} today`, "submitted by gerald voss dana reyes today", agency).text).toBe(`Submitted by ${M}, ${M} today`); // prettier-ignore
   });
   it("never cuts a quote inside a mask", () => {
     for (let n = 0; n < 60; n++) {
@@ -598,8 +604,17 @@ describe("the committed files", () => {
   });
   it.each<string>(topics.filter((x: any) => !waiting.includes(x)).map((x: any) => String(x.id)))(
     "%s is complete and consistent",
-    (id: string) => {
-      const x = topics.find((y: any) => y.id === id);
+    async (id: string) => {
+      const entry = topics.find((y: any) => y.id === id);
+      // A topic with "rules" keeps its kinds in that module, as the script reads them.
+      const x = entry.rules
+        ? {
+            ...(
+              await import(pathToFileURL(join(LIB, `../topic-candidates/${entry.rules}.mjs`)).href)
+            ).default,
+            ...entry,
+          }
+        : entry;
       const text = readFileSync(join(HOME, id, "rows.json"), "utf8");
       const meta = JSON.parse(readFileSync(join(HOME, id, "meta.json"), "utf8"));
       const { rows, format } = JSON.parse(text);

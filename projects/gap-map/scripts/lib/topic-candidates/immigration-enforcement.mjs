@@ -4,7 +4,7 @@ const G287 = /287 ?\(? ?g\b/i;
 const AGENCY = /[Ii]mmigration (and|&) [Cc]ustoms [Ee]nforcement|IMMIGRATION (AND|&) CUSTOMS ENFORCEMENT|[Cc]ustoms and [Bb]order [Pp]rotection|[Bb]order [Pp]atrol|(?<![\w-])ICE\b(?! (rink|arena|storm|control|removal|melt|cream|center|skat\w+|age|slicer|house|plant|hockey|machine))/; // prettier-ignore
 const TOPIC = /immigration polic(y|ies)|detainer requests|immigration (law )?enforcement|enforcement of (federal )?(civil )?immigration|immigration authorities|immigration detainers?|civil immigration|federal immigration|immigration[- ]related deficits|immigration law enforcement|immigration status|immigration operations?|sanctuary (city|cities|jurisdiction|count(y|ies)|policy|polic(y|ies)|status|ordinance|resolution)|truth act|transparent review of unjust|mass deportation|deportation/i; // prettier-ignore
 const OFF_TOPIC =
-  /\bminutes\b|ice (farming|hockey)|hockey|deportation defense|legal aid|budget carryover|families in their homes|energy and gas shutoff|business(es)? (community|resilien|adversely)|sanctuary county|^communication: |mesa llena|impact of immigration status on|tax-exempt|snow|\bice (rink|arena|storm|control|removal|melt|cream|center|skat\w+|age)\b|second amendment|heritage month|immigrants? day|proclam|appoint\w*|legal (defense|services|representation)|attorney (v|position)|visa\b|relief fund|emergency relief|donat|scholarship|flyer|public comment|in person|submitting|release of|detained by|arrest of|death of|killing|kill(ed|ing)|shooting|shot by|honoring|in memory|vigil|family of|resident,|hud |tsa |housing eligib|medi-cal|benefit changes|business survey|grievances/i;
+  /\bminutes\b|ice (farming|hockey)|hockey|deportation defense|legal aid|budget carryover|families in their homes|energy and gas shutoff|business(es)? (community|resilien|adversely)|sanctuary county|^communication: |mesa llena|impact of immigration status on|tax-exempt|snow|\bice (rink|arena|storm|control|removal|melt|cream|center|skat\w+|age)\b|second amendment|heritage month|immigrants? day|proclam|appoint\w*|legal (defense|services|representation)|attorney (v|position)|visa\b|relief fund|emergency relief|donat|scholarship|flyer|public comment|in person|submitting|release of|detained by|arrest of|death of|killing|kill(ed|ing)|shooting|shot by|honoring|in memory|vigil|family of|resident,|hud |tsa |housing eligib|medi-cal|benefit changes|business survey|grievances|rapid response (network|initiative)|public records act request|lose work authorization|right-of-entry agreement|circuit recurring|^(town of [\w ]+ )?(supervisor|chairman) .{3,60} (for|from) .{3,60} rega\w+/i;
 const GRANT =
   /\b(stipend|treasurer|grants?|funding|funds?|appropriat\w+|supplemental|revenue|budget|application|rollover|account)\b/i;
 const AGREEMENT =
@@ -51,15 +51,15 @@ export default {
     if (!focus) return null;
     const kind = REPORT.test(title)
       ? "report"
-      : /^committee of the whole|grand jury|^sanctuary status|report on senate bill|informational report/i.test(
+      : /^committee of the whole|^receive reports|^conference with|grand jury|^sanctuary status|report on senate bill|informational report/i.test(
             title,
           )
         ? "discussion"
-        : /expressing grave concern/i.test(title)
+        : /expressing grave concern|^denouncing\b/i.test(title)
           ? "position"
-          : /ice stipend|immigration[- ]related deficits|law enforcement grant/i.test(title) || (G287.test(title) && GRANT.test(title)) // prettier-ignore
+          : /ice stipend|overtime (\(\w+\) )?funding|immigration[- ]related deficits|law enforcement grant/i.test(title) || (G287.test(title) && GRANT.test(title)) // prettier-ignore
             ? "grant"
-            : (G287.test(title) || AGENCY.test(title)) && AGREEMENT.test(title) && !/prohibit|restrict|discontinu|terminat|oppos|exclu/i.test(title) // prettier-ignore
+            : (G287.test(title) || AGENCY.test(title)) && (AGREEMENT.test(title) || /\bagent with ICE\b/.test(title)) && !/council (to )?approv/i.test(title) && !/prohibit|restrict|discontinu|terminat|oppos|exclu/i.test(title) // prettier-ignore
               ? "agreement"
               : LIMITS.test(title)
                 ? "limits"

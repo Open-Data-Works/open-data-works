@@ -13,6 +13,8 @@
 //   $T fullread   --dir D --topic T --read N --wrong M --on YYYY-MM-DD [--reread F]
 //                 every row was read: ends the old rounds; the next sample draws from all rows
 //   $T probe      --dir D --topic T --seed S     a sample of near items the search did not pick
+//   $T packets    --dir D --topic T [--seed S] [--size 70]   every shown row, or a sample, with its
+//                 whole record, for the readers: holds names, so it stays in the working folder
 //   $T missed     --dir D --topic T --seed S --found K --on YYYY-MM-DD   scores that sample
 //
 // Run build again after tally or missed: the meta file carries the result.
@@ -39,9 +41,10 @@ import {
   repoText,
   wilson,
 } from "../core/dist/index.js";
-import { RAW, REASON_CODES, freeWords, accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, withoutTitleKey, TITLES_PUBLISHED_ONLY, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
-import { COMMON_LIMITS, advises, stepBeyond } from "./lib/topic-candidates/steps.mjs";
+import { RAW, REASON_CODES, freeWords, accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, withoutTitleKey, TITLES_PUBLISHED_ONLY, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, notesOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { COMMON_LIMITS, advises, readMotion, stepBeyond } from "./lib/topic-candidates/steps.mjs";
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
+import { packetOf } from "./lib/trackers-packets.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
 const [command, ...args] = process.argv.slice(2);
@@ -76,6 +79,7 @@ if (RULES.classify) {
   RULES.classify = (title) => (isResidentComment(title) ? null : classify(title));
   RULES.step_of = stepBeyond;
   RULES.advises = advises;
+  RULES.read_motion = readMotion;
   RULES.limits = [...RULES.limits, ...COMMON_LIMITS];
 }
 const topicOf = () => ({ ...RULES, ...chosen });
@@ -208,6 +212,7 @@ async function readStored(ids) {
             text: answerText(s.body),
             votes: votesOf(s.body),
             motions: motionsOf(s.body),
+            notes: notesOf(s.body),
             sections: sectionsOf(s.body),
             consent: consentItemsOf(s.body),
           });
@@ -243,11 +248,12 @@ async function build() {
   const patterns = compileSearch(topic.search ?? []).flatMap((g) => [...g.any, ...g.all]);
   const asOf = searched.build_date;
   const {
-    not_names: notNames = [],
+    not_names: sharedNotNames = [],
     withheld_names: withheld = [],
     government_names: names = {},
     minutes_check: minutes,
   } = readJson(join(HOME, "topics.json"));
+  const notNames = [...sharedNotNames, ...(topic.not_names ?? [])];
   const { rows, lastId, hidden } = buildRows(topic, { mask: repoText, maskBody: repoMeetingName, names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements: all, previous: old.rows, stored: (i) => stored.get(String(i.snapshot_id)) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
   const ids = new Set(rows.map((r) => r.id));
   const lost = old.rows.filter((r) => !ids.has(r.id)).map((r) => r.id);
@@ -476,7 +482,27 @@ function missed() {
   say(`${topic.id}: ${found} of ${checked} on topic, about ${block.estimated_missed_items} items missed`); // prettier-ignore
 }
 
-const commands = { candidates, judge, build, correct, fullread: fullRead, sample, tally, probe, missed, fetch: async () => {
+/** Rows with their whole record, in files of --size rows: packets-<seed or "all">-<n>.jsonl. */
+async function packets() {
+  const topic = topicOf();
+  const seed = option(args, "seed", null);
+  const size = Number(option(args, "size", "70"));
+  if (!(Number.isInteger(size) && size > 0)) fail("--size must be a whole number above 0");
+  const drawn = seed === null ? null : new Set(readJson(join(dir, topic.id, `sample-${seed}.json`)).rows.map((r) => r.id)); // prettier-ignore
+  const rows = readJson(join(dir, topic.id, "rows.full.json")).rows.filter((r) => r.status === "shown" && (!drawn || drawn.has(r.id))); // prettier-ignore
+  const want = new Set(rows.flatMap((r) => r.item_ids));
+  const { items } = await readExport(dir, (i) => want.has(Number(i.item_id)));
+  const byId = new Map(items.map((i) => [Number(i.item_id), i]));
+  await readStored(new Set(items.map((i) => i.snapshot_id)));
+  const bodyOf = (i) => readJson(join(dir, "stored", `${i.snapshot_id}.json`)).body;
+  const all = rows.map((r) => packetOf(r, r.item_ids.map((i) => byId.get(i)).filter(Boolean), bodyOf, (i) => i[RAW].title)); // prettier-ignore
+  const files = Math.ceil(all.length / size);
+  for (let n = 0; n < files; n++)
+    writeFileSync(join(dir, topic.id, `packets-${seed ?? "all"}-${n + 1}.jsonl`), all.slice(n * size, (n + 1) * size).map((p) => `${JSON.stringify(p)}\n`).join("")); // prettier-ignore
+  say(`${topic.id}: ${all.length} rows in ${files} packet files`);
+}
+
+const commands = { candidates, packets, judge, build, correct, fullread: fullRead, sample, tally, probe, missed, fetch: async () => {
   const m = await fetchExport(dir, { day: option(args, "day", "latest") });
   say(`files of ${m.build_date}`);
 } }; // prettier-ignore

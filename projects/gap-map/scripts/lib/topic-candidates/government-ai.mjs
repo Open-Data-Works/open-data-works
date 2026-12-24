@@ -5,7 +5,7 @@ const LETTERS =
   /(?<![\w./&-])A\.?I\.?(?![\w/&]|\.?[A-Z]\.)(?!,? (Inc|LLC|Engineers|Consulting|Corp|Zampa|ZAMPA)\b)/;
 const TOOL_FIRMS = /\b(Clearview|Tranquility|Madison|Citibot|ComplyAI|Polimorphic)\b[^.;]{0,20}(AI|Artificial Intelligence|Chatbot)|\bCopilot\b/; // prettier-ignore
 const OFF_TOPIC =
-  /AI (smart )?glasses|\bminutes\b|construction LLC|impediments|\(b\)\(AI\)|AI PW\b|listing images|planning regulations|AI regulation|task force peer|collection development|tree board|data roadmap|AI dashboard|supervisory training|data cent|hyperscale|appoint|proclam|recogni(tion|z\w+) of (authors?|students?)|scams?|fraud|workforce trends|exposure|students?|schools?|teens?|youth|university|mural|robots?\b|small business|elder|environmental harms|call to order|placer|act \(s\.|civil rights act|legislation|intellectual property|public comment|submitting comments|\bto appear\b|dignity|house presentation|career|heritage|tour of|highlight program|national moment|AI-generated design|art guidelines|training opportunit/i;
+  /AI (smart )?glasses|\bminutes\b|construction LLC|impediments|\(b\)\(AI\)|AI PW\b|listing images|planning regulations|AI regulation|task force peer|collection development|tree board|data roadmap|AI dashboard|supervisory training|data cent|\bAI center|workforce development|existing zoning:|Global AI\b|hyperscale|appoint|proclam|recogni(tion|z\w+) of (authors?|students?)|scams?|fraud|workforce trends|exposure|students?|schools?|teens?|youth|university|mural|robots?\b|small business|elder|environmental harms|call to order|placer|act \(s\.|civil rights act|legislation|intellectual property|public comment|submitting comments|\bto appear\b|dignity|house presentation|career|heritage|tour of|highlight program|national moment|AI-generated design|art guidelines|training opportunit/i;
 const POLICY =
   /\b(polic(y|ies)|guidelines?|governance|code of ethics|framework|handbook|inventory|standards?|ordinance|bill|regulations?|strategy|prohibit\w*|restrict\w*|resolution (adopt|establish)\w*|responsible use|acceptable use)\b/i;
 const BUY =
@@ -34,7 +34,7 @@ export default {
   categories: KINDS,
   detail_labels: {},
   limits: [
-    "Only items that say AI or artificial intelligence in the title are listed. Many software contracts include AI features that the title does not mention.",
+    "Only items whose title names AI, or a kind of it such as a chatbot, facial recognition or Copilot, are listed. Many software contracts include AI features that the title does not mention.",
     "The words on an agenda do not show how a tool is used.",
     "An item about facial recognition can also be on the page about police surveillance technology.",
   ],
@@ -49,12 +49,12 @@ export default {
       if (/Clearview/i.test(title)) return null;
     const focus = [PLAIN, TOOL_FIRMS, LETTERS].find((r) => r.test(title));
     if (!focus) return null;
-    const policyFirst = /\b(AI|A\.I\.|intelligence|GenAI\)?)\b[^.;]{0,45}\b(polic(y|ies)|guideline|governance|strategy|framework|code of ethics|ordinance|responsible use|acceptable use)|\b(polic(y|ies)|guidelines?|ordinance|inventory|prohibit\w*)\b[^.;]{0,60}(artificial intelligence|\bAI\b|facial recognition)/i; // prettier-ignore
+    const policyFirst = /\b(AI|A\.I\.|intelligence|GenAI\)?)\b[^.;]{0,45}\b(polic(y|ies)|guideline|governance|strategy|framework|code of ethics|ordinance|responsible use|acceptable use)|\b(polic(y|ies)|guidelines?|ordinance|inventory|prohibit\w*)\b[^.;]{0,60}(artificial intelligence|\bAI\b|facial recognition)|^ordinance: prohibiting\b.*facial recognition|\bSOG\b/i; // prettier-ignore
     const talk = /^\W*(discuss\w*|presentation|update|report|overview|receive|item submitted)\b|technical update|software discussion|annual (informational )?report|with a report of|collecting data/i; // prettier-ignore
     const buys = /\b(agreement|contract|purchase|subscription|renewal) (with|of|for)\b/i;
     const kind = /\b(subcommittee|ad-hoc|(technology|AI) board|board bylaws)\b/i.test(title)
       ? "board"
-      : talk.test(title) && !/polic(y|ies)|ordinance|strategy/i.test(title)
+      : talk.test(title) && !/polic(y|ies)|ordinance|strategy|\b(approv(al|e)|authoriz\w+)\b.{0,60}\b(purchase|agreement|contract|renewal)/i.test(title) // prettier-ignore
         ? "discussion"
         : policyFirst.test(title) && !buys.test(title)
           ? "policy"
