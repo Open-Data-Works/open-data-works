@@ -1,3 +1,6 @@
+// CLOSED since 2026-12-23: robots.txt disallows /w/, where the API is, so a new load stops with that
+// rule (docs/CRAWL-POLICY.md). Kept for the stored bundles (--bundle).
+//
 // Wikipedia's township (or, with --type municipal, city/town/village/borough) articles for one
 // state, as a directory: every article in a "Townships in <County> County, <State>" category (or
 // "Cities in …", "Villages in …", …), with the "website" field of its infobox. Loaded as slug
@@ -14,10 +17,10 @@
 // HTTP 429: the egress IP is shared.
 import { STATE_NAMES } from "../../core/dist/index.js";
 import { option } from "../lib/admin.mjs";
+import { politeFetcher } from "../lib/polite-request.mjs";
 
 const API = "https://en.wikipedia.org/w/api.php";
-const USER_AGENT =
-  "CivicDirectory/1.0 (https://github.com/Open-Data-Works/open-data-works; directory of official local government websites)";
+const { politeFetch } = politeFetcher();
 
 /** Category words per government type: "Townships in …", "Cities in …". */
 const KINDS = {
@@ -60,9 +63,8 @@ async function api(params) {
   const url = `${API}?${new URLSearchParams({ format: "json", formatversion: "2", maxlag: "5", ...params })}`;
   for (let attempt = 0; attempt < 6; attempt++) {
     await pause(1100);
-    const res = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT, "Api-User-Agent": USER_AGENT },
-      signal: AbortSignal.timeout(30_000),
+    const res = await politeFetch(url, {
+      timeoutMs: 30_000,
     });
     const body = await res.text();
     if (res.status === 429 || res.status === 503 || body.includes('"code":"maxlag"')) {

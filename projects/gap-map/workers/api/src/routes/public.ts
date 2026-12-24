@@ -266,7 +266,12 @@ publicRoute.get(
   async (c) => {
     const id = c.req.param("id");
     if (!GOVERNMENT_ID_RE.test(id)) return c.json({ error: "Government not found." }, 404);
-    const profile = await governmentProfile(c.env.GAPMAP_DB, id, new Date(), await bundledFiles());
+    const profile = await governmentProfile(
+      c.env.GAPMAP_DB,
+      id,
+      new Date(),
+      await bundledFiles(c.env),
+    );
     if (!profile) return c.json({ error: "Government not found." }, 404);
     c.header("Cache-Control", "public, max-age=300");
     return c.json(profile);
@@ -304,7 +309,7 @@ publicRoute.get(
   async (c) => {
     const id = c.req.param("id");
     if (!GOVERNMENT_ID_RE.test(id)) return c.json({ error: "Government not found." }, 404);
-    const file = await exportGovernment(c.env.GAPMAP_DB, id, await bundledFiles());
+    const file = await exportGovernment(c.env.GAPMAP_DB, id, await bundledFiles(c.env));
     if (!file) return c.json({ error: "Government not found." }, 404);
     return new Response(file.zip, {
       headers: {

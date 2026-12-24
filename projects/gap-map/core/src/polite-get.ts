@@ -22,6 +22,12 @@ const MAX_ROBOTS_REDIRECTS = 5;
 const CHALLENGE_PAGE_CHARS = 20_000;
 
 /**
+ * The one name every reader of ours gives, with a page that says how to reach us and ask us to stop.
+ * `user-agent.test.ts` fails when a file names itself some other way.
+ */
+export const USER_AGENT = "OpenDataWorks/1.0 (+https://opendataworks.org/contact)";
+
+/**
  * Every name our readers use or have used. A site that names any of them is naming us: a rule
  * written for an old name still holds.
  */
@@ -68,7 +74,12 @@ export function readRobots(text: string): RobotsPolicy {
     }
     if (key === "user-agent") {
       if (!current || !lastWasAgent) groups.push((current = { agents: [], rules: [], delay: 0 }));
-      current.agents.push((value.split("/")[0] ?? "").trim().toLowerCase());
+      // Every word of it: a site may name us by the whole User-Agent line it saw in its logs,
+      // where our name stands between others.
+      const agent = value.toLowerCase();
+      current.agents.push(
+        ...(agent.split("/")[0]?.trim() === "*" ? ["*"] : agent.split(/[^a-z0-9-]+/)),
+      );
       lastWasAgent = true;
       continue;
     }
@@ -134,7 +145,8 @@ type RobotsAnswer =
     };
 
 export type PoliteAnswer =
-  | { res: Response; url: string }
+  /** `byRobotsTxt`: the site answered so for its robots.txt; the page itself was not asked for. */
+  | { res: Response; url: string; byRobotsTxt?: true }
   /** `status`: what robots.txt answered, for `robots_unreachable`. */
   | { refused: RobotsRefusal; blockedUrl: string; status?: number };
 
@@ -142,7 +154,6 @@ export type PoliteAnswer =
 export class OutOfTimeError extends Error {}
 
 export interface PoliteOptions {
-  userAgent: string;
   sleep?: (ms: number) => Promise<void>;
   clock?: () => number;
   /** No request starts later than this after the getter was made (OutOfTimeError). */
@@ -174,7 +185,7 @@ export class PoliteGetter {
   constructor(
     /** For our own API calls only (public DNS), never for a page. */
     readonly rawFetch: typeof fetch,
-    private readonly opts: PoliteOptions,
+    private readonly opts: PoliteOptions = {},
   ) {
     this.sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.clock = opts.clock ?? Date.now;
@@ -195,7 +206,7 @@ export class PoliteGetter {
   }
 
   private request(url: string, accept: string, signal: AbortSignal, init: RequestExtras = {}) {
-    const headers = { ...init.headers, "User-Agent": this.opts.userAgent, Accept: accept };
+    const headers = { ...init.headers, "User-Agent": USER_AGENT, Accept: accept };
     // Called unbound: Workers refuse a `fetch` whose `this` is another object.
     const fetchFn = this.rawFetch;
     return fetchFn(url, { ...init, redirect: "manual", headers, signal });
@@ -253,7 +264,13 @@ export class PoliteGetter {
    */
   async get(
     start: string,
-    opts: { accept: string; timeoutMs: number; signal?: AbortSignal | undefined } & RequestExtras,
+    opts: {
+      accept: string;
+      timeoutMs: number;
+      signal?: AbortSignal | undefined;
+      /** False gives a redirect back as the answer, its Location unread. */
+      follow?: boolean;
+    } & RequestExtras,
   ): Promise<PoliteAnswer> {
     let extras: RequestExtras = {
       ...(opts.method === undefined ? {} : { method: opts.method }),
@@ -269,6 +286,7 @@ export class PoliteGetter {
         return {
           res: new Response(null, { status: robots.status }),
           url: landing(url, robots.landed),
+          byRobotsTxt: true,
         };
       const { policy } = robots;
       if (!robotsAllows(policy, url)) return { refused: "disallowed", blockedUrl: url };
@@ -277,7 +295,7 @@ export class PoliteGetter {
       const timeout = AbortSignal.timeout(opts.timeoutMs);
       const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
       const res = await this.request(url, opts.accept, signal, extras);
-      const next = await redirectTarget(res, url);
+      const next = opts.follow === false ? null : await redirectTarget(res, url);
       if (!next) return { res, url: res.url || url };
       // As fetch does: only a 307 or 308 repeats a POST. What was meant for one origin (a cookie)
       // is not sent to another.
@@ -354,4 +372,21 @@ async function readChars(res: Response, max: number): Promise<string> {
       return text;
     }
   }
+}
+
+/** Why robots.txt keeps us out, with the exact rule, for a person to read. */
+export async function whyRefused(
+  getter: PoliteGetter,
+  got: Extract<PoliteAnswer, { refused: RobotsRefusal }>,
+): Promise<string> {
+  const robots = await getter.robotsFor(new URL(got.blockedUrl).origin);
+  const why =
+    robots.kind !== "policy"
+      ? `it answered ${robots.status}`
+      : got.refused === "crawl_delay"
+        ? `Crawl-delay: ${robots.policy.delayMs / 1000}`
+        : robotsRulesAgainst(robots.policy, got.blockedUrl)
+            .map((r) => `Disallow: ${r.path}`)
+            .join(", ");
+  return `robots.txt keeps us out of ${got.blockedUrl}: ${why}`;
 }

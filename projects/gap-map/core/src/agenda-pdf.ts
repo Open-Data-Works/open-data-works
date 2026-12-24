@@ -34,9 +34,11 @@ export const MAX_AGENDA_PDF_PAGES = 8;
 export { MAX_AGENDA_PDF_BYTES };
 /**
  * The parser's version, recorded in every AgendaPdfPost: bump it when a change alters what is read
- * from the same PDF, so stored readings can be told apart.
+ * from the same PDF, so stored readings can be told apart. When the change only refuses more, name
+ * the version before it in AGENDA_PDF_REFUSALS_STAND (agenda-items.ts), or every refused PDF is
+ * downloaded again. (2026-12-24.2 and .3 were tried and never used: #179.)
  */
-export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-23.2";
+export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-24.5";
 
 const MAX_TITLE = 2000;
 /** A page's right margin is never taken to be left of this (points; a letter page is 612 wide). */
@@ -404,8 +406,11 @@ const DOCUMENT_WORD_RE =
 /** The section a heading line names; "" for one that names the document (no section). */
 function sectionName(text: string): string {
   const t = stripStrayDot(text.replace(/[\s:\-\u2013\u2014]+$/, "")).slice(0, MAX_SECTION);
-  return DOCUMENT_WORD_RE.test(t) ? "" : t;
+  return DOCUMENT_WORD_RE.test(t) || /\bmeeting agenda$/i.test(t) ? "" : t;
 }
+/** An opening line printed right above "1. ...": an entry before the list, never its heading. */
+const OPENING_LINE_RE =
+  /^(?:(?:the )?(?:meeting )?call(?:ing)?(?: the)?(?: meeting)? to order|roll call|(?:the )?pledge(?: of allegiance)?|invocation|moment of silence|salute to the flag)\b[^.]{0,60}$/i;
 /** Words a heading run over two lines breaks after ("... PUBLIC HEARING IF / APPLICATION IS ..."). */
 const HEADING_OPEN_END_RE =
   /(?:\b(?:and|or|of|the|to|for|if|in|on|at|by|with|from)|[,&\-\u2013])$/i;
@@ -418,6 +423,8 @@ const NOT_MINUTES_TITLE_RE = /\b(?:approv\w*|review\w*|previous|reading|adopt\w*
 const DOCUMENT_ITEM_RE = /\b(?:agenda|packet|meeting materials)\b/i;
 const NOT_DOCUMENT_ITEM_RE =
   /\b(?:consent|items?|future|additions?|changes?|approv\w*|adopt\w*|modif\w*|review\w*)\b/i;
+/** A file that is the meeting's own agenda: "11.09.2026 City Council Agenda", not "... on the agenda". */
+const OWN_AGENDA_RE = /(?<!\b(?:on|not|non|the|this|to|from|formal|regular|for)[ -])\bagenda\b/i;
 
 /** A subject line under an item's title. */
 const SUBJECT_RE = /^(?:re|regarding|subject)\s*:/i;
@@ -1263,6 +1270,7 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
     if (section === null && it.parent) section = title(it.parent);
     if (section === null) {
       for (let p: OpenItem | null = it; p; p = p.parent) if (!p.parent) section = p.sectionLine;
+      if (section && OPENING_LINE_RE.test(section)) section = null;
     }
     let root: OpenItem = it;
     while (root.parent) root = root.parent;
@@ -1290,13 +1298,18 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
   }
   // CivicPlus's outline of a meeting's files ("1. December 1, 2026 Council Meeting Agenda Packet",
   // "Documents: ...PDF"; Summit NJ, Brighton UT): the agenda is in a file it lists, not here.
-  const documentItems = kept.filter(
-    (k) =>
-      DOCUMENT_ITEM_RE.test(k.title) &&
-      !ACT_START_RE.test(k.title) &&
-      !NOT_DOCUMENT_ITEM_RE.test(k.title),
-  ).length;
-  if (sawDocuments && kept.length > 0 && documentItems * 2 >= kept.length) {
+  const documents = kept
+    .map((k) => k.title.replace(/_/g, " "))
+    .filter(
+      (t) => DOCUMENT_ITEM_RE.test(t) && !ACT_START_RE.test(t) && !NOT_DOCUMENT_ITEM_RE.test(t),
+    );
+  // One item that is the agenda itself is enough: the others are its attachments (Coalville UT).
+  // An underscore is read as a space ("TC_AGENDA-10272026", Sparta NJ).
+  if (
+    sawDocuments &&
+    kept.length > 0 &&
+    (documents.length * 2 >= kept.length || documents.some((t) => OWN_AGENDA_RE.test(t)))
+  ) {
     throw new AgendaParseError("a list of documents, not an agenda");
   }
   const doubts = agendaPdfDoubts({

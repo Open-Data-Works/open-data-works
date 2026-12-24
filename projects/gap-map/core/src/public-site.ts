@@ -8,6 +8,7 @@
  * appears anywhere. A fresh code path reads only the columns named here.
  * @module
  */
+import { websiteCheckText } from "./website-check.js";
 import { buildZip, type ZipEntry } from "./zip.js";
 import { STATE_NAMES } from "./website-assess.js";
 import { numberStatements, readNumbers, type NumberPlace, type NumbersBlock } from "./numbers.js";
@@ -665,7 +666,7 @@ export async function governmentProfile(
   ] = await db.batch([
     db
       .prepare(
-        `SELECT url, final_url, source, verified_at, http_status FROM website_candidates
+        `SELECT url, final_url, source, verified_at, http_status, reasons FROM website_candidates
            WHERE id = ?1 AND government_id = ?2`,
       )
       .bind(gov.candidate_id ?? -1, id),
@@ -730,13 +731,15 @@ export async function governmentProfile(
     source: string;
     verified_at: string | null;
     http_status: number | null;
+    reasons: string | null;
   }>(cand)[0];
   if (found && gov.website_url) {
+    const how = c ? websiteCheckText(c) : null;
     sections.push(
       section(
         "website",
         "Website",
-        c ? `Website candidate from ${c.source}, verified by a live check` : "Verified website",
+        c ? `Website candidate from ${c.source}` : "Website record of this directory",
         day(c?.verified_at ?? gov.checked_at),
         [
           {
@@ -744,6 +747,8 @@ export async function governmentProfile(
             found_by: c?.source ?? null,
             http_status: c?.http_status ?? null,
             verified: day(c?.verified_at ?? gov.checked_at),
+            check: how?.sentence ?? null,
+            check_short: how?.short ?? null,
           },
         ],
         "",
@@ -896,6 +901,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "building_permits", word: "housing permits" },
   { section: "bridges", word: "bridges" },
   { section: "federal_grants", word: "federal grants" },
+  { section: "sewage_plants", word: "sewage plants" },
   { section: "drinking_water", word: "water" },
   { section: "opioid_payments", word: "opioid payments" },
 ];
@@ -1253,10 +1259,20 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
     id: "website",
     title: "Website",
     columns: [
-      { name: "url", description: "The official website, accepted after a live check." },
+      { name: "url", description: "The official website." },
       { name: "found_by", description: "The source that first proposed the address." },
       { name: "http_status", description: "HTTP status the check got." },
-      { name: "verified", description: "Date of the live check (YYYY-MM-DD)." },
+      {
+        name: "verified",
+        description:
+          "Date of the check that last accepted the website (YYYY-MM-DD); `check` says what it did, and it did not always read the page.",
+      },
+      {
+        name: "check",
+        description:
+          "What that check did: it read the page; or the site blocked or did not open for our automated visit, and a registry, a directory or our research names the address; or an earlier check accepted the website and a later visit could not read the page.",
+      },
+      { name: "check_short", description: "The same in a few words, for a line with the date." },
     ],
   },
   {
@@ -1466,6 +1482,30 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         description: "Newest lead result, mg/L: nine in ten samples were at or below it.",
       },
       { name: "lead_period_end", description: "End of that lead sampling period (YYYY-MM-DD)." },
+    ],
+  },
+  {
+    id: "sewage_plants",
+    title: "Sewage plants",
+    columns: [
+      { name: "plant", description: "Plant name, as EPA publishes it." },
+      { name: "permit_id", description: "EPA discharge permit (NPDES) id." },
+      { name: "permit_holder", description: "Who holds the permit, as EPA publishes it." },
+      {
+        name: "relation",
+        description:
+          "holder: this government holds the permit. name: the holder's name does not say which government it is, and the plant or place carries this one's name. earlier: the permit now names only the plant, and an earlier permit for it names this government. utility: held by a utility, board or authority named for it. other: a permit in this county that we did not match to a government (listed on county pages).",
+      },
+      {
+        name: "quarters_over_limit",
+        description: "Of the 12 quarters, those with a result over a pollution limit.",
+      },
+      {
+        name: "quarters_late_report",
+        description: "Of the 12 quarters, those with a late or missing report.",
+      },
+      { name: "first_month", description: "First month of the 12 quarters (YYYY-MM)." },
+      { name: "last_month", description: "Last month of the 12 quarters (YYYY-MM)." },
     ],
   },
   {

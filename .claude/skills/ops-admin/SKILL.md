@@ -159,6 +159,11 @@ logged as `kept:verified_via_container`). Container-verified websites leave the 
 re-check and come back through the external queue instead; outside attempts are not repeated
 for 7 days (`EXTERNAL_RETRY_DAYS`).
 
+`website_candidates.verified_at` is public, so only a check that confirmed the website moves it. A
+check that kept a website without confirming it (a timeout, a wall, robots.txt, the day's cap)
+leaves the date and puts `retry_after:<time>` in `reasons`; the re-check waits for that time.
+Dates moved before that rule: `POST /admin/websites/repair-dates` (a dry run without `apply: true`).
+
 A re-check through the verifying path withdraws the website on `rejected`, `unreachable`, an
 off-site landing, or an `inconclusive` page that was read (`name_not_found`,
 `title_names_other_government`, `county_mismatch:…`); only an unread page (`blocked:*`,
@@ -410,6 +415,8 @@ directory of websites: MN, IN, KS, ND, SD.
 
 ## Wikipedia as a directory (`<st>_wikipedia`)
 
+No new loads: robots.txt closes Wikipedia's API to us (`docs/CRAWL-POLICY.md`). What is loaded stays.
+
 `node projects/gap-map/scripts/load-directory.mjs mi_wikipedia [--type municipal] [--dry-run]`
 (`scripts/directories/wikipedia.mjs`): every article in the state's "Townships in <County> County,
 <State>" categories (with `--type municipal`: "Cities/Towns/Villages/Boroughs in <County>
@@ -541,6 +548,11 @@ its sentence there. Never add a cookie, an IP, a user agent or a full URL to an 
 - **Removed names:** the same daily run checks every name removed on request (`takedownsToCheck`). One
   that may show again is listed in the email, by meeting id only, even on a day with no events, and
   logged as `error_kind: takedown_check`. What to do: `nightly-export` skill.
+- **Stored files:** `/health` lists each built file the api reads from R2 (`STORED_FILES` in
+  `workers/api/src/bundled-files.ts`) as `ok`, `missing`, `different` or `unreadable`. Anything but `ok` hides
+  that file's card. The deploy's smoke test warns and the daily email lists it (`error_kind: stored_file`).
+  Right after a new pin deploys this is expected: run the loader's `store`
+  (`load-wastewater.mjs store --dir DIR`). `unreadable` means R2 did not answer: look again.
 - **Wiring:** the destination address is the GitHub secret `ANALYTICS_EMAIL_TO`; CI
   (`.github/scripts/wire-report-email.mjs`) fills `destination_address` and `REPORT_TO` at deploy, or
   removes the binding when the secret is unset. `REPORT_FROM` (wrangler.toml `[vars]`) must be an address
@@ -650,13 +662,13 @@ source, from an agent session with network access:
 
 ```bash
 node projects/gap-map/scripts/load-source.mjs cisa_dotgov
-node projects/gap-map/scripts/load-source.mjs wikidata
 ```
 
 It stores the raw file in R2 and registers it (skipped when the sha256 matches the latest
 snapshot), then shapes it slice by slice (`POST /admin/sources/cisa_dotgov/load`) into
 `src_cisa_dotgov` / `src_wikidata` and proposes candidates: CISA by unambiguous city/county
 name, Wikidata by exact FIPS code (P774 place / P882 county = the Census FIPS key).
+`load-source.mjs wikidata` stops: robots.txt closes the query service to us (`docs/CRAWL-POLICY.md`).
 New candidates reach the verification cron automatically. `--force-load` re-shapes an unchanged
 file after a matcher change. Census (`census_gus`) loads with `scripts/load_census_gus.py`.
 

@@ -18,6 +18,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { reviewedKeys, topicWaiver, TOPICS_FILE } from "./pr-gate-topics.mjs";
+import { reviewedPlaces, turnoutWaiver } from "./pr-gate-turnout.mjs";
 
 export const ALLOW_MARKER = "pr-gate: allow";
 
@@ -84,18 +85,41 @@ export function isAllowedEmail(addr) {
 /** Files where an added person-like name is fixture or data: tests, fixtures, data tables. */
 const NAME_FILE =
   /(^|\/)(__tests__|fixtures?|data)\/|\.test\.[cm]?[jt]sx?$|\.(csv|tsv|jsonl|sql)$/i;
-/** Test names, code and prose are not names; only quoted strings and delimited cells are read. */
-export function nameCandidates(line) {
-  const out = [];
-  for (const m of line.matchAll(/"((?:[^"\\]|\\.){6,})"|'((?:[^'\\]|\\.){6,})'|`([^`$]{6,})`/g)) {
-    out.push(m[1] ?? m[2] ?? m[3]);
-  }
-  if (/,|\t/.test(line) && !/[{};=]/.test(line)) {
+/** Read whole on every PR, cell by cell and against a reviewed list, by research-privacy.mjs. */
+const READ_WHOLE = /^docs\/research\//;
+
+/** Every stretch between two quotes of one kind: no guess at pairs, so none can be skipped. */
+const between = (line, quote) =>
+  line
+    .replace(/\\./g, (m) => (m === `\\${quote}` ? "\0" : m))
+    .split(quote)
+    .slice(1, -1)
+    .map((s) => s.replaceAll("\0", `\\${quote}`));
+
+/** A CSV or TSV row's cells, quoted or not; a doubled quote is one quote. */
+const cellsOf = (line, sep) =>
+  [
+    ...line.matchAll(
+      new RegExp(`(?:^|${sep})(?:"((?:[^"]|"")*)"(?=${sep}|\\r?$)|([^${sep}]*))`, "g"),
+    ),
+  ].map((m) => m[1]?.replaceAll('""', '"') ?? m[2]);
+
+/**
+ * The texts of a line the name screen reads. Test names, code and prose are not names: only quoted
+ * strings and delimited cells are read. A string that spans lines is read only where a line holds
+ * both its quotes.
+ */
+export function nameCandidates(line, file = "") {
+  const out = [`"`, `'`].flatMap((quote) => between(line, quote));
+  out.push(...between(line, "`").filter((s) => !s.includes("$")));
+  if (file.endsWith(".sql")) out.push(...between(line.replaceAll("''", "\u2019"), `'`));
+  if (/\.[ct]sv$/i.test(file) && !READ_WHOLE.test(file)) {
+    out.push(...cellsOf(line, /\.tsv$/i.test(file) ? "\t" : ","));
+  } else if (/,|\t/.test(line) && !/[{};=]/.test(line)) {
     // Also unquoted cells of a delimited row, even when another cell is quoted.
-    for (const cell of line.replace(/"(?:[^"\\]|\\.)*"/g, "").split(/[,\t]/))
-      if (cell.trim().length >= 6) out.push(cell.trim());
+    out.push(...line.replace(/"(?:[^"\\]|\\.)*"/g, "").split(/[,\t]/));
   }
-  return out.filter((s) => /\s/.test(s.trim()));
+  return [...new Set(out.map((s) => s.trim()))].filter((s) => s.length >= 6 && /\s/.test(s));
 }
 
 // ── diff reading ────────────────────────────────────────────────────────────────────────────
@@ -125,9 +149,10 @@ export function addedLines(diff) {
  * Scans added lines. `screen(text)` is core's screenTitle (injected so tests need no build);
  * it returns {flagged, masked}. `topics` (pr-gate-topics.mjs) adds the generated topic file's two
  * rules: `waives` excuses a reviewed name there, `contact` finds a contact detail, never excused.
+ * `isPlace` (pr-gate-turnout.mjs) excuses a reviewed place name in the generated turnout file.
  * Returns findings [{rule, file, line}], never the matched text.
  */
-export function scanAdded(added, screen, topics = null) {
+export function scanAdded(added, screen, topics = null, isPlace = () => false) {
   const findings = [];
   for (const { file, line, text } of added) {
     if (SKIP_FILE.test(file)) continue;
@@ -137,12 +162,12 @@ export function scanAdded(added, screen, topics = null) {
     if (SECRET_PATTERNS.some((re) => re.test(text))) hit("secret");
     if (hasCloudflareId(text)) hit("cf_id");
     if (!allowed && (text.match(EMAIL_RE) ?? []).some((a) => !isAllowedEmail(a))) hit("email");
-    if (topics && file === TOPICS_FILE && nameCandidates(text).some((s) => topics.contact(s)))
+    if (topics && file === TOPICS_FILE && nameCandidates(text, file).some((s) => topics.contact(s)))
       hit("contact");
     if (!allowed && NAME_FILE.test(file)) {
-      const unexcused = nameCandidates(text).some((string) => {
+      const unexcused = nameCandidates(text, file).some((string) => {
         const { flagged, masked } = screen(string);
-        return flagged && !topics?.waives({ file, line, string, masked });
+        return flagged && !topics?.waives({ file, line, string, masked }) && !isPlace({ file, string }); // prettier-ignore
       });
       if (unexcused) hit("name");
     }
@@ -191,8 +216,16 @@ function main() {
       },
     );
     const added = addedLines(diff);
+    const places = reviewedPlaces(
+      JSON.parse(readFileSync(new URL("turnout-places-reviewed.json", import.meta.url), "utf8")),
+    );
     const contact = (s) => (/^https?:\S+$/.test(s) ? null : contactDetail(s));
-    const findings = scanAdded(added, (s) => screenTitle(s), topicRules(added, contact));
+    const findings = scanAdded(
+      added,
+      (s) => screenTitle(s),
+      topicRules(added, contact),
+      turnoutWaiver(places),
+    );
     for (const f of findings) process.stdout.write(`${f.rule}\t${f.file}:${f.line}\n`);
     process.stdout.write(
       `pr-gate: ${findings.length} finding(s). Meaning and fixes: docs/pr-gate.md\n`,

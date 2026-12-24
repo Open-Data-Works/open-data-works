@@ -22,7 +22,11 @@ import io
 import json
 import os
 import sys
+import time
+import urllib.error
+import urllib.parse
 import urllib.request
+import urllib.robotparser
 import zipfile
 
 import openpyxl
@@ -32,6 +36,7 @@ SHEET = "General Purpose"
 WORKBOOK = "Govt_Units_2022_Final.xlsx"
 UNIT_TYPES = {"1 - COUNTY": "county", "2 - MUNICIPAL": "municipal", "3 - TOWNSHIP": "township"}
 BATCH = 500
+USER_AGENT = "OpenDataWorks/1.0 (+https://opendataworks.org/contact)"
 
 
 def api(base, secret, path, body=None):
@@ -40,10 +45,41 @@ def api(base, secret, path, body=None):
         data=json.dumps(body).encode() if body is not None else None,
         method="POST" if body is not None else "GET",
         headers={"Authorization": f"Bearer {secret}", "Content-Type": "application/json",
-                 "User-Agent": "civic-directory-loader/1.0"},
+                 "User-Agent": USER_AGENT},
     )
     with urllib.request.urlopen(req, timeout=120) as res:
         return json.loads(res.read())
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is an error: the next address has a robots.txt of its own."""
+
+    def redirect_request(self, *args):
+        return None
+
+
+def download(url):
+    """The file, if the site's robots.txt allows it under every name we use or used."""
+    opener = urllib.request.build_opener(NoRedirect)
+    opener.addheaders = [("User-Agent", USER_AGENT)]
+    robots = urllib.robotparser.RobotFileParser()
+    try:
+        with opener.open(urllib.parse.urljoin(url, "/robots.txt"), timeout=60) as res:
+            robots.parse(res.read().decode("utf-8-sig", "replace").splitlines())
+    except urllib.error.HTTPError as e:
+        if e.code not in (404, 410):
+            sys.exit(f"robots.txt answered HTTP {e.code}; nothing downloaded")
+        robots.allow_all = True
+    names = ("OpenDataWorks", "CivicLedger", "CivicLedgerBot", "CivicDirectory",
+             "civic-directory-loader", "gapmap")
+    if not all(robots.can_fetch(n, url) for n in names):
+        sys.exit(f"robots.txt does not allow {url}; nothing downloaded")
+    delay = max([2.0] + [float(robots.crawl_delay(n) or 0) for n in names])
+    if delay > 30:
+        sys.exit(f"robots.txt asks for {delay:.0f} s between requests; nothing downloaded")
+    time.sleep(delay)
+    with opener.open(url, timeout=300) as res:
+        return res.read()
 
 
 def text(v):
@@ -106,8 +142,7 @@ def main():
     if args.file:
         data = open(args.file, "rb").read()
     else:
-        with urllib.request.urlopen(CENSUS_URL, timeout=300) as res:
-            data = res.read()
+        data = download(CENSUS_URL)
     local_sha = hashlib.sha256(data).hexdigest()
     if local_sha != snap["sha256"]:
         sys.exit(f"sha256 mismatch: local {local_sha} != snapshot {snap['sha256']}; refusing to load")

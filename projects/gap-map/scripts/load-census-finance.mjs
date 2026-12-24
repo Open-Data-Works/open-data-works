@@ -37,8 +37,9 @@ import {
   parseFinanceItems,
   parseFinancePid,
 } from "../core/dist/index.js";
+import { politeFetcher } from "./lib/polite-request.mjs";
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
+const { politeFetch } = politeFetcher();
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
@@ -57,10 +58,7 @@ const { files: FILES, year: YEAR } = CENSUS_FINANCE_SOURCES[SOURCE];
 const SOURCE_URL = SOURCES[SOURCE].url;
 
 async function download(url) {
-  const res = await fetch(url, {
-    headers: { "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(120_000),
-  });
+  const res = await politeFetch(url, { timeoutMs: 120_000 });
   if (!res.ok) throw new Error(`download failed: HTTP ${res.status} ${url}`);
   return Buffer.from(await res.arrayBuffer());
 }

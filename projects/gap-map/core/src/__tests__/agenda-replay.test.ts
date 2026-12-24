@@ -114,6 +114,7 @@ describe("tallyReplay", () => {
     expect(t.byField.section).toBe(2);
     expect(t.byField.itemNumber).toBe(1);
     expect(Object.keys(t.byField)).toEqual([...REPLAY_FIELDS]);
+    expect(REPLAY_FIELDS).toContain("sequence");
     expect(t.byGroup.map((g) => g.group)).toEqual(["a", "b"]);
   });
 });

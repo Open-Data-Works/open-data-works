@@ -37,6 +37,7 @@ import { gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { adminClient, adminSecret, apiBase, option } from "./lib/admin.mjs";
+import { politeFetcher } from "./lib/polite-request.mjs";
 
 const args = process.argv.slice(2);
 const VALUED = new Set(["--bundle", "--api", "--secret-file", "--listings", "--type", "--pages"]);
@@ -62,23 +63,23 @@ const listingsFile = option(args, "listings", "");
 const fileStem = countyListings
   ? `${slug}-${basename(listingsFile).replace(/\.json$/, "")}`
   : (dir.fileStemFor?.(slug) ?? slug);
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
+const { politeFetch } = politeFetcher();
 
 async function get(url) {
-  const res = await fetch(url, {
-    headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/json,*/*" },
-    signal: AbortSignal.timeout(30_000),
+  const res = await politeFetch(url, {
+    headers: { Accept: "text/html,application/json,*/*" },
+    timeoutMs: 30_000,
   });
   if (!res.ok) throw new Error(`GET ${url} → HTTP ${res.status}`);
   return res.text();
 }
 
 async function post(url, form) {
-  const res = await fetch(url, {
+  const res = await politeFetch(url, {
     method: "POST",
-    headers: { "User-Agent": USER_AGENT, "Content-Type": "application/x-www-form-urlencoded" },
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(form).toString(),
-    signal: AbortSignal.timeout(60_000),
+    timeoutMs: 60_000,
   });
   if (!res.ok) throw new Error(`POST ${url} → HTTP ${res.status}`);
   return res.text();

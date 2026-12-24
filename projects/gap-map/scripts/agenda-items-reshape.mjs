@@ -11,6 +11,7 @@
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-reshape.mjs
 //       [--apply] [--platform legistar|civicclerk] [--after-id 0] [--limit 25] [--max-pages N] [--max-minutes 110]
 //       [--samples FILE] [--keep-dropped] [--kept-ids FILE] [--gate FILE] [--seed 20261222]
+//       [--ids FILE]
 //
 // Without --apply it is a dry run: meetings and rows that would change, and the sections lost,
 // moved and gained per tenant. THE GATE (core/src/reshape-gate.ts): --gate FILE on a dry run of
@@ -24,7 +25,8 @@
 // every sample row the pages return (JSON lines), for hand checks. --keep-dropped is the no-drop
 // mode: rows the new parse no longer lists stay live, only the rest is written; --kept-ids FILE
 // appends their ids (meeting and item id, no text) as JSON lines for a later judgement. A run stopped by --max-minutes
-// prints nextAfterId: pass it back as --after-id to resume.
+// prints nextAfterId: pass it back as --after-id to resume. --ids FILE limits a run to the meetings it
+// names (one id a line): no other is read or written, and --apply needs the same list as its gate.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { adminClient, API_TIMEOUT_MS, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
@@ -36,6 +38,8 @@ import {
   changesOutsideGate,
   reshapeGateOf,
   reshapeGateProblem,
+  reshapeIds,
+  MAX_RESHAPE_IDS,
   sectionMovesOf,
 } from "../core/dist/index.js";
 
@@ -64,13 +68,30 @@ if (!Number.isInteger(seed)) {
   process.stderr.write("--seed must be an integer\n");
   process.exit(2);
 }
+const idsFile = option(args, "ids", undefined);
+let meetingIds = null;
+// "--ids=FILE" must not pass for a run with no list.
+if (idsFile !== undefined || args.some((a) => a.startsWith("--ids"))) {
+  let words = [];
+  try {
+    words = readFileSync(idsFile, "utf8").split(/\s+/).filter(Boolean);
+  } catch (err) {
+    process.stderr.write(`cannot read --ids ${idsFile}: ${err.message}\n`);
+    process.exit(2);
+  }
+  meetingIds = reshapeIds(words.map((w) => (/^\d+$/.test(w) ? Number(w) : NaN)));
+  if (!meetingIds) {
+    process.stderr.write(`--ids needs a file of 1 to ${MAX_RESHAPE_IDS} meeting ids, one a line\n`);
+    process.exit(2);
+  }
+}
 let gate = null;
 if (apply) {
   let problem = "--apply needs --gate FILE: a dry run's sampled section changes, read and judged";
   if (gateFile) {
     try {
       gate = JSON.parse(readFileSync(gateFile, "utf8"));
-      problem = reshapeGateProblem(gate, { platform, keepDropped });
+      problem = reshapeGateProblem(gate, { platform, keepDropped, meetingIds });
     } catch (err) {
       problem = `cannot read ${gateFile}: ${err.message}`;
     }
@@ -97,10 +118,18 @@ const deadline = Date.now() + maxMinutes * 60_000;
     limit: 1,
     dry_run: true,
     keep_dropped: keepDropped,
+    ...(meetingIds ? { meeting_ids: meetingIds } : {}),
   });
   if (![probe.keptIds, probe.sectionChanges].every(Array.isArray)) {
     process.stderr.write(
       "the api does not report kept rows or section changes yet (deploy first); nothing was written\n",
+    );
+    process.exit(1);
+  }
+  // One that ignores meeting_ids would go through the whole platform.
+  if (meetingIds && probe.limitedTo !== meetingIds.length) {
+    process.stderr.write(
+      "the api does not limit a reshape to --ids yet (deploy first); nothing was written\n",
     );
     process.exit(1);
   }
@@ -110,6 +139,7 @@ if (apply) {
   const stored = await call("POST", "/admin/agenda-items/reshape/gate", {
     platform,
     keep_dropped: keepDropped,
+    ...(meetingIds ? { meeting_ids: meetingIds } : {}),
     gate,
   });
   gateId = stored.gate_id;
@@ -137,12 +167,17 @@ const reshapePage = (dryRun) =>
       limit,
       dry_run: dryRun,
       keep_dropped: keepDropped,
+      ...(meetingIds ? { meeting_ids: meetingIds } : {}),
       ...(dryRun ? {} : { gate_id: gateId }),
     }),
   );
 for (let page = 0; page < maxPages && afterId !== null; page++) {
   if (Date.now() > deadline) break;
   let out = await reshapePage(true);
+  if (meetingIds && out.limitedTo !== meetingIds.length) {
+    stopped = "the api stopped limiting the reshape to --ids (another version answered)";
+    break;
+  }
   if (apply && (out.meetingsChanged > 0 || out.rowsDropped > 0)) {
     const dry = out;
     const unknown = changesOutsideGate(gate, dry.sectionChanges);
@@ -171,8 +206,15 @@ for (let page = 0; page < maxPages && afterId !== null; page++) {
   afterId = out.nextAfterId;
 }
 if (!apply) {
-  const complete = firstAfterId === 0 && afterId === null;
-  const out = reshapeGateOf({ platform, keepDropped, complete, seed, rows: changes });
+  // A listed meeting that was not read (another platform's, a shared source, a wrong id).
+  const unread =
+    meetingIds && firstAfterId === 0 && afterId === null ? meetingIds.length - totals.scanned : 0;
+  if (unread > 0)
+    process.stderr.write(
+      `${unread} of the ${meetingIds.length} meetings in ${idsFile} are not ${platform} meetings a reshape reads: correct the list\n`,
+    );
+  const complete = firstAfterId === 0 && afterId === null && unread === 0;
+  const out = reshapeGateOf({ platform, keepDropped, meetingIds, complete, seed, rows: changes });
   for (const x of out.sample)
     process.stderr.write(
       `${x.kind} ${x.n}: ${x.tenant} meeting ${x.meetingId} item ${x.vendorItemId} snapshot ${x.snapshotId}: ${x.before} => ${x.after}\n`,
@@ -185,6 +227,6 @@ if (!apply) {
     );
 }
 process.stdout.write(
-  `${JSON.stringify({ apply, platform, keepDropped, ...totals, sectionsLost: changes.filter((c) => c.kind === "lost").length, sectionsByTenant: sectionMovesOf(changes), gateId, stopped, nextAfterId: afterId }, null, 2)}\n`,
+  `${JSON.stringify({ apply, platform, keepDropped, limitedTo: meetingIds?.length ?? null, ...totals, sectionsLost: changes.filter((c) => c.kind === "lost").length, sectionsByTenant: sectionMovesOf(changes), gateId, stopped, nextAfterId: afterId }, null, 2)}\n`,
 );
 if (stopped) process.exitCode = 1;

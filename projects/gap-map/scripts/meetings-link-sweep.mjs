@@ -39,6 +39,7 @@ import {
   sleep,
   MAX_CRAWL_DELAY_MS,
   MIN_DELAY_MS,
+  NO_ROBOTS,
 } from "./lib/polite.mjs";
 import { LINK_KINDS, MAX_LINK_CHECKS_POST, classifyLinkCheck } from "../core/dist/index.js";
 
@@ -123,7 +124,7 @@ function robotsFor(origin) {
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { wall: true };
-        return kind === "file" ? parseRobots(page.body) : { rules: [], delayMs: MIN_DELAY_MS };
+        return kind === "file" ? parseRobots(page.body) : NO_ROBOTS;
       })(),
     );
   }

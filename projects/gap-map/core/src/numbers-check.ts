@@ -102,6 +102,30 @@ const GRANT_ASKS = [
   num("Grants with a change in the year", "How many different grants had an action in the year"),
 ];
 
+const firstPlant = (label: string, question: string): NumberAsk => ({
+  value: label,
+  question,
+  kind: "i_of_n",
+  shown: detail(label),
+});
+const SEWAGE_ASKS = [
+  num("Sewage plants", "How many active sewage plant permits this government holds"),
+  num(
+    "Plants over a pollution limit at least once",
+    "How many of its sewage plants had an effluent (E90) violation in at least one of the 12 quarters",
+  ),
+];
+const PLANT_ASKS = [
+  firstPlant(
+    "Quarters over a pollution limit",
+    "At its plant with the most such quarters: how many of the 12 quarters had an effluent (E90) violation? Answer as X of 12, with your count for X",
+  ),
+  firstPlant(
+    "Quarters with a late or missing report",
+    "At its one plant: how many of the 12 quarters had a late or missing report (D80/D90)? Answer as X of 12, with your count for X",
+  ),
+];
+
 export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
   money: {
     frame: `SELECT government_id, fiscal_year_end, debt_outstanding, capital_outlay, imputed_item_count, item_count
@@ -325,6 +349,44 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "EPA's SDWA download (SDWIS). The violations file repeats a violation once per enforcement action: count distinct violation ids.",
       "Five years: the compliance period began in the five years that end with the file's quarter (SUBMISSIONYEARQUARTER). Health-based: IS_HEALTH_BASED_IND is Y. Still open: status Unaddressed or Addressed.",
       "Lead: the newest 90th percentile result (PB90) by sampling end date, in mg/L.",
+    ],
+  },
+  sewage: {
+    frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') plants,
+        json_extract(j.value, '$[1]') over, json_extract(j.value, '$[2]') late,
+        json_extract(j.value, '$[3]') utility
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    frameInput: ({ wastewater }) =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(wastewater?.governments ?? {}).map(([id, plants]) => [
+            id,
+            [
+              plants.length,
+              plants[0]?.[3] ?? 0,
+              plants[0]?.[4] ?? 0,
+              plants.some((p) => p[5] === 2) ? 1 : 0,
+            ],
+          ]),
+        ),
+      ),
+    context: ["first_month", "last_month"],
+    strata: [
+      { id: "city", when: "gov_type = 'municipal' AND utility = 0", n: 38, asks: SEWAGE_ASKS },
+      { id: "county", when: "gov_type = 'county' AND utility = 0", n: 18, asks: SEWAGE_ASKS },
+      { id: "township", when: "gov_type = 'township' AND utility = 0", n: 14, asks: SEWAGE_ASKS },
+      { id: "utility", when: "utility = 1", n: 14, asks: SEWAGE_ASKS },
+      { id: "several", when: "plants > 2 AND utility = 0", n: 14, asks: SEWAGE_ASKS },
+      { id: "over", when: "over > 0", n: 16, asks: [PLANT_ASKS[0]!] },
+      { id: "late", when: "plants = 1 AND late > 0", n: 11, asks: [PLANT_ASKS[1]!] },
+    ],
+    rules: [
+      "Use EPA's ICIS-NPDES files. Count permits in ICIS_PERMITS.csv with PERMIT_TYPE_CODE NPD, PERMIT_STATUS_CODE EFF, ADC or EXP, an id of two letters and seven digits, and FACILITY_TYPE_INDICATOR POTW, or NON-POTW with primary SIC 4952. Read only rows with VERSION_NMBR 0: that is the current version, and higher numbers are past terms.",
+      "PERMIT_NAME is the permit holder. ICIS_FACILITIES.csv gives the plant's name, county, city, ZIP and owner type. The county is sometimes wrong: when the ZIP and city point to another county with a government of that name, use that one. Names are free text: X, CITY OF; X (V) is the village of X in New York; X BORO; X CO BRD COMM is the county. A city's Census name can differ a little: Lincoln, Kansas is LINCOLN CENTER.",
+      "The holder may be only a plant's name (GRAYSON STP). Then look at the permit's past versions, newest first: the first PERMIT_NAME that is not just a plant's name is the holder. If there is none, the plant belongs to the city or town of that name in the plant's county, unless the name says it is a district, a school, a company or another body.",
+      "Count a utility, water board or authority that carries only this government's own name (X Utilities Board, X BORO MUNI AUTH). Leave out regional, joint and area bodies, numbered or named districts, sheriffs, schools and companies. One exception: in Ohio, X County Sewer District (X CO SD) is the county's own, run by its commissioners (Ohio Revised Code 6117.01), unless the holder's name says regional, water and sewer, or a number.",
+      "Leave out storm water (MS4) and sewer pipe or overflow permits with no plant, and drinking water plants, landfills and pools (primary SIC 4941, 4953, 7999). EPA also codes a few of these, and other sites such as a zoo, a power station or a vehicle yard, as sewage: leave them out by name. WTP alone is not enough, since New Jersey, New York and Pennsylvania use it for sewage plants.",
+      "NPDES_QNCR_HISTORY.csv has one row per permit and quarter. YEARQTR is a federal fiscal quarter: 20241 is October to December 2023. Count the 12 quarters 20241 to 20264. NUME90Q above 0: over a limit. NUMD8090Q above 0: a late or missing report. No row means none.",
     ],
   },
   opioid: {

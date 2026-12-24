@@ -88,10 +88,46 @@ const spaced = () => {
 };
 
 describe("politeFetch (lib/polite-request.mjs)", () => {
+  it("tells a caller the wait, and stops where politeFetch would", async () => {
+    const got = await run<unknown[]>(
+      "polite-request.mjs",
+      `const { delayFor } = lib.politeFetcher();
+       const say = (u) => delayFor(u).catch((e) => e.name + " " + e.message);
+       return [await say(from + "/page"), await say(from + "/own"),
+         await say(from.replace("127.0.0.1", "127.0.0.3") + "/page")];`,
+    );
+    expect(got).toEqual([
+      2_000,
+      expect.stringMatching(/^RobotsRefused .*\/own: Disallow: \/own$/),
+      4_000,
+    ]);
+    expect(hits.every((h) => h.url === "/robots.txt")).toBe(true);
+  });
+
+  it("stops a directory whose pages robots.txt closes, rather than read it as empty", async () => {
+    const dirs = `${pathToFileURL(join(tree.scripts, "directories")).href}/`;
+    const got = await run<string[]>(
+      "polite-request.mjs",
+      `const refuse = () => { throw new lib.RobotsRefused("disallowed", from, "closed"); };
+       const lists = {
+         tx_cities: '<a href="/profile/city/1">A</a>',
+         tn_cities: JSON.stringify({ Results: '<a href="/directories/cities/a">A</a>' }),
+       };
+       const said = [];
+       for (const [name, list] of Object.entries(lists)) {
+         const dir = await import(${JSON.stringify(dirs)} + name + ".mjs");
+         let n = 0;
+         said.push(await dir.fetchPages(() => (n++ ? refuse() : list)).then(() => "empty", (e) => e.name));
+       }
+       return said;`,
+    );
+    expect(got).toEqual(["RobotsRefused", "RobotsRefused"]);
+  });
+
   it("answers as fetch does, and names the rule when robots.txt closes an address", async () => {
     const out = await run<{ name?: string; message?: string; url?: string; text?: string }[]>(
       "polite-request.mjs",
-      `const { politeFetch } = lib.politeFetcher("CivicDirectory/1.0");
+      `const { politeFetch } = lib.politeFetcher();
        const out = [];
        for (const path of ["/to-open", "/to-closed", "/own", "/dead"])
          out.push(await politeFetch(from + path).then(async (r) => ({ url: r.url, text: await r.text() }),

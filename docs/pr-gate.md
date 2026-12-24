@@ -16,6 +16,11 @@ by-hand privacy and safety pass, not the reviewer's judgment.
 | `email`  | an address that is not `contact@opendataworks.org`, `exports@mail.opendataworks.org`, on `example.*`, `.test`, `.invalid`, `users.noreply.github.com`, or a redaction placeholder (`name.removed@`, `someone@`) | use an `example.*` address                                    |
 | `name`   | in a test, fixture or data file (`__tests__/`, `fixtures/`, `data/`, `*.test.*`, `.csv`, `.tsv`, `.jsonl`, `.sql`), a quoted string or cell that core's private-name screen (`screenTitle`) flags               | use a synthetic name, or mask the real one                    |
 
+For `name`, the gate reads the text between any two quotes on a line, so a quote before it cannot
+hide a name, and every cell of a CSV or TSV row. Unquoted cells in `docs/research/` are left to the
+next check, which reads them against its reviewed list. It works line by line: a string that starts
+on one line and ends on another is not read.
+
 Output names the rule, file and line, never the matched text, so a leaked value is not copied into
 the CI log.
 
@@ -42,6 +47,13 @@ The pre-commit hook runs the same check when a file there changes.
 A phone number, email or comment has no exception; an official text that cites residents
 ("WHEREAS, residents ...") is not a comment.
 
+## Export rule numbers
+
+`scripts/export-rule-numbers.mjs` fails when a pack's public files change under rule numbers `main`
+already uses (`export-rules.lock.json`). Two open pull requests can both take the next number, and
+the nightly job compares numbers, so it would keep the old files. Fix: bring `main` in and move the
+pack in `NIGHTLY_EXPORT_RULES` to the next free number.
+
 ## A deliberate exception
 
 A line that must hold a flagged value on purpose (the name screen's own test names, a government
@@ -63,6 +75,15 @@ An email, phone number or street address there fails as `contact` and has no exc
 reading each new name, add it with
 `node scripts/topic-names.mjs --add "<topic>|<name>|<kind>"`; without `--add` it prints the names
 not reviewed yet.
+
+## The turnout data
+
+`projects/gap-map/workers/api/src/data/voter-turnout.json` is generated JSON too. It holds the federal
+election survey's own row names, and the screen takes a few places for people. A flagged text in
+**that one file** passes only when it is, letter for letter, in
+`scripts/turnout-places-reviewed.json` (`scripts/pr-gate-turnout.mjs`). Each entry says why it is a
+place. A person is never entered. Anything else flagged there still stops the push, and secrets, ids
+and emails have no exception.
 
 ## Before a push
 

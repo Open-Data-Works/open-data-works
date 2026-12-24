@@ -31,7 +31,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { adminClient, option } from "./lib/admin.mjs";
-import { USER_AGENT, allowed, get, parseRobots } from "./lib/polite.mjs";
 import { logUncaught } from "./lib/retry.mjs";
 import {
   BAS_YEARS,
@@ -44,6 +43,7 @@ import {
   splitBasText,
   xlsxSheetMembers,
 } from "../core/dist/index.js";
+import { politeFetcher } from "./lib/polite-request.mjs";
 
 logUncaught();
 const args = process.argv.slice(2);
@@ -68,16 +68,7 @@ try {
 const call = adminClient(args, { timeoutMs: 300_000 });
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
-/** robots.txt of the host, once; a disallowed path is never fetched. */
-let robots;
-async function checkRobots(url) {
-  if (!robots) {
-    const p = await get(`${new URL(url).origin}/robots.txt`);
-    if (!p) fail("robots.txt unreachable: not fetching");
-    robots = p.status === 200 ? parseRobots(p.body) : parseRobots("");
-  }
-  if (!allowed(robots, url)) fail(`robots.txt disallows ${url}: stopping`);
-}
+const { politeFetch } = politeFetcher();
 
 function run(cmd, argv) {
   const r = spawnSync(cmd, argv, { maxBuffer: 200 * 1024 * 1024, encoding: "utf8" });
@@ -113,12 +104,8 @@ const hits = [];
 const unmatched = [];
 const urlOf = new Map();
 for (const file of files) {
-  await checkRobots(file.url);
   const snap = await call("POST", "/admin/dissolution-precheck/snapshot", { year: file.year });
-  const res = await fetch(file.url, {
-    headers: { "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(120_000),
-  });
+  const res = await politeFetch(file.url, { timeoutMs: 120_000 }).catch((err) => fail(err.message));
   if (!res.ok) fail(`download failed: HTTP ${res.status} ${file.url}`);
   const buf = Buffer.from(await res.arrayBuffer());
   if (sha256(buf) !== snap.sha256) {

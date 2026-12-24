@@ -9,6 +9,7 @@ import type { ParsedAgenda, ParsedAgendaItem } from "./agenda-items.js";
 /** The fields a parser change can move, in the order the replay reports them. */
 export const REPLAY_FIELDS = [
   "itemNumber",
+  "sequence",
   "section",
   "title",
   "outcome",

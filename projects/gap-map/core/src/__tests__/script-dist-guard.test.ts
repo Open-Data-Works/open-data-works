@@ -45,7 +45,7 @@ function loadsDist(file: string, seen = new Set<string>()): boolean {
 function problem(source: string, test = ""): string | null {
   // A path under the copy (`tree.scripts`) is the copy's own build.
   const code = withoutComments(source).replace(/\btree\.scripts,\s*["'][^"']*["']/g, "");
-  const copies = /buildScriptTree\(|"--outDir"/.test(code);
+  const copies = /buildScriptTree\(|copyCoreBuild\(|scriptRig\(/.test(code);
   if (/["'`](?:\.\.\/)+(?:core\/)?dist\//.test(code)) return "loads core/dist";
   for (const [, name] of code.matchAll(/["'`]([^"'`\n]*\.mjs)["'`]/g)) {
     // In a test with a copy only a path out of this folder is the real scripts folder.

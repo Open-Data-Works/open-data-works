@@ -24,23 +24,6 @@ const OWN: Record<string, { calls: number; asks: string }> = {
   "zenodo-deposit.mjs": { calls: 2, asks: "Zenodo's API, with our account" },
 };
 
-/** Not changed yet. Each is to be fixed; nothing may be added here. */
-const TO_FIX: Record<string, number> = {
-  "directories/al_municipalities.mjs": 1,
-  "directories/ar_cities.mjs": 1,
-  "directories/pa_municipalities.mjs": 1,
-  "directories/wikipedia.mjs": 1,
-  "dissolution-precheck.mjs": 1,
-  "load-census-bps.mjs": 1,
-  "load-census-employment.mjs": 1,
-  "load-census-finance.mjs": 1,
-  "load-directory.mjs": 2,
-  "load-epa-water.mjs": 1,
-  "load-grants.mjs": 2,
-  "load-nbi.mjs": 1,
-  "load-opioid-payments.mjs": 2,
-};
-
 const files = (readdirSync(SCRIPTS, { recursive: true }) as string[])
   .filter((f) => f.endsWith(".mjs"))
   .sort();
@@ -76,7 +59,7 @@ describe("scripts ask other people's servers only by their robots.txt", () => {
       followed(source),
       `${file} asks a server with fetch, which follows redirects without reading robots.txt. ` +
         "Use politeFetch (scripts/lib/polite-request.mjs), or name our own server in OWN.",
-    ).toBe((OWN[file]?.calls ?? 0) + (TO_FIX[file] ?? 0));
+    ).toBe(OWN[file]?.calls ?? 0);
     if (fetchCalls(source).some((call) => /redirect: "manual"/.test(call)))
       expect(source, `${file} makes requests itself and never asks for robots.txt`).toMatch(
         /\b(askRobots|parseRobots|robotsFor|politeFetcher)\(/,
@@ -87,7 +70,7 @@ describe("scripts ask other people's servers only by their robots.txt", () => {
   });
 
   it("lists only scripts that exist", () => {
-    for (const file of [...Object.keys(OWN), ...Object.keys(TO_FIX)]) expect(files).toContain(file);
+    for (const file of Object.keys(OWN)) expect(files).toContain(file);
   });
 
   it("passes fetch itself only to the getter that reads robots.txt", () => {
