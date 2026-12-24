@@ -291,12 +291,12 @@
     "seed": 836797718,
     "rows_to_draw_from": 634,
     "n": 120,
-    "right": 114,
-    "percent": 95,
-    "ci_low": 89.5,
-    "ci_high": 97.7,
+    "right": 111,
+    "percent": 92.5,
+    "ci_low": 86.4,
+    "ci_high": 96,
     "bar": 95,
-    "passed": true,
+    "passed": false,
     "private_names_found": 0,
     "wrong": {
       "st-0410": "missing technology label: the record text for this item names ALPRs (\"initial install of 10 ALPRS\", \"The Falcon ALPR camera system recognizes license plates\"), but the row has none, so the page would say \"not named in the record\"",
@@ -304,9 +304,12 @@
       "st-0019": "outcome note not confirmed: says it was on the consent agenda, but the packet has no consent heading, flag or vote (last heading before it is COMMUNICATIONS)",
       "st-0490": "outcome left out: the ordinance's own sub-item (Consideration and Approval) records a motion to Approve with 3 yes 0 no; row shows no outcome and no count",
       "st-0346": "resident_words should be true: the item only lists a person who will address the Council about Flock cameras",
-      "st-0887": "counted wrong later: the quote is now the city officer's own words; the old one was not found wrong"
+      "st-0887": "counted wrong later: the quote is now the city officer's own words; the old one was not found wrong",
+      "st-0525": "counted wrong later: the record names another kind",
+      "st-0597": "counted wrong later: the record names another kind",
+      "st-0766": "counted wrong later: the record names another kind"
     },
-    "data_sha256": "f3d7a993e6a8b65592b580eb31cc5aa93267d40d07f3e54098b777984a0a7a9d"
+    "data_sha256": "3d9dab2864d35d1506584b70b833c5f20715d146e2315066a44b0198b74c15f2"
   },
   "checked_ids": [
     "st-0009",
@@ -437,7 +440,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "5a7cb7f3be5a67e4413932d124e49cd321ca09790effe0409657643eaa3fdbde",
-    "to_sha256": "f3d7a993e6a8b65592b580eb31cc5aa93267d40d07f3e54098b777984a0a7a9d",
+    "to_sha256": "3d9dab2864d35d1506584b70b833c5f20715d146e2315066a44b0198b74c15f2",
     "right_before": 115,
     "rows": [
       {
@@ -532,7 +535,497 @@
         "fields": [
           "quote"
         ]
+      },
+      {
+        "row": "st-0059",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0068",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0145",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0187",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0203",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0209",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0343",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0398",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0423",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0429",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0463",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0465",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0470",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0499",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0508",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0525",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0597",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0668",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0705",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0765",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0766",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0767",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0769",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "st-0839",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
       }
     ]
+  },
+  "second_check": {
+    "on": "2026-12-24",
+    "seed": 924513607,
+    "rows_sha256": "3d9dab2864d35d1506584b70b833c5f20715d146e2315066a44b0198b74c15f2",
+    "why": "some labels for the kind of item were our guess, not named in the record.",
+    "first": {
+      "seed": 836797718,
+      "n": 120,
+      "right": 111,
+      "corrected": [
+        {
+          "row": "st-0346",
+          "why": "a resident's words, now said so",
+          "was": {
+            "resident_words": null
+          },
+          "now": {
+            "resident_words": true
+          }
+        },
+        {
+          "row": "st-0410",
+          "why": "technology: named in the item's description",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "st-0490",
+          "why": "outcome: the vote stands on the item's own approval step",
+          "was": {
+            "outcome": null,
+            "outcome_text": null,
+            "outcome_basis": null
+          },
+          "now": {
+            "outcome": "other",
+            "outcome_text": "Approve (on the item's consideration and approval; vote 3 to 0)",
+            "outcome_basis": "platform"
+          }
+        },
+        {
+          "row": "st-0572",
+          "why": "technology: named in the item's description",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "st-0582",
+          "why": "technology: named in the item's description",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "st-0636",
+          "why": "the mask had hidden ordinary words of the quote",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "st-0857",
+          "why": "public comment, now said so",
+          "was": {
+            "resident_words": null
+          },
+          "now": {
+            "resident_words": true
+          }
+        },
+        {
+          "row": "st-0859",
+          "why": "public comment, now said so",
+          "was": {
+            "resident_words": null
+          },
+          "now": {
+            "resident_words": true
+          }
+        },
+        {
+          "row": "st-0887",
+          "why": "the quote is now the city officer's own words; the old one was not found wrong",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "st-0636",
+          "why": "an official's name in the quote is hidden in the repository again",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "st-0059",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0068",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0145",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0187",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0203",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0209",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0343",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0398",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0423",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0429",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0463",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0465",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0470",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0499",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0508",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0525",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0597",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0668",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0705",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0765",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0766",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0767",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0769",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0839",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        }
+      ]
+    }
   }
 }

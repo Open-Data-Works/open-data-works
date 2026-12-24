@@ -4,7 +4,7 @@
   "title": "Data centers",
   "definition": "Agenda items whose title names data centers as a land use or a development: moratoria, zoning and siting rules, named projects, and closed sessions or confidentiality rules tied to a data center. A government's own server rooms and its cloud or hosting contracts are left out.",
   "as_of": "2026-12-24",
-  "publishable": true,
+  "publishable": false,
   "searched": {
     "build_date": "2026-12-24",
     "files": {
@@ -33,7 +33,8 @@
     "project_in_progress": "Specific project: review, step or related deal",
     "closed_or_code_name": "Code name or closed session",
     "nda_rule": "Rule on confidentiality agreements",
-    "discussed": "Study, statement, committee or discussion"
+    "discussed": "Study, statement, committee or discussion",
+    "not_named": "Kind not named in the record"
   },
   "detail_labels": {
     "recipient": "Recipient",
@@ -55,12 +56,13 @@
     "first_date": "2024-12-17",
     "last_date": "2026-12-21",
     "by_category": {
-      "rules": 293,
-      "discussed": 223,
-      "moratorium_proposed": 187,
-      "project_in_progress": 59,
+      "rules": 295,
+      "discussed": 194,
+      "moratorium_proposed": 188,
+      "project_in_progress": 57,
       "moratorium_adopted": 54,
-      "closed_or_code_name": 9,
+      "not_named": 29,
+      "closed_or_code_name": 8,
       "nda_rule": 3,
       "project_approved": 2
     },
@@ -120,13 +122,13 @@
     "with_amount": 5
   },
   "accuracy": {
-    "data_sha256": "e5e0c94682b5db83eff8957ad83ce081a8aa4e46316fb806183d842ca1e417a3",
+    "data_sha256": "45a8c1902f6fc4ed3ff0785f64162e3d90d75cfc7442129a603b07a283bd926e",
     "checked_at": "2026-12-23",
     "seed": 831026125,
     "n": 120,
-    "right": 115,
-    "ci_low": 90.6,
-    "ci_high": 98.2,
+    "right": 111,
+    "ci_low": 86.4,
+    "ci_high": 96,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -136,8 +138,8 @@
       "the link to the record",
       "the names of private people, masked in the data file"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 115 right. The first reading of 628 rows found 59 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. Earlier files of this topic did not hold up, so none of these figures count here: 58 of 60, 53 of 60, 56 of 60, 56 of 60, 56 of 60, 57 of 60, 56 of 60, 109 of 120, 81 of 90 right. 205 rows, and 31 already shown that they add to, were added after that: all 237 candidates were read the same way, 32 were wrong and were corrected or left out, and of 120 checked again by others 117 were right. The rows the check found wrong were then corrected or left out, except one that a second look at the record showed to be right; they still count as wrong here.",
-    "passed": true
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 111 right. The first reading of 628 rows found 59 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. Earlier files of this topic did not hold up, so none of these figures count here: 58 of 60, 53 of 60, 56 of 60, 56 of 60, 56 of 60, 57 of 60, 56 of 60, 109 of 120, 81 of 90 right. Another 205 rows, and 31 already shown that they add to, were read and checked the same way: 108 of 120 were right, under our bar of 95%, so what they add is not shown. The rows the check found wrong were then corrected or left out, except one that a second look at the record showed to be right; they still count as wrong here.",
+    "passed": false
   },
   "missed": {
     "note": "We read 100 of 1,357 items that use nearby words and that our search did not pick: none belonged here. So we may miss up to about 50 items.",

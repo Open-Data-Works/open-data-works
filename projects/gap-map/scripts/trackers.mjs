@@ -16,6 +16,9 @@
 //   $T addition   --dir D --topic T --before F --read N --wrong M --on YYYY-MM-DD
 //                 rows were added to the checked file F, each read; then sample --added --n 120
 //                 and tally --added: one check of their own; --again WHY for the chief's one second check
+//   $T recheck    --dir D --topic T --seed S --why W --on YYYY-MM-DD
+//                 the one second check of a failed full read, when the chief allows it: fixes the
+//                 file and the seed; commit that, then sample --seed S --n 120 and tally
 //   build --extra F   also takes items the nightly files leave out for an unmatched agenda
 //   $T probe      --dir D --topic T --seed S     a sample of near items the search did not pick
 //   $T missed     --dir D --topic T --seed S --found K --on YYYY-MM-DD   scores that sample
@@ -43,7 +46,8 @@ import {
   repoText,
   wilson,
 } from "../core/dist/index.js";
-import { AGENDA_NOT_MATCHED, checkedAddition, startAddition, accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { AGENDA_NOT_MATCHED, checkedAddition, startAddition, accuracyOf, assertNewRound, correctedAfter, startFullRead,
+  startSecondCheck, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { maskItem, fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -368,6 +372,18 @@ function addition() {
   });
 }
 
+/** The one second check of a full read: fixes the file and the seed before anything is drawn. */
+function recheck() {
+  const topic = topicOf();
+  writeChecks(topic, (old) => {
+    const seeds = [old.accuracy, ...(old.additions ?? []).map((x) => x.accuracy)].map((a) => a.seed); // prettier-ignore
+    const seen = seeds.flatMap((s) => readJson(join(dir, topic.id, `sample-${s}.json`)).rows.map((r) => r.id)); // prettier-ignore
+    const change = { on: dayOf(), seed: seedOf(), sha: shaOfRows(join(HOME, topic.id, "rows.json")), why: option(args, "why", ""), seen }; // prettier-ignore
+    say(`${topic.id}: second check fixed: seed ${change.seed}, rows ${change.sha}`);
+    return startSecondCheck(old, change);
+  });
+}
+
 function sample() {
   const topic = topicOf();
   const seed = seedOf();
@@ -383,6 +399,8 @@ function sample() {
   const n = Number(option(args, "n", "60"));
   const drawn = drawSeeded(pool, { kind: "lcg1", seed, n, idOf: drawId });
   const rowsSha = createHash("sha256").update(readFileSync(join(HOME, topic.id, "rows.json"))).digest("hex"); // prettier-ignore
+  const frozen = added ? undefined : known.second_check?.rows_sha256;
+  if (frozen && frozen !== rowsSha) fail("rows.json changed since the second check was fixed");
   const file = join(dir, topic.id, `sample-${seed}.json`);
   writeFileSync(file, JSON.stringify({ seed, pool: pool.length, rows_sha256: rowsSha, rows: drawn }, null, 1)); // prettier-ignore
   say(`${topic.id}: ${drawn.length} of ${pool.length} rows drawn with seed ${seed}`);
@@ -475,7 +493,7 @@ function missed() {
   say(`${topic.id}: ${found} of ${checked} on topic, about ${block.estimated_missed_items} items missed`); // prettier-ignore
 }
 
-const commands = { candidates, judge, build, correct, fullread: fullRead, addition, sample, tally, probe, missed, fetch: async () => {
+const commands = { candidates, judge, build, correct, fullread: fullRead, recheck, addition, sample, tally, probe, missed, fetch: async () => {
   const m = await fetchExport(dir, { day: option(args, "day", "latest") });
   say(`files of ${m.build_date}`);
 } }; // prettier-ignore

@@ -71,3 +71,18 @@ screen takes for people. **Publish a page only when `publishable` is true.**
 
 Skill `topic-trackers`. The search runs over the nightly public files, so it reads no database. Those
 files print names as published; private names are masked before anything is written here.
+
+## The label rule, as the readers of a check get it
+
+A label must be named in the record: the published titles, the quote and the item's own text
+(description, action text, motions). It is never a fallback, never a guess, and never taken from a
+company's or program's name. Other words with the same plain meaning count ("ALPR" is a license
+plate reader). A kind with several parts is named when the record says any one of them. What the
+kinds mean:
+
+- "Discussion, update or other agenda item" claims only that the item was on the agenda.
+- "New contract or purchase" is a contract or purchase that the record does not call a renewal, an
+  extension or an amendment.
+- "Study, statement, committee or discussion" includes an update, a presentation, a survey, a
+  hearing and a communication to the body. A bare subject ("Data Centers") names none of them.
+- "Kind not named in the record" is right only when no other kind in the list is named.

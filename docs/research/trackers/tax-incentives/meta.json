@@ -28,7 +28,8 @@
     "policy": "Incentive policy, program or plan",
     "nda_rule": "Rule on confidentiality agreements",
     "closed_or_code_name": "Code name or closed session",
-    "terminated": "Ending or revoking a deal"
+    "terminated": "Ending or revoking a deal",
+    "not_named": "Kind not named in the record"
   },
   "detail_labels": {
     "recipient": "Recipient",
@@ -52,10 +53,11 @@
     "last_date": "2026-12-21",
     "by_category": {
       "deal": 815,
-      "district": 464,
-      "policy": 140,
+      "district": 466,
+      "policy": 124,
       "closed_or_code_name": 113,
       "terminated": 22,
+      "not_named": 14,
       "nda_rule": 13
     },
     "by_state": {
@@ -115,7 +117,7 @@
     "with_amount": 137
   },
   "accuracy": {
-    "data_sha256": "faf58e641b71d2b1c61787edab6b28b0e6f6cb0e6a71d08a4f77adf0eaf10186",
+    "data_sha256": "820c6d6a076cbbae8df489f1639f01ba46b513a13408e6fefb35cfbd73b08af3",
     "checked_at": "2026-12-24",
     "seed": 241440161,
     "n": 120,

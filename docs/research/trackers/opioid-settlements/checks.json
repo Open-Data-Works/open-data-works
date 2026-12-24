@@ -233,19 +233,20 @@
     "seed": 831026125,
     "rows_to_draw_from": 462,
     "n": 120,
-    "right": 117,
-    "percent": 97.5,
-    "ci_low": 92.9,
-    "ci_high": 99.1,
+    "right": 116,
+    "percent": 96.7,
+    "ci_low": 91.7,
+    "ci_high": 98.7,
     "bar": 95,
     "passed": true,
     "private_names_found": 0,
     "wrong": {
       "os-0048": "misleading quote: the cut removes what was approved (the county's Behavioral Health Services Act Integrated Plan for FY 2026/27 through 2028/29); the kept words read as if managed care services were approved. Opioid money is 14% of that plan's funding",
       "os-0157": "kind: not a transfer between funds; a supplemental appropriation request that reduces the 2026 Opioid Fund budget and re-budgets the money in 2027",
-      "os-0062": "kind: the item is a committee discussion of potential uses for the settlement money, continued to 12/2/2026; no report or update is in the record"
+      "os-0062": "kind: the item is a committee discussion of potential uses for the settlement money, continued to 12/2/2026; no report or update is in the record",
+      "os-0416": "counted wrong later: the kind was not named in the record"
     },
-    "data_sha256": "791cf7c98b1a3285977a7aaccbf587b0143da053052d87fd58b6b8125131e0e4"
+    "data_sha256": "1e4303216fb15b4ff7e6d57522192d79ad0c017ebabfbb5791b2a3636e1c7f46"
   },
   "checked_ids": [
     "os-0009",
@@ -372,7 +373,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "bf1dbaf32928745e939479f508eb1dbfc6a70882750a75083a8fa8c5e9d1086f",
-    "to_sha256": "791cf7c98b1a3285977a7aaccbf587b0143da053052d87fd58b6b8125131e0e4",
+    "to_sha256": "1e4303216fb15b4ff7e6d57522192d79ad0c017ebabfbb5791b2a3636e1c7f46",
     "right_before": 117,
     "rows": [
       {
@@ -559,6 +560,38 @@
           "outcome": "other",
           "outcome_text": "Approve Item (the record does not say what was approved)"
         }
+      },
+      {
+        "row": "os-0415",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "os-0416",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "os-0463",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "os-0630",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
       }
     ]
   },
@@ -790,15 +823,16 @@
         "seed": 208063281,
         "rows_to_draw_from": 74,
         "n": 74,
-        "right": 73,
-        "percent": 98.6,
-        "ci_low": 92.7,
-        "ci_high": 99.8,
+        "right": 72,
+        "percent": 97.3,
+        "ci_low": 90.7,
+        "ci_high": 99.3,
         "bar": 95,
         "passed": true,
         "private_names_found": 0,
         "wrong": {
-          "os-0675": "outcome 'passed' not confirmable: item is 'receive briefing and take appropriate action' on several lawsuits, vote says only 'Approve Item'; the record does not say what was decided (could be a direction to counsel)"
+          "os-0675": "outcome 'passed' not confirmable: item is 'receive briefing and take appropriate action' on several lawsuits, vote says only 'Approve Item'; the record does not say what was decided (could be a direction to counsel)",
+          "os-0630": "counted wrong later: the kind was not named in the record"
         },
         "data_sha256": "f5ab8e457281464e34ec6b637fc8f9cbb6d37235b6aa81c6b40146bd0e1ac027"
       }

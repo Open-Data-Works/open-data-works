@@ -703,7 +703,42 @@ describe("the confirming round", () => {
     expect(t.checkBlock(off, text)).toMatchObject({ passed: true });
     expect(t.checkBlock(off, text).method).toContain("1 of 2 were right, under our bar of 95%, so what they add is not shown"); // prettier-ignore
     const fixed = { on: "d", from: "b", to: "c", rows: [{ row: "dm-3", why: "kind" }], idsOf: (s: number) => (s === 2 ? ["dm-1", "dm-3"] : ["dm-1"]) }; // prettier-ignore
-    expect(() => t.correctedAfter({ ...open, ...check({}) }, fixed, wilsonOf)).toThrow(/no longer pass/); // prettier-ignore
+    // Counted again, the added rows no longer pass: the topic is off while they show.
+    const fallen = { ...open, ...t.correctedAfter({ ...open, ...check({}) }, fixed, wilsonOf) };
+    expect(fallen.additions[0]).toMatchObject({ fell: true, accuracy: { passed: false, right: 1 } }); // prettier-ignore
+    const showing = (status: string) => {
+      const file = JSON.stringify({ rows: [{ id: "dm-3", status }] });
+      const data_sha256 = createHash("sha256").update(file).digest("hex");
+      const counted = { ...fallen, corrected_after: { rows: [{ row: "dm-3" }] } };
+      return t.checkBlock({ ...counted, accuracy: { ...fallen.accuracy, passed: true, data_sha256 } }, file).passed; // prettier-ignore
+    };
+    expect(showing("shown")).toBe(false);
+    expect(showing("held")).toBe(true);
+  });
+  it("allows a full read one second check, fixed before the draw and told with the first", () => {
+    const failed = { seed: 1, n: 120, right: 111, passed: false, data_sha256: "a" };
+    const checks = { full_read: { read: 300, wrong: 20, earlier: [] }, accuracy: failed, checked_ids: ["dm-1"], additions: [{ ids: ["dm-9"], fell: true, accuracy: { seed: 5, n: 120, right: 108, passed: false } }] }; // prettier-ignore
+    const ask = { on: "d", seed: 2, sha: "a", why: "some labels were guesses.", seen: ["dm-9", "dm-1"] }; // prettier-ignore
+    expect(() => t.assertNewRound(checks, 2)).toThrow(/one check/);
+    expect(() => t.startSecondCheck(checks, { ...ask, sha: "b" })).toThrow(/corrections first/);
+    expect(() => t.startSecondCheck(checks, { ...ask, seed: 1 })).toThrow(/new seed/);
+    expect(() => t.startSecondCheck(checks, { ...ask, seed: 5 })).toThrow(/new seed/);
+    expect(() => t.startSecondCheck(checks, { ...ask, why: "" })).toThrow(/why/);
+    const sound = { ...checks, additions: [], accuracy: { ...failed, passed: true } };
+    expect(() => t.startSecondCheck(sound, ask)).toThrow(/passed/);
+    const fixed = { ...checks, ...t.startSecondCheck(checks, ask) };
+    expect(fixed.checked_ids).toEqual(["dm-1", "dm-9"]);
+    expect(() => t.assertNewRound(fixed, 3)).toThrow(/seed is fixed/);
+    expect(() => t.assertNewRound(fixed, 2)).not.toThrow();
+    // Not told as a second check until it was made.
+    expect(t.methodOf(fixed)).not.toMatch(/second check/);
+    const text = JSON.stringify({ rows: [{ id: "dm-9", status: "shown" }] });
+    const data_sha256 = createHash("sha256").update(text).digest("hex");
+    const made = { ...fixed, accuracy: { ...failed, seed: 2, right: 117, passed: true, wrong: {}, data_sha256 } }; // prettier-ignore
+    expect(t.methodOf(made)).toMatch(/117 right\. That is the second check\. The first, counted again after its corrections, gave 111 of 120 right, and 108 of 120 for the rows added after it, and did not pass: some labels were guesses\./); // prettier-ignore
+    expect(t.checkBlock(made, text)).toMatchObject({ passed: true, right: 117 });
+    expect(() => t.assertNewRound(made, 3)).toThrow(/second check was made/);
+    expect(() => t.startSecondCheck(made, { ...ask, seed: 3 })).toThrow(/had its second check/);
   });
   it("records exactly the named rows as corrected", () => {
     const [a, b] = [

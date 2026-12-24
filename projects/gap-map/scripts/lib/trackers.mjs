@@ -1088,11 +1088,39 @@ export function accuracyOf(verdicts, { seed, on, pool, interval }) {
 
 /** Throws when the check asked for was made before: a second try must not replace the first. */
 export function assertNewRound(checks, seed) {
-  if (checks.full_read && checks.accuracy)
-    throw new Error("a full read gets one check, and it was made");
+  if (checks.full_read && checks.accuracy) {
+    const again = checks.second_check;
+    if (!again) throw new Error("a full read gets one check, and it was made");
+    if (checks.accuracy.seed === again.seed)
+      throw new Error("the second check was made too: only a new full read starts again");
+    if (again.seed !== seed) throw new Error(`the second check's seed is fixed: ${again.seed}`);
+  }
   const seeds = [checks.accuracy, ...(checks.earlier ?? [])].filter(Boolean).flatMap((a) => [a.seed, ...(a.rounds ?? []).map((r) => r.seed)]); // prettier-ignore
   if (seeds.includes(seed))
     throw new Error(`the check with seed ${seed} was made: take a new seed`);
+}
+
+/**
+ * Allows a full read's one other check, after the first (or that of the rows added since) failed
+ * and its causes were corrected in all rows. The file and the seed are written down before the
+ * draw, which leaves out every row a check has seen (`seen`); `why` is told on the page.
+ */
+export function startSecondCheck(checks, { on, seed, sha, why, seen = [] }) {
+  const { full_read: read, accuracy: a, second_check: again } = checks;
+  if (!read || !a) throw new Error("only a full read with a check that failed gets a second one");
+  if (again) throw new Error("this topic had its second check: only a new full read starts again");
+  const added = (checks.additions ?? []).filter((x) => x.accuracy);
+  if (a.passed && !added.some((x) => x.fell))
+    throw new Error("the check passed: there is nothing to check again");
+  if (a.data_sha256 !== sha) throw new Error("record the corrections first (correct --after)");
+  if ([a, ...added.map((x) => x.accuracy)].some((x) => x.seed === seed)) throw new Error("take a new seed"); // prettier-ignore
+  if (!why) throw new Error("say why there is a second check: the page tells it");
+  const first = { seed: a.seed, n: a.n, right: a.right, corrected: checks.corrected_after?.rows ?? [] }; // prettier-ignore
+  if (added.length) first.added = added.map(({ accuracy: b }) => ({ seed: b.seed, n: b.n, right: b.right })); // prettier-ignore
+  return {
+    second_check: { on, seed, rows_sha256: sha, why, first },
+    checked_ids: [...new Set([...(checks.checked_ids ?? []), ...seen])].sort(),
+  };
 }
 
 /** A topic that needed more rounds than this passes only with a confirming round on the same rows. */
@@ -1173,16 +1201,20 @@ const count = (n) => ["no", "one", "two", "three", "four", "five", "six", "seven
  * check of the corrected file by others, and every earlier round with its figure.
  */
 function methodOfFullRead(checks) {
-  const { accuracy: a, full_read: f, corrected_after: after } = checks;
+  const { accuracy: a, full_read: f, corrected_after: after, second_check: again } = checks;
+  const second = again && a.seed === again.seed ? again : null;
+  const addedThen = (second?.first.added ?? []).map((x) => `${x.right} of ${x.n}`);
   const said = [
     `Every row was read against the meeting record, by AI readers, then ${a.n} were checked again by others, ${a.right} right.`,
+    ...(second ? [`That is the second check. The first, counted again after its corrections, gave ${second.first.right} of ${second.first.n} right${addedThen.length ? `, and ${addedThen.join(" and ")} for the rows added after it,` : ""} and did not pass: ${second.why} We corrected this in every row, then other readers checked rows that no earlier check of this file had drawn.`] : []), // prettier-ignore
     `The first reading of ${f.read} rows found ${f.wrong} wrong; each was corrected against the record or left out before the check, which drew its rows at random.`,
     "That record is the meeting system's own; the final minutes can differ.",
   ];
   if (f.again) said.push(`That check replaces an earlier one, because we had changed a rule for every row: ${f.again}`); // prettier-ignore
   if (f.earlier.length)
     said.push(`Earlier files of this topic ${f.again ? `were made another way${f.earlier.some((e) => (100 * e.right) / e.n < PASS_BAR) ? `, and some fell short of our bar of ${PASS_BAR}%` : ""}` : "did not hold up"}, so none of these figures count here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
-  const done = (checks.additions ?? []).filter((x) => x.accuracy);
+  // A second check drew from all rows, added ones too.
+  const done = second ? [] : (checks.additions ?? []).filter((x) => x.accuracy);
   for (const [n, { accuracy: b, ...x }] of done.entries()) {
     const rows = x.ids.length - (x.joined?.length ?? 0);
     const more = `${rows} rows${x.joined?.length ? `, and ${x.joined.length} already shown that they add to,` : ""}`; // prettier-ignore
@@ -1298,8 +1330,13 @@ export function correctedAfter(
     const { low, high } = wilsonOf(b.right, b.n);
     const percent = Math.round((1000 * b.right) / b.n) / 10;
     const passed = x.accuracy.passed && percent >= PASS_BAR && b.private_names_found === 0;
-    if (x.accuracy.passed && !passed) throw new Error("the added rows no longer pass their check: take them out"); // prettier-ignore
-    return { ...x, accuracy: { ...b, percent, ci_low: low, ci_high: high, passed } };
+    // Its rows still show, so the topic is off until they are taken out or a second check passes.
+    const fell = x.fell || (x.accuracy.passed && !passed);
+    return {
+      ...x,
+      ...(fell ? { fell } : {}),
+      accuracy: { ...b, percent, ci_low: low, ci_high: high, passed },
+    };
   });
   return {
     ...(additions.length ? { additions } : {}),
@@ -1380,17 +1417,25 @@ export function checkBlock(checks, rowsText) {
   const a = checks?.accuracy;
   if (!a || a.data_sha256 !== sha(rowsText)) return null;
   // Enough on its own: two joined rounds, a round as large as both, or every row not read before.
+  const second = checks.second_check?.seed === a.seed;
+  const open = second ? [] : (checks.additions ?? []).filter((x) => x.fell).flatMap((x) => x.ids);
+  const fell = open.length > 0 && JSON.parse(rowsText).rows.some((x) => x.status === "shown" && open.includes(x.id)); // prettier-ignore
   const whole = Boolean(a.rounds) || a.n >= 120 || a.n === a.rows_to_draw_from;
   // A full read has its one check of 120, and no row found wrong stays as it was without a reason.
   const dealt = [...(checks.corrected_after?.rows ?? []).map((r) => r.row), ...Object.keys(checks.settled ?? {})]; // prettier-ignore
   const confirmed = checks.full_read
     ? whole &&
-      [a, ...(checks.additions ?? []).flatMap((x) => (x.accuracy?.passed ? [x.accuracy] : []))]
+      [
+        a,
+        ...(second ? [] : (checks.additions ?? [])).flatMap((x) =>
+          x.accuracy?.passed ? [x.accuracy] : [],
+        ),
+      ]
         .flatMap((x) => Object.keys(x.wrong ?? {}))
         .every((id) => dealt.includes(id))
     : whole || roundsBefore(checks).length < ROUNDS_BEFORE_CONFIRMING;
   const { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, passed } = a; // prettier-ignore
-  return { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, checks: CHECKS, method: methodOf(checks), passed: passed && confirmed }; // prettier-ignore
+  return { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, checks: CHECKS, method: methodOf(checks), passed: passed && confirmed && !fell }; // prettier-ignore
 }
 export const isPublishable = (check) =>
   check !== null && check.passed && check.private_names_found === 0;

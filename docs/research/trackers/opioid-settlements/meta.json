@@ -30,7 +30,8 @@
     "report": "Report or update",
     "funds_in": "Money applied for or received",
     "litigation": "Lawsuit or closed session on it",
-    "fund_transfer": "Transfer between funds"
+    "fund_transfer": "Transfer between funds",
+    "not_named": "Kind not named in the record"
   },
   "detail_labels": {
     "recipient": "Recipient",
@@ -56,12 +57,13 @@
     "by_category": {
       "allocation": 234,
       "participation": 177,
-      "funds_in": 64,
-      "plan": 40,
+      "funds_in": 63,
       "litigation": 37,
+      "plan": 37,
       "committee": 35,
       "report": 28,
-      "fund_transfer": 4
+      "fund_transfer": 4,
+      "not_named": 4
     },
     "by_state": {
       "CA": 89,
@@ -112,13 +114,13 @@
     "with_amount": 169
   },
   "accuracy": {
-    "data_sha256": "791cf7c98b1a3285977a7aaccbf587b0143da053052d87fd58b6b8125131e0e4",
+    "data_sha256": "1e4303216fb15b4ff7e6d57522192d79ad0c017ebabfbb5791b2a3636e1c7f46",
     "checked_at": "2026-12-23",
     "seed": 831026125,
     "n": 120,
-    "right": 117,
-    "ci_low": 92.9,
-    "ci_high": 99.1,
+    "right": 116,
+    "ci_low": 91.7,
+    "ci_high": 98.7,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -128,7 +130,7 @@
       "the link to the record",
       "the names of private people, masked in the data file"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 117 right. The first reading of 464 rows found 66 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. Earlier files of this topic did not hold up, so none of these figures count here: 59 of 60, 58 of 60, 58 of 60, 55 of 60, 113 of 120, 88 of 106 right. 100 rows were added after that: all 101 candidates were read the same way, 20 were wrong and were corrected or left out, and of 100 checked again by others 96 were right. 65 rows, and 9 already shown that they add to, were added after that: all 75 candidates were read the same way, 9 were wrong and were corrected or left out, and of 74 checked again by others 73 were right. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 116 right. The first reading of 464 rows found 66 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. Earlier files of this topic did not hold up, so none of these figures count here: 59 of 60, 58 of 60, 58 of 60, 55 of 60, 113 of 120, 88 of 106 right. 100 rows were added after that: all 101 candidates were read the same way, 20 were wrong and were corrected or left out, and of 100 checked again by others 96 were right. 65 rows, and 9 already shown that they add to, were added after that: all 75 candidates were read the same way, 9 were wrong and were corrected or left out, and of 74 checked again by others 72 were right. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
     "passed": true
   },
   "missed": {

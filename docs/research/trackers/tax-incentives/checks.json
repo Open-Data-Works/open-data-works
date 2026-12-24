@@ -279,7 +279,7 @@
       "ti-1833": "outcome 'other' though the council finally adopted the resolution 3 to 0 (should be passed); also no instrument shown though the item's record names tax abatement/exemption",
       "ti-0321": "label \"Incentive, kind not named\" is untrue: the record names ad valorem tax abatements, a job growth investment grant and impact fee mitigation"
     },
-    "data_sha256": "faf58e641b71d2b1c61787edab6b28b0e6f6cb0e6a71d08a4f77adf0eaf10186"
+    "data_sha256": "820c6d6a076cbbae8df489f1639f01ba46b513a13408e6fefb35cfbd73b08af3"
   },
   "checked_ids": [
     "ti-0029",
@@ -409,7 +409,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "04a3f7f5f466807731b8962eb4e7a767f176ebb2a0383331657743913310955d",
-    "to_sha256": "faf58e641b71d2b1c61787edab6b28b0e6f6cb0e6a71d08a4f77adf0eaf10186",
+    "to_sha256": "820c6d6a076cbbae8df489f1639f01ba46b513a13408e6fefb35cfbd73b08af3",
     "right_before": 117,
     "rows": [
       {
@@ -550,6 +550,141 @@
         "why": "an official's name in the quote is hidden in the repository again",
         "fields": [
           "quote"
+        ]
+      },
+      {
+        "row": "ti-0050",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0131",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0302",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0310",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0359",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0360",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0405",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0494",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0709",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0844",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0845",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0846",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0847",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-1116",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-1236",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-1851",
+        "why": "the record names a rebate, not a grant or an agreement",
+        "fields": [
+          "detail"
+        ]
+      },
+      {
+        "row": "ti-1874",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
         ]
       }
     ]

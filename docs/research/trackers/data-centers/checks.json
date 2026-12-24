@@ -313,21 +313,25 @@
     "seed": 831026125,
     "rows_to_draw_from": 625,
     "n": 120,
-    "right": 115,
-    "percent": 95.8,
-    "ci_low": 90.6,
-    "ci_high": 98.2,
+    "right": 111,
+    "percent": 92.5,
+    "ci_low": 86.4,
+    "ci_high": 96,
     "bar": 95,
-    "passed": true,
+    "passed": false,
     "private_names_found": 0,
     "wrong": {
       "dc-0445": "the note says 'motions that included a moratorium failed', but only one failed motion mentions a moratorium (2 to 5); the other two failed motions are '6 month timeline' and 'Forward this to PZ for amendment'",
       "dc-0050": "the record text in the packet only shows the second reading being added to the agenda as item 9b; no vote on 9b is shown, and the 'Motion carried unanimously' lines in it are about proclamations, so 'adopted' and 'passed' are not supported by what is shown",
       "dc-0451": "Only the motion to waive the second and third readings failed (4 yes, 3 no). The heading above it shows a motion to adopt on the same ordinance passed, so 'failed' beside 'approve' reads as if the moratorium was turned down.",
       "dc-0346": "The item adopted is a City Resolution; the record lists only piece 1, adopting the written report required after the 45-day moratorium. Nothing in the record shows this item extended the moratorium.",
-      "dc-0227": "counted wrong later: the mask had hidden ordinary words of the quote"
+      "dc-0227": "counted wrong later: the mask had hidden ordinary words of the quote",
+      "dc-0272": "counted wrong later: the kind was not named in the record",
+      "dc-0381": "counted wrong later: the kind was not named in the record",
+      "dc-0527": "counted wrong later: the kind was not named in the record",
+      "dc-0704": "counted wrong later: the kind was not named in the record"
     },
-    "data_sha256": "e5e0c94682b5db83eff8957ad83ce081a8aa4e46316fb806183d842ca1e417a3"
+    "data_sha256": "45a8c1902f6fc4ed3ff0785f64162e3d90d75cfc7442129a603b07a283bd926e"
   },
   "checked_ids": [
     "dc-0011",
@@ -337,13 +341,16 @@
     "dc-0050",
     "dc-0056",
     "dc-0058",
+    "dc-0078",
     "dc-0081",
     "dc-0093",
     "dc-0120",
     "dc-0122",
     "dc-0124",
     "dc-0126",
+    "dc-0137",
     "dc-0159",
+    "dc-0191",
     "dc-0196",
     "dc-0198",
     "dc-0200",
@@ -351,16 +358,23 @@
     "dc-0225",
     "dc-0227",
     "dc-0229",
+    "dc-0230",
     "dc-0231",
+    "dc-0232",
     "dc-0233",
     "dc-0235",
+    "dc-0255",
     "dc-0262",
     "dc-0264",
     "dc-0266",
     "dc-0268",
     "dc-0270",
     "dc-0272",
+    "dc-0273",
     "dc-0274",
+    "dc-0275",
+    "dc-0277",
+    "dc-0282",
     "dc-0297",
     "dc-0299",
     "dc-0301",
@@ -368,6 +382,7 @@
     "dc-0305",
     "dc-0307",
     "dc-0309",
+    "dc-0316",
     "dc-0334",
     "dc-0336",
     "dc-0338",
@@ -382,6 +397,7 @@
     "dc-0377",
     "dc-0381",
     "dc-0383",
+    "dc-0391",
     "dc-0406",
     "dc-0408",
     "dc-0410",
@@ -404,6 +420,7 @@
     "dc-0486",
     "dc-0488",
     "dc-0490",
+    "dc-0493",
     "dc-0515",
     "dc-0517",
     "dc-0519",
@@ -426,6 +443,7 @@
     "dc-0599",
     "dc-0622",
     "dc-0624",
+    "dc-0625",
     "dc-0626",
     "dc-0628",
     "dc-0630",
@@ -443,18 +461,124 @@
     "dc-0702",
     "dc-0704",
     "dc-0706",
+    "dc-0713",
     "dc-0731",
     "dc-0733",
     "dc-0735",
     "dc-0737",
     "dc-0739",
     "dc-0741",
-    "dc-0743"
+    "dc-0743",
+    "dc-0788",
+    "dc-0790",
+    "dc-0792",
+    "dc-0794",
+    "dc-0796",
+    "dc-0798",
+    "dc-0800",
+    "dc-0802",
+    "dc-0804",
+    "dc-0806",
+    "dc-0808",
+    "dc-0810",
+    "dc-0812",
+    "dc-0814",
+    "dc-0816",
+    "dc-0818",
+    "dc-0820",
+    "dc-0822",
+    "dc-0823",
+    "dc-0825",
+    "dc-0827",
+    "dc-0829",
+    "dc-0831",
+    "dc-0833",
+    "dc-0835",
+    "dc-0837",
+    "dc-0839",
+    "dc-0841",
+    "dc-0843",
+    "dc-0845",
+    "dc-0847",
+    "dc-0849",
+    "dc-0851",
+    "dc-0853",
+    "dc-0855",
+    "dc-0857",
+    "dc-0858",
+    "dc-0860",
+    "dc-0862",
+    "dc-0864",
+    "dc-0866",
+    "dc-0868",
+    "dc-0870",
+    "dc-0872",
+    "dc-0874",
+    "dc-0876",
+    "dc-0878",
+    "dc-0880",
+    "dc-0882",
+    "dc-0884",
+    "dc-0886",
+    "dc-0888",
+    "dc-0890",
+    "dc-0892",
+    "dc-0895",
+    "dc-0897",
+    "dc-0899",
+    "dc-0901",
+    "dc-0903",
+    "dc-0905",
+    "dc-0907",
+    "dc-0909",
+    "dc-0911",
+    "dc-0913",
+    "dc-0915",
+    "dc-0917",
+    "dc-0919",
+    "dc-0921",
+    "dc-0923",
+    "dc-0925",
+    "dc-0927",
+    "dc-0929",
+    "dc-0930",
+    "dc-0932",
+    "dc-0934",
+    "dc-0936",
+    "dc-0938",
+    "dc-0940",
+    "dc-0942",
+    "dc-0944",
+    "dc-0946",
+    "dc-0948",
+    "dc-0950",
+    "dc-0952",
+    "dc-0954",
+    "dc-0956",
+    "dc-0958",
+    "dc-0960",
+    "dc-0962",
+    "dc-0964",
+    "dc-0966",
+    "dc-0967",
+    "dc-0969",
+    "dc-0971",
+    "dc-0973",
+    "dc-0975",
+    "dc-0977",
+    "dc-0979",
+    "dc-0981",
+    "dc-0983",
+    "dc-0985",
+    "dc-0987",
+    "dc-0989",
+    "dc-0991",
+    "dc-0993"
   ],
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "e728bc0971948ddc0cef3fb74433c1b72121d37a4d94ba5da07ed48f1a836ce9",
-    "to_sha256": "e5e0c94682b5db83eff8957ad83ce081a8aa4e46316fb806183d842ca1e417a3",
+    "to_sha256": "45a8c1902f6fc4ed3ff0785f64162e3d90d75cfc7442129a603b07a283bd926e",
     "right_before": 116,
     "rows": [
       {
@@ -597,6 +721,278 @@
         "why": "an official's name in the quote is hidden in the repository again",
         "fields": [
           "quote"
+        ]
+      },
+      {
+        "row": "dc-0213",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0230",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0257",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0272",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0290",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0324",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0328",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0381",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0394",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0400",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0496",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0516",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0527",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0571",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0573",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0579",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0703",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0704",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0718",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0748",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0821",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0868",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0871",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0872",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0876",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0879",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0881",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0895",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0931",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0948",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0973",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0974",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0977",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0985",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
         ]
       }
     ]
@@ -887,20 +1283,464 @@
         "seed": 237498159,
         "rows_to_draw_from": 236,
         "n": 120,
-        "right": 117,
-        "percent": 97.5,
-        "ci_low": 92.9,
-        "ci_high": 99.1,
+        "right": 108,
+        "percent": 90,
+        "ci_low": 83.3,
+        "ci_high": 94.2,
         "bar": 95,
-        "passed": true,
+        "passed": false,
         "private_names_found": 0,
         "wrong": {
           "dc-0903": "resident_words is false, but the item only records an outside person's petition (listed under PETITIONS, received and filed)",
           "dc-0802": "quote not word for word: the first name mask also swallows the word \"Co-sponsor\", unmarked, so co-sponsors read as prime sponsors",
-          "dc-0191": "quote not word for word: the mask also swallowed \"Councilmembers\", so a request by two council members can read as one from residents"
+          "dc-0191": "quote not word for word: the mask also swallowed \"Councilmembers\", so a request by two council members can read as one from residents",
+          "dc-0230": "counted wrong later: the kind was not named in the record",
+          "dc-0868": "counted wrong later: the kind was not named in the record",
+          "dc-0872": "counted wrong later: the kind was not named in the record",
+          "dc-0876": "counted wrong later: the kind was not named in the record",
+          "dc-0895": "counted wrong later: the kind was not named in the record",
+          "dc-0948": "counted wrong later: the kind was not named in the record",
+          "dc-0973": "counted wrong later: the kind was not named in the record",
+          "dc-0977": "counted wrong later: the kind was not named in the record",
+          "dc-0985": "counted wrong later: the kind was not named in the record"
         },
         "data_sha256": "fa8e66b9ae470970188dc8b01332374cfd02593bf0e0a56284a3c3fc50093908"
-      }
+      },
+      "fell": true
     }
-  ]
+  ],
+  "second_check": {
+    "on": "2026-12-24",
+    "seed": 518273946,
+    "rows_sha256": "45a8c1902f6fc4ed3ff0785f64162e3d90d75cfc7442129a603b07a283bd926e",
+    "why": "some labels for the kind of item were our guess, not named in the record.",
+    "first": {
+      "seed": 831026125,
+      "n": 120,
+      "right": 111,
+      "corrected": [
+        {
+          "row": "dc-0346",
+          "why": "the record shows only the report adopted, not an extension",
+          "was": {
+            "category": "moratorium_adopted",
+            "title": "Moratorium adopted or extended"
+          },
+          "now": {
+            "category": "discussed",
+            "title": "Study, statement, committee or discussion"
+          }
+        },
+        {
+          "row": "dc-0445",
+          "why": "only one of the failed motions included a moratorium",
+          "was": {
+            "outcome_text": "Staff to work with Chamber to establish DA (passed; motions that included a moratorium failed)"
+          },
+          "now": {
+            "outcome_text": "Staff to work with Chamber to establish DA (passed 6 to 1; a motion that included a moratorium failed 2 to 5)"
+          }
+        },
+        {
+          "row": "dc-0451",
+          "why": "only the motion to waive two readings failed",
+          "was": {
+            "outcome": "failed",
+            "outcome_text": "approve"
+          },
+          "now": {
+            "outcome": "other",
+            "outcome_text": "approve (a motion to waive the second and third readings); motion failed; vote 4 to 3"
+          }
+        },
+        {
+          "row": "dc-0674",
+          "why": "the record says that no action was taken",
+          "was": {
+            "outcome": null,
+            "outcome_text": null,
+            "outcome_basis": null
+          },
+          "now": {
+            "outcome": "other",
+            "outcome_text": "No action was taken (staff was asked to draft a resolution)",
+            "outcome_basis": "platform"
+          }
+        },
+        {
+          "row": "dc-0394",
+          "why": "the quote hid a staff member the record gives by name and office",
+          "fields": [
+            "quote",
+            "matter_key"
+          ]
+        },
+        {
+          "row": "dc-0536",
+          "why": "kind: an interim ordinance to study data centers; the record does not call it a moratorium or a pause",
+          "was": {
+            "category": "moratorium_proposed",
+            "title": "Moratorium on the agenda"
+          },
+          "now": {
+            "category": "rules",
+            "title": "Zoning, siting or other rules"
+          }
+        },
+        {
+          "row": "dc-0191",
+          "why": "the mask had hidden ordinary words of the quote",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "dc-0227",
+          "why": "the mask had hidden ordinary words of the quote",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "dc-0402",
+          "why": "the mask had hidden ordinary words of the quote",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "dc-0802",
+          "why": "the mask had hidden ordinary words of the quote",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "dc-0903",
+          "why": "resident's petition, now said so",
+          "was": {
+            "resident_words": null
+          },
+          "now": {
+            "resident_words": true
+          }
+        },
+        {
+          "row": "dc-0191",
+          "why": "an official's name in the quote is hidden in the repository again",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "dc-0227",
+          "why": "an official's name in the quote is hidden in the repository again",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "dc-0402",
+          "why": "an official's name in the quote is hidden in the repository again",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "dc-0802",
+          "why": "an official's name in the quote is hidden in the repository again",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "dc-0213",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0230",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0257",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0272",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0290",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0324",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0328",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0381",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0394",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0400",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0496",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0516",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0527",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0571",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0573",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0579",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0703",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0704",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0718",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0748",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0821",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0868",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0871",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0872",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0876",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0879",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0881",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0895",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0931",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0948",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0973",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0974",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0977",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0985",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        }
+      ],
+      "added": [
+        {
+          "seed": 237498159,
+          "n": 120,
+          "right": 108
+        }
+      ]
+    }
+  }
 }

@@ -4,7 +4,7 @@
   "title": "Police surveillance technology",
   "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, and local rules on surveillance technology. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
   "as_of": "2026-12-24",
-  "publishable": true,
+  "publishable": false,
   "searched": {
     "build_date": "2026-12-24",
     "files": {
@@ -31,7 +31,8 @@
     "ban_or_end": "Ban, pause or end of use",
     "oversight_review": "Audit, report or oversight",
     "discussion": "Discussion, update or other agenda item",
-    "other_resolution": "Other resolution"
+    "other_resolution": "Other resolution",
+    "not_named": "Kind not named in the record"
   },
   "detail_labels": {
     "recipient": "Recipient",
@@ -55,15 +56,16 @@
     "first_date": "2026-01-06",
     "last_date": "2026-12-21",
     "by_category": {
-      "discussion": 204,
-      "contract_new": 119,
-      "policy_rules": 66,
-      "funding_grant": 64,
-      "contract_renewal": 57,
-      "oversight_review": 54,
+      "discussion": 217,
+      "contract_new": 117,
+      "policy_rules": 67,
+      "funding_grant": 65,
+      "contract_renewal": 55,
+      "oversight_review": 40,
       "ban_or_end": 35,
       "data_sharing": 24,
-      "other_resolution": 11
+      "other_resolution": 9,
+      "not_named": 5
     },
     "by_state": {
       "CA": 121,
@@ -121,13 +123,13 @@
     "with_amount": 131
   },
   "accuracy": {
-    "data_sha256": "f3d7a993e6a8b65592b580eb31cc5aa93267d40d07f3e54098b777984a0a7a9d",
+    "data_sha256": "3d9dab2864d35d1506584b70b833c5f20715d146e2315066a44b0198b74c15f2",
     "checked_at": "2026-12-24",
     "seed": 836797718,
     "n": 120,
-    "right": 114,
-    "ci_low": 89.5,
-    "ci_high": 97.7,
+    "right": 111,
+    "ci_low": 86.4,
+    "ci_high": 96,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -137,8 +139,8 @@
       "the link to the record",
       "the names of private people, masked in the data file"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 114 right. The first reading of 760 rows found 100 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. That check replaces an earlier one, because we had changed a rule for every row: a technology is shown only when the record names it, never guessed from a company's name. The label changed on 94 rows, so the earlier check (115 of 120 right) no longer stands. Earlier files of this topic were made another way, and some fell short of our bar of 95%, so none of these figures count here: 50 of 60, 56 of 60, 58 of 60, 54 of 60, 55 of 60, 116 of 120, 113 of 120, 115 of 120, 100 of 107 right. The rows the check found wrong were then corrected or left out, except two that a second look at the record showed to be right; they still count as wrong here.",
-    "passed": true
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 111 right. The first reading of 760 rows found 100 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. That check replaces an earlier one, because we had changed a rule for every row: a technology is shown only when the record names it, never guessed from a company's name. The label changed on 94 rows, so the earlier check (115 of 120 right) no longer stands. Earlier files of this topic were made another way, and some fell short of our bar of 95%, so none of these figures count here: 50 of 60, 56 of 60, 58 of 60, 54 of 60, 55 of 60, 116 of 120, 113 of 120, 115 of 120, 100 of 107 right. The rows the check found wrong were then corrected or left out, except two that a second look at the record showed to be right; they still count as wrong here.",
+    "passed": false
   },
   "missed": {
     "note": "We read 100 of 1,443 items that use nearby words and that our search did not pick: 1 belonged here. So we may miss up to about 78 items, and at least 3.",

@@ -88,6 +88,10 @@ a section heading's vote, second readings, a development authority's or zone boa
 that the council decides, acknowledgements, a motion worded in the negative, a recipient cut from
 the wrong words, a quote that starts inside a company's name.
 
+**When a check falls under 95% after a correction**, the topic is off. If the chief allows one more: correct the cause in **every** row, `correct --after`, then
+`$T recheck --seed S --why "..."` fixes the file and the seed. Commit that before `sample --seed S --n 120`; it leaves out every row an earlier check of the file drew. Give a fresh
+reader the label rule in words. The page tells both results, and there is no third.
+
 ## Labels come from the record's words
 
 A technology, a kind of tax break or a settlement is shown only when the record names it, never
