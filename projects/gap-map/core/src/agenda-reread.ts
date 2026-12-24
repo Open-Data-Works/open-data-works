@@ -130,6 +130,8 @@ export function rereadReport(run: RereadRun): { line: string; problem: boolean }
       continue;
     }
     if (c.refusedBy.length > 0) why.push(`refused in the ${where}; stopped asking`);
+    else if (c.meetings === 0 && (c.noAnswer > 0 || Object.keys(c.failures).length > 0))
+      why.push(`nothing could be read in the ${where}`);
     if (c.databaseBusy) why.push(`the database was busy; stopped the ${where}`);
     if ((c.failures["script_error"] ?? 0) > 0) why.push(`script errors in the ${where}`);
     if (c.meetings >= MIN_READS_FOR_SHARE && c.meetingsFailed / c.meetings > MAX_FAILED_SHARE)

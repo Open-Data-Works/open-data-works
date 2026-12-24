@@ -4147,20 +4147,20 @@ describe("listAgendaMeetings", () => {
     expect(await ids()).toEqual([]);
   });
 
-  it("neverAsked: leaves a third server error, a failing source and a client that stopped its platform", async () => {
+  it("neverAsked: leaves a third day of server errors, a failing source and a client that stopped its platform", async () => {
     const { db, sqlite } = await seeded();
     sqlite.prepare(`UPDATE meetings SET agenda_url = 'https://x.gov/a' WHERE id IN (10, 20)`).all();
     const ids = async (now = "2026-12-24T00:00:00Z") =>
       (await listAgendaMeetings(db, { ...q, neverAsked: true, now: new Date(now) })).map(
         (r) => r.meetingId,
       );
-    const run = (flow: string, subject: string, reason: string, detail: string | null) =>
+    const run = (flow: string, subject: string, reason: string, detail: string | null, day = 20) =>
       sqlite
         .prepare(
           `INSERT INTO flow_runs (flow, subject_id, status, method, failure_reason, detail, ran_at)
-           VALUES (?, ?, 'fetch_failed', 'items', ?, ?, '2026-12-20T00:00:00Z')`,
+           VALUES (?, ?, 'fetch_failed', 'items', ?, ?, ?)`,
         )
-        .all(flow, subject, reason, detail);
+        .all(flow, subject, reason, detail, `2026-12-${day}T00:00:00Z`);
     const tenant = (await listAgendaMeetings(db, q)).find((r) => r.meetingId === 20)!.tenant;
     const refused = (t: string) =>
       JSON.stringify({ refusals: [{ tenant: t, reason: "wall_403" }] });
@@ -4173,7 +4173,10 @@ describe("listAgendaMeetings", () => {
       .prepare(`UPDATE meeting_sources SET status = 'failing' WHERE platform = 'civicclerk'`)
       .all();
     expect(await ids("2027-01-20T00:00:00Z")).toEqual([10]);
-    for (let i = 0; i < 3; i++) run(AGENDA_ITEMS_FLOW, "meeting:10", "http_500", null);
+    // Three runs of one bad evening are one day.
+    for (const day of [20, 20, 20, 21]) run(AGENDA_ITEMS_FLOW, "meeting:10", "http_500", null, day);
+    expect(await ids()).toEqual([10]);
+    run(AGENDA_ITEMS_FLOW, "meeting:10", "http_500", null, 22);
     expect(await ids()).toEqual([]);
   });
 

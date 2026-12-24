@@ -532,6 +532,7 @@ describe(
     let unreadable: number[] = [];
     /** Meetings no run has asked about (--catch-up), with their government's people. */
     let older: { client: string; date: string; population?: number }[] = [];
+    let olderOn = "civicclerk";
     let overloaded: number[] = [];
     const asked: string[] = [];
     const posted: { failure?: string; meeting_id?: number }[] = [];
@@ -566,7 +567,10 @@ describe(
              : new Response("", { status: 404 });
          while (process.env.FAKE_GATE && !existsSync(process.env.FAKE_GATE)) await new Promise((r) => timer(r, 20));
          if (process.env.FAKE_BROKEN && u.hostname.startsWith(process.env.FAKE_BROKEN + "."))
-           return new Response("oops", { status: 500 });
+         {
+           if (u.pathname.includes("/Events")) return new Response("oops", { status: 500 });
+           if (process.env.FAKE_SILENT) throw new Error("no answer");
+         }
          const listed = /startDateTime ge/.test(u.searchParams.get("$filter") ?? "");
          if (listed && !process.env.FAKE_REFUSING.split(",").includes(u.hostname.split(".")[0]))
          {
@@ -597,11 +601,11 @@ describe(
               };
             if (url.searchParams.get("never_asked") === "1")
               return {
-                items: (url.searchParams.get("platform") === "civicclerk" ? older : []).map(
+                items: (url.searchParams.get("platform") === olderOn ? older : []).map(
                   ({ client, date, population }, i) => ({
                     meetingId: 100 + i + 1,
                     governmentId: client,
-                    platform: "civicclerk",
+                    platform: olderOn,
                     tenant: client,
                     vendorEventId: String(i + 1),
                     meetingDate: date,
@@ -659,6 +663,7 @@ describe(
       dates = [];
       unreadable = [];
       older = [];
+      olderOn = "civicclerk";
       overloaded = [];
       asked.length = 0;
       posted.length = 0;
@@ -884,6 +889,24 @@ describe(
         // Asked once for the city, not once a meeting.
         expect(fetched().filter((l) => l.includes("//big.") && l.includes("/v1/"))).toHaveLength(1);
         expect(r.stdout).toMatch(/"meetings":2,"meetingsFailed":0,"left":2/);
+      }, 60_000);
+
+      it("waits twice at most for an eScribe city that does not answer", async () => {
+        olderOn = "escribe";
+        older = Array.from({ length: 5 }, () => ({
+          client: "big",
+          date: "2026-02-01",
+          population: 9,
+        }));
+        const r = await runNode(
+          [join(SCRIPTS, "agenda-items-load.mjs"), "--catch-up", "--platform", "escribe"],
+          TREE,
+          { ...childEnv(), FAKE_BROKEN: "big", FAKE_SILENT: "1", FAKE_BOOKED: "1" },
+        );
+        // robots.txt, then two of its five meetings.
+        expect(fetched().filter((l) => l.startsWith("https:"))).toHaveLength(3);
+        expect(r.stdout).toMatch(/"left":3/);
+        expect(posted).toEqual([]);
       }, 60_000);
 
       it("sends nothing after a refusal, not even a robots.txt another slot waits to ask", async () => {

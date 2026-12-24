@@ -274,8 +274,9 @@ async function turn(url, delayMs = MIN_DELAY_MS) {
   );
   lastHitByHost.set(site, at);
   if (at > now) await sleep(at - now);
-  await vendorTurns?.turn(new URL(url).hostname);
   await pace?.turn(new URL(url).hostname);
+  // Last, so that nothing (a slow look-up) comes between this turn and the request.
+  await vendorTurns?.turn(new URL(url).hostname);
 }
 const requestsByHost = new Map();
 
@@ -674,8 +675,13 @@ function leave(m) {
  */
 const LEFT = "left";
 
+/** --catch-up: a city that gave no answer this often in a run is not waited for again in it. */
+const MAX_SILENCES = 2;
+const silent = new Map();
+
 /** Records a meeting's failed read (`url` null: only counts it). A refusal waits for that. */
 async function failMeeting(m, reason, url) {
+  if (catchUp && reason === "no_answer") silent.set(m.tenant, (silent.get(m.tenant) ?? 0) + 1);
   // --catch-up asks for a meeting once, so what says nothing about this meeting is not held against
   // it: its city's listing or robots.txt that did not come. A refusal goes on to be settled below.
   if (
@@ -1061,6 +1067,7 @@ async function readOne(m) {
     return leave(m);
   }
   if (refusals.stopped(m.platform) || refusals.refused(m.platform, m.tenant)) return leave(m);
+  if ((silent.get(m.tenant) ?? 0) >= MAX_SILENCES) return leave(m);
   if (refusals.waits(m.platform, m.tenant)) return last ? leave(m) : void postponed.push(m);
   try {
     await findAgendaRef(m);

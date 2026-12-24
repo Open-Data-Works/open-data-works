@@ -132,6 +132,9 @@ describe("rereadReport", () => {
     );
     expect(report({ databaseBusy: true }).line).toMatch(/database was busy; stopped the civic/);
     expect(report({ meetingsFailed: 30 }).line).toMatch(/30 of 90 reads failed in the civicclerk/);
+    expect(report({ meetings: 0, noAnswer: 0, failures: { http_500: 9 } }).line).toMatch(
+      /nothing could be read in the civicclerk catch-up/,
+    );
     expect(rereadReport({ ...run, catchUp: { escribe: null } }).line).toMatch(
       /escribe catch-up ended without a summary/,
     );

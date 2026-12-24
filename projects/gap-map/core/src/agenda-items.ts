@@ -4484,7 +4484,7 @@ export interface AgendaMeetingsQuery {
   withoutItems?: boolean;
   /**
    * Only meetings with an agenda link whose agenda no run has had an answer for, whatever it was; a
-   * server error (5xx) is none until the third. Only on active sources, and not of a client that
+   * server error (5xx) is none until the third day of them. Only on active sources, and not of a client that
    * stopped its platform (platform-refusal.ts) in the last NEVER_ASKED_REFUSED_DAYS: the run would ask
    * it first again, and stop again.
    */
@@ -4503,7 +4503,7 @@ export const AGENDA_PDF_REFUSALS_STAND: Readonly<Record<string, readonly string[
   "agenda-pdf/2026-12-24.5": ["agenda-pdf/2026-12-24.1", "agenda-pdf/2026-12-24.4"],
 };
 
-/** neverAsked: a meeting the server failed on this often is left alone. */
+/** neverAsked: a meeting the server failed on this many days is left alone. */
 export const NEVER_ASKED_MAX_ERRORS = 3;
 export const NEVER_ASKED_REFUSED_DAYS = 30;
 const SERVER_ERROR = `(f.status = 'fetch_failed' AND COALESCE(f.failure_reason, '') LIKE 'http_5%')`;
@@ -4548,7 +4548,7 @@ export async function listAgendaMeetings(
          AND NOT EXISTS (SELECT 1 FROM flow_runs f WHERE f.flow = ?1
                          AND f.subject_id = 'meeting:' || m.id AND f.method = 'items'
                          AND NOT ${SERVER_ERROR})
-         AND (SELECT COUNT(*) FROM flow_runs f WHERE f.flow = ?1
+         AND (SELECT COUNT(DISTINCT substr(f.ran_at, 1, 10)) FROM flow_runs f WHERE f.flow = ?1
                 AND f.subject_id = 'meeting:' || m.id AND f.method = 'items')
              < ${NEVER_ASKED_MAX_ERRORS}
          AND NOT EXISTS (SELECT 1 FROM flow_runs p, json_each(p.detail, '$.refusals') r

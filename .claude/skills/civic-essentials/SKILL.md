@@ -1476,7 +1476,7 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    with `--max-minutes`; repeating it goes on where it stopped. All of a platform's cities are asked
    as one server (one request every 2 s), and the first refusal or the first "database is
    overloaded" ends it (exit 1). The client that refused is left out for 30 days, so the next run
-   gets past it; a server error is tried on three runs, any other answer counts as asked. Legistar
+   gets past it; a server error is tried on three days, any other answer counts as asked. Legistar
    has the same gap (3,656 meetings) and is left out: it refused us on 2026-12-23 (chief).
    The same scheduled session then runs `agenda-crosscheck.mjs` (item 10 below): a re-read makes a
    meeting's verdict stale, and nothing else compares new meetings with their agendas. None ran from
