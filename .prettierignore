@@ -9,6 +9,7 @@ projects/gap-map/workers/api/src/data/voter-turnout.json
 projects/gap-map/workers/api/src/data/libraries.json
 projects/gap-map/workers/api/src/data/hud-allocations.json
 projects/gap-map/workers/api/src/data/city-electric.json
+projects/gap-map/workers/api/src/data/city-transit.json
 projects/gap-map/workers/api/src/data/property-tax.json
 projects/gap-map/workers/api/src/data/pensions.json
 projects/gap-map/workers/api/src/data/census-pensions.json

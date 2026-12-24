@@ -31,6 +31,7 @@ import {
 import type { WastewaterBundle } from "../epa-wastewater.js";
 import type { GrantBundle } from "../federal-grants.js";
 import type { ElectricBundle } from "../city-electric.js";
+import type { TransitBundle } from "../city-transit.js";
 import type { LibraryBundle } from "../libraries.js";
 import type { CensusPensionBundle } from "../census-pensions.js";
 import type { PensionBundle } from "../pensions.js";
@@ -449,6 +450,14 @@ const CENSUS_PENSIONS_FILE: CensusPensionBundle = {
       plans: [{ name: "TOWN PLAN", other: 0, years: [[2025, 90_000, 9_000, 81_000, 6, 5, 7]] }],
     },
   },
+};
+
+const TRANSIT: TransitBundle = {
+  source: "fta_ntd",
+  year: 2025,
+  fetched_at: "2026-12-24T15:45:57Z",
+  files: [],
+  governments: { "1": [["City of X"], [900, 8000, 700, 80], [800, 850, null], ["Bus"], [], [], 1] },
 };
 
 const WASTEWATER: WastewaterBundle = {
@@ -1257,6 +1266,7 @@ describe("field dictionary", () => {
       turnout: TURNOUT,
       libraries: LIBRARIES,
       electric: ELECTRIC,
+      transit: TRANSIT,
       property_tax: PROPERTY_TAX,
       pensions: PENSIONS,
       census_pensions: CENSUS_PENSIONS_FILE,

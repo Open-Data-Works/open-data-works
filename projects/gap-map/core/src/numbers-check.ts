@@ -14,6 +14,7 @@ import { readNumbers, type NumberCard, type NumberDataset, type NumberPlace } fr
 import type { BundledFiles, Cell, Row } from "./profile-section.js";
 import { displayName } from "./public-site.js";
 import { ELECTRIC_KEYS, electricFacts } from "./city-electric.js";
+import { TRANSIT_KEYS, transitFacts } from "./city-transit.js";
 import { INVESTMENT_ITEMS, NET_POSITION, investmentFacts } from "./census-pensions.js";
 import { pensionFacts } from "./pensions.js";
 import { TAX_STATES, taxJumped, type TaxState } from "./property-tax.js";
@@ -230,6 +231,16 @@ const ELECTRIC_ASKS: NumberAsk[] = [
     shown: detail("Utility"),
   },
   num("Customers", "All customers who buy power from it (all states and parts A and B added up)"),
+];
+const TRANSIT_ASKS: NumberAsk[] = [
+  {
+    value: "Agency",
+    question:
+      "The transit agency that this government itself runs: its name exactly as in the file, the part after 'dba' included. Answer missing if the file has none that is clearly its own",
+    kind: "text",
+    shown: detail("Agenc"),
+  },
+  num("Trips", "Unlinked passenger trips in report year 2025, all kinds of service added up"),
 ];
 const SEWAGE_ASKS = [
   num("Sewage plants", "How many active sewage plant permits this government holds"),
@@ -906,6 +917,65 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "Power districts, ports, tribes, cooperatives, companies and utilities that several governments share are not this government's own.",
       "A town and a village or city can share a name in one county. The form often writes City for a town or village: use the government that fits the name best, and say missing when you cannot tell.",
       "A dot means the utility gave no answer.",
+    ],
+  },
+  transit: {
+    frame: `SELECT j.key government_id, g.gov_type, g.name, json_extract(j.value, '$[0]') cost,
+        json_extract(j.value, '$[1]') fares, json_extract(j.value, '$[2]') before,
+        json_extract(j.value, '$[3]') trips, json_extract(j.value, '$[4]') listed
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    // Only agencies that gave their trips: a missing number has nothing to compare.
+    frameInput: ({ transit }) => {
+      const listed = new Set(Object.values(TRANSIT_KEYS));
+      return JSON.stringify(
+        Object.fromEntries(
+          Object.keys(transit?.governments ?? {}).flatMap((id) => {
+            const f = transitFacts(transit, id)!;
+            const before = f.before.some((y) => y.trips !== null);
+            return f.trips === null || f.reports > 1
+              ? []
+              : [[id, [f.cost, f.fares, before ? 1 : 0, f.trips, listed.has(id) ? 1 : 0]]];
+          }),
+        ),
+      );
+    },
+    context: [],
+    strata: [
+      { id: "city", when: "gov_type = 'municipal' AND trips >= 50000", n: 18, asks: TRANSIT_ASKS },
+      {
+        id: "small city service",
+        when: "gov_type = 'municipal' AND trips < 50000",
+        n: 18,
+        asks: TRANSIT_ASKS,
+      },
+      { id: "county", when: "gov_type = 'county'", n: 20, asks: TRANSIT_ASKS },
+      { id: "town or township", when: "gov_type = 'township'", n: 10, asks: TRANSIT_ASKS },
+      { id: "read one by one", when: "listed = 1", n: 10, asks: TRANSIT_ASKS },
+      {
+        id: "money",
+        when: "cost IS NOT NULL AND fares IS NOT NULL",
+        n: 10,
+        asks: [
+          num("Cost to run it", "Total operating expenses in report year 2025, dollars"),
+          num("Fares collected", "Fare revenues earned in report year 2025, dollars"),
+          num("Hours of service", "Vehicle revenue hours in report year 2025"),
+        ],
+      },
+      {
+        id: "years before",
+        when: "before = 1",
+        n: 8,
+        asks: [2022, 2024].map((year) =>
+          num(`Trips in ${year}`, `Unlinked passenger trips in report year ${year}`),
+        ),
+      },
+    ],
+    rules: [
+      "Use the two files of the National Transit Database. ntd-metrics-ekg5-frzt.csv has one row per agency, year and kind of service (organization_type, unlinked_passenger_trips, total_operating_expenses, fare_revenues_earned, vehicle_revenue_hours): add up the kinds of service. ntd-agency-totals-ectq-t3k3.csv has each agency's own totals, one row per field and year, by ntd_id.",
+      "Find the agency that this government itself runs. Its organization_type is 'City, County or Local Government Unit or Department of Transportation'. Check the state and the agency's city against the government's county.",
+      "Authorities, transit districts, councils on aging, nonprofits and agencies that several governments share are not this government's own.",
+      "A city, a town, a township and a county can share a name: use the government that fits the name best, and say missing when you cannot tell.",
+      "If the two files give different numbers for a year, or the total is empty, answer missing. A 0 is a number.",
     ],
   },
   sewage: {

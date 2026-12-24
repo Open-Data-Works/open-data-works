@@ -7,6 +7,7 @@ import type { WastewaterBundle } from "./epa-wastewater.js";
 import type { GrantBundle } from "./federal-grants.js";
 import type { BridgeBundle } from "./nbi.js";
 import type { ElectricBundle } from "./city-electric.js";
+import type { TransitBundle } from "./city-transit.js";
 import type { HudBundle } from "./hud-allocations.js";
 import type { LibraryBundle } from "./libraries.js";
 import type { CensusPensionBundle } from "./census-pensions.js";
@@ -25,6 +26,7 @@ export interface BundledFiles {
   turnout?: TurnoutBundle;
   libraries?: LibraryBundle;
   electric?: ElectricBundle;
+  transit?: TransitBundle;
   property_tax?: PropertyTaxBundle;
   pensions?: PensionBundle;
   census_pensions?: CensusPensionBundle;
@@ -162,6 +164,7 @@ export const SECTION_IDS = [
   "voter_turnout",
   "public_libraries",
   "electric_utility",
+  "public_transit",
   "property_tax",
   "pensions",
   "pension_investments",
@@ -215,6 +218,7 @@ export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
   voter_turnout: "read",
   public_libraries: "read",
   electric_utility: "read",
+  public_transit: "read",
   property_tax: "read",
   pensions: "read",
   pension_investments: "read",
@@ -237,6 +241,7 @@ export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   voter_turnout: "From a federal survey of election offices, not the official election results.",
   public_libraries: "From a federal survey of public libraries, not the library's own reports.",
   electric_utility: "From a federal survey of electric utilities, not the utility's own reports.",
+  public_transit: "From a federal database of transit agencies, not the agency's own reports.",
   property_tax: "From the state's file of local property taxes, not the government's own budget.",
   pensions: "From the state's file of local pensions, not the plans' own reports.",
   pension_investments: "From a federal survey of pension plans, not the plans' own reports.",
