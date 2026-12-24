@@ -27,6 +27,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
+import { metRefusal } from "./lib/polite-request.mjs";
+import { refusingSites } from "./lib/refusing-sites.mjs";
 import {
   allowed,
   isWall,
@@ -72,6 +74,9 @@ const TIMEOUT_MS = 30_000;
 let requests = 0;
 /** host → {robots, lastHit} */
 const hosts = new Map();
+
+/** Sites that refused one of our readers before: not asked. Set before the first page. */
+let refusedBefore = () => true;
 
 class Stop extends Error {}
 
@@ -122,6 +127,7 @@ async function robotsFor(origin, host) {
   let r;
   for (let hop = 0; ; hop++) {
     r = await rawGet(url, "text/plain,*/*;q=0.5", new URL(url).host);
+    if (r.status === 429) metRefusal(url);
     if (r.status === 429 || r.status >= 500) throw new Stop(`${url} answered ${r.status}`);
     if (r.status < 300 || r.status >= 400 || !r.location) break;
     // A redirected robots.txt is still this host's file (RFC 9309): followed, spaced per host.
@@ -139,12 +145,14 @@ async function robotsFor(origin, host) {
 /** Fetches one page: {page} or {failure}. Stops the run at the first 429, 5xx or wall. */
 async function fetchPage(url) {
   const u = new URL(url);
+  if (refusedBefore(url)) return { failure: "refused_before" };
   const robots = await robotsFor(u.origin, u.host);
   if (robots.delayMs > MAX_CRAWL_DELAY_MS)
     return { failure: `robots crawl-delay ${robots.delayMs}` };
   if (!allowed(robots, url)) return { failure: "robots" };
   const page = await rawGet(url, "text/html,application/xhtml+xml,*/*;q=0.8", u.host);
   if (page.status === 0) return { failure: `no_answer: ${page.error}` };
+  if (isWall(page)) metRefusal(url);
   if (page.status === 429 || page.status >= 500) throw new Stop(`${url} answered ${page.status}`);
   // A bot wall is never worked around: that site's page is skipped, the run goes on.
   if (isWall(page)) return { failure: `wall_${page.status}` };
@@ -167,6 +175,10 @@ async function runProbe() {
   const candidates = JSON.parse(readFileSync(probe, "utf8"));
   const officials = JSON.parse(readFileSync(officialsFile, "utf8"));
   if (saveDir) mkdirSync(saveDir, { recursive: true });
+  refusedBefore = await refusingSites(args, {
+    governmentIds: candidates.map((c) => c.gid),
+    urls: candidates.flatMap((c) => (c.url ? [c.url] : [])),
+  });
   for (const c of candidates) {
     if (!c.url) continue;
     const row = { gid: c.gid, url: c.url };
@@ -198,6 +210,8 @@ async function runRegistry() {
     list = list.filter((p) => p.governmentId === gov);
     if (list.length === 0) fail(`${gov} has no reviewed roster page (core ROSTER_PAGES)`);
   }
+  if (!shapeOnly)
+    refusedBefore = await refusingSites(args, { governmentIds: list.map((p) => p.governmentId) });
   process.stdout.write(`${list.length} page(s); shaping is ${write ? "REAL" : "a dry run"}\n`);
   for (const p of list) {
     const row = { gid: p.governmentId, url: p.url };

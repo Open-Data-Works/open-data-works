@@ -2,22 +2,23 @@
 // county, city, borough and township with its 6-digit municipal code and website. The report is
 // an ASP.NET ReportViewer: display it for all counties and classes, then take its CSV export.
 // Only name, county, code and website are read (the report also lists contact people).
+import { politeFetcher } from "../lib/polite-request.mjs";
+
 export const sourceUrl =
   "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=CountyMuniContact";
 const ORIGIN = "https://apps.dced.pa.gov";
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
+const { politeFetch } = politeFetcher();
 
 export async function fetchPages() {
   const cookies = new Map();
   const call = async (url, init = {}) => {
-    const res = await fetch(url, {
+    const res = await politeFetch(url, {
       ...init,
       headers: {
-        "User-Agent": USER_AGENT,
         Cookie: [...cookies].map(([k, v]) => `${k}=${v}`).join("; "),
         ...(init.headers ?? {}),
       },
-      signal: AbortSignal.timeout(180_000),
+      timeoutMs: 180_000,
     });
     for (const c of res.headers.getSetCookie()) {
       const [pair] = c.split(";");

@@ -8,8 +8,11 @@
  * appears anywhere. A fresh code path reads only the columns named here.
  * @module
  */
+import { HUD_YEAR } from "./hud-allocations.js";
+import { websiteCheckText } from "./website-check.js";
 import { buildZip, type ZipEntry } from "./zip.js";
 import { STATE_NAMES } from "./website-assess.js";
+import { displayName } from "./display-name.js";
 import { numberStatements, readNumbers, type NumberPlace, type NumbersBlock } from "./numbers.js";
 import {
   day,
@@ -210,14 +213,7 @@ export function matchScore(query: string, name: string): number | null {
   return best <= budget ? 4 + best : null;
 }
 
-/** "BIRMINGHAM CITY" → "Birmingham City"; a name that already has lower case is left alone. */
-export function displayName(name: string): string {
-  if (/[a-z]/.test(name)) return name;
-  return name
-    .toLowerCase()
-    .replace(/(^|[\s'-])([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase())
-    .replace(/(?<=\S) Of /g, " of ");
-}
+export { displayName };
 
 interface SearchRow {
   id: string;
@@ -438,9 +434,49 @@ const meetingGate = (s: string, d: string) => `${s}.status <> 'shared' AND ${d}.
                 WHERE el.id = ${s}.essential_location_id AND el.verdict = 'confirmed')`;
 
 /**
+ * The kind of session a title names beyond its board: a board can hold a work session and its
+ * regular meeting on one day, and AgendaCenter gives no time to tell them apart. Empty when the title
+ * names none, names a regular meeting, or the board's own name already says it.
+ */
+const sessionKindSql = (m: string): string => {
+  const title = (like: string) => `${m}.title LIKE '%${like}%'`;
+  const board = (like: string) => `COALESCE(${m}.body, '') NOT LIKE '%${like}%'`;
+  return `CASE WHEN ${m}.title IS NULL OR ${title("regular")} THEN ''
+      WHEN (${["work session", "worksession", "workshop", "study session"].map(title).join(" OR ")})
+        AND ${board("work%s")} AND ${board("study session")} THEN 'work'
+      WHEN (${title("special%meeting")} OR ${title("special%session")}) AND ${board("special")} THEN 'special'
+      WHEN (${title("subcommittee")} OR ${title("sub-committee")}) AND ${board("sub%committee")} THEN 'sub'
+      WHEN ${title("committee of the whole")} AND ${board("whole")} THEN 'whole'
+      ELSE '' END`;
+};
+
+/**
+ * Whether `b` lists the same meeting as `a` (same government, date and board name already): never
+ * when both give a time and the times differ. Two sites of one government are read as listing the
+ * same meeting. Within one site, entries with times are one meeting when the titles agree and they do
+ * not have an agenda each ("Legislative Council" lists seven committees at 19:00); without times, when
+ * they name the same kind of session. What stays folded: a meeting listed twice, a calendar entry
+ * beside the one with the agenda, and AgendaCenter's documents of one meeting (an agenda, its packet).
+ */
+const sameMeetingSql = (a: string, b: string): string => `
+  (${a}.meeting_time IS NULL OR ${b}.meeting_time IS NULL OR ${a}.meeting_time = ${b}.meeting_time)
+  AND (${a}.meeting_source_id <> ${b}.meeting_source_id
+    OR CASE WHEN ${a}.meeting_time IS NOT NULL AND ${b}.meeting_time IS NOT NULL
+        THEN lower(trim(COALESCE(${a}.title, ''))) = lower(trim(COALESCE(${b}.title, '')))
+          AND COALESCE(${a}.agenda_url = ${b}.agenda_url, 1)
+        ELSE ${sessionKindSql(a)} = ${sessionKindSql(b)} END)`;
+
+/**
+ * Which entry of one meeting is shown, lowest first: one with a time (so an entry without one never
+ * hides two sessions), then with an agenda, then one site's before another's, then with minutes.
+ */
+const listingRankSql = (m: string): string =>
+  `(${m}.meeting_time IS NULL, ${m}.agenda_url IS NULL, ${m}.meeting_source_id, ${m}.minutes_url IS NULL, ${m}.id)`;
+
+/**
  * The meetings shown or exported: published ones only, none cancelled or dated far ahead, one row
- * per date and body (the dedupe looks only at rows that would also be shown, so a cancelled or
- * withdrawn twin never hides the live meeting).
+ * per meeting (sameMeetingSql; the dedupe looks only at rows that would also be shown, so a
+ * cancelled or withdrawn twin never hides the live meeting).
  */
 const MEETINGS_FROM = `FROM meetings m
   JOIN meeting_sources s ON s.id = m.meeting_source_id
@@ -448,18 +484,22 @@ const MEETINGS_FROM = `FROM meetings m
   WHERE m.government_id = ?1 AND m.cancelled = 0 AND ${meetingGate("s", "d")}
     AND NOT ${quorumNoticeSql("m")}
     AND m.meeting_date <= date('now', '+${MEETING_FUTURE_DAYS} days')
-    AND m.id = (SELECT MIN(m2.id) FROM meetings m2
+    AND NOT EXISTS (SELECT 1 FROM meetings m2
                 JOIN meeting_sources s2 ON s2.id = m2.meeting_source_id
                 LEFT JOIN meeting_details d2 ON d2.meeting_id = m2.id
                 WHERE m2.government_id = m.government_id AND m2.meeting_date = m.meeting_date
+                  AND m2.id <> m.id
                   AND COALESCE(m2.body, m2.title, '') = COALESCE(m.body, m.title, '')
-                  AND m2.cancelled = 0 AND ${meetingGate("s2", "d2")}
+                  AND m2.cancelled = 0
+                  AND ${sameMeetingSql("m", "m2")}
+                  AND ${listingRankSql("m2")} < ${listingRankSql("m")}
+                  AND ${meetingGate("s2", "d2")}
                   AND NOT ${quorumNoticeSql("m2")})`;
 
 const BODY_SQL = publicTextSql("meeting", "m", "body");
 const TITLE_SQL = publicTextSql("meeting", "m", "title");
 const MEETING_COLUMNS = `m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}) AS body, ${TITLE_SQL} AS title,
-  m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform`;
+  m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform, m.meeting_time time`;
 
 /** A meeting's body on the page, which always prints one. */
 const shownBody = (body: string | null): string => screenMeetingName(body) ?? "Meeting";
@@ -621,7 +661,7 @@ export async function governmentProfile(
   ] = await db.batch([
     db
       .prepare(
-        `SELECT url, final_url, source, verified_at, http_status FROM website_candidates
+        `SELECT url, final_url, source, verified_at, http_status, reasons FROM website_candidates
            WHERE id = ?1 AND government_id = ?2`,
       )
       .bind(gov.candidate_id ?? -1, id),
@@ -646,7 +686,7 @@ export async function governmentProfile(
       .prepare(
         `SELECT * FROM (SELECT ${MEETING_COLUMNS}, 0 upcoming ${MEETINGS_FROM}
              AND m.meeting_date <= date('now')
-             ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${MEETINGS_SHOWN})
+             ORDER BY m.meeting_date DESC, m.meeting_time DESC, m.id DESC LIMIT ${MEETINGS_SHOWN})
            UNION ALL
            SELECT * FROM (SELECT ${MEETING_COLUMNS}, 1 upcoming ${MEETINGS_FROM}
              AND m.meeting_date > date('now')
@@ -686,13 +726,15 @@ export async function governmentProfile(
     source: string;
     verified_at: string | null;
     http_status: number | null;
+    reasons: string | null;
   }>(cand)[0];
   if (found && gov.website_url) {
+    const how = c ? websiteCheckText(c) : null;
     sections.push(
       section(
         "website",
         "Website",
-        c ? `Website candidate from ${c.source}, verified by a live check` : "Verified website",
+        c ? `Website candidate from ${c.source}` : "Website record of this directory",
         day(c?.verified_at ?? gov.checked_at),
         [
           {
@@ -700,6 +742,8 @@ export async function governmentProfile(
             found_by: c?.source ?? null,
             http_status: c?.http_status ?? null,
             verified: day(c?.verified_at ?? gov.checked_at),
+            check: how?.sentence ?? null,
+            check_short: how?.short ?? null,
           },
         ],
         "",
@@ -845,15 +889,23 @@ export async function governmentProfile(
   };
 }
 
-/** The federal and national datasets the "What we have" block groups in one row, in page order. */
-export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[] = [
+/**
+ * The federal, national and state datasets the "What we have" block groups in one row, in page
+ * order. `state`: the state's own file, so the row does not call it federal.
+ */
+export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string; state?: true }[] = [
   { section: "finance", word: "finance" },
   { section: "employment", word: "jobs" },
   { section: "building_permits", word: "housing permits" },
   { section: "bridges", word: "bridges" },
   { section: "federal_grants", word: "federal grants" },
+  { section: "sewage_plants", word: "sewage plants" },
   { section: "drinking_water", word: "water" },
   { section: "opioid_payments", word: "opioid payments" },
+  { section: "voter_turnout", word: "voting" },
+  { section: "public_libraries", word: "libraries" },
+  { section: "electric_utility", word: "electricity" },
+  { section: "property_tax", word: "property tax", state: true },
 ];
 
 /**
@@ -905,7 +957,9 @@ export function profileTopics(
     id: "federal",
     label: federal.length ? words.charAt(0).toUpperCase() + words.slice(1) : "Federal data",
     status: federal.length ? "read" : "not_found",
-    detail: federal.length ? "federal data" : null,
+    detail: federal.length
+      ? `${[...new Set(federal.map((p) => (p.state ? "state" : "federal")))].join(" and ")} data`
+      : null,
     section: federal[0]?.section ?? "finance",
   });
   return topics;
@@ -951,7 +1005,7 @@ export async function governmentMeetings(
     db
       .prepare(
         `SELECT s.id source_id, ${MEETING_COLUMNS} ${MEETINGS_FROM}
-         ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX + 1}`,
+         ORDER BY m.meeting_date DESC, m.meeting_time DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX + 1}`,
       )
       .bind(id),
     db
@@ -1209,10 +1263,20 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
     id: "website",
     title: "Website",
     columns: [
-      { name: "url", description: "The official website, accepted after a live check." },
+      { name: "url", description: "The official website." },
       { name: "found_by", description: "The source that first proposed the address." },
       { name: "http_status", description: "HTTP status the check got." },
-      { name: "verified", description: "Date of the live check (YYYY-MM-DD)." },
+      {
+        name: "verified",
+        description:
+          "Date of the check that last accepted the website (YYYY-MM-DD); `check` says what it did, and it did not always read the page.",
+      },
+      {
+        name: "check",
+        description:
+          "What that check did: it read the page; or the site blocked or did not open for our automated visit, and a registry, a directory or our research names the address; or an earlier check accepted the website and a later visit could not read the page.",
+      },
+      { name: "check_short", description: "The same in a few words, for a line with the date." },
     ],
   },
   {
@@ -1240,6 +1304,10 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       { name: "video_url", description: "Link to the video, when published." },
       { name: "detail_url", description: "Link to the meeting's page on the platform." },
       { name: "platform", description: "Meeting platform the record was read from." },
+      {
+        name: "time",
+        description: "Start time as listed (HH:MM, local), when the platform gives one.",
+      },
     ],
   },
   {
@@ -1393,11 +1461,24 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       {
         name: "awarded_usd",
         description:
-          "Direct federal grants awarded in the federal fiscal year, net of cuts, dollars. Zero or less when cuts to older grants matched or passed the new awards. Money passed through the state is not included.",
+          "Direct federal grants awarded in the federal fiscal year, net of cuts, dollars. Zero or less when cuts to older grants matched or passed the new awards. Empty when we matched no grant, which does not mean there was none. Money passed through the state is not included.",
       },
       { name: "grants", description: "Grants with a new award or a change in the year." },
       { name: "largest_program", description: "The federal program that gave the most." },
       { name: "largest_program_usd", description: "What that program awarded, net, dollars." },
+      {
+        name: "hud_set_aside_usd",
+        description: `Community grants HUD set aside by formula for federal fiscal year ${HUD_YEAR}, dollars. Another year than awarded_usd: do not add them. Part can be for others too: see hud_group_home_usd, and money for housing people with AIDS usually covers the whole metro area. Empty when the government is not on HUD's list; it may still get such money through its state or county.`,
+      },
+      {
+        name: "hud_block_grant_usd",
+        description: "Of that, the Community Development Block Grant, dollars.",
+      },
+      {
+        name: "hud_group_home_usd",
+        description:
+          "Of hud_set_aside_usd, HOME housing money for a group of governments this one leads, dollars. Empty when it leads none.",
+      },
     ],
   },
   {
@@ -1421,6 +1502,30 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
     ],
   },
   {
+    id: "sewage_plants",
+    title: "Sewage plants",
+    columns: [
+      { name: "plant", description: "Plant name, as EPA publishes it." },
+      { name: "permit_id", description: "EPA discharge permit (NPDES) id." },
+      { name: "permit_holder", description: "Who holds the permit, as EPA publishes it." },
+      {
+        name: "relation",
+        description:
+          "holder: this government holds the permit. name: the holder's name does not say which government it is, and the plant or place carries this one's name. earlier: the permit now names only the plant, and an earlier permit for it names this government. utility: held by a utility, board or authority named for it. other: a permit in this county that we did not match to a government (listed on county pages).",
+      },
+      {
+        name: "quarters_over_limit",
+        description: "Of the 12 quarters, those with a result over a pollution limit.",
+      },
+      {
+        name: "quarters_late_report",
+        description: "Of the 12 quarters, those with a late or missing report.",
+      },
+      { name: "first_month", description: "First month of the 12 quarters (YYYY-MM)." },
+      { name: "last_month", description: "Last month of the 12 quarters (YYYY-MM)." },
+    ],
+  },
+  {
     id: "opioid_payments",
     title: "Opioid settlement payments",
     columns: [
@@ -1429,6 +1534,157 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       { name: "date", description: "Round date (YYYY-MM-DD), when known." },
       { name: "kind", description: "Kind of amount (projected amounts are left out)." },
       { name: "amount_usd", description: "Amount, dollars." },
+    ],
+  },
+  {
+    id: "voter_turnout",
+    title: "Voters and turnout",
+    columns: [
+      { name: "election_date", description: "The federal general election (YYYY-MM-DD)." },
+      {
+        name: "reported_for",
+        description:
+          "The rows of the survey the counts come from, by the survey's own names. Most states report by county, seven by city and town.",
+      },
+      {
+        name: "voted",
+        description:
+          "People who cast a ballot that was counted. Empty when not reported, or when the file's count does not fit the place; never zero.",
+      },
+      {
+        name: "registered",
+        description:
+          "People registered and eligible to vote in that election, active and inactive. Empty as for voted.",
+      },
+      { name: "registered_active", description: "Of those, active voters." },
+      {
+        name: "registered_inactive",
+        description: "Of those, inactive: eligible, but the address must be confirmed.",
+      },
+      {
+        name: "registered_other",
+        description: "Of those, in another category the state uses, such as pending.",
+      },
+    ],
+  },
+  {
+    id: "public_libraries",
+    title: "Public libraries",
+    columns: [
+      {
+        name: "library",
+        description:
+          "The library's name in the survey; several are joined by a semicolon and added up.",
+      },
+      { name: "period_start", description: "First day of the reporting year (YYYY-MM-DD)." },
+      { name: "period_end", description: "Last day of the reporting year (YYYY-MM-DD)." },
+      { name: "main_libraries", description: "Central libraries. Empty when not reported." },
+      { name: "branches", description: "Branch libraries." },
+      { name: "bookmobiles", description: "Bookmobiles." },
+      {
+        name: "visits",
+        description:
+          "Visits in the year. A missing number is empty, not 0; a 0 is what the file says.",
+      },
+      {
+        name: "visits_estimated",
+        description:
+          "yes when the library estimated its visits from typical weeks, no when it counted them.",
+      },
+      {
+        name: "physical_items_lent",
+        description:
+          "Books and other physical items lent, renewals included. Empty when not reported.",
+      },
+      {
+        name: "digital_items_lent",
+        description: "E-books and other digital items lent. Empty when not reported.",
+      },
+      { name: "card_holders", description: "Registered users. Empty when not reported." },
+      {
+        name: "hours_open",
+        description:
+          "Hours open to the public in the year, all buildings added up. Empty when not reported.",
+      },
+      {
+        name: "operating_spending_usd",
+        description: "Spending to run the library, dollars. Empty when not reported.",
+      },
+      {
+        name: "local_government_revenue_usd",
+        description: "Income from local government, dollars. Empty when not reported.",
+      },
+      {
+        name: "service_area_population",
+        description:
+          "People in the library's legal service area, by the state library agency. It can differ from this government's population. Empty when several libraries are added up, because they can serve the same people.",
+      },
+    ],
+  },
+  {
+    id: "electric_utility",
+    title: "Electric utility",
+    columns: [
+      { name: "utility", description: "The utility's name in the federal survey." },
+      { name: "year", description: "Calendar year." },
+      {
+        name: "customers",
+        description:
+          "Customers who buy power from it: homes, businesses and others, inside and outside the place. A missing number is empty, not 0; a 0 is what the file says.",
+      },
+      {
+        name: "home_customers",
+        description:
+          "Of those, homes. Empty for small utilities, which file a short form without it.",
+      },
+      {
+        name: "home_bill_usd_month",
+        description:
+          "Average electric bill of a home per month, dollars, worked out from the utility's yearly totals: what homes paid, divided by the number of homes and by 12.",
+      },
+      {
+        name: "home_cents_per_kwh",
+        description: "What homes paid per kilowatt-hour on average, cents, fixed charges included.",
+      },
+      {
+        name: "all_cents_per_kwh",
+        description:
+          "What all customers paid per kilowatt-hour on average, cents. Large businesses often pay less, so do not compare it with home_cents_per_kwh. Empty when some customers buy only the power and another company bills for delivery.",
+      },
+      { name: "power_sold_mwh", description: "Power sold in the year, megawatt-hours." },
+      { name: "power_sales_usd", description: "What customers paid for power, dollars." },
+      {
+        name: "minutes_without_power",
+        description:
+          "Minutes the average customer was without power in the year, major storms counted (SAIDI), as the utility reports it. Empty when not reported or when the report contradicts itself.",
+      },
+      { name: "short_form", description: "yes when it filed the short form for small utilities." },
+    ],
+  },
+  {
+    id: "property_tax",
+    title: "Property tax",
+    columns: [
+      {
+        name: "year",
+        description:
+          "The state file's year: a tax year in New York, Texas and Minnesota, a budget year by the year it ends in Connecticut and Iowa.",
+      },
+      {
+        name: "levy_usd",
+        description:
+          "This government's own property tax for the year, dollars. Empty where the state's file gives only a rate (Connecticut, Iowa). A 0 is what the file says.",
+      },
+      {
+        name: "rate_usd",
+        description:
+          "Its tax rate, dollars per the amount in rate_per. Empty where the state's file gives no rate (Minnesota).",
+      },
+      {
+        name: "rate_per",
+        description:
+          "What the rate is counted on, such as 1000 of full value. States count value in different ways, so do not compare rates between states.",
+      },
     ],
   },
 ];
@@ -1462,7 +1718,7 @@ async function allMeetings(db: D1Database, id: string): Promise<Row[]> {
   const { results } = await db
     .prepare(
       `SELECT ${MEETING_COLUMNS} ${MEETINGS_FROM}
-       ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX}`,
+       ORDER BY m.meeting_date DESC, m.meeting_time DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX}`,
     )
     .bind(id)
     .all<Row>();

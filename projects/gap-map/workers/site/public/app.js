@@ -2,7 +2,7 @@
 // Everything from the API is written with textContent (never innerHTML), and links are only made
 // for http(s) addresses.
 import { trackSearch, trackView } from "./analytics.js";
-import { api, el, renderChrome } from "./layout.js";
+import { api, el, renderChrome, clockText } from "./layout.js";
 import { numbersBlock, showHash } from "./numbers.js";
 import { REPORT_KINDS, SECTION_LABELS, openReport, reportButton } from "./report.js";
 
@@ -291,7 +291,7 @@ function sectionBody(s, gov) {
         el("p", {
           class: "sm",
           style: "margin:4px 0 0",
-          text: `Accepted after a live check${r.http_status ? ` (HTTP ${r.http_status})` : ""}.`,
+          text: r.check || "",
         }),
       );
     }
@@ -656,7 +656,10 @@ function meetingsBody(s, gov) {
   );
 }
 
-/** "rockporttx.gov · verified 2026-10-08" under the name, from the Website section. */
+/**
+ * "rockporttx.gov · verified 2026-10-08" under the name, from the Website section; a site that
+ * blocks automated visits says so instead (core website-check.ts).
+ */
 function websiteLine(g) {
   const w = g.sections.find((s) => s.id === "website");
   const r = w && w.status !== "none" ? w.rows[0] : null;
@@ -671,7 +674,7 @@ function websiteLine(g) {
     "p",
     { class: "lead" },
     link(r.url, host),
-    w.source_date ? ` · verified ${w.source_date}` : "",
+    w.source_date && r.check_short ? ` · ${r.check_short} ${w.source_date}` : "",
   );
 }
 
@@ -856,14 +859,21 @@ function meetingTable(rows, withBody) {
           el(
             "tr",
             {},
-            el("td", { class: "num", style: "white-space:nowrap", text: dayText(m.date) }),
+            el(
+              "td",
+              { class: "num", style: "white-space:nowrap" },
+              dayText(m.date),
+              // Two meetings of one board on one day differ by their time.
+              clockText(m.time) ? el("div", { class: "sm", text: clockText(m.time) }) : null,
+            ),
             el(
               "td",
               {},
               withBody ? el("div", { text: m.body || m.title || "Meeting" }) : null,
-              withBody || m.title === m.body || !m.title
-                ? null
-                : el("div", { class: "sm", text: m.title }),
+              // Also under a board's name: its committees can meet at the same time.
+              m.body && m.title && m.title !== m.body
+                ? el("div", { class: "sm", text: m.title })
+                : null,
               docLinks(m),
             ),
           ),

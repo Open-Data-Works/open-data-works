@@ -38,8 +38,9 @@ import {
   bpsMonthlyFiles,
   parseBpsFile,
 } from "../core/dist/index.js";
+import { politeFetcher } from "./lib/polite-request.mjs";
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
+const { politeFetch } = politeFetcher();
 
 logUncaught();
 const args = process.argv.slice(2);
@@ -75,10 +76,7 @@ if (!Number.isInteger(fromRow) || fromRow < 0) fail("--from-row must be a whole 
 if (fromRow > 0 && files.length !== 1) fail("--from-row needs --file (it applies to one file)");
 
 async function download(url) {
-  const res = await fetch(url, {
-    headers: { "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(120_000),
-  });
+  const res = await politeFetch(url, { timeoutMs: 120_000 });
   if (!res.ok) throw new Error(`download failed: HTTP ${res.status} ${url}`);
   return Buffer.from(await res.arrayBuffer());
 }

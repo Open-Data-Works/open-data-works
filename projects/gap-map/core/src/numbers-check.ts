@@ -13,6 +13,11 @@ import { NBI_MERGED_GOVERNMENTS } from "./nbi.js";
 import { readNumbers, type NumberCard, type NumberDataset, type NumberPlace } from "./numbers.js";
 import type { BundledFiles, Cell, Row } from "./profile-section.js";
 import { displayName } from "./public-site.js";
+import { ELECTRIC_KEYS, electricFacts } from "./city-electric.js";
+import { TAX_STATES, taxJumped, type TaxState } from "./property-tax.js";
+import { hudFacts } from "./hud-allocations.js";
+import { libraryFacts, plainName } from "./libraries.js";
+import { TURNOUT_CITY_BOARDS } from "./voter-turnout.js";
 
 export const NUMBERS_CHECK_BAR = 0.95;
 /** A record needs this many judged values in all, and this many for each dataset it covers. */
@@ -97,9 +102,119 @@ const BRIDGE_ASKS = [
   num("Newest inspection", "Year of the newest inspection among its bridges"),
 ];
 
+/** The value of a year under a heading ("Rate, earlier years"). */
+const underHeading =
+  (heading: string) =>
+  (c: NumberCard): string | undefined => {
+    const from = c.details.findIndex((d) => d.heading && d.label === heading);
+    return (from < 0 ? undefined : c.details[from + 1]?.value) ?? undefined;
+  };
+/** The newest year's tax and rate, then the same for the year listed first under "earlier years". */
+const taxAsks = (st: TaxState, levy: boolean): readonly NumberAsk[] => {
+  const rate = `per $${st.rate?.per} of ${st.rate?.of}, rounded to ${st.rate?.decimals} decimals`;
+  const tax = "Total property tax of this government, whole dollars";
+  return [
+    ...(levy
+      ? [
+          { ...num("Property tax", `${tax}, newest year`), shown: exactDetail("Property tax") },
+          {
+            value: "Property tax before",
+            question: `${tax}, the newest year before that one`,
+            kind: "number" as const,
+            shown: underHeading("Property tax, earlier years"),
+          },
+        ]
+      : []),
+    ...(st.rate
+      ? [
+          num("Rate per", `Property tax rate, dollars ${rate}, newest year`),
+          {
+            value: "Rate before",
+            question: `Property tax rate, dollars ${rate}, the newest year before that one`,
+            kind: "number" as const,
+            shown: underHeading("Rate, earlier years"),
+          },
+        ]
+      : []),
+  ];
+};
+const exactDetail =
+  (label: string) =>
+  (c: NumberCard): string | undefined =>
+    c.details.find((d) => d.label === label)?.value ?? undefined;
 const GRANT_ASKS = [
   num("Awarded, net of cuts", "Direct federal grants awarded in the year, net of cuts (dollars)"),
   num("Grants with a change in the year", "How many different grants had an action in the year"),
+];
+
+/** HUD's own file, not USAspending's: drawn apart with `--only HUD` (scripts/numbers-check.mjs). */
+const HUD_TOTAL = num(
+  "HUD community grants set aside",
+  "HUD's community grants set aside for this government, all programs added up (dollars)",
+);
+const HUD_WHOSE: NumberAsk = {
+  value: "HUD HOME money is",
+  question:
+    "Is HUD's HOME amount for this government alone, or for a group of governments (a consortium) that it leads? Answer: own, or group",
+  kind: "text",
+  shown: (c) =>
+    c.cautions.some((x) => x.includes("for a group of governments")) ? "group" : "own",
+};
+const hudProgram = (column: string, label: string): NumberAsk => ({
+  value: `HUD ${column}`,
+  question: `HUD's ${column} amount for this government (dollars)`,
+  kind: "number",
+  shown: (c) =>
+    c.details.find((d) => d.label.startsWith("HUD ") && d.label.includes(`: ${label}`))?.value ??
+    undefined,
+});
+
+const firstPlant = (label: string, question: string): NumberAsk => ({
+  value: label,
+  question,
+  kind: "i_of_n",
+  shown: detail(label),
+});
+const TURNOUT_ASKS = [
+  num("People who voted", "How many people cast a ballot that was counted, November 5, 2024"),
+  num("Registered voters", "How many people were registered and eligible to vote, in total"),
+];
+const LIBRARY_ASKS: NumberAsk[] = [
+  {
+    value: "Library",
+    question:
+      "The library this government runs: its name exactly as in the file. Answer missing if the file has none that is clearly its own",
+    kind: "text",
+    shown: detail("Library"),
+  },
+  num("Visits", "Library visits in the year"),
+];
+const ELECTRIC_ASKS: NumberAsk[] = [
+  {
+    value: "Utility",
+    question:
+      "The electric utility this government owns: its name exactly as in the file. Answer missing if the file has none that is clearly its own",
+    kind: "text",
+    shown: detail("Utility"),
+  },
+  num("Customers", "All customers who buy power from it (all states and parts A and B added up)"),
+];
+const SEWAGE_ASKS = [
+  num("Sewage plants", "How many active sewage plant permits this government holds"),
+  num(
+    "Plants over a pollution limit at least once",
+    "How many of its sewage plants had an effluent (E90) violation in at least one of the 12 quarters",
+  ),
+];
+const PLANT_ASKS = [
+  firstPlant(
+    "Quarters over a pollution limit",
+    "At its plant with the most such quarters: how many of the 12 quarters had an effluent (E90) violation? Answer as X of 12, with your count for X",
+  ),
+  firstPlant(
+    "Quarters with a late or missing report",
+    "At its one plant: how many of the 12 quarters had a late or missing report (D80/D90)? Answer as X of 12, with your count for X",
+  ),
 ];
 
 export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
@@ -275,13 +390,24 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
   },
   grants: {
     frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') dollars,
-        json_extract(j.value, '$[1]') awards, json_extract(j.value, '$[2]') departments
+        json_extract(j.value, '$[1]') awards, json_extract(j.value, '$[2]') departments,
+        json_extract(j.value, '$[3]') hud
       FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
-    frameInput: ({ grants }) => {
+    frameInput: ({ grants, hud }) => {
       const parts = new Set(grants?.in_parts);
       const rows = Object.entries(grants?.governments ?? {});
+      /** Its programs, "alone" without a grants total, "group" for shared HOME money. */
+      const listed = (id: string): string => {
+        const h = hudFacts(hud, id);
+        return h
+          ? ` ${h.programs.map((p) => p.id).join(" ")} ${h.consortium ? "group " : ""}${grants?.governments[id] ? "" : "alone "}`
+          : "";
+      };
       return JSON.stringify(
-        Object.fromEntries(rows.map(([id, t]) => [id, [t[0], t[1], parts.has(id) ? 1 : 0]])),
+        Object.fromEntries([
+          ...Object.keys(hud?.governments ?? {}).map((id) => [id, [null, null, 0, listed(id)]]),
+          ...rows.map(([id, t]) => [id, [t[0], t[1], parts.has(id) ? 1 : 0, listed(id)]]),
+        ]),
       );
     },
     context: [],
@@ -293,6 +419,38 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       { id: "with departments", when: "departments = 1", n: 10, asks: GRANT_ASKS },
       { id: "below zero", when: "dollars < 0", n: 12, asks: [GRANT_ASKS[0]!] },
       { id: "net zero", when: "dollars = 0", n: 6, asks: GRANT_ASKS },
+      { id: "HUD county", when: "hud <> '' AND gov_type = 'county'", n: 14, asks: [HUD_TOTAL] },
+      { id: "HUD city", when: "hud <> '' AND gov_type = 'municipal'", n: 18, asks: [HUD_TOTAL] },
+      { id: "HUD town", when: "hud <> '' AND gov_type = 'township'", n: 16, asks: [HUD_TOTAL] },
+      { id: "HUD and no total", when: "hud LIKE '% alone %'", n: 8, asks: [HUD_TOTAL] },
+      {
+        id: "HUD block grant",
+        when: "hud LIKE '% CDBG %'",
+        n: 8,
+        asks: [hudProgram("CDBG", "Community Development Block Grant")],
+      },
+      {
+        id: "HUD housing",
+        when: "hud LIKE '% HOME %'",
+        n: 8,
+        asks: [hudProgram("HOME", "HOME, for affordable housing")],
+      },
+      { id: "HUD group", when: "hud LIKE '% group %'", n: 14, asks: [HUD_WHOSE] },
+      {
+        id: "HUD no group",
+        when: "hud LIKE '% HOME %' AND hud NOT LIKE '% group %'",
+        n: 10,
+        asks: [HUD_WHOSE],
+      },
+      {
+        id: "HUD homelessness and AIDS",
+        when: "hud LIKE '% ESG %' AND hud LIKE '% HOPWA %'",
+        n: 8,
+        asks: [
+          hudProgram("ESG", "Emergency Solutions Grants"),
+          hudProgram("HOPWA", "Housing for people with AIDS"),
+        ],
+      },
     ],
     // The page shows whole dollars; the files hold cents.
     tolerance: 0.5,
@@ -302,6 +460,7 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "Leave out separate bodies, even when their recorded parent is this government: housing authorities and commissions, other authorities, districts, schools, colleges, hospitals, libraries, companies, charities, water and other utility boards, airport boards, planning commissions, volunteer fire companies, joint city-county bodies, Louisiana sheriffs, tribes and regional councils.",
       "A department counts when its name holds this government's name, or when its recorded parent is this government: police, aviation, transit, health, a county attorney, a county human services or health care agency.",
       "A town and a village or city can share a name in one county. Use the kind of government the name states.",
+      "HUD questions: use HUD's list of formula allocations (one row per grantee; CDBG, RHP, HOME, ESG, HOPWA and HTF are the programs). In New York and Michigan it writes Town or Twp for a town or township; a bare name is the city or village, unless only a town or township has that name. A merged city and county has one government. A city's own row and the row of a group it leads both count as its own. CNSRT is filled when the HOME amount is for a consortium the grantee leads. Answer missing when the list does not name this government.",
     ],
   },
   water: {
@@ -325,6 +484,329 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "EPA's SDWA download (SDWIS). The violations file repeats a violation once per enforcement action: count distinct violation ids.",
       "Five years: the compliance period began in the five years that end with the file's quarter (SUBMISSIONYEARQUARTER). Health-based: IS_HEALTH_BASED_IND is Y. Still open: status Unaddressed or Addressed.",
       "Lead: the newest 90th percentile result (PB90) by sampling end date, in mg/L.",
+    ],
+  },
+  turnout: {
+    frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') area,
+        json_extract(j.value, '$[1]') inactive
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    // Only counts the card shows: a held or missing one has nothing to compare.
+    frameInput: ({ turnout }) =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(turnout?.governments ?? {})
+            .filter(
+              ([id, t]) =>
+                !turnout?.held[id] && typeof t[0] === "number" && typeof t[1] === "number",
+            )
+            .map(([id, t]) => [
+              id,
+              [
+                id in TURNOUT_CITY_BOARDS ? "board" : t[5].length > 1 ? "parts" : "one",
+                typeof t[3] === "number" ? 1 : 0,
+              ],
+            ]),
+        ),
+      ),
+    context: [],
+    strata: [
+      { id: "county", when: "gov_type = 'county' AND area = 'one'", n: 20, asks: TURNOUT_ASKS },
+      { id: "city", when: "gov_type = 'municipal' AND area = 'one'", n: 24, asks: TURNOUT_ASKS },
+      { id: "town", when: "gov_type = 'township' AND area = 'one'", n: 30, asks: TURNOUT_ASKS },
+      {
+        id: "inactive",
+        when: "inactive = 1 AND area = 'one'",
+        n: 14,
+        asks: [num("Of those, inactive", "How many registered voters were inactive")],
+      },
+      { id: "own election board", when: "area = 'board'", n: 8, asks: TURNOUT_ASKS },
+      { id: "rows added up", when: "area = 'parts'", n: 8, asks: TURNOUT_ASKS },
+      {
+        id: "merged city and county",
+        when: `government_id IN (${Object.keys(NBI_MERGED_GOVERNMENTS)
+          .map((x) => `'${x}'`)
+          .join(", ")})`,
+        n: 6,
+        asks: TURNOUT_ASKS,
+      },
+    ],
+    rules: [
+      "Use the EAC's 2024 Election Administration and Voting Survey file: one row per election jurisdiction. A1a is all registered and eligible voters, A1b active, A1c inactive, F1a all voters whose ballot was counted. The codebook names every column.",
+      "Find the government's own row by its name, state and county. FIPSCode is ten digits when padded with zeros on the left: state, county, then town. It can be wrong, so the name decides.",
+      "Most states report by county. Connecticut, Maine, Massachusetts, New Hampshire, Rhode Island, Vermont and Wisconsin report by city and town. Wisconsin names each row with its kind and county: the Town of X is not the Village of X.",
+      "A city merged with its county takes the county's row. Some cities have a row of their own beside their county's (Chicago, Rockford): use the city's row for the city and the county's row for the county, and add nothing.",
+      "A city split into wards has one row per ward: add them up. New York City is the sum of its five counties.",
+      "Copy the counts as they are, also when they look odd.",
+    ],
+  },
+  libraries: {
+    frame: `SELECT j.key government_id, g.gov_type, g.name, json_extract(j.value, '$[0]') own_name,
+        json_extract(j.value, '$[1]') lent, json_extract(j.value, '$[2]') spent, json_extract(j.value, '$[3]') local,
+        json_extract(j.value, '$[4]') libraries
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    // Only libraries that reported their visits: a missing number has nothing to compare.
+    frameInput: ({ libraries }) =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.keys(libraries?.governments ?? {}).flatMap((id) => {
+            const f = libraryFacts(libraries!, id)!;
+            const has = (n: "lent" | "spent" | "local"): 0 | 1 =>
+              typeof f.numbers[n] === "number" ? 1 : 0;
+            return typeof f.numbers.visits === "number"
+              ? [
+                  [
+                    id,
+                    [
+                      plainName(f.names[0]!),
+                      has("lent"),
+                      has("spent"),
+                      has("local"),
+                      f.names.length,
+                    ],
+                  ],
+                ]
+              : [];
+          }),
+        ),
+      ),
+    context: [],
+    strata: [
+      { id: "county", when: "gov_type = 'county' AND libraries = 1", n: 14, asks: LIBRARY_ASKS },
+      { id: "city", when: "gov_type = 'municipal' AND libraries = 1", n: 16, asks: LIBRARY_ASKS },
+      { id: "town", when: "gov_type = 'township' AND libraries = 1", n: 16, asks: LIBRARY_ASKS },
+      {
+        id: "not named for its place",
+        when: "libraries = 1 AND instr(own_name, upper(substr(name, instr(name, ' OF ') + 4))) = 0",
+        n: 14,
+        asks: LIBRARY_ASKS,
+      },
+      {
+        id: "lent",
+        when: "lent = 1 AND libraries = 1",
+        n: 10,
+        asks: [
+          num("Books and other physical items lent", "Physical items lent in the year (PHYSCIR)"),
+        ],
+      },
+      {
+        id: "spent",
+        when: "spent = 1 AND libraries = 1",
+        n: 10,
+        asks: [num("Spent to run it", "Total operating spending, in dollars (TOTOPEXP)")],
+      },
+      {
+        id: "local money",
+        when: "local = 1 AND libraries = 1",
+        n: 10,
+        asks: [
+          num(
+            "Income from local government",
+            "Operating revenue from local government, in dollars (LOCGVT)",
+          ),
+        ],
+      },
+      {
+        id: "several added up",
+        when: "libraries > 1",
+        n: 4,
+        asks: [
+          num("Visits", "Visits in the year to all the libraries this government runs, added up"),
+        ],
+      },
+    ],
+    rules: [
+      "Use the FY 2024 Public Libraries Survey, the file of library systems (PLS_FY24_AE_pud24i.csv): one row per library system. The guide names every column.",
+      "Find the library that this government itself runs. C_LEGBAS is the legal basis: CI is a city, town or township, CO a county. Any other basis (a district, a school district, a nonprofit, several governments) is not this government's own.",
+      "LSAGEOID says whom a library serves, not who runs it, and can be another town's code. Look at the library's name, its city (CITY), its county (CNTY) and the legal basis together.",
+      "A township and a city can share a name in one county. Say missing when you cannot tell whose library it is.",
+      "A flag column (F_...) that starts with R or E means the library reported the number. Any other flag means the survey's authors filled it in: then answer missing.",
+      "Copy the numbers as they are, also when they look odd.",
+    ],
+  },
+  property_tax: {
+    frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') state,
+        json_extract(j.value, '$[1]') tax, json_extract(j.value, '$[2]') jump,
+        json_extract(j.value, '$[3]') earlier
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    frameInput: ({ property_tax }) =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(property_tax?.governments ?? {}).map(([id, [state, now, before]]) => [
+            id,
+            [
+              state,
+              now?.[1] ?? now?.[2] ?? null,
+              now && taxJumped(now, before) ? 1 : 0,
+              before ? 1 : 0,
+            ],
+          ]),
+        ),
+      ),
+    context: ["year"],
+    strata: [
+      ...Object.entries(TAX_STATES).map(([code, st]) => ({
+        id: code,
+        when: `state = '${code}' AND earlier = 1`,
+        n: 12,
+        asks: taxAsks(st, code !== "IA" && code !== "CT"),
+      })),
+      {
+        id: "New York town",
+        when: "state = 'NY' AND gov_type = 'township' AND earlier = 1",
+        n: 6,
+        asks: taxAsks(TAX_STATES.NY, true),
+      },
+      {
+        id: "very different from the year before",
+        when: "jump = 1 AND state IN ('NY', 'TX')",
+        n: 8,
+        asks: taxAsks(TAX_STATES.TX, true).slice(0, 2),
+      },
+      {
+        id: "zero",
+        when: "tax = 0 AND state IN ('NY', 'TX', 'MN')",
+        n: 4,
+        asks: taxAsks(TAX_STATES.MN, true).slice(0, 1),
+      },
+    ],
+    rules: [
+      "Use the state's own file: the New York Comptroller's workbook of the year, the Texas Comptroller's city or county workbook, Iowa's city levy rates, Connecticut's mill rates, Minnesota's certified levies.",
+      "New York: the total levy column of the government's own sheet, and the full value tax rate. A town's total holds its fire protection and dependent districts, not separate fire districts.",
+      "Texas: a city in several counties has one row for each in DETAIL; its total is its row in SUMMARY. Iowa: the Total City Levy line, not the farm land one. Connecticut: the town's own row, real and personal property, not a district's row.",
+      "Texas counties: skip a year whose total counts one part of the rate twice, and use the year before it. The signs: the total is over 1.35 times the voter-approval rate, and the FMFC rate (alone, or with road and bridge) equals the general fund rate, or the general fund's M&O and I&S rates are equal.",
+      "Two places can share a name in one state. Use the kind and the county the question gives; the file's county can be another one that a city reaches into.",
+    ],
+  },
+  electric: {
+    frame: `SELECT j.key government_id, g.gov_type, g.name, json_extract(j.value, '$[0]') own_name,
+        json_extract(j.value, '$[1]') short, json_extract(j.value, '$[2]') homes,
+        json_extract(j.value, '$[3]') minutes, json_extract(j.value, '$[4]') listed
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    // Only utilities that gave their customers: a missing number has nothing to compare.
+    frameInput: ({ electric }) => {
+      const listed = new Set(Object.values(ELECTRIC_KEYS));
+      return JSON.stringify(
+        Object.fromEntries(
+          Object.keys(electric?.governments ?? {}).flatMap((id) => {
+            const f = electricFacts(electric, id)!;
+            return f.customers === null
+              ? []
+              : [
+                  [
+                    id,
+                    [
+                      plainName(f.name),
+                      f.short_form ? 1 : 0,
+                      f.homes,
+                      f.minutes_out,
+                      listed.has(id) ? 1 : 0,
+                    ],
+                  ],
+                ];
+          }),
+        ),
+      );
+    },
+    context: [],
+    strata: [
+      { id: "city", when: "gov_type = 'municipal' AND short = 0", n: 14, asks: ELECTRIC_ASKS },
+      {
+        id: "small city",
+        when: "gov_type = 'municipal' AND short = 1",
+        n: 18,
+        asks: ELECTRIC_ASKS,
+      },
+      { id: "county or town", when: "gov_type <> 'municipal'", n: 16, asks: ELECTRIC_ASKS },
+      {
+        id: "another name",
+        when: "instr(own_name, ' OF ') = 0 AND listed = 0",
+        n: 18,
+        asks: ELECTRIC_ASKS,
+      },
+      { id: "read one by one", when: "listed = 1", n: 6, asks: ELECTRIC_ASKS },
+      {
+        id: "homes",
+        when: "homes >= 100",
+        n: 12,
+        asks: [
+          num(
+            "Average home bill, per month",
+            "Average bill of a residential customer per month: residential revenue / residential customers / 12, in dollars and cents",
+          ),
+          num("Homes among them", "Residential customers"),
+        ],
+      },
+      {
+        id: "price",
+        when: "1",
+        n: 8,
+        asks: [
+          num(
+            "Average price for all customers, cents per kilowatt-hour",
+            "Total revenue / total sales, in cents per kilowatt-hour, two decimals",
+          ),
+          num(
+            "Paid for power by all customers",
+            "Total revenue, in dollars (the file gives thousands)",
+          ),
+        ],
+      },
+      {
+        id: "time without power",
+        when: "minutes IS NOT NULL",
+        n: 8,
+        asks: [
+          num(
+            "Minutes without power, average customer",
+            "SAIDI for all events, major event days included, rounded to a whole minute (IEEE standard, else the other standard)",
+          ),
+        ],
+      },
+    ],
+    rules: [
+      "Use form EIA-861 for 2025. Sales_Ult_Cust_2025.xlsx has the larger utilities (count Parts A and B, not C or D, and add up a utility's states), Short_Form_2025.xlsx the small ones, Reliability_2025.xlsx the time without power, Service_Territory_2025.xlsx the counties each utility serves.",
+      "Find the utility that this government itself owns. Its Ownership is Municipal, and its name begins with the government's name or is well known to be its own. Check the state and the counties served against the government's county.",
+      "Power districts, ports, tribes, cooperatives, companies and utilities that several governments share are not this government's own.",
+      "A town and a village or city can share a name in one county. The form often writes City for a town or village: use the government that fits the name best, and say missing when you cannot tell.",
+      "A dot means the utility gave no answer.",
+    ],
+  },
+  sewage: {
+    frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') plants,
+        json_extract(j.value, '$[1]') over, json_extract(j.value, '$[2]') late,
+        json_extract(j.value, '$[3]') utility
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    frameInput: ({ wastewater }) =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(wastewater?.governments ?? {}).map(([id, plants]) => [
+            id,
+            [
+              plants.length,
+              plants[0]?.[3] ?? 0,
+              plants[0]?.[4] ?? 0,
+              plants.some((p) => p[5] === 2) ? 1 : 0,
+            ],
+          ]),
+        ),
+      ),
+    context: ["first_month", "last_month"],
+    strata: [
+      { id: "city", when: "gov_type = 'municipal' AND utility = 0", n: 38, asks: SEWAGE_ASKS },
+      { id: "county", when: "gov_type = 'county' AND utility = 0", n: 18, asks: SEWAGE_ASKS },
+      { id: "township", when: "gov_type = 'township' AND utility = 0", n: 14, asks: SEWAGE_ASKS },
+      { id: "utility", when: "utility = 1", n: 14, asks: SEWAGE_ASKS },
+      { id: "several", when: "plants > 2 AND utility = 0", n: 14, asks: SEWAGE_ASKS },
+      { id: "over", when: "over > 0", n: 16, asks: [PLANT_ASKS[0]!] },
+      { id: "late", when: "plants = 1 AND late > 0", n: 11, asks: [PLANT_ASKS[1]!] },
+    ],
+    rules: [
+      "Use EPA's ICIS-NPDES files. Count permits in ICIS_PERMITS.csv with PERMIT_TYPE_CODE NPD, PERMIT_STATUS_CODE EFF, ADC or EXP, an id of two letters and seven digits, and FACILITY_TYPE_INDICATOR POTW, or NON-POTW with primary SIC 4952. Read only rows with VERSION_NMBR 0: that is the current version, and higher numbers are past terms.",
+      "PERMIT_NAME is the permit holder. ICIS_FACILITIES.csv gives the plant's name, county, city, ZIP and owner type. The county is sometimes wrong: when the ZIP and city point to another county with a government of that name, use that one. Names are free text: X, CITY OF; X (V) is the village of X in New York; X BORO; X CO BRD COMM is the county. A city's Census name can differ a little: Lincoln, Kansas is LINCOLN CENTER.",
+      "The holder may be only a plant's name (GRAYSON STP). Then look at the permit's past versions, newest first: the first PERMIT_NAME that is not just a plant's name is the holder. If there is none, the plant belongs to the city or town of that name in the plant's county, unless the name says it is a district, a school, a company or another body.",
+      "Count a utility, water board or authority that carries only this government's own name (X Utilities Board, X BORO MUNI AUTH). Leave out regional, joint and area bodies, numbered or named districts, sheriffs, schools and companies. One exception: in Ohio, X County Sewer District (X CO SD) is the county's own, run by its commissioners (Ohio Revised Code 6117.01), unless the holder's name says regional, water and sewer, or a number.",
+      "Leave out storm water (MS4) and sewer pipe or overflow permits with no plant, and drinking water plants, landfills and pools (primary SIC 4941, 4953, 7999). EPA also codes a few of these, and other sites such as a zoo, a power station or a vehicle yard, as sewage: leave them out by name. WTP alone is not enough, since New Jersey, New York and Pennsylvania use it for sewage plants.",
+      "NPDES_QNCR_HISTORY.csv has one row per permit and quarter. YEARQTR is a federal fiscal quarter: 20241 is October to December 2023. Count the 12 quarters 20241 to 20264. NUME90Q above 0: over a limit. NUMD8090Q above 0: a late or missing report. No row means none.",
     ],
   },
   opioid: {

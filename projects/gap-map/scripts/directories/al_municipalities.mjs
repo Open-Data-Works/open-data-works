@@ -1,8 +1,10 @@
 // Alabama League of Municipalities directory (iMIS): all 456 member municipalities with
 // website, 20 per page, paged by posting the grid's own "Next Page" button back. No county in
 // the rows: names are matched state-wide, unique only.
+import { politeFetcher } from "../lib/polite-request.mjs";
+
 export const sourceUrl = "https://alm.imiscloud.com/ALALM/ALALM/About/ALM-Municipal-Directory.aspx";
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
+const { politeFetch } = politeFetcher();
 
 const unescape = (s) =>
   s
@@ -15,14 +17,13 @@ const unescape = (s) =>
 export async function fetchPages() {
   const cookies = new Map();
   const call = async (init = {}) => {
-    const res = await fetch(sourceUrl, {
+    const res = await politeFetch(sourceUrl, {
       ...init,
       headers: {
-        "User-Agent": USER_AGENT,
         Cookie: [...cookies].map(([k, v]) => `${k}=${v}`).join("; "),
         ...(init.headers ?? {}),
       },
-      signal: AbortSignal.timeout(60_000),
+      timeoutMs: 60_000,
     });
     for (const c of res.headers.getSetCookie()) {
       const [pair] = c.split(";");

@@ -72,6 +72,44 @@ government or one of its offices, the largest $198,581. The rest are airports, c
 other separate bodies. A few are judgement calls we leave out, such as Marion County, Indiana's
 sheriff ($1.5 million): Census has no county government there, only Indianapolis.
 
+## HUD's community grants for the next year
+
+A line on the same card: what HUD set aside by formula for federal fiscal year 2026 (Community
+Development Block Grant, HOME, Emergency Solutions Grants, housing for people with AIDS, and for
+Washington DC the two programs that otherwise go to states). Code: `core/src/hud-allocations.ts`,
+`scripts/load-hud.mjs`; data: `workers/api/src/data/hud-allocations.json`.
+
+- **Source:** HUD, "FY 2026 Community Planning and Development Formula Program Allocations", one sheet of
+  1,322 grantees. Public domain, no key, robots.txt allows it. Fetched 2026-12-24, 117,390 bytes,
+  sha256 `7de4bee36228c0d506e2359f9b42327eb2ccdf2c4ca652096addbac5df8e4929`.
+- **1,237 governments** have an amount, $3.54 billion together. 72 of them have no grants total for 2025:
+  they get the card with HUD's amount as its headline.
+- **Not matched:** 27 places in Puerto Rico, which the directory does not cover yet, and 55 state and
+  island governments. Every other grantee leads to one government.
+
+Rules:
+
+1. **Never added to the card's total.** It is another year, and money set aside, not awarded.
+2. **A place that is not on the list is never said to get nothing.** Smaller places apply through their
+   state or share their county's money. The card says so.
+3. **A bare name is the city, "Town" or "Twp" the town.** A bare name is the town only when no city or
+   village has it (Greece, New York). Babylon Town had first landed on the village
+   of Babylon. Five New Jersey townships are called Washington: the one near 50,000 people is meant,
+   because HUD makes a place a "Metro City" at that size.
+4. **A group's HOME money is marked as the group's**, on its line, in the citation and in the data file
+   (`hud_group_home_usd`). For Halifax and McDowell counties, North Carolina it is all there is, so the
+   headline says so too. Burlington, North Carolina has its own block grant
+   and leads such a group, in two rows. Any other government with two rows stops the build.
+
+For a new year, change `HUD_YEAR` and the two addresses, and read the unmatched grantees first:
+
+```bash
+node projects/gap-map/scripts/load-hud.mjs download --dir DIR
+node projects/gap-map/scripts/load-hud.mjs build --dir DIR \
+  --governments General_Purpose.csv --states national_place_by_county2020.txt --joins joins.jsonl
+ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/load-hud.mjs store --dir DIR
+```
+
 ## What the page cannot say
 
 - Federal money passed through the state is not included, and it can be the larger part.

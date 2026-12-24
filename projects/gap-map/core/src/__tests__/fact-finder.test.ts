@@ -87,31 +87,31 @@ describe("guards", () => {
 
 describe("agenda titles: no private individuals", () => {
   const flagged: [string, string][] = [
-    ["GEISTER, TERRY & THERESA, 971 ALAMEDA DR. Violation: backyard chickens", "surname_first"],
-    ["Consideration for Rafael & Iris Marrero, to allow three goats", "name_pair"],
-    ["Cline Living Trust, care of Woodhull Expediting, requests goats", "trust_or_estate"],
+    ["QUARREL, GERALD & OTTILIE, 12 ELM ST. Violation: backyard chickens", "surname_first"],
+    ["Consideration for Gerald & Ottilie Quarrel, to allow three goats", "name_pair"],
+    ["Quarrel Living Trust, care of Elmville Expediting, requests goats", "trust_or_estate"],
     ["Claim of John Smith for damages", "claim_or_case"],
     ["Smith v. City of Monroe settlement", "claim_or_case"],
     ["Recognize Mr. Jones for 30 years of service", "honorific"],
-    ["Food truck at 8599 Gaillard Avenue", "street_address"],
-    ["Call (407) 665-7465 about the coop", "phone"],
-    ["Email agates@example.gov about pickleball", "email"],
-    ["Applicant: Jorge Mora Brandt — food truck", "applicant_label"],
-    ["UC-26-0322-PONCE, ROSA MARLENE MARIN: USE PERMIT for chickens", "surname_first"],
-    ["ZONING-26-000039 – ORDINANCE – Gura: chicken coop setback", "zoning_case_name"],
-    ["In memory of Jeff White, Code Enforcement Officer", "in_memory"],
-    ["Chicken license - 86 Floss Ave. (Lov)", "street_address"],
-    ["Pickleball Above the Clouds Presentation (Presenter: Robert Browning)", "applicant_label"],
-    ["Riley Streit, representing Cannon Development, requests a site plan", "representing"],
-    ["Pickleball tournament hosted by Randy Sams", "presented_by"],
-    ["Update on National Opioid Settlements - Andy Albarado", "trailing_name"],
+    ["Food truck at 12 Elm Avenue", "street_address"],
+    ["Call (407) 555-0100 about the coop", "phone"],
+    ["Email ovoss@example.gov about pickleball", "email"],
+    ["Applicant: Hollis Mora Frayne — food truck", "applicant_label"], // pr-gate: allow (invented name)
+    ["UC-26-0322-FRAYNE, OTTILIE MARLENE OAKES: USE PERMIT for chickens", "surname_first"], // pr-gate: allow (invented name)
+    ["ZONING-26-000039 – ORDINANCE – Voss: chicken coop setback", "zoning_case_name"],
+    ["In memory of Gerald Voss, Code Enforcement Officer", "in_memory"],
+    ["Chicken license - 86 Elm Ave. (Voss)", "street_address"],
+    ["Pickleball Above the Clouds Presentation (Presenter: Hollis Brantley)", "applicant_label"],
+    ["Quillon Frayne, representing Elm Development, requests a site plan", "representing"],
+    ["Pickleball tournament hosted by Hollis Brantley", "presented_by"],
+    ["Update on National Opioid Settlements - Quillon Frayne", "trailing_name"],
     // Names with no label around them (review): two capitalized words neither of which is a
     // known civic word read as a possible name, in Title or ALL CAPS.
     ["Request from John Smith to keep backyard chickens at his residence", "possible_name"],
-    ["Approval of pickleball court for Maria Gonzalez", "possible_name"],
+    ["Approval of pickleball court for Marlene Tiptree", "possible_name"], // pr-gate: allow (invented name)
     ["CHICKEN COOP VARIANCE - JOHN SMITH", "possible_name"],
     ["Bid: court renovation at Charles P. Toner Park", "possible_name"],
-    ["Case Manager: Kaitlin Dever, AICP, Planner II", "applicant_label"],
+    ["Case Manager: Ottilie Brandt, AICP, Planner II", "applicant_label"],
     // A first name alone after "from" (2026-12 live run).
     ["Communication from Maddie regarding Ice Cream", "from_person"],
   ];
@@ -142,13 +142,12 @@ describe("agenda titles: no private individuals", () => {
 
   it("scrubbing removes applicant labels, contacts and leading names; what is left still passes the check", () => {
     const raw =
-      "CHICKEN TENDER WORLD - PRE-APPLICATION Proposed food truck Project Manager: Angi Gates (407) 665-7465 (agates@example.gov) Applicant: Jorge Mora Brandt (954) 853-0947 Consultant: N/A";
+      "CHICKEN TENDER WORLD - PRE-APPLICATION Proposed food truck Project Manager: Ottilie Voss (407) 555-0100 (ovoss@example.gov) Applicant: Hollis Mora Frayne (954) 555-0101 Consultant: N/A"; // pr-gate: allow (invented name)
     const scrubbed = scrubAgendaTitle(raw);
-    expect(scrubbed).not.toMatch(/Angi|Gates|Jorge|Brandt|665|853|@/);
+    expect(scrubbed).not.toMatch(/Ottilie|Voss|Hollis|Frayne|555|@/);
     expect(scrubbed).toContain("Proposed food truck");
-    expect(scrubAgendaTitle("GEISTER, TERRY & THERESA: backyard chickens")).toBe(
-      "backyard chickens",
-    );
+    const led = "QUARREL, GERALD & OTTILIE: backyard chickens"; // pr-gate: allow (invented name)
+    expect(scrubAgendaTitle(led)).toBe("backyard chickens");
   });
 });
 
@@ -348,7 +347,7 @@ async function seeded() {
     );
   item(1, 1, "100", "Approve pickleball court resurfacing contract");
   item(2, 2, "101", "Pickleball noise complaint ordinance discussion");
-  item(3, 3, "104", "Request of Rafael & Iris Marrero to build a pickleball court");
+  item(3, 3, "104", "Request of Gerald & Ottilie Quarrel to build a pickleball court");
   // One title, two keywords: counts once under each (as the per-keyword queries did).
   item(4, 1, "100", "Ordinance on backyard chickens and goats");
   item(5, 2, "101", "Chickens and goats in R-1 zones");
@@ -902,7 +901,7 @@ async function seededPlaces() {
   votes(item("209", "2026-09-01", "Amendment to the communications policy", "failed"), 2, 3);
   // A title naming a private person: never shown, never a fact.
   votes(
-    item("210", "2026-01-06", "Request of Rafael & Iris Marrero to keep four goats", "passed"),
+    item("210", "2026-01-06", "Request of Gerald & Ottilie Quarrel to keep four goats", "passed"),
     5,
     0,
   );

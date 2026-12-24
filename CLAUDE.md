@@ -79,8 +79,8 @@ The user has **no local development environment**; Claude and its tools are the 
   Cloudflare or GitHub UI. Use the MCP tools.
 - Database reads and writes go through the Cloudflare D1 MCP tool (`d1_database_query`).
 - Claude is the admin console: use the `ops-admin` skill for status, troubleshooting and fixes.
-- If direct HTTP from the container is blocked, use the mcp worker's `gapmap_fetch_url` tool,
-  which runs on Cloudflare. WebSearch is the fallback for finding a government's website.
+- If our own network policy blocks the container from a host, use the mcp worker's `gapmap_fetch_url` tool,
+  which runs on Cloudflare; never after a site refused us (`core/src/site-refusals.ts`). WebSearch is the fallback for finding a government's website.
 
 ## References
 

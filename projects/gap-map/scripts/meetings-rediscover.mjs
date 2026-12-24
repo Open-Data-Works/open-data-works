@@ -35,11 +35,12 @@
 // per origin (an unreadable one, a wall or a Crawl-delay over MAX_CRAWL_DELAY_MS refuses it, and a
 // redirect to another host is used only if that host's robots.txt allows the page); requests to
 // one host (www and apex together) one at a time, at least 2 s apart (more when Crawl-delay asks);
-// a wall is recorded as `blocked` and never worked around. Limit: a redirect to another host is
-// followed by fetch() itself, outside that host's queue (its robots.txt is checked after). Each queue page is computed afresh, so
-// a government whose status changes during a run can be skipped or read twice.
+// a wall is recorded as `blocked` and never worked around. Where a page redirects to is asked its
+// own robots.txt first (get in scripts/lib/polite.mjs). Each queue page is computed afresh, so a
+// government whose status changes during a run can be skipped or read twice.
 import { readFileSync, writeFileSync } from "node:fs";
 import { adminClient, option } from "./lib/admin.mjs";
+import { withoutRefusing } from "./lib/refusing-sites.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
 import {
   allowed,
@@ -50,6 +51,7 @@ import {
   sleep,
   MAX_CRAWL_DELAY_MS,
   MIN_DELAY_MS,
+  NO_ROBOTS,
 } from "./lib/polite.mjs";
 import {
   MAX_ESSENTIALS_RESEARCH,
@@ -161,7 +163,7 @@ function robotsFor(origin) {
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { wall: true };
-        if (kind !== "file") return { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] };
+        if (kind !== "file") return NO_ROBOTS;
         const robots = parseRobots(page.body);
         // The host's first page waits the Crawl-delay too (onHost waits MIN_DELAY_MS after this).
         const extra = Math.min(robots.delayMs, MAX_CRAWL_DELAY_MS) - MIN_DELAY_MS;
@@ -214,15 +216,12 @@ async function readPage(url) {
   const refusal = await robotsRefusal(url);
   if (refusal) return refusal;
   const robots = await robotsFor(origin);
-  const page = await onHost(origin, robots.delayMs, () => get(url));
+  const page = await onHost(origin, robots.delayMs, () => get(url, { refusals: true }));
   if (page === null) return { unreachable: "no_answer" };
+  if (page.refused === "site_refused") return { blocked: "wall_403" };
+  if (page.refused) return { blocked: page.refused === "crawl_delay" ? "robots_delay" : "robots" };
   if (isWall(page)) return { blocked: `wall_${page.status}` };
   if (page.status >= 400) return { unreachable: `http_${page.status}` };
-  // A redirect to another host: its robots.txt decides whether we use what came back.
-  if (new URL(page.finalUrl).origin !== origin) {
-    const landed = await robotsRefusal(page.finalUrl);
-    if (landed) return landed;
-  }
   return { html: page.body, finalUrl: page.finalUrl };
 }
 
@@ -290,7 +289,10 @@ async function rediscover(t) {
 }
 
 // ── Run ───────────────────────────────────────────────────────────────────────────────────────
-const targets = await readQueue();
+const targets = await withoutRefusing(args, await readQueue(), {
+  id: (t) => t.government_id,
+  urls: (t) => [t.website_url, ...(t.pages ?? [])],
+});
 process.stderr.write(
   `scope ${scope}, from ${after0 ?? offset0}: governments ${targets.length}, ` +
     `${concurrency} at a time\n`,

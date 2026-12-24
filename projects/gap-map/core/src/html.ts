@@ -6,6 +6,7 @@
  * have, and what does each one say", not full DOM fidelity.
  * @module
  */
+import { USER_AGENT } from "./polite-get.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -18,6 +19,35 @@ export interface PatternRule {
 function resolveUrl(href: string, base: string): string | null {
   try {
     return new URL(href, base).toString();
+  } catch {
+    return null;
+  }
+}
+
+const BASE_HREF_RE = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+
+/**
+ * The URL a page's relative links resolve against: its own `<base href>`, else where the fetch
+ * ended (after redirects), else the URL asked for. Revize sites declare the host's root as the base
+ * on every page and write each link from there: read against the page's own folder, every link of a
+ * page below the root was a 404 (`/townships/evart/new_residents/…`, 2026-12-24).
+ */
+export function pageBaseUrl(
+  html: string,
+  finalUrl: string | null | undefined,
+  url: string,
+): string {
+  const fetched = httpUrl(finalUrl ?? "") ?? url;
+  const tag = /<base\s[^>]{0,500}>/i.exec(html)?.[0];
+  const m = tag ? BASE_HREF_RE.exec(tag) : null;
+  const href = m && decodeEntities((m[1] ?? m[2] ?? m[3] ?? "").trim());
+  return (href && httpUrl(href, fetched)) || fetched;
+}
+
+function httpUrl(href: string, base?: string): string | null {
+  try {
+    const u = new URL(href, base);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
   } catch {
     return null;
   }
@@ -113,10 +143,11 @@ const HREF_RE = /href\s*=\s*["']([^"'#][^"']*)["']/gi;
  */
 export function extractOutboundLinks(html: string, baseUrl: string): string[] {
   const links = new Set<string>();
+  const base = pageBaseUrl(html, null, baseUrl);
   let match: RegExpExecArray | null;
   HREF_RE.lastIndex = 0;
   while ((match = HREF_RE.exec(html)) !== null) {
-    const resolved = resolveUrl(match[1]!, baseUrl);
+    const resolved = resolveUrl(match[1]!, base);
     if (resolved) links.add(resolved);
   }
   return [...links];
@@ -166,6 +197,7 @@ function anchorText(attrs: string, inner: string): string {
 /** Same as extractOutboundLinks, but keeps each link's first-seen anchor text. */
 export function extractOutboundLinksWithText(html: string, baseUrl: string): OutboundLink[] {
   const seen = new Map<string, string>();
+  const base = pageBaseUrl(html, null, baseUrl);
   let match: RegExpExecArray | null;
   ANCHOR_RE.lastIndex = 0;
   while ((match = ANCHOR_RE.exec(html)) !== null) {
@@ -173,7 +205,7 @@ export function extractOutboundLinksWithText(html: string, baseUrl: string): Out
     const h = ANCHOR_HREF_RE.exec(attrs);
     const href = h && decodeEntities(h[1] ?? h[2] ?? h[3] ?? "");
     if (!href || href.startsWith("#")) continue;
-    const resolved = resolveUrl(href, baseUrl);
+    const resolved = resolveUrl(href, base);
     if (!resolved) continue;
     const text = anchorText(attrs, match[2]!);
     // Keep the first text seen, but let a later labelled copy replace an unlabelled one.
@@ -245,7 +277,7 @@ export async function fetchHtml(
     : AbortSignal.timeout(DEFAULT_TIMEOUT_MS);
   const res = await fetchFn(url, {
     redirect: "follow",
-    headers: { "User-Agent": "CivicLedger/1.0 opendataworks.org" },
+    headers: { "User-Agent": USER_AGENT },
     signal: bounded,
   });
   return res.text();

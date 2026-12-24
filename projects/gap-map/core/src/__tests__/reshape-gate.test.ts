@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   GATE_VERDICTS,
+  MAX_RESHAPE_IDS,
   RESHAPE_GATE,
   RESHAPE_GATE_ID_RE,
   SECTION_CHANGES,
@@ -9,6 +10,7 @@ import {
   passGate,
   reshapeGateOf,
   reshapeGateProblem,
+  reshapeIds,
   sectionMovesOf,
   storeReshapeGate,
 } from "../reshape-gate.js";
@@ -101,6 +103,22 @@ describe("reshapeGateProblem", () => {
 
   it("passes a dry run that changes no section", () => {
     expect(reshapeGateProblem(gateOf([]), run)).toBeNull();
+  });
+
+  it("refuses a run limited to other meetings than its dry run", () => {
+    const limited = (meetingIds: number[] | null, r = rows("lost", 3)) =>
+      judged(reshapeGateOf({ ...run, meetingIds, complete: true, seed: 5, rows: r }));
+    expect(reshapeGateProblem(limited([1, 2]), { ...run, meetingIds: [1, 2] })).toBeNull();
+    for (const meetingIds of [undefined, null, [1], [1, 3], [1, 2, 3]])
+      expect(reshapeGateProblem(limited([1, 2]), { ...run, meetingIds })).toMatch(/same meetings/);
+    expect(reshapeGateProblem(limited(null), { ...run, meetingIds: [1] })).toMatch(/same meetings/);
+    // The rows are in meeting 1.
+    expect(reshapeGateProblem(limited([2]), { ...run, meetingIds: [2] })).toMatch(/not limited to/);
+    expect(reshapeGateProblem(limited([2, 1]), { ...run, meetingIds: [2, 1] })).toMatch(/in order/);
+    // A gate file from before runs could be limited.
+    const old: Partial<ReshapeGate> = limited(null);
+    delete old.meetingIds;
+    expect(reshapeGateProblem(old, run)).toBeNull();
   });
 
   it("refuses unread rows, partial runs, another platform or mode, and anything else", () => {
@@ -217,5 +235,15 @@ describe("a stored gate", () => {
     expect(await loadReshapeGate(b.r2, id, run)).toEqual({ problem: "not a gate file" });
     const ok = passGate(id, judged(gateOf([])), { ...run, platform: "civicclerk" });
     expect(ok).toEqual({ problem: "the gate is for legistar, not civicclerk" });
+  });
+});
+
+describe("reshapeIds", () => {
+  it("takes a list of ids, each once and in order, and nothing else", () => {
+    expect(reshapeIds([30, 4, 30])).toEqual([4, 30]);
+    const many = Array.from({ length: MAX_RESHAPE_IDS + 1 }, (_, i) => i + 1);
+    expect(reshapeIds(many.slice(1))).toHaveLength(MAX_RESHAPE_IDS);
+    for (const bad of [null, "4", {}, [], [0], [-1], [1.5], ["4"], [NaN], many])
+      expect(reshapeIds(bad)).toBeNull();
   });
 });

@@ -1,3 +1,7 @@
+# DO NOT RUN. Kept as the record of how this research was done. It asks other people's sites under an
+# old name of ours, and without today's rules (robots.txt first, no site that refused us).
+raise SystemExit("Do not run: kept as a record. Use projects/gap-map/scripts/check-fetch.mjs")
+
 # Ownership check: seeded sample of published joins, looked up in the state's own bridge list.
 import csv,sys,json,random,urllib.request,urllib.parse
 S=sys.argv[1]; UA="CivicDirectory/1.0 (+https://github.com/open-data-works/open-data-works)"

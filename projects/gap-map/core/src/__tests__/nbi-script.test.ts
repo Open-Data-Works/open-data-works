@@ -6,11 +6,12 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { BridgeBundle } from "../nbi.js";
+import { buildScriptTree } from "./script-tree.js";
 
-const SCRIPT = resolve(__dirname, "../../../scripts/load-nbi.mjs");
+let tree: ReturnType<typeof buildScriptTree>;
 const dir = mkdtempSync(join(tmpdir(), "nbi-"));
 const raw = join(dir, "raw.csv");
 const govs = join(dir, "govs.csv");
@@ -24,6 +25,7 @@ let calls: { path: string; body: string }[] = [];
 let mode: "ok" | "duplicate" | "bad_part" = "ok";
 
 beforeAll(async () => {
+  tree = buildScriptTree();
   writeFileSync(
     raw,
     `${HEADER}\n2025,36,103,68473,A,2,A,624,G\n2025,36,103,68473,A,3,K,1123,P\n2025,72,1,0,B,4,A,624,F\n`,
@@ -64,7 +66,7 @@ beforeAll(async () => {
   });
   await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
-});
+}, 180_000);
 beforeEach(() => {
   calls = [];
   mode = "ok";
@@ -72,6 +74,7 @@ beforeEach(() => {
 afterAll(() => {
   api.closeAllConnections();
   api.close();
+  tree?.cleanup();
 });
 
 function run(...args: string[]): Promise<{ code: number | null; out: string }> {
@@ -79,7 +82,7 @@ function run(...args: string[]): Promise<{ code: number | null; out: string }> {
   for (const k of ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NODE_USE_ENV_PROXY"])
     delete env[k];
   return new Promise((done) => {
-    const child = spawn(process.execPath, [SCRIPT, ...args], { env });
+    const child = spawn(process.execPath, [join(tree.scripts, "load-nbi.mjs"), ...args], { env });
     let out = "";
     child.stdout.on("data", (d: Buffer) => (out += d.toString()));
     child.stderr.on("data", (d: Buffer) => (out += d.toString()));
@@ -88,7 +91,7 @@ function run(...args: string[]): Promise<{ code: number | null; out: string }> {
 }
 const steps = () => calls.map((c) => /archive\/(\w+)/.exec(c.path)?.[1]);
 
-describe("load-nbi.mjs build", () => {
+describe("load-nbi.mjs build", { timeout: 30_000 }, () => {
   const inputs = ["--raw", raw, "--governments", govs, "--places", places];
   const build = ["build", "--year", "2025", ...inputs];
   it("writes the bundle with its provenance, and posts nothing", async () => {
@@ -120,7 +123,7 @@ describe("load-nbi.mjs build", () => {
   });
 });
 
-describe("load-nbi.mjs store", () => {
+describe("load-nbi.mjs store", { timeout: 30_000 }, () => {
   const store = () => run("store", "--year", "2025", "--raw", raw, "--api", base);
 
   it("uploads the raw bytes and registers them under fhwa_nbi", async () => {

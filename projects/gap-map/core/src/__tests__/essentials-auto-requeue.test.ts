@@ -413,8 +413,10 @@ describe("the waiting locations are found by their own index", () => {
     expect(await countServablePending(spied)).toBe(3);
     const queue = await verifyQueue(spied, { limit: 10, skipRenderHeld: true });
     expect(queue.map((q) => q.location_id)).toEqual([waiting[0], waiting[1], waiting[2]]);
-    expect(sql).toHaveLength(2);
-    for (const q of sql) {
+    // The rest of what the queue reads is what the sites answered before (site-refusals.ts).
+    const waitingSql = sql.filter((q) => q.includes("CROSS JOIN government_websites w"));
+    expect(waitingSql).toHaveLength(2);
+    for (const q of waitingSql) {
       const args = q.includes("?4") ? [null, null, 10, 0] : [];
       const plan = sqlite
         .prepare(`EXPLAIN QUERY PLAN ${q}`)

@@ -17,6 +17,7 @@ export {
   sameOrigin,
   matchVendor,
   compactHtml,
+  pageBaseUrl,
 } from "./html.js";
 export type { PatternRule, OutboundLink, VendorMatch } from "./html.js";
 
@@ -68,7 +69,9 @@ export {
   REJECT_SCORE,
   assessHomepage,
   clientRedirectTarget,
+  isCountyHost,
   namesOwnTownship,
+  ownSiteLeads,
   placeSiblingFor,
   placeSiteMark,
   PLACE_KINDS,
@@ -82,6 +85,7 @@ export type {
   GovernmentIdentity,
   FetchedPage,
   Assessment,
+  OwnSiteLead,
 } from "./website-assess.js";
 
 export {
@@ -108,6 +112,8 @@ export {
   fetchPage,
   fetchCandidate,
   verifyWebsiteCandidates,
+  markRefusedWorker,
+  repairConfirmedDates,
   requeueCandidates,
   rejectCandidates,
   type RejectSummary,
@@ -454,6 +460,14 @@ export {
   isAutoRequeueTick,
 } from "./essentials-auto-requeue.js";
 export type { AutoRequeueSummary, RequeueCohort } from "./essentials-auto-requeue.js";
+export {
+  MAX_CRAWL_DELAY_MS,
+  PoliteGetter,
+  USER_AGENT,
+  readRobots,
+  robotsAllows,
+  whyRefused,
+} from "./polite-get.js";
 export {
   ESSENTIALS_VERIFY_VIA,
   RENDER_HELD_STATUS,
@@ -1239,6 +1253,7 @@ export {
   tagAgendaItem,
 } from "./agenda-items.js";
 export * from "./platform-refusal.js";
+export * from "./client-refusals.js";
 export * from "./agenda-reread.js";
 export * from "./meetings-reload.js";
 export * from "./run-marker.js";
@@ -1284,6 +1299,8 @@ export {
   sectionOnlyTopics,
   templateVerdict,
 } from "./agenda-crosscheck.js";
+export { CARRIED_METHOD, VERDICT_FATES } from "./agenda-verdict-carry.js";
+export type { VerdictFate } from "./agenda-verdict-carry.js";
 export type {
   AgendaCrosscheckStatus,
   AgendaCrosscheckVerdict,
@@ -1666,6 +1683,50 @@ export type {
   GrantTotals,
   GrantUnmatchedReason,
 } from "./federal-grants.js";
+export { STATE_FILE_ROWS_BUILD, stateFileRowLines, stateFileTable } from "./state-file-rows.js";
+// Property tax from states' own files (scripts/load-state-files.mjs).
+export {
+  STATE_FILE_UNMATCHED,
+  StateFileMatcher,
+  joinStateFile,
+  looksLikeStateFile,
+  stateFilePlaceKey,
+} from "./state-file-match.js";
+export type {
+  SheetValues,
+  StateFileGovernment,
+  StateFileKind,
+  StateFileMatch,
+  StateFilePlace,
+  StateFileProvenance,
+  StateFileUnmatched,
+} from "./state-file-match.js";
+export {
+  PROPERTY_TAX_ROWS_SOURCE,
+  PROPERTY_TAX_SOURCE,
+  TAX_STATES,
+  isTaxHeader,
+  isTaxState,
+  parseCtTax,
+  parseIaTax,
+  parseMnTax,
+  parseNyTax,
+  parseTxCityTax,
+  parseTxCountyTax,
+  taxEntries,
+  taxFacts,
+  taxHeaderStack,
+  taxRowPlace,
+  txCountyNumbers,
+} from "./property-tax.js";
+export type {
+  PropertyTaxBundle,
+  StateFileReport,
+  TaxFacts,
+  TaxPoint,
+  TaxRow,
+  TaxStateCode,
+} from "./property-tax.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,
@@ -2080,6 +2141,48 @@ export type {
   UpcomingSummary,
 } from "./public-site.js";
 export { NUMBER_BASIS, NUMBER_DATASETS, NUMBER_DRAFTS } from "./numbers.js";
+// Voter registration and turnout (scripts/load-turnout.mjs).
+export {
+  TURNOUT_COLUMNS,
+  TURNOUT_EARLIER_COLUMNS,
+  TURNOUT_ELECTION,
+  TURNOUT_FILES,
+  TURNOUT_SOURCE,
+  buildTurnout,
+  parseEarlierRow,
+  parseTurnoutRow,
+} from "./voter-turnout.js";
+export type { TurnoutBundle } from "./voter-turnout.js";
+// Public libraries (scripts/load-libraries.mjs).
+export {
+  LIBRARY_COLUMNS,
+  LIBRARY_FILE,
+  LIBRARY_SOURCE,
+  LIBRARY_YEAR,
+  buildLibraries,
+  parseLibraryRow,
+} from "./libraries.js";
+export type { LibraryBundle } from "./libraries.js";
+// HUD's community grants set aside by formula (scripts/load-hud.mjs).
+export {
+  HUD_FILE_URL,
+  HUD_SOURCE,
+  HUD_YEAR,
+  buildHud,
+  hudFacts,
+  parseHudRows,
+} from "./hud-allocations.js";
+export type { HudBundle } from "./hud-allocations.js";
+// City-owned electric utilities, form EIA-861 (scripts/load-electric.mjs).
+export {
+  ELECTRIC_FILE_URL,
+  ELECTRIC_SOURCE,
+  ELECTRIC_YEAR,
+  buildElectric,
+  electricFacts,
+  parseElectric,
+} from "./city-electric.js";
+export type { ElectricBundle } from "./city-electric.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,
@@ -2095,6 +2198,8 @@ export {
   tallyNumbers,
 } from "./numbers-check.js";
 export type { NumbersRecordRow, NumbersSampleRow, ShownNumber } from "./numbers-check.js";
+export { RECORD_CHECKS, compareRecords, drawRecords, tallyRecords } from "./records-check.js";
+export type { RecordCheckRow, RecordOwners, RecordSampleRow } from "./records-check.js";
 export type {
   NumberBasis,
   NumberCard,
@@ -2250,11 +2355,18 @@ export {
   addTakedown,
   liftTakedown,
   listTakedowns,
+  RECORD_TAKEDOWN_FLOW,
+  TAKEDOWN_RECORD_KINDS,
+  addRecordTakedown,
+  liftRecordTakedown,
+  listRecordTakedowns,
+  parseTakedownRecord,
+  recordKeysTakenDown,
   removeWords,
   takedownsToCheck,
   withTakedownsSql,
 } from "./takedowns.js";
-export type { TakedownTarget } from "./takedowns.js";
+export type { TakedownRecordKind, TakedownTarget } from "./takedowns.js";
 export {
   ACCEPTED_NAME_SCREENS,
   ADDRESS_MASK,
@@ -2264,6 +2376,7 @@ export {
   NAME_SCREEN_VERSION,
   TITLE_UNDER_REVIEW,
   nameKeys,
+  officeHolders,
   officialNameKeys,
   publicTitleSql,
   screenItemTitle,
@@ -2426,6 +2539,8 @@ export type { ReplayDiff, ReplayField, ReplaySectionKind, ReplayTally } from "./
 
 // The gate before a reshape is applied (scripts/agenda-items-reshape.mjs --gate).
 export {
+  DROP_REASONS,
+  dropReasonsOf,
   GATE_VERDICTS,
   RESHAPE_GATE,
   RESHAPE_GATE_ID_RE,
@@ -2435,6 +2550,8 @@ export {
   passGate,
   reshapeGateOf,
   reshapeGateProblem,
+  reshapeIds,
+  MAX_RESHAPE_IDS,
   sectionMovesOf,
   storeReshapeGate,
 } from "./reshape-gate.js";
@@ -2497,3 +2614,50 @@ export {
 export type { OfficialTermState, StoredOfficial } from "./officials-public.js";
 export { REREAD_REASON, rereadWork } from "./meetings-reread.js";
 export type { RereadWork } from "./meetings-reread.js";
+export { readStoredFile, storedFileReader, storedFileState } from "./stored-files.js";
+export type { FileCache, StoredFile, StoredFilePin, StoredFileState } from "./stored-files.js";
+export {
+  WASTEWATER_BUILD,
+  WASTEWATER_BUILT_SOURCE,
+  WASTEWATER_FILES,
+  maskPermits,
+  permitInFile,
+  WASTEWATER_LABEL,
+  WASTEWATER_MATCH_REASONS,
+  WASTEWATER_MAX_BYTES,
+  WASTEWATER_PAGE_URL,
+  WASTEWATER_SOURCE,
+  WASTEWATER_URL,
+  WastewaterRecords,
+  createWastewaterMatcher,
+  fiscalQuarterEnd,
+  wastewaterFacts,
+  wastewaterQuarters,
+} from "./epa-wastewater.js";
+export type {
+  PermitRecord,
+  PlantFacts,
+  PlantRecord,
+  SewagePermit,
+  WastewaterBundle,
+  WastewaterGovernment,
+  WastewaterHow,
+  WastewaterMatch,
+  WastewaterMatchReason,
+} from "./epa-wastewater.js";
+export {
+  MAX_REFUSING_GOVERNMENTS,
+  SHARED_API_HOST,
+  SITE_REFUSAL_STATUSES,
+  type SiteNote,
+  type UnnotedHost,
+  MAX_NOTED_HOSTS,
+  MAX_NOTES_PER_HOST,
+  noteUnnotedHosts,
+  unnotedRefusingHosts,
+  noteSiteAnswer,
+  isRefusalStatus,
+  isWorkerBlocked,
+  loadSiteAnswers,
+  siteHostOf,
+} from "./site-refusals.js";

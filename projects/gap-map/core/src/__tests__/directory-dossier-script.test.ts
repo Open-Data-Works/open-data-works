@@ -1,15 +1,16 @@
 // End to end: scripts/directory-dossier.mjs against a local api and a local site, no network and
 // no admin key. It reads robots.txt first, fetches each URL once per run (the county's homepage is
 // shared by two governments), never writes to the api, and auto-skips only the walled government.
-// Builds core into a temporary copy of the tree, as essentials-scripts.test.ts does.
-import { spawn, spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+// Puts a build of core in a temporary copy of the tree, as script-run.ts does.
+import { spawn } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { copyCoreBuild } from "./script-tree.js";
 
 const CORE = resolve(__dirname, "../..");
 /** A small town's homepage the verifier's rules accept (standard search, step 3). */
@@ -31,14 +32,7 @@ const siteHits: string[] = [];
 
 beforeAll(async () => {
   cpSync(resolve(CORE, "../scripts"), SCRIPTS, { recursive: true });
-  cpSync(join(CORE, "package.json"), join(TREE, "core/package.json"));
-  symlinkSync(join(CORE, "node_modules"), join(TREE, "core/node_modules"), "dir");
-  const tsc = spawnSync(
-    join(CORE, "node_modules/.bin/tsc"),
-    ["--project", "tsconfig.json", "--outDir", join(TREE, "core/dist")],
-    { cwd: CORE, encoding: "utf8" },
-  );
-  if (tsc.status !== 0) throw new Error(`core build failed: ${tsc.stdout}${tsc.stderr}`);
+  copyCoreBuild(join(TREE, "core"));
 
   site = createServer((req, res) => {
     const url = req.url ?? "";
@@ -79,6 +73,8 @@ beforeAll(async () => {
     apiCalls.push({ method: req.method ?? "", url: req.url ?? "" });
     res.setHeader("content-type", "application/json");
     const u = new URL(req.url ?? "/", "http://x");
+    if (u.pathname === "/admin/sites/refusing") return void res.end('{"sites":[]}');
+    if (u.pathname === "/admin/sites/refused") return void res.end('{"recorded":true}');
     if (u.pathname === "/admin/websites/research-queue") {
       const govs = [
         {
@@ -230,8 +226,13 @@ describe("directory-dossier.mjs", () => {
     expect(counted).toContain("/county/");
     expect(counted).toContain("/county/clyde-park");
 
-    // The api is only read.
-    expect(apiCalls.every((c) => c.method === "GET")).toBe(true);
+    // The site that refused is written down for every reader, once.
+    expect(apiCalls.filter((c) => c.url === "/admin/sites/refused")).toHaveLength(1);
+
+    // Besides, the api is only read.
+    expect(apiCalls.every((c) => c.method === "GET" || /^\/admin\/sites\/refus/.test(c.url))).toBe(
+      true,
+    );
   }, 90_000);
 
   it("--standard: resolves before probing, tries the platforms, settles a site the rules accept", async () => {
@@ -321,7 +322,9 @@ describe("directory-dossier.mjs", () => {
       researchers_per_wave: 3,
       waves: [],
     });
-    expect(apiCalls.every((c) => c.method === "GET")).toBe(true);
+    expect(apiCalls.every((c) => c.method === "GET" || /^\/admin\/sites\/refus/.test(c.url))).toBe(
+      true,
+    );
   }, 120_000);
 
   it("--standard: when no likely host resolves, address_probes records the DNS result as its gap", async () => {

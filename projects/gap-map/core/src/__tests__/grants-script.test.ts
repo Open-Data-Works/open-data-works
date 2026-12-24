@@ -3,11 +3,16 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GRANT_COLUMNS, type GrantBundle } from "../federal-grants.js";
+import { buildScriptTree } from "./script-tree.js";
 
-const SCRIPT = resolve(__dirname, "../../../scripts/load-grants.mjs");
+let tree: ReturnType<typeof buildScriptTree>;
+beforeAll(() => {
+  tree = buildScriptTree();
+}, 180_000);
+afterAll(() => tree?.cleanup());
 const dir = mkdtempSync(join(tmpdir(), "grants-"));
 const file = (half: string) => join(dir, `usaspending_grants_fy2025_${half}.csv`);
 const H1 = file("2024-10-01_2025-03-31");
@@ -15,9 +20,11 @@ const H2 = file("2025-04-01_2025-09-30");
 const line = (key: string, date: string, amount: string, name: string, type: string) =>
   `${key},a-${key},${date},${amount},U1,"${name}",,55063,WI,14.218,"BLOCK GRANTS, CDBG",HUD,04,${type}\n`;
 const run = (...args: string[]) =>
-  spawnSync(process.execPath, [SCRIPT, ...args, "--dir", dir], { encoding: "utf8" });
+  spawnSync(process.execPath, [join(tree.scripts, "load-grants.mjs"), ...args, "--dir", dir], {
+    encoding: "utf8",
+  });
 
-describe("load-grants.mjs build", () => {
+describe("load-grants.mjs build", { timeout: 30_000 }, () => {
   writeFileSync(
     H1,
     `\uFEFF${GRANT_COLUMNS.join()}\n${line("1", "2024-10-02", "10.00", "LA CROSSE, CITY OF", "C")}`,

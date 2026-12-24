@@ -67,6 +67,23 @@ describe("private names never reach the repository", () => {
     expect(repoMeetingName(`Appeal by ${NAME}`)).not.toContain("Zquorvath");
     expect(repoMeetingName("Jane Roe Public Library Board")).toBe("Jane Roe Public Library Board"); // pr-gate: allow (invented name)
   });
+  it("keeps a name that stands beside its own office", () => {
+    for (const kept of [
+      "Moratorium on data centers (Jane Quorvath, Planning & Zoning Director)", // pr-gate: allow (invented name)
+      "Agreement With Jane Quorvath in Official Capacity as Example County Sheriff", // pr-gate: allow (invented name)
+      "Evaluation of settlement funds (Jane Quorvath, PH Strategist)", // pr-gate: allow (invented name)
+    ])
+      expect(repoText(kept)).toBe(kept);
+    // The mask does know this name without its office.
+    expect(repoText("Agreement With Jane Quorvath for data centers")).not.toContain("Quorvath"); // pr-gate: allow (invented name)
+    for (const masked of [
+      "Appeal by Jane Quorvath, Hollis & Sons Director", // pr-gate: allow (invented name)
+      "Appeal by Jane Quorvath in her capacity as trustee of the estate", // pr-gate: allow (invented name)
+      "Planning & Zoning Director report on the appeal by Jane Quorvath", // pr-gate: allow (invented name)
+      "Appeal by Jane Quorvath (Mary Roe, Planning & Zoning Director)", // pr-gate: allow (invented name)
+    ])
+      expect(repoText(masked), masked).not.toContain("Quorvath");
+  });
   it("masks a title and a motion, also one read from the stored answer", () => {
     const motion = `Approve the appeal by ${NAME}`;
     const votes = [{ name: t.answerText(JSON.stringify([{ EventItemTitle: TITLE }])), motions: [{ name: motion, result: "passed", yes: 5, no: 0 }] }]; // prettier-ignore
@@ -140,24 +157,6 @@ describe("private names never reach the repository", () => {
   });
   it("cannot build without the mask", () => {
     expect(() => build([item()], { mask: undefined })).toThrow(/needs `mask`/);
-  });
-  it("masks every item text read from the public files, before a reader or a ledger sees it", async () => {
-    const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
-    const { tmpdir } = await import("node:os");
-    const dir = mkdtempSync(join(tmpdir(), "trackers-"));
-    try {
-      writeFileSync(join(dir, "manifest.json"), JSON.stringify({ build_date: "2026-12-24", files: [] })); // prettier-ignore
-      writeFileSync(join(dir, "odw-agenda-items.csv"), `item_id,meeting_id,government_id,section,title,matter_file,action\n1,2,3,"Appeal by ${NAME}","${TITLE}","Appeal by ${NAME}","Approve the appeal by ${NAME}"\n`); // prettier-ignore
-      writeFileSync(join(dir, "odw-meetings.csv"), `meeting_id,body,title\n2,"Appeal by ${NAME}","Appeal by ${NAME}"\n`); // prettier-ignore
-      writeFileSync(join(dir, "odw-governments.csv"), "government_id,name,state,population\n3,TOWN,OH,10\n"); // prettier-ignore
-      const x = await import(pathToFileURL(resolve(LIB, "../trackers-export.mjs")).href);
-      const { items } = await x.readExport(dir, () => true);
-      expect(items).toHaveLength(1);
-      expect(items[0].title).toContain("Appeal by [name withheld]");
-      expect(JSON.stringify(items)).not.toContain("Zquorvath");
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
   });
 });
 

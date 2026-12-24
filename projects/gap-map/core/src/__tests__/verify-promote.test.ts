@@ -4,6 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { PROMOTION_RECHECK, verifyWebsiteCandidates } from "../website-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { noSleep } from "./polite-test.js";
 
 const NOW = new Date("2026-11-28T12:00:00Z");
 const bucket = { put: () => Promise.resolve(null) } as unknown as R2Bucket;
@@ -56,6 +57,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       limit: 5,
       candidateIds: [10],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s).toMatchObject({
@@ -85,6 +87,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       limit: 5,
       candidateIds: [10],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s).toMatchObject({ websitesWithdrawn: 1, websitesPromoted: 0 });
@@ -103,6 +106,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       limit: 5,
       candidateIds: [10, 20],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s).toMatchObject({ verdicts: { unreachable: 2 }, websitesPromoted: 1 });
@@ -120,6 +124,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       limit: 5,
       candidateIds: [10, 30],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(site()).toMatchObject({ status: "found", candidate_id: 30 });
@@ -141,6 +146,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       limit: 5,
       candidateIds: [10],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s).toMatchObject({ kept: 1, websitesPromoted: 0 });
@@ -171,6 +177,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       limit: 5,
       candidateIds: [10],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s).toMatchObject({ websitesWithdrawn: 1, websitesPromoted: 1 });
@@ -189,6 +196,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       limit: 5,
       candidateIds: [10, 20],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s).toMatchObject({ websitesWithdrawn: 1, websitesPromoted: 0 });
@@ -205,6 +213,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       limit: 5,
       candidateIds: [10],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s).toMatchObject({ websitesPromoted: 0, alternatesRechecked: 1 });
@@ -225,6 +234,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
     const next = await verifyWebsiteCandidates(db, bucket, {
       limit: 5,
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(next).toMatchObject({ checked: 1, verdicts: { accepted: 1 }, websitesFound: 1 });
@@ -243,6 +253,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       limit: 5,
       candidateIds: [10],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s).toMatchObject({ websitesPromoted: 1, alternatesRechecked: 0 });
@@ -265,6 +276,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       limit: 5,
       candidateIds: [10],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s).toMatchObject({ websitesPromoted: 0, alternatesRechecked: 2 });
@@ -295,6 +307,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       limit: 5,
       candidateIds: [10],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s).toMatchObject({

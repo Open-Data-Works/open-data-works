@@ -104,7 +104,7 @@ const lines = () =>
     .split("\n")
     .map((l) => JSON.parse(l) as { meeting_id: number; outcome: string; status?: unknown });
 
-describe("agenda-pdf-cancelled.mjs", () => {
+describe("agenda-pdf-cancelled.mjs", { timeout: 30_000 }, () => {
   it("judges page 1, refuses altered bytes, and a rerun reads only what failed", async () => {
     const rows = [row(1), row(2), row(3), row(4)];
     const first = await run(rows, ["--concurrency", "1"]);

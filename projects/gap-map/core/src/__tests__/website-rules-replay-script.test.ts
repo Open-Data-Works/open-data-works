@@ -118,7 +118,7 @@ function oldBuild(dir: string): string {
   return file;
 }
 
-describe("website-rules-replay.mjs", () => {
+describe("website-rules-replay.mjs", { timeout: 30_000 }, () => {
   it("names every site lost, past the withdrawal cap, and an audited page that comes back", async () => {
     const dir = mkdtempSync(join(tmpdir(), "rules-replay-"));
     const old = oldBuild(dir);

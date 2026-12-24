@@ -159,6 +159,11 @@ logged as `kept:verified_via_container`). Container-verified websites leave the 
 re-check and come back through the external queue instead; outside attempts are not repeated
 for 7 days (`EXTERNAL_RETRY_DAYS`).
 
+`website_candidates.verified_at` is public, so only a check that confirmed the website moves it. A
+check that kept a website without confirming it (a timeout, a wall, robots.txt, the day's cap)
+leaves the date and puts `retry_after:<time>` in `reasons`; the re-check waits for that time.
+Dates moved before that rule: `POST /admin/websites/repair-dates` (a dry run without `apply: true`).
+
 A re-check through the verifying path withdraws the website on `rejected`, `unreachable`, an
 off-site landing, or an `inconclusive` page that was read (`name_not_found`,
 `title_names_other_government`, `county_mismatch:…`); only an unread page (`blocked:*`,
@@ -194,8 +199,8 @@ change that can turn an accepted page down; move it forward when such a rule shi
 With none, up to 5 older ones go back to `pending` (`requeued:promotion_recheck`, counted as
 `alternatesRechecked`) and the cron checks them when the pending queue reaches them (ordered by
 government id; to hurry, `POST /admin/websites/verify {candidate_ids}`). That check runs from the
-Worker: a container-verified alternate that is blocked or times out there joins the external
-checker's queue (the government has no website), so run `verify-external.mjs` after. A candidate accepted in the same run takes
+Worker: a container-verified alternate that times out there joins the external checker's queue (the
+government has no website), so run `verify-external.mjs` after; one that refuses the Worker does not. A candidate accepted in the same run takes
 the website first even if an existing alternate ranks higher; the rival rule settles that at the
 alternate's next re-check. Before 2026-11-28 nothing did this, and governments sat
 unresolved beside an accepted candidate (Colfax Twp MI, Coeymans NY). Check: `SELECT count(DISTINCT
@@ -219,9 +224,18 @@ same site (http/https, `www.`, trailing slash; reason `same_site_as:<id>`), and 
 candidates of a government that already has a website are alternates: they stay `pending`
 and are checked only if its website is withdrawn.
 
-**Outside Cloudflare.** Some sites block or time out on Cloudflare's network only. From an
+**A refusal is final for every reader** (principal's rule; chief, 2026-12-23). A site that answered
+401, 403, 429, 451 or a challenge page to the Worker or to a session is not asked by the other, from
+any network; the one it refused asks again after 30 days. `core/src/site-refusals.ts` holds the rule
+and every queue applies it, so never fetch such a site by hand either. Published websites stay, with
+their dates and the "blocks automated visits" wording. `POST /admin/websites/refusal-marks {apply}`
+marks current websites that were read from outside after the Worker had been refused.
+`node projects/gap-map/scripts/note-refusing-hosts.mjs [--apply]` notes the hosts that refused before
+refusals were kept by host: one read of the check log, then small writes with a pause; safe to repeat.
+
+**Outside Cloudflare.** Some sites time out on Cloudflare's network only. From an
 agent session, `node projects/gap-map/scripts/verify-external.mjs` walks
-`GET /admin/websites/external-queue` (unresolved governments' blocked, any 5xx (an origin's
+`GET /admin/websites/external-queue` (unresolved governments' any 5xx (an origin's
 500/502/504, Cloudflare's 52x/530), timeout and connection-failure candidates), fetches each page from the container and posts it to
 `POST /admin/websites/external`, which applies the cron's rules and writes (reason
 `via:container`). Fetches with no HTTP answer are not reported. Run it after a backlog drains.
@@ -236,6 +250,15 @@ read first and obeyed on every redirect hop, ≥ 2 s per host. A page robots.txt
 never fetched: it is logged `blocked_by_robots` (`disallowed`, `robots_unreachable` for a 5xx
 robots.txt, `crawl_delay` past 30 s), its verdict untouched, skipped for a week. robots.txt is
 always honoured (user ruling 2026-12-05): there is no override.
+
+The Worker's check follows the same rules since 2026-12-23 (`core/src/polite-get.ts`; every page
+goes through its `PoliteGetter`, never a bare `fetch`). A government's website that robots.txt
+closes keeps its place and the date it was last read, gets the reason `robots:<why>`, is logged
+`blocked_by_robots` and is asked again after 30 days (`ROBOTS_RETRY_DAYS`); a candidate never
+decided becomes `inconclusive` and is never accepted on its source's word. A run starts no request
+after 8 minutes (`RUN_BUDGET_MS`); the tick's `outOfTime` counts the rows it gave back. A rule written for any name we
+use or have used (`OUR_ROBOTS_NAMES`) holds. About 1.7% of websites are closed
+(`docs/audits/robots-in-worker-2026-12-23/README.md`).
 
 The container's egress proxy answers for sites it cannot reach with its own HTTP 503
 (`upstream connect error or disconnect/reset before headers`). That is no answer from the site:
@@ -401,6 +424,8 @@ directory of websites: MN, IN, KS, ND, SD.
 
 ## Wikipedia as a directory (`<st>_wikipedia`)
 
+No new loads: robots.txt closes Wikipedia's API to us (`docs/CRAWL-POLICY.md`). What is loaded stays.
+
 `node projects/gap-map/scripts/load-directory.mjs mi_wikipedia [--type municipal] [--dry-run]`
 (`scripts/directories/wikipedia.mjs`): every article in the state's "Townships in <County> County,
 <State>" categories (with `--type municipal`: "Cities/Towns/Villages/Boroughs in <County>
@@ -532,6 +557,11 @@ its sentence there. Never add a cookie, an IP, a user agent or a full URL to an 
 - **Removed names:** the same daily run checks every name removed on request (`takedownsToCheck`). One
   that may show again is listed in the email, by meeting id only, even on a day with no events, and
   logged as `error_kind: takedown_check`. What to do: `nightly-export` skill.
+- **Stored files:** `/health` lists each built file the api reads from R2 (`STORED_FILES` in
+  `workers/api/src/bundled-files.ts`) as `ok`, `missing`, `different` or `unreadable`. Anything but `ok` hides
+  that file's card. The deploy's smoke test warns and the daily email lists it (`error_kind: stored_file`).
+  Right after a new pin deploys this is expected: run the loader's `store`
+  (`load-wastewater.mjs store --dir DIR`). `unreadable` means R2 did not answer: look again.
 - **Wiring:** the destination address is the GitHub secret `ANALYTICS_EMAIL_TO`; CI
   (`.github/scripts/wire-report-email.mjs`) fills `destination_address` and `REPORT_TO` at deploy, or
   removes the binding when the secret is unset. `REPORT_FROM` (wrangler.toml `[vars]`) must be an address
@@ -641,13 +671,13 @@ source, from an agent session with network access:
 
 ```bash
 node projects/gap-map/scripts/load-source.mjs cisa_dotgov
-node projects/gap-map/scripts/load-source.mjs wikidata
 ```
 
 It stores the raw file in R2 and registers it (skipped when the sha256 matches the latest
 snapshot), then shapes it slice by slice (`POST /admin/sources/cisa_dotgov/load`) into
 `src_cisa_dotgov` / `src_wikidata` and proposes candidates: CISA by unambiguous city/county
 name, Wikidata by exact FIPS code (P774 place / P882 county = the Census FIPS key).
+`load-source.mjs wikidata` stops: robots.txt closes the query service to us (`docs/CRAWL-POLICY.md`).
 New candidates reach the verification cron automatically. `--force-load` re-shapes an unchanged
 file after a matcher change. Census (`census_gus`) loads with `scripts/load_census_gus.py`.
 

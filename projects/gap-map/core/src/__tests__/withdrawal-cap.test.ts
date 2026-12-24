@@ -10,6 +10,7 @@ import {
 } from "../website-verify.js";
 import { directoryStatus } from "../status.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { noSleep } from "./polite-test.js";
 
 const TODAY = new Date("2027-01-06T12:00:00.000Z");
 const EXTRA = 5;
@@ -64,6 +65,7 @@ async function setup(count = TOTAL, via = "worker") {
       limit: 40,
       recheckStale: true,
       fetchImpl,
+      sleep: noSleep,
       now: () => now,
       ...(candidateIds ? { candidateIds } : {}),
     });
@@ -112,14 +114,18 @@ describe("a day's scheduled re-checks withdraw at most the cap (real SQL)", () =
     }
     t.sqlite
       .prepare(
-        "UPDATE website_candidates SET verified_at = '2026-10-08' WHERE verdict = 'accepted'",
+        // As if the wait were over (RETRY_AFTER).
+        `UPDATE website_candidates SET reasons = REPLACE(reasons, 'retry_after:2027', 'retry_after:2026')
+         WHERE verdict = 'accepted'`,
       )
       .all();
     const same = await t.recheck(answer(200, WRONG), new Date(TODAY.getTime() + 7_200_000));
     expect(same).toMatchObject({ websitesWithdrawn: 0, held: EXTRA });
     t.sqlite
       .prepare(
-        "UPDATE website_candidates SET verified_at = '2026-10-08' WHERE verdict = 'accepted'",
+        // As if the wait were over (RETRY_AFTER).
+        `UPDATE website_candidates SET reasons = REPLACE(reasons, 'retry_after:2027', 'retry_after:2026')
+         WHERE verdict = 'accepted'`,
       )
       .all();
     const next = await t.recheck(answer(200, WRONG), new Date(TODAY.getTime() + 86_400_000));

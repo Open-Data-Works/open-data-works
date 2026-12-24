@@ -72,8 +72,9 @@ import {
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
-import { endRefusals, refusalOf, robotsRefusal, pageServed } from "./lib/platform-refusal.mjs";
+import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
+import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import { allowed, isWall, parseRobots, sleep, MIN_DELAY_MS, USER_AGENT } from "./lib/polite.mjs";
 import {
   maxPlatformDelayMs,
@@ -81,7 +82,6 @@ import {
   REFUSALS_TO_STOP,
   REFUSALS_TO_STOP_KNOWN,
   REFUSALS_TO_STOP_NEW,
-  RefusalStop,
   agendaCenterHttpUrl,
   reloadOrder,
   meetingFetchRequest,
@@ -193,7 +193,21 @@ await (dryRun ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
 // ── Polite fetching ────────────────────────────────────────────────────────────────────────
 
 const robotsByHost = new Map();
+/** By site (siteOf): http, https and www. are one server, asked at one pace. */
 const lastHitByHost = new Map();
+/** The longest delay a site's robots.txt asked for: kept before its other robots.txt files too. */
+const delayBySite = new Map();
+/** Waits until `delayMs` after the site's last request; books the time first, so none share it. */
+async function turn(url, delayMs = MIN_DELAY_MS) {
+  const site = siteOf(url);
+  const now = Date.now();
+  const at = Math.max(
+    now,
+    (lastHitByHost.get(site) ?? 0) + Math.max(delayMs, delayBySite.get(site) ?? 0),
+  );
+  lastHitByHost.set(site, at);
+  if (at > now) await sleep(at - now);
+}
 
 /**
  * Raw response (up to MAX_MEETING_RESPONSE_BYTES), or null when there was no answer at all. A GET,
@@ -208,7 +222,7 @@ async function fetchRaw(url, accept, post) {
         const res = await fetch(url, {
           method: post ? "POST" : "GET",
           body: post ? post.body : undefined,
-          redirect: "follow",
+          redirect: "manual",
           headers,
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
@@ -217,6 +231,7 @@ async function fetchRaw(url, accept, post) {
         return {
           status: res.status,
           finalUrl: res.url || url,
+          redirect: redirectOf(res, url),
           contentType: res.headers.get("content-type") ?? "",
           body,
         };
@@ -239,12 +254,9 @@ async function robotsFor(origin, platform) {
   if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
   if (!robotsByHost.has(origin)) {
     // After a refused robots.txt it is asked for again: no sooner than any other request.
-    const wait = (lastHitByHost.get(origin) ?? 0) + MIN_DELAY_MS - Date.now();
-    if (wait > 0) await sleep(wait);
-    lastHitByHost.set(origin, Date.now());
-    const r = await fetchRaw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
+    const r = await askRobots(origin, (at) => fetchRaw(at, "text/plain,*/*;q=0.5"), turn);
     if (!r) return null; // not cached: the next source on this host asks again
-    lastHitByHost.set(origin, Date.now());
+    lastHitByHost.set(siteOf(origin), Date.now());
     const refused = robotsRefusal(platform, r, origin);
     if (refused) return refused;
     if (r.status >= 500) {
@@ -254,10 +266,10 @@ async function robotsFor(origin, platform) {
     } else {
       const text = r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? r.body : "";
       const robots = parseRobots(text);
-      robotsByHost.set(origin, {
-        ...robots,
-        delayMs: platformDelayMs(platform, robots.delayMs),
-      });
+      const delayMs = platformDelayMs(platform, robots.delayMs);
+      robotsByHost.set(origin, { ...robots, delayMs });
+      if (delayMs <= maxPlatformDelayMs(platform))
+        delayBySite.set(siteOf(origin), Math.max(delayMs, delayBySite.get(siteOf(origin)) ?? 0));
     }
   }
   return robotsByHost.get(origin);
@@ -265,35 +277,38 @@ async function robotsFor(origin, platform) {
 
 /**
  * {page}, whatever its status, or {failure: reason}. Waits out the host's delay first. robots.txt
- * rules the fetched URL.
+ * rules the fetched URL, and every address it redirects to that `stays` accepts; any other is not
+ * asked for ({failure: offSite}).
  */
-async function politeAsk(url, accept, platform) {
-  const req = meetingFetchRequest(platform, url);
-  url = req.url;
-  const post = req.method === "POST" ? req : undefined;
-  const origin = new URL(url).origin;
-  const robots = await robotsFor(origin, platform);
-  if (!robots) return { failure: "no_answer" };
-  if (robots.robotsRefused) return robots;
-  if (robots.unreachable) return { failure: "robots_unreachable" };
-  if (robots.delayMs > maxPlatformDelayMs(platform)) return { failure: "robots_crawl_delay" };
-  if (!allowed(robots, url)) return { failure: "robots" };
-  const wait = (lastHitByHost.get(origin) ?? 0) + robots.delayMs - Date.now();
-  if (wait > 0) await sleep(wait);
-  lastHitByHost.set(origin, Date.now());
-  const page = await fetchRaw(url, accept, post);
-  lastHitByHost.set(origin, Date.now());
-  if (!page) return { failure: "no_answer" };
-  if (isWall(page)) return { failure: `wall_${page.status}` };
-  if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
-  if (page.status === 200) pageServed(origin);
-  return { page };
+async function politeAsk(url, accept, platform, { stays, offSite }) {
+  const ask = async (req) => {
+    const origin = new URL(req.url).origin;
+    const robots = await robotsFor(origin, platform);
+    if (!robots) return { failure: "no_answer" };
+    if (robots.robotsRefused) return robots;
+    if (robots.unreachable) return { failure: "robots_unreachable" };
+    if (robots.delayMs > maxPlatformDelayMs(platform)) return { failure: "robots_crawl_delay" };
+    if (!allowed(robots, req.url)) return { failure: "robots" };
+    await turn(req.url, robots.delayMs);
+    const page = await fetchRaw(req.url, accept, req.method === "POST" ? req : undefined);
+    lastHitByHost.set(siteOf(origin), Date.now());
+    if (!page) return { failure: "no_answer" };
+    if (page.redirect) return { page };
+    if (isWall(page)) return { failure: `wall_${page.status}` };
+    if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
+    return { page };
+  };
+  return followRedirects(meetingFetchRequest(platform, url), ask, { stays, offSite });
 }
 
 /** politeAsk, for a page that has to be there. */
-async function politeGet(url, accept, platform) {
-  const r = await politeAsk(url, accept, platform);
-  return r.page && r.page.status !== 200 ? { failure: `http_${r.page.status}` } : r;
+async function politeGet(url, accept, { platform, tenant }) {
+  // A redirect off the tenant (a site moved its AgendaCenter elsewhere) is not this source's data.
+  const offSite = "redirected_off_tenant";
+  const onTenant = (at) => urlMatchesTenant(platform, tenant, at);
+  const r = await politeAsk(url, accept, platform, { stays: onTenant, offSite });
+  if (r.page && r.page.status !== 200) return { failure: `http_${r.page.status}` };
+  return r.page && !onTenant(r.page.finalUrl) ? { failure: offSite } : r;
 }
 
 // ── One source ─────────────────────────────────────────────────────────────────────────────
@@ -405,12 +420,16 @@ async function deliver(source, url, result) {
   return { nextUrl: null };
 }
 
-const refusals = new RefusalStop();
+const refusals = await startRefusals(args);
 const outOfTime = () => maxMinutes > 0 && Date.now() - startedAt >= maxMinutes * 60_000;
 const left = [];
 
 async function loadSource(source) {
-  if (outOfTime() || refusals.stopped(source.platform)) {
+  if (
+    outOfTime() ||
+    refusals.stopped(source.platform) ||
+    refusals.refused(source.platform, source.tenant)
+  ) {
     left.push(source);
     return;
   }
@@ -432,7 +451,7 @@ async function loadSource(source) {
       process.stderr.write(`source ${source.id}: stopped after ${maxPages} pages\n`);
       return;
     }
-    let result = await politeGet(url, accept, source.platform);
+    let result = await politeGet(url, accept, source);
     // An AgendaCenter site whose https gave no answer at all (broken handshake, expired cert) is
     // read over plain http, once, and stored under that URL (core agendaCenterHttpUrl).
     const httpUrl = result.robotsRefused
@@ -441,12 +460,7 @@ async function loadSource(source) {
     if (httpUrl) {
       totals.httpFallbacks++;
       url = httpUrl;
-      result = await politeGet(url, accept, source.platform);
-    }
-    // A redirect off the tenant (a site moved its AgendaCenter elsewhere) is not this source's data.
-    if (result.page && !urlMatchesTenant(source.platform, source.tenant, result.page.finalUrl)) {
-      result.failure = "redirected_off_tenant";
-      delete result.page;
+      result = await politeGet(url, accept, source);
     }
     // A source that failed last time too is no news about the platform (7 eScribe clients always
     // answer 401), nor is one never read; their answers still count. Without the due list's word
@@ -556,18 +570,23 @@ async function lookUp(source, heldIds, listedIds) {
   let chars = 0;
   for (const id of order) {
     if (outOfTime()) return { outOfTime: true };
-    if (refusals.stopped(source.platform))
+    if (refusals.stopped(source.platform) || refusals.refused(source.platform, source.tenant))
       return { failure: `${source.platform} refuses us`, refused: true };
     const url = meetingLookupUrl(source.platform, source.tenant, id);
     if (!url) return { failure: `${id} is not a meeting number` };
     const at = new Date().toISOString();
-    const asked = await politeAsk(url, "application/json", source.platform);
+    const asked = await politeAsk(url, "application/json", source.platform, {
+      stays: () => false,
+      offSite: "redirected",
+    });
+    if (asked.page && asked.page.finalUrl !== url) asked.failure = "redirected";
     const { page, failure } = asked;
     const refused = refusalOf(source.platform, asked);
-    refusals.note(source.platform, source.tenant, refused ?? failure ?? null);
+    // A redirect is the platform answering, if not with the meeting.
+    const unanswered = failure === "redirected" ? null : (failure ?? null);
+    refusals.note(source.platform, source.tenant, refused ?? unanswered);
     await refusals.settle();
     if (failure) return { failure, refused: refused !== null };
-    if (page.finalUrl !== url) return { failure: "redirected" };
     const answer = { id, url, status: page.status, at, body: page.body };
     const problem = lookupProblem(source.platform, answer, controls.includes(id));
     if (problem) return { failure: problem };
@@ -701,8 +720,11 @@ if (applyFile !== undefined) {
     process.stdout.write(
       `${left.length} sweeps not applied, out of time${refusedBy.length > 0 ? " or refused" : ""}: run it again\n`,
     );
-  process.stdout.write(`done ${JSON.stringify({ ...totals, left: left.length, refusedBy })}\n`);
-  process.exit(totals.failures > 0 || refusedBy.length > 0 ? 1 : 0);
+  process.stdout.write(
+    `done ${JSON.stringify({ ...totals, left: left.length, refusedBy, leftAlone: refusals.leftAlone() })}\n`,
+  );
+  // process.exitCode: a refusal that could not be written down (startRefusals).
+  process.exit(totals.failures > 0 || refusedBy.length > 0 ? 1 : process.exitCode);
 }
 
 let sources;
@@ -810,5 +832,5 @@ const refusedBy = await endRefusals(refusals, dryRun ? null : api, outDir);
 if (refusedBy.length > 0) process.exitCode = 1;
 const oldestLeft = left.map((s) => s.lastComplete ?? null).filter((d) => d !== null);
 process.stdout.write(
-  `done ${JSON.stringify({ ...totals, due: sources.length, left: left.length, oldestLeft: oldestLeft.sort()[0] ?? null, refusedBy })}\n`,
+  `done ${JSON.stringify({ ...totals, due: sources.length, left: left.length, oldestLeft: oldestLeft.sort()[0] ?? null, refusedBy, leftAlone: refusals.leftAlone() })}\n`,
 );

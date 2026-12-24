@@ -52,6 +52,18 @@ describe("admin routes", () => {
     expect(res.status).toBe(401);
   });
 
+  it("repairs website dates only when told to apply", async () => {
+    const { env: e } = env();
+    const run = (body: unknown) =>
+      app.request("/admin/websites/repair-dates", post("", body), {
+        ...e,
+        GAPMAP_DB: { prepare: () => ({ all: () => Promise.resolve({ results: [] }) }) },
+      });
+    expect(await (await run({})).json()).toEqual({ applied: false, count: 0, rows: [] });
+    expect(await (await run({ apply: true })).json()).toMatchObject({ applied: true });
+    expect((await run({ apply: "yes" })).status).toBe(400);
+  });
+
   it("rejects an unknown source name and lists the known ones", async () => {
     const { env: e } = env();
     const res = await app.request("/admin/sources/nope/snapshot", post("", {}), e);

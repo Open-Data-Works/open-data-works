@@ -12,6 +12,7 @@ import {
   agendaCheckSql,
   agendaItemPublishableSql,
   treeKeySql,
+  verdictCheckedAtSql,
 } from "./agenda-crosscheck.js";
 import { RESOLVED_STATUSES, WEBSITE_JOIN, WEBSITE_STATUS_SQL } from "./website-absence.js";
 import {
@@ -25,7 +26,7 @@ import {
   type DirectoryAnswer,
 } from "./directory-answers.js";
 import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
-import { outcomeSentence } from "./agenda-outcome.js";
+import { outcomeSentence, outcomeSource } from "./agenda-outcome.js";
 import { voteOfficialSql } from "./officials-public.js";
 import { screenMeetingName, screenPublicText } from "./name-screen.js";
 import { publicTextSql } from "./public-title.js";
@@ -317,6 +318,7 @@ export interface AgendaItemReceipt {
 
 function itemOf(r: Row): ReceiptAgendaItem {
   const shown = (v: unknown) => screenPublicText(str(v));
+  const from = outcomeSource(str(r["i_outcome"]), str(r["i_outcome_raw"]));
   return {
     id: num(r["i_id"]),
     platform: text(r["i_platform"]),
@@ -327,8 +329,9 @@ function itemOf(r: Row): ReceiptAgendaItem {
     matterType: str(r["i_matter_type"]),
     action: shown(r["i_action"]),
     outcome: str(r["i_outcome"]),
-    outcomeText: outcomeSentence(str(r["i_outcome"]), str(r["i_action"])),
-    outcomeRaw: shown(r["i_outcome_raw"]),
+    outcomeText: outcomeSentence(str(r["i_outcome"]), str(r["i_action"]), from),
+    // Our loader's note, not the platform's words: the action itself is shown on its own line.
+    outcomeRaw: from === "action" ? null : shown(r["i_outcome_raw"]),
     supersededAt: str(r["i_superseded_at"]),
     firstSeenAt: text(r["i_first_seen"]),
     updatedAt: text(r["i_updated"]),
@@ -356,7 +359,7 @@ export async function agendaItemReceipt(
                 -- agendaCrosscheckStatus and the publishing gate read it.
                 (SELECT CASE WHEN json_extract(f.detail, '$.treeKey') IS NOT ${treeKeySql("i.meeting_id")}
                               OR json_extract(f.detail, '$.url') IS NOT m.agenda_url
-                             THEN 'stale' ELSE f.status END || '|' || f.ran_at
+                             THEN 'stale' ELSE f.status END || '|' || ${verdictCheckedAtSql("f")}
                  FROM flow_runs f
                  WHERE f.flow = '${AGENDA_CROSSCHECK_FLOW}'
                    AND f.subject_id = 'meeting:' || i.meeting_id AND f.status IN (${verdicts})

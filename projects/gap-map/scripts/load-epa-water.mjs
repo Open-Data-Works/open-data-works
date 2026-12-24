@@ -54,8 +54,9 @@ import {
   validateWaterRow,
   windowStart,
 } from "../core/dist/index.js";
+import { politeFetcher } from "./lib/polite-request.mjs";
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
+const { politeFetch } = politeFetcher();
 const PART_BYTES = 32 * 1024 * 1024;
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
@@ -130,10 +131,7 @@ async function sha256File(path) {
 }
 
 async function download(url, path) {
-  const res = await fetch(url, {
-    headers: { "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(30 * 60_000),
-  });
+  const res = await politeFetch(url, { timeoutMs: 30 * 60_000 });
   if (!res.ok || !res.body) throw new Error(`download failed: HTTP ${res.status} ${url}`);
   await pipeline(Readable.fromWeb(res.body), createWriteStream(path));
 }

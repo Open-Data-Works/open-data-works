@@ -34,7 +34,7 @@ import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { markStopping, onStopSignal } from "./lib/proxy-relaunch.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
-import { endRefusals, refusalOf, robotsRefusal, pageServed } from "./lib/platform-refusal.mjs";
+import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
@@ -46,10 +46,10 @@ import {
   USER_AGENT,
 } from "./lib/polite.mjs";
 import { statusFailure } from "./lib/vendor-status.mjs";
+import { askRobots, followRedirects, redirectOf } from "./lib/redirects.mjs";
 import {
   MAX_MEETING_RESPONSE_BYTES,
   MAX_ROLLCALLS_PAGE,
-  RefusalStop,
   legistarVotesUrl,
   parseLegistarVotes,
 } from "../core/dist/index.js";
@@ -125,7 +125,7 @@ async function fetchRaw(url, accept) {
     return await withDeadline(
       (async () => {
         const res = await fetch(url, {
-          redirect: "follow",
+          redirect: "manual",
           headers: { "User-Agent": USER_AGENT, Accept: accept },
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
@@ -134,6 +134,7 @@ async function fetchRaw(url, accept) {
         return {
           status: res.status,
           finalUrl: res.url || url,
+          redirect: redirectOf(res, url),
           contentType: res.headers.get("content-type") ?? "",
           body,
         };
@@ -146,15 +147,27 @@ async function fetchRaw(url, accept) {
   }
 }
 
-const refusals = new RefusalStop();
+const refusals = await startRefusals(args);
 
 /** {page} or {failure, robotsRefused?, fatal?}. Fatal: the pass stops (robots, crawl-delay). */
 async function politeFetch(url) {
+  const { origin } = new URL(url);
+  // The robots.txt read here is this one host's, so nothing else is asked.
+  const stays = (at) => new URL(at).origin === origin;
+  const offSite = "redirected_off_host";
+  const ask = (req) => (stays(req.url) ? askOnce(req.url) : { failure: offSite });
+  return followRedirects({ url }, ask, { stays, offSite });
+}
+
+async function askOnce(url) {
   const origin = new URL(url).origin;
   if (!robots || Date.now() - robotsAt > ROBOTS_TTL_MS) {
-    const wait = lastHit + 2_000 - Date.now();
-    if (wait > 0) await sleep(wait);
-    const r = await fetchRaw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
+    const turn = async () => {
+      const wait = lastHit + 2_000 - Date.now();
+      if (wait > 0) await sleep(wait);
+      lastHit = Date.now();
+    };
+    const r = await askRobots(origin, (at) => fetchRaw(at, "text/plain,*/*;q=0.5"), turn);
     lastHit = Date.now();
     if (!r) return { failure: "no_answer" };
     const refused = robotsRefusal("legistar", r, origin);
@@ -173,12 +186,11 @@ async function politeFetch(url) {
   const page = await fetchRaw(url, "application/json,*/*;q=0.5");
   lastHit = Date.now();
   if (!page) return { failure: "no_answer" };
+  if (page.redirect) return { page };
   if (isWall(page)) return { failure: `wall_${page.status}` };
   const bad = statusFailure(page.status, { stopOn5xx });
   if (bad) return bad;
   if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
-  if (new URL(page.finalUrl).origin !== origin) return { failure: "redirected_off_host" };
-  pageServed(origin);
   return { page };
 }
 
@@ -229,7 +241,6 @@ const totals = {
 };
 const summary = [];
 let noAnswerStreak = 0;
-const refusedClients = new Set();
 
 async function recordFailure(item, url, failure) {
   totals.failures[failure] = (totals.failures[failure] ?? 0) + 1;
@@ -253,8 +264,8 @@ async function readItem(item) {
     totals.skipped++;
     return;
   }
-  // This client refused: its other items wait for the next run.
-  if (refusedClients.has(item.tenant)) {
+  // This client refused, now or in an earlier run: its items wait.
+  if (refusals.stopped("legistar") || refusals.refused("legistar", item.tenant)) {
     totals.left++;
     return;
   }
@@ -264,7 +275,6 @@ async function readItem(item) {
   refusals.note("legistar", item.tenant, r.page ? null : (refused ?? r.failure));
   if (refused) {
     noAnswerStreak = 0;
-    refusedClients.add(item.tenant);
     refusals.hold(
       "legistar",
       item.tenant,

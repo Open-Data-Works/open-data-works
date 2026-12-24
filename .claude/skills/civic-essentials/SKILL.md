@@ -61,6 +61,8 @@ re-derives `government_essentials`:
   count), or the page's own title/headings name the category, or ≥ 3 body mentions, or the
   address names it and the page mentions it once. Site navigation, header and footer are
   stripped first, so a menu entry never confirms a page.
+  Dated agendas or minutes in a page's drop-down lists count too (`listedMeetingDocuments`, three or more;
+  Schoharie County NY's document pages for its towns, 2026-12-24).
 - **rejected** — 404/410, a soft 404, or readable content with no sign of the category. A
   vendor's "nothing here" answer is a soft 404 even on a portal address (`VENDOR_EMPTY_SHELLS`,
   `essentials-verify.ts`): Legistar answers 200 "Invalid parameters!" on every path of a
@@ -154,7 +156,7 @@ NY's budget table is built by script). Etiquette (chief's ruling 2026-12-02): a 
 view. Our User-Agent; the host's delay first and one render per host at a time; robots.txt checked
 for every request the browser makes (a disallowed script or data call is not fetched); no images,
 fonts, css, beacons, websockets or analytics hosts; ≤ 60 requests; 60 s; walls never worked around.
-Redirect hops are followed by the browser unchecked (known gap). The rendered copy is kept beside
+A redirect's next address is checked before it is asked, like any other. The rendered copy is kept beside
 the raw page (`…-rendered.html`); flow_runs logs `rendered_documents`. A posting pass whose browser
 cannot start exits 1 before fetching; a dry run holds such pages pending. `--no-render` (also on
 `essentials-wave.mjs`) judges them on their HTML.
@@ -252,13 +254,14 @@ The api worker's cron also verifies layer 2 locations (`verifyEssentialsBatch`,
 `ESSENTIALS_VERIFY_BATCH` pending locations (wrangler.toml `[vars]`; `"0"` or unset pauses it; at
 most 40), one per host, so ticks a minute apart keep every host's delay. Same etiquette and the same
 `recordVerifications` path as `essentials-verify.mjs` (flow `essentials_verify`, method `cron`):
-honest User-Agent, robots.txt with Crawl-delay (≤ 30 s waited before the page; over 30 s is `blocked_robots`; a Cloudflare 52x page is no answer, so an incident trips the outage guard; the homepage and tenant-probe checks are skipped when the delay is over 6 s), 60 s per location, aborted at its end, a 3 MB cap per page and no body read for a document, walls
+honest User-Agent, robots.txt of every host a redirect leads to (`PoliteGetter`) with Crawl-delay (≤ 30 s waited before the page; over 30 s is `blocked_robots`; a Cloudflare 52x page is no answer, so an incident trips the outage guard; the homepage and tenant-probe checks are skipped when the delay is over 6 s), 60 s per location, aborted at its end, a 3 MB cap per page and no body read for a document, walls
 recorded and never worked around, no answer an attempt (three make it unreadable), a tick where
 over 80% (and ≥ 10) got no answer reports nothing, the tenant probe and the homepage-echo check.
 It never renders: a budget page a guard would reject on its HTML is left pending, logged
 `render_held` once, and the cron leaves it alone until `essentials-verify.mjs` (which has a
 browser) judges it. Logs `essentials verify tick` (`checked`, `confirmed`, `rejected`,
-`unreadable`, `held`, `noAnswer`) in Workers Logs. Requeue in chunks of a few thousand, not all at
+`unreadable`, `held`, `noAnswer`, `blockedByRobots`, `robotsUnreachable`: robots.txt gave a server
+error, so no page was asked for) in Workers Logs. Requeue in chunks of a few thousand, not all at
 once: the queue sorts every pending row.
 
 ## The cron refills its own queue (no feeder agent)
@@ -275,7 +278,7 @@ confirmed before 2026-12-02, `budget-guards-2026-12`), strict (ops 28, elections
 confirmed before 2026-12-16, `strict-guards-2026-12`), with News Flash listings (ops 31,
 `newsflash-2026-12`) drained before strict. A cohort row on a host that blocks the Worker
 (CivicClerk, Legistar: `WORKER_BLOCKED_HOST_RE`) is logged `skipped_worker_blocked` and never
-sent to the cron; recheck those with `essentials-verify.mjs` from a session. A location already requeued under the cohort's
+sent to the cron, nor to a session: a refusal is final for every reader (`core/src/site-refusals.ts`). A location already requeued under the cohort's
 reason, by hand or by the cron, is not listed again; an address verification refuses is logged
 `skipped_refused` under the same reason and left alone. A cohort found empty is not read again for
 `COHORT_RECHECK_HOURS` (24; flow `essentials_requeue_cohort`): each read costs the whole category. It logs `essentials auto-requeue tick`
@@ -350,6 +353,12 @@ of tries: the site then holds no crawl reading, like any walled site (research r
 search results). `essentials-recrawl-scope` lists only sites never requested for their current
 website, so re-running it after a batch never re-sends (and re-supersedes) finished sites. The re-crawl records its own guesses and absences like any
 crawl; earlier locations keep their verdicts (a URL already proposed is not proposed twice).
+
+**Links are read from the page's `<base href>`** (`pageBaseUrl`, `core/src/html.ts`, 2026-12-24). Until
+then the crawler read them from the page's own folder, so on sites that declare a base (Revize) every
+link of a page below the root was a 404 (`/townships/evart/new_residents/…`). Sites to crawl again: those
+with a rejected `.php` location found on a page below the root. Never resolve a page's links with
+`new URL(href, pageUrl)`.
 
 A fix SQL cannot see needs its list built another way. For the page-size cut (`compactHtml`,
 Nov 2026: a page over `MAX_PAGE_CHARS` used to lose every link behind a huge inline `<head>`), the
@@ -576,7 +585,7 @@ absences).
 
 ## Crawl etiquette (never relaxed)
 
-- Our real User-Agent (`CivicLedger/1.0 opendataworks.org`). Never another one.
+- Our real User-Agent (`USER_AGENT` in `core/src/polite-get.ts`, one for all readers). Never another one.
 - robots.txt: our token's group, else `*`; wildcards; Crawl-delay honoured, ≥ 2 s per host.
   A Revize site's robots.txt allows search engines only — record `blocked_robots`.
 - A robots.txt Crawl-delay above 30 s (`MAX_CRAWL_DELAY_MS`) asks crawlers to go slower than any run
@@ -722,13 +731,15 @@ document text; local-government copyright varies by state.
    - **Run marker** (`core/src/run-marker.ts`): one long run at a time. `meetings-load.mjs` (every
      mode), `meetings-reload.mjs`, `meetings-discover.mjs`, `meetings-reshape.mjs`,
      `agenda-items-load.mjs`, `agenda-reread.mjs`, `agenda-crosscheck.mjs`, `agenda-rollcalls.mjs` and
-     `agenda-items-reshape.mjs`, dry runs too, take it before their first request; exit 3 names the
+     `agenda-items-reshape.mjs`, dry runs too, take it before their first request. So do
+     `meetings-page-reread.mjs`, `meetings-link-recheck.mjs` and `meetings-link-sweep.mjs`, for
+     their own pace with each website, but not with `--dry-run`, `--plan` or `--post`. Exit 3 names the
      run that has it and since when: wait for that one. A run that ends or fails gives it back; a killed one frees it
      `RUN_MARKER_EXPIRY_MINUTES` after its last sign of life; never free it by hand. Without it (the
      api is down or not yet deployed) a script does not start, exit 1; a refresh that fails later
      never stops a run. A script started by one that has it shares it. Not covered, so still yours
      to keep apart: a dry run with no admin key (it says so), an older checkout, and the
-     scripts that read documents or check pages (`meetings-doc-text`, `meetings-link-sweep`,
+     scripts that read documents or check pages (`meetings-doc-text`,
      `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
      or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
      `agenda-votes-attribution`).
@@ -741,7 +752,7 @@ document text; local-government copyright varies by state.
      for the marker. Any other run that holds it is waited for: `meetings-load.mjs`, or a run that
      starts the agenda load itself (`agenda-reread.mjs`, `meetings-discover.mjs`) and gives the
      marker its own name.
-3. **Dry run first** (no admin key, nothing written but the run marker when there is a key): `--sources sources.tsv --out DIR` with lines
+3. **Dry run first** (no admin key, except for Legistar and AgendaCenter; nothing written but the run marker and refusals when there is a key): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
 4. **Depth (migration 0021, ADR 0026).** Each load also writes `meeting_details` (meeting type,
@@ -953,7 +964,7 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      carries it with `links_checked_on`. Every other withheld kind (link not confirmed, only a video, a
      scan) needs its own blind check at 95% before it gets a value. The weekly recheck covers
      `document_read` rows only: sweep a state again before its labelled links are 90 days old.
-   - **Read the pages again** (chief, 2026-12-23): every day, after the nightly export, `ADMIN_SECRET=proxy-injected
+   - **Read the pages again** (chief, 2026-12-23): every day, `ADMIN_SECRET=proxy-injected
 node projects/gap-map/scripts/meetings-page-reread.mjs` (`--dry-run` says what is due). It sends up to
      `REREAD_SEND_MAX` pages not read for `REREAD_CYCLE_DAYS` days back to verification, the governments whose latest
      meeting is oldest first; the verify cron fetches them. Then it reads every copy newer than our last read and
@@ -1046,7 +1057,8 @@ cancelled meeting is renamed "CANCELLED MEETING". A meeting the platform deletes
 `meetings`; `meeting_details.withdrawn_at` marks it (step 4).
 
 **iQM2** (`<place>.iqm2.com`, tenant e.g. `bullochga`; allowed by the chief 2026-12-23; not loaded
-until its hand check passes, `UNCHECKED_MEETING_PLATFORMS`). One page holds a whole window
+until its hand check passes, `UNCHECKED_MEETING_PLATFORMS`; the first one did not,
+`docs/audits/iqm2-meetings-check-2026-12-23`). One page holds a whole window
 (`/Citizens/Calendar.aspx?From=&To=`), each meeting with the platform's own id; its status says when
 it is cancelled. robots.txt asks for 60 s between requests: the loader waits that long here
 (`maxPlatformDelayMs`; 30 s elsewhere is the most) and stops at the first refusal. A video has no
@@ -1220,7 +1232,7 @@ chief's go-ahead and a hand check per the rule.
    starting new meetings in time and prints `stopped ... resume with the same --not-read-since`,
    and `--after-id N` starts past a meeting id (a `progress ... last N` line). It does not
    start beside the roll-call pass (**Run marker**): one client on webapi.legistar.com at a time.
-2. **Dry run first** (no admin key, nothing written): `--tenants tenants.tsv --out DIR` with lines
+2. **Dry run first** (no admin key, except for Legistar and AgendaCenter; nothing written but refusals): `--tenants tenants.tsv --out DIR` with lines
    `platform<TAB>tenant`; meetings come from each tenant's own listing (`--per-tenant`, most recent
    with an agenda); read `DIR/summary.json`.
 3. **What is kept** (`parseAgendaItems`): only items the platform numbers (`isItemNumber`: "2.13",
@@ -1248,7 +1260,7 @@ chief's go-ahead and a hand check per the rule.
    them in an agenda without real sections (Parker CO's advisory boards): those are its items. A
    CivicClerk row with nothing under it and a motion of its own is an item, never a heading
    (Hilton Head's "8. Adjournment"; 423 such rows with 2,614 votes had been superseded). A
-   CivicClerk row that groups numbered or filed rows and decides nothing (no motion, result, published file or description; an ALL CAPS name or ≤ 4 words with no digit) is a heading (St. Lucie Co's department rows "11.A PUBLIC WORKS"; Grove City's "C.1 City of Grove City"). A row named only like a file label ("Exhibit", "Attachments", "Staff Report"), with no rows under it and no motion, is not an item (Limestone Co's "5.a Exhibit"). A list
+   CivicClerk row that groups numbered or filed rows and decides nothing (no motion, result, published file or description; an ALL CAPS name or ≤ 4 words with no digit) is a heading (St. Lucie Co's department rows "11.A PUBLIC WORKS"; Grove City's "C.1 City of Grove City"). So is a longer name that can only head a list ("Consider the following ...:", "Consent Items (9.B.1 - 9.B.14)", "Report from the ... Committee"), and a section name on a closed list ("Minutes", "Bills & Claims", "Other - Consent") over rows with a file number and no outline number: those rows were dropped as its labels before 2026-12-24 and are its items. Read blind on fresh meetings: 41 of 41 such headings right; when unsure the row stays an item (31 of 79 kept rows read as headings), and a heading with nothing under it always stays, or its text would vanish. Where the nearest section name would leave an outer one nowhere in the meeting, the section reads both ("Liquor Licenses: 1. Renewals", `withOuterHeadings`; chief's ruling 2026-12-24). A row named only like a file label ("Exhibit", "Attachments", "Staff Report"), with no rows under it and no motion, is not an item (Limestone Co's "5.a Exhibit"). A list
    pasted into a CivicClerk name is not part of the title (Winnebago). A child whose own outline
    number already carries its parent's is not prefixed again (Bethel's "4.1" under "4.", not
    "4.4.1"). A
@@ -1258,7 +1270,7 @@ chief's go-ahead and a hand check per the rule.
    agenda. Items a later successful read no longer lists are marked, never deleted (migration 0025: `superseded_at`, `superseded_reason` `not_listed`, `superseded_snapshot_id` = the read's snapshot); an item listed again is unmarked; a read listing nothing marks nothing. Every reader (status, any export) skips marked rows. After a parser fix, re-read the affected meetings (without `--pending`) so old rows get marked.
 4. **Outcomes and votes.** Legistar `EventItemPassedFlag` 1 → `passed` unless the action puts the item off (`isDeferralAction`: held, hold, tabled, continued, referred, ... → none; Milwaukee's flag-1 "HELD TO CALL OF THE CHAIR"), 0 → `failed`; with no flag, the action text decides (`outcomeFromAction`: "approved on the Consent Calendar" → `passed`, "denied" → `failed`; tabled, referred, withdrawn, received and filed → none; `outcome_raw` = `action: ...`; the roll-call pass skips these, Legistar recorded no vote on them); CivicClerk's
    minutes motions: `passFail` 1 → `passed`, any other non-zero → `other` (its meaning is not
-   verified); a consent motion on a section ("Approve Consent Agenda Items 4A through 4J") gives every item under it without a motion of its own that result and those named votes (other section motions, "Close the public hearing", are not passed down); eScribe's agenda view records none. **An outcome is the motion's, not the item's**: a passed motion to deny is stored `passed`. Never print it alone: use `outcomeSentence`, or `outcomeReading` before saying an item passed (`core/src/agenda-outcome.ts`; measured in `docs/audits/agenda-outcome-2026-12-23/`). Votes: `AGENDA_VOTE_VALUES` from the platform's
+   verified); a consent motion on a section ("Approve Consent Agenda Items 4A through 4J") gives every item under it without a motion of its own that result and those named votes (other section motions, "Close the public hearing", are not passed down; with several motions, or one that leaves items out, an item takes those that name it, else the one on the whole section, else none; a motion counts only when all its words are read, so a wording not known gives no result: add it, with a test, to `core/src/consent-motions.ts`); eScribe's agenda view records none. **An outcome is the motion's, not the item's**: a passed motion to deny is stored `passed`. Never print it alone: use `outcomeSentence`, or `outcomeReading` before saying an item passed (`core/src/agenda-outcome.ts`; measured in `docs/audits/agenda-outcome-2026-12-23/`). Votes: `AGENDA_VOTE_VALUES` from the platform's
    value (`vote_raw` keeps it); CivicClerk lists names per motion (`motion_seq`); a re-read replaces an item's CivicClerk votes
    (corrected minutes), and a Legistar roll-call post replaces that item's roll call (an empty one never erases it).
 
@@ -1316,7 +1328,7 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    re-read the platform for it. Measure first: replay stored answers old vs new parser (`GET
    /admin/agenda-items/snapshot/:id` returns one stored answer) and hand-read a random sample of
    the changes, counting per tenant the rows whose section is lost or moved. Then `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-reshape.mjs
-   [--platform legistar|civicclerk] [--samples FILE] [--keep-dropped] [--kept-ids FILE]` (dry run: meetings and rows that would change, sample rows) and with
+   [--platform legistar|civicclerk] [--samples FILE] [--keep-dropped] [--kept-ids FILE] [--ids FILE]` (dry run: meetings and rows that would change, sample rows) and with
    `--apply --gate FILE`. **The gate (every reshape):** the dry run returns every row whose section
    is lost, moved or gained and every row dropped or listed, prints them per tenant, and with `--gate FILE` writes them with a seeded
    sample of each kind (`RESHAPE_GATE` in `core/src/reshape-gate.ts`: 30 a kind, or all when fewer,
@@ -1327,6 +1339,8 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    at least 95% right, and stores it in R2 (`gates/agenda-reshape/<sha256>.json`). The write itself is
    gated: `dry_run: false` needs that `gate_id`, and a meeting with any section change, dropped or
    listed row the gate does not hold, row by row, is not written (409: dry-run and judge again).
+   `--ids FILE` (one meeting id a line) limits a run to those meetings: the gate keeps the list, and an apply
+   without the same list is refused.
    `flow_runs.detail.gate` names the gate of every reshaped meeting. Not gated: a row that changes
    only its number, title, tags or files. One wrong pattern in one tenant is a parser
    bug even when the gate passes: fix it and dry-run again. The reason: on 2026-12-21 a reshape took
@@ -1342,6 +1356,23 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    touches Legistar roll calls (CivicClerk votes come in the same answer and are re-written from
    it). Never run it while a full (non-`--pending`) Legistar loader run is going:
    a read landing between its select and its write would be overwritten by the older answer.
+   **CivicClerk verdicts over a reshape** (`core/src/agenda-verdict-carry.ts`): a changed meeting
+   keeps its cross-check verdict only when it was current, names the raw answer the reshape reads
+   (`treeSnapshotId`), and every live item has the same number, title and own heading. It is recorded
+   as a new `agenda_crosscheck` row, method `carried`, with `carriedFrom` (the original check's id and
+   date). It is not a new check: date a verdict with `verdictCheckedAtSql`, never `ran_at`.
+   Any other changed meeting becomes `not_checked`: run the cross-check after the reshape. The totals
+   print `verdicts` by fate and `droppedByReason` (`DROP_REASONS`; the gate file has each dropped
+   row's reason and title).
+   **Busy database:** `--apply` pauses 2 s after each page that wrote (`--pause-ms`). When D1 is
+   overloaded, a run waits a minute, and stops at the third time. Go on with `--after-id`
+   (`--apply`) or `--resume PARTIAL_GATE --gate NEW_FILE` (dry run; the gate file is saved every 10
+   pages). A carry is recorded before the items are written, so a write that fails part-way finds it
+   again when the page is repeated.
+   **Known misreads of the vote rule** (`approvedByVote`; blind read of 120 rows on 2026-12-24, 117
+   right): `passed` can be wrong when (1) the motion is recorded on the wrong row, e.g. minutes that
+   carry another item's motion, or a roll call saved as a vote to "approve"; (2) a bare "Approved"
+   may have approved what the item's text recommends, such as a continuance.
 
    **Daily re-read** (outcomes and roll calls arrive with the minutes): one command, nothing to
    judge. `ADMIN_SECRET=proxy-injected GAPMAP_API_URL=... node projects/gap-map/scripts/agenda-reread.mjs`
@@ -1360,9 +1391,19 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    after its name screen): never retry it another way. It is one `flow_runs` row, flow
    `platform_refusal`, subject the platform; no source gets a failure, a hold or a mark for it, and
    their pages keep their honest last-read date. A client's own refusal is recorded only once the
-   platform has answered another client after it. A 401 or 403 on a vendor host's robots.txt is a
-   refusal too; for Legistar and AgendaCenter it is still read as "no rules", and each run prints how
-   robots.txt answered per platform and names the hosts that refused it but served the page. A meeting that keeps failing, or
+   platform has answered another client after it. **Legistar** is one host for all its clients
+   (`core/src/client-refusals.ts`): a client that answers 401 or 403 is written down at once and left
+   alone by every reader for 30 days, and 5 different clients in one run, any 429 or a refused
+   robots.txt close the host to every reader for 24 hours. A client that refused the last time too is
+   closed for 30 days again and does not count toward the 5. The queues leave them out, and each loader
+   reads `GET /admin/meetings/client-refusals` first. **AgendaCenter** clients are read on their own
+   websites, so each site speaks for itself (chief, 2026-12-24): any 401, 403, 429 or challenge, on a
+   page or on robots.txt, closes that site's AgendaCenter for 30 days in the same way, and never the
+   platform (refusals in a row, as above, still end the run, and each of those sites stays closed). It
+   is noted for the host too (flow `site_refusal`, `core/src/site-refusals.ts`), so no other reader asks that website. Without the api key neither platform is asked, dry runs included. Hand
+   checks (`check-fetch`, `check-harness`) and `packet-minutes.mjs` keep both rules, for `/AgendaCenter` pages only. A refusal
+   found in the log later: `POST /admin/meetings/client-refusal` with its time in `at`. A 401 or 403
+   on a robots.txt is a refusal on every platform, and each run prints how robots.txt answered. A meeting that keeps failing, or
    that CivicClerk keeps listing with no agenda (`no_agenda`) or not at all (`not_listed`; both logged with status `no_agenda`, not as failures), is
    asked for again after 1, 2, 4, 8, then 16 days (`--backoff`). `--count` lists what is due and
    asks no platform. The rules are in `core/src/agenda-reread.ts`.
@@ -1482,7 +1523,7 @@ projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] 
     meeting. Nothing compares a new or re-read meeting by itself, so its items stay
     `not_checked`, and an unedited template among them is published, until the cross-check runs. `GET /admin/agenda-items/status?part=crosscheck`
     reports verdict counts and publishable items by platform under `crosscheck`. After a
-    CivicClerk re-read, run the cross-check again (pending picks up the changed trees). Publishing
+    CivicClerk re-read or reshape, run the cross-check again (pending picks up the changed trees). Publishing
     itself is the principal's decision.
 
 ## What not to do

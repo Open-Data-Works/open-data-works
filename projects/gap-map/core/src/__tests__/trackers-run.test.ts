@@ -3,32 +3,61 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildScriptTree } from "./script-tree.js";
 
-const SCRIPT = resolve(__dirname, "../../../scripts/trackers.mjs");
+let tree: ReturnType<typeof buildScriptTree>;
+beforeAll(() => {
+  tree = buildScriptTree();
+}, 180_000);
 const NAME = "Zelmira Zquorvath"; // pr-gate: allow (invented name)
 const root = mkdtempSync(join(tmpdir(), "trackers-run-"));
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(root, { recursive: true, force: true });
+  tree?.cleanup();
+});
 
 const dir = join(root, "work");
 const home = join(root, "home");
 const run = (...args: string[]) =>
-  execFileSync("node", [SCRIPT, ...args, "--dir", dir, "--home", home, "--topic", "demo"], {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      ADMIN_SECRET: "test",
-      GAPMAP_API_URL: "http://127.0.0.1:1",
-      NODE_NO_WARNINGS: "1",
+  execFileSync(
+    "node",
+    [join(tree.scripts, "trackers.mjs"), ...args, "--dir", dir, "--home", home, "--topic", "demo"],
+    {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        ADMIN_SECRET: "test",
+        GAPMAP_API_URL: "http://127.0.0.1:1",
+        NODE_NO_WARNINGS: "1",
+      },
     },
-  });
+  );
 const committed = () =>
   readdirSync(join(home, "demo"))
     .map((f) => readFileSync(join(home, "demo", f), "utf8"))
     .join("\n");
 
-describe("trackers.mjs", () => {
+describe("trackers.mjs", { timeout: 30_000 }, () => {
+  it("masks every item text read from the public files, before a reader or a ledger sees it", () => {
+    const files = join(root, "export");
+    mkdirSync(files);
+    const said = `Appeal by ${NAME}`;
+    writeFileSync(join(files, "manifest.json"), JSON.stringify({ build_date: "2026-12-24", files: [] })); // prettier-ignore
+    writeFileSync(join(files, "odw-agenda-items.csv"), `item_id,meeting_id,government_id,section,title,matter_file,action\n1,2,3,${said},"${said}, 12 Elm Street, of the ordinance",${said},Approve the appeal by ${NAME}\n`); // prettier-ignore
+    writeFileSync(join(files, "odw-meetings.csv"), `meeting_id,body,title\n2,${said},${said}\n`);
+    writeFileSync(join(files, "odw-governments.csv"), "government_id,name,state,population\n3,TOWN,OH,10\n"); // prettier-ignore
+    const url = pathToFileURL(join(tree.scripts, "lib/trackers-export.mjs")).href;
+    // In a process of its own: vitest cannot import from a folder outside the repository.
+    const code = `const { readExport } = await import(${JSON.stringify(url)}); console.log(JSON.stringify((await readExport(${JSON.stringify(files)}, () => true)).items));`; // prettier-ignore
+    const out = execFileSync("node", ["--input-type=module", "-e", code], { encoding: "utf8" });
+    const items = JSON.parse(out) as { title: string }[];
+    expect(items).toHaveLength(1);
+    expect(items[0]!.title).toContain("Appeal by [name withheld]");
+    expect(JSON.stringify(items)).not.toMatch(/Zquorvath|Elm Street/);
+  });
   it("writes no private name: not from a title, a stored motion, a reader's reason or a verdict", () => {
     const keep = `Appeal by ${NAME}, 12 Elm Street, of the ordinance on data centers that the commission adopted`;
     const drop = `Appeal by ${NAME} about data centers`;

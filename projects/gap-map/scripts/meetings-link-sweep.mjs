@@ -16,6 +16,9 @@
 // sends such a file's answers and fetches nothing; each keeps the time it was checked.
 // --dry-run fetches and classifies but posts nothing; --out writes every answer as JSON.
 //
+// A sweep that fetches and posts takes the run marker (exit 3: another run has it). --dry-run and
+// --post do not: whoever runs those keeps them apart from other runs.
+//
 // Etiquette, never relaxed (scripts/lib/polite.mjs): our real User-Agent; robots.txt honoured
 // on every redirect hop (a link it disallows is recorded unknown/blocked_robots, not fetched); at
 // least 2 s, or the site's Crawl-delay, between any two requests to one host (robots.txt included); a bot wall is recorded unknown/blocked_waf and
@@ -24,7 +27,10 @@
 // HTML, plain-text or untyped answer, the first 32 KB are read.
 import { readFileSync, writeFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
+import { metRefusal } from "./lib/polite-request.mjs";
+import { refusalsRecorded, refusingSites } from "./lib/refusing-sites.mjs";
 import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker } from "./lib/run-marker.mjs";
 import {
   USER_AGENT,
   allowed,
@@ -35,6 +41,7 @@ import {
   sleep,
   MAX_CRAWL_DELAY_MS,
   MIN_DELAY_MS,
+  NO_ROBOTS,
 } from "./lib/polite.mjs";
 import { LINK_KINDS, MAX_LINK_CHECKS_POST, classifyLinkCheck } from "../core/dist/index.js";
 
@@ -65,6 +72,9 @@ if (!Number.isInteger(concurrency) || concurrency < 1 || !Number.isInteger(limit
   process.stderr.write("--concurrency must be ≥ 1 and --limit ≥ 0\n");
   process.exit(2);
 }
+// Two sweeps at once would each keep their own pace with the same website. A script that started this
+// one shares its marker, and this one keeps it alive while that script waits.
+if (!dryRun && !postFile) await holdRunMarker(args);
 const onlyIds = idsFile ? new Set(JSON.parse(readFileSync(idsFile, "utf8")).map(Number)) : null;
 // A dry run that reads no rows from the api needs no admin key.
 const call = dryRun && !state ? null : adminClient(args, { timeoutMs: API_TIMEOUT_MS });
@@ -72,6 +82,7 @@ const answers = [];
 const heartbeat = startHeartbeat(() => ({ checked: answers.length }));
 
 // ── Which links need a check ────────────────────────────────────────────────────────────────
+const governmentIds = new Set();
 const urls = new Set(urlsFile ? JSON.parse(readFileSync(urlsFile, "utf8")) : []);
 let rows = 0;
 let afterId = 0;
@@ -89,6 +100,7 @@ while (state) {
   for (const r of items) {
     if (onlyIds && !onlyIds.has(r.id)) continue;
     rows++;
+    if (r.government_id) governmentIds.add(r.government_id);
     for (const kind of LINK_KINDS) {
       const url = r[`${kind}_url`];
       // An api without the gate (before deploy) sends no `publish`: every link counts as unchecked.
@@ -116,7 +128,7 @@ function robotsFor(origin) {
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { wall: true };
-        return kind === "file" ? parseRobots(page.body) : { rules: [], delayMs: MIN_DELAY_MS };
+        return kind === "file" ? parseRobots(page.body) : NO_ROBOTS;
       })(),
     );
   }
@@ -199,13 +211,17 @@ async function politeTurn(url) {
 
 /** Hosts that showed a wall in this run: asked no more, whichever link leads there. */
 const refusedHosts = new Set();
+/** Sites that refused one of our readers before this run. */
+const refusedBefore = todo.length
+  ? await refusingSites(args, { governmentIds: [...governmentIds], urls: todo })
+  : () => false;
 
 async function check(url) {
   const base = { url, httpStatus: null, finalUrl: null, contentType: null, bodyStart: "" };
   let at = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     // Each hop, on any host, honours that host's robots.txt and delay.
-    if (refusedHosts.has(new URL(at).hostname)) return null;
+    if (refusedHosts.has(new URL(at).hostname) || refusedBefore(at)) return null;
     const turn = await politeTurn(at);
     if (turn.stop === "no_answer") return { ...base, finalUrl: at };
     if (turn.stop === "wall") return { ...base, finalUrl: at, wall: true };
@@ -324,7 +340,10 @@ await Promise.all(
         flush();
         heartbeat.notify();
         // A wall is that host's answer to us, not to one link.
-        if (reason === "blocked_waf") refusedHosts.add(new URL(seen.finalUrl ?? url).hostname);
+        if (reason === "blocked_waf") {
+          refusedHosts.add(new URL(seen.finalUrl ?? url).hostname);
+          metRefusal(seen.finalUrl ?? url);
+        }
       }
     }
   }),
@@ -338,4 +357,5 @@ const reasons = {};
 for (const a of answers)
   reasons[`${a.status}/${a.reason}`] = (reasons[`${a.status}/${a.reason}`] ?? 0) + 1;
 process.stdout.write(`done ${JSON.stringify({ state, dryRun, rows, ...totals, reasons })}\n`);
-process.exit(totals.failedPosts > 0 ? 1 : 0);
+await refusalsRecorded();
+process.exit(totals.failedPosts > 0 ? 1 : process.exitCode);

@@ -950,7 +950,38 @@ export function screenPublicText<T extends string | null>(text: T): T {
  * government's own words with the names in them, but the repository holds no private person's name.
  */
 export function repoText<T extends string | null>(text: T): T {
-  return (text === null ? null : (maskPrivate(text).titlePublic ?? text)) as T;
+  if (text === null) return text;
+  return (maskPrivate(text, officeHolders(text)).titlePublic ?? text) as T;
+}
+
+/** A name of two to four words, as an official's name stands before the office. */
+const NAME_WORDS = String.raw`(\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’.-]*){1,3})`;
+/** "Jane Roe, Planning & Zoning Director": a department's own words, never a company's. */
+const DEPARTMENT_OFFICE_RE = new RegExp(
+  String.raw`(?<!\p{L})${NAME_WORDS}\s*,\s*((?:(?:Planning|Zoning|Building|Code|Permits|Public|Works|Health|PH|Safety|Parks|Recreation|Finance|Budget|Community|Economic|Development|Housing|Human|Services|Resources|Engineering|Transportation|Utilities|Water|Police|Fire|and|&)\s+){1,5}(?:Director|Chief|Manager|Administrator|Officer|Coordinator|Strategist))(?!\p{L})`,
+  "gu",
+);
+/** "Jane Roe in Official Capacity as Example County Sheriff". */
+const OFFICIAL_CAPACITY_RE = new RegExp(
+  String.raw`(?<!\p{L})${NAME_WORDS},?\s+(?:[Ii]n|IN)\s+(?:(?:his|her|their|the)\s+)?[Oo]fficial\s+[Cc]apacity\s+as\s+(?:the\s+)?((?:\p{Lu}[\p{L}'’.]*\s+(?:of\s+)?){0,4}(?:Sheriff|Mayor|Clerk|Treasurer|Commissioner|Assessor|Auditor|Coroner|Constable|Judge|Attorney|Supervisor|Superintendent|Chief|Director|Manager|Administrator))(?!\p{L})`,
+  "gu",
+);
+
+/**
+ * The people a text names beside their own office, which screenTitle's rules do not read. Used for
+ * text bound for the repository: by repoText, and by the PR gate on the generated topic file.
+ */
+export function officeHolders(text: string): Set<string> {
+  return officialNameKeys(
+    [DEPARTMENT_OFFICE_RE, OFFICIAL_CAPACITY_RE].flatMap((re) =>
+      // The office too: "PH Strategist" itself reads as a name.
+      [...text.matchAll(re)].flatMap((m) => {
+        // In title case the match can begin before the name ("Agreement With Jane Roe").
+        const words = (m[1] ?? "").split(/\s+/);
+        return [m[2] ?? "", ...words.slice(0, -1).map((_, i) => words.slice(i).join(" "))];
+      }),
+    ),
+  );
 }
 
 /** Words of a board's own name: "Jane Roe Public Library Board" is a board, not a person. */

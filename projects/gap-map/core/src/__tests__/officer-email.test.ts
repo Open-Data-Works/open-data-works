@@ -14,6 +14,7 @@ import {
   type GovernmentIdentity,
 } from "../website-assess.js";
 import { acceptOnSource, followCivicLink } from "../website-verify.js";
+import { getterFor } from "./polite-test.js";
 
 const lexington: GovernmentIdentity = {
   name: "CITY OF LEXINGTON",
@@ -430,7 +431,7 @@ describe("followCivicLink: the contact page fallback (Lexington GA)", () => {
     const p = home(LEX_HOME());
     const a = assessHomepage(lexington, p);
     const { fn, urls } = siteFetch({ "https://lexingtonga.org/contact/": LEX_CONTACT });
-    const { assessment } = await followCivicLink(fn, lexington, p, a);
+    const { assessment } = await followCivicLink(getterFor(fn), lexington, p, a);
     expect(acceptOnSource("directory", a).verdict).toBe("inconclusive");
     expect(acceptOnSource("directory", assessment).verdict).toBe("accepted");
     expect(assessment.reasons).toContain("linked_civic:/contact/");
@@ -452,7 +453,7 @@ describe("followCivicLink: the contact page fallback (Lexington GA)", () => {
         "isp.example",
       ),
     });
-    const { assessment } = await followCivicLink(fn, lexington, p, a);
+    const { assessment } = await followCivicLink(getterFor(fn), lexington, p, a);
     expect(urls).toEqual([]);
     expect(acceptOnSource("directory", assessment).verdict).toBe("inconclusive");
   });
@@ -468,7 +469,7 @@ describe("followCivicLink: the contact page fallback (Lexington GA)", () => {
       const a = assessHomepage(lexington, p);
       const contact = `<p>Write to clerk@${host}</p>`;
       const { fn } = siteFetch({ [`https://${host}/contact/`]: contact });
-      const { assessment } = await followCivicLink(fn, lexington, p, a);
+      const { assessment } = await followCivicLink(getterFor(fn), lexington, p, a);
       expect(acceptOnSource("directory", assessment).verdict, title).toBe("inconclusive");
       // Nor through a government-section page on such a site.
       expect(
@@ -489,7 +490,7 @@ describe("followCivicLink: the contact page fallback (Lexington GA)", () => {
       "https://lexingtonga.org/contact/":
         "<p>Visit City Hall and meet the mayor and council. Email info@lexingtonga.org</p>",
     });
-    const { assessment } = await followCivicLink(fn, lexington, p, a);
+    const { assessment } = await followCivicLink(getterFor(fn), lexington, p, a);
     expect(acceptOnSource("directory", assessment).verdict).toBe("inconclusive");
     expect(assessment.reasons).toContain("linked_no_officer_email");
   });
@@ -502,7 +503,7 @@ describe("followCivicLink: the contact page fallback (Lexington GA)", () => {
     const p = home(body);
     const a = assessHomepage(lexington, p);
     const { fn, urls } = siteFetch({});
-    await followCivicLink(fn, lexington, p, a);
+    await followCivicLink(getterFor(fn), lexington, p, a);
     expect(urls).toContain("https://lexingtonga.org/government/");
     expect(urls).not.toContain("https://lexingtonga.org/contact/");
   });

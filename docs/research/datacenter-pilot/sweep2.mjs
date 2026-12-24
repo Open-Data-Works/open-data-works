@@ -1,3 +1,7 @@
+// DO NOT RUN. Kept as the record of how this research was done. It asks other people's sites
+// without today's rules (one polite reader, no site that refused us).
+throw new Error("Do not run: kept as a record. Use projects/gap-map/scripts/check-fetch.mjs");
+
 // Company-name sweep (follow-up to sweep.mjs). Read-only. Real UA; robots.txt read per host and
 // obeyed with the repo's parser (projects/gap-map/scripts/lib/polite.mjs); >= 2 s per host or
 // its Crawl-delay; walls (401/403/429) recorded, never worked around.

@@ -17,6 +17,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { option } from "./lib/admin.mjs";
 import { inGovTownshipAddresses } from "../core/dist/index.js";
+import { RobotsRefused, politeFetcher } from "./lib/polite-request.mjs";
 
 const args = process.argv.slice(2);
 const rowsFile = option(args, "rows", "");
@@ -37,17 +38,17 @@ async function dnsExists(host) {
   return Boolean(body.Answer?.length);
 }
 
+const { politeFetch } = politeFetcher();
 async function pageTitle(url) {
   try {
-    const res = await fetch(url, {
-      redirect: "follow",
-      headers: { "user-agent": "Mozilla/5.0 (compatible; OpenDataWorks research)" },
-      signal: AbortSignal.timeout(20000),
-    });
+    const res = await politeFetch(url, { timeoutMs: 20_000 });
     if (res.status !== 200) return { status: res.status, title: null };
     const html = (await res.text()).slice(0, 200000);
     return { status: 200, title: /<title>([\s\S]*?)<\/title>/i.exec(html)?.[1].trim() ?? null };
-  } catch {
+  } catch (err) {
+    // Closed by in.gov itself: no township's page can be read. Closed where one redirects: that one.
+    if (err instanceof RobotsRefused && new URL(err.url).host === new URL(url).host) throw err;
+    if (err instanceof RobotsRefused) return { status: "closed by robots.txt", title: null };
     return { status: null, title: null };
   }
 }

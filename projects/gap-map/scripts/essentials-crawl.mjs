@@ -16,6 +16,7 @@
 // wall (403/429 or a challenge page) is recorded as blocked_waf and never worked around.
 import { writeFileSync, readFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
+import { withoutRefusing } from "./lib/refusing-sites.mjs";
 import { logUncaught, retryStats, runState, startHeartbeat, withRetry } from "./lib/retry.mjs";
 import {
   allowed,
@@ -26,7 +27,7 @@ import {
   resolve,
   sleep,
   MAX_CRAWL_DELAY_MS,
-  MIN_DELAY_MS,
+  NO_ROBOTS,
 } from "./lib/polite.mjs";
 import {
   MAX_CRAWL_PAGES,
@@ -42,6 +43,7 @@ import {
   inScope,
   orderSitemaps,
   sitemapLocs,
+  siteHostOf,
 } from "../core/dist/index.js";
 
 const MAX_SITEMAP_FETCHES = 4;
@@ -73,35 +75,50 @@ async function crawl(site) {
   };
   const origin = new URL(site.url).origin;
   const deadline = Date.now() + SITE_DEADLINE_MS;
+  /** The site's host, and the vendor's it lands on when its pages are there. */
+  const ownHosts = new Set([siteHostOf(site.url)]);
+  const sameSite = (url) => ownHosts.has(siteHostOf(url));
   /** Waits `ms` unless the site's budget would run out first. */
   const wait = async (ms) => {
     if (Date.now() + ms > deadline) return false;
     await sleep(ms);
     return true;
   };
-  const robotsPage = await get(`${origin}/robots.txt`);
+  const robotsPage = await get(`${origin}/robots.txt`, { refusals: true });
   if (robotsPage === null) return null; // no answer: nothing to say about the site
+  // Refused us in this run, so not asked; or it leads to a site that did.
+  if (robotsPage.refused) return sameSite(robotsPage.finalUrl) ? undefined : null;
   const robotsKind = robotsAnswer(robotsPage);
-  if (robotsKind === "wall")
-    return { ...base, site_access: "blocked_waf", pages: [], sitemap_urls: null };
-  const robots =
-    robotsKind === "file"
-      ? parseRobots(robotsPage.body)
-      : { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] };
+  const walledAt = (p) => ({
+    ...base,
+    site_access: "blocked_waf",
+    pages: [],
+    sitemap_urls: null,
+    refused_url: p.finalUrl,
+  });
+  if (robotsKind === "wall") return walledAt(robotsPage);
+  const robots = robotsKind === "file" ? parseRobots(robotsPage.body) : NO_ROBOTS;
   if (!allowed(robots, site.url) || robots.delayMs > MAX_CRAWL_DELAY_MS)
     return { ...base, site_access: "blocked_robots", pages: [], sitemap_urls: null };
 
   if (!(await wait(robots.delayMs)))
     return { ...base, site_access: "unreachable", pages: [], sitemap_urls: null };
-  const home = await get(site.url);
+  const home = await get(site.url, { refusals: true });
   if (home === null) return null;
-  if (isWall(home)) return { ...base, site_access: "blocked_waf", pages: [], sitemap_urls: null };
+  // The website redirects to an address its robots.txt closes to us.
+  // It redirects to a site that refused us, or is one since its robots.txt was read.
+  if (home.refused === "site_refused") return sameSite(home.finalUrl) ? undefined : null;
+  if (home.refused)
+    return { ...base, site_access: "blocked_robots", pages: [], sitemap_urls: null };
+  if (isWall(home)) return walledAt(home);
   const pages = [{ url: site.url, final_url: home.finalUrl, status: home.status, body: home.body }];
   // On a vendor origin the landing is the site (landedScope): its pages and links are there.
   const scope = landedScope(site.url, home.finalUrl);
+  if (scope?.kind === "site") ownHosts.add(siteHostOf(home.finalUrl));
   let partial = home.status !== 200;
   /** A wall came down mid-crawl: ask that site nothing more (no sitemap, no probes). */
   let walled = false;
+  let refusedUrl = null;
   /** robots.txt per origin: a frame or a redirect can lead to another host, which has its own. */
   const robotsByOrigin = new Map([[origin, robots]]);
   const robotsFor = async (url) => {
@@ -114,7 +131,7 @@ async function crawl(site) {
         kind === "file"
           ? parseRobots(r.body)
           : kind === "none" && r.status < 500
-            ? { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] }
+            ? NO_ROBOTS
             : null, // no answer, a wall or a server error: ask nothing of that host
       );
     }
@@ -128,10 +145,18 @@ async function crawl(site) {
       partial = true; // out of time: report what was read
       return false;
     }
-    const p = await get(url);
+    const p = await get(url, { refusals: true });
+    if (p?.refused === "site_refused" && sameSite(p.finalUrl)) {
+      partial = walled = true; // another crawl met the wall
+      return false;
+    }
+    if (p?.refused) return true; // as a page of its own that robots.txt closes
     if (p === null || isWall(p)) {
       partial = true;
-      if (p && isWall(p)) walled = true;
+      if (p) {
+        walled = true;
+        refusedUrl = p.finalUrl;
+      }
       return !walled; // the wall came down mid-crawl: stop asking
     }
     pages.push({ url, final_url: p.finalUrl, status: p.status, body: p.body });
@@ -179,7 +204,12 @@ async function crawl(site) {
       const sm = queue.shift();
       if (!allowed(robots, sm)) continue;
       if (!(await wait(robots.delayMs))) break;
-      const p = await get(sm);
+      const p = await get(sm, { refusals: true });
+      if (p && (isWall(p) || p.refused === "site_refused") && sameSite(p.finalUrl)) {
+        partial = walled = true;
+        refusedUrl = p.refused ? null : p.finalUrl;
+        break;
+      }
       const { index, urls } =
         p && p.status === 200 ? sitemapLocs(p.body) : { index: false, urls: [] };
       // An index's children go first, pages before posts: only a few sitemaps are read.
@@ -213,16 +243,23 @@ async function crawl(site) {
       }
     }
   }
-  return { ...base, site_access: partial ? "partial" : "ok", pages, sitemap_urls: sitemapUrls };
+  return {
+    ...base,
+    site_access: partial ? "partial" : "ok",
+    pages,
+    sitemap_urls: sitemapUrls,
+    ...(refusedUrl === null ? {} : { refused_url: refusedUrl }),
+  };
 }
 
 async function sites() {
   if (sitesFile) {
-    return readFileSync(sitesFile, "utf8")
+    const listed = readFileSync(sitesFile, "utf8")
       .trim()
       .split("\n")
       .map((l) => l.split("\t"))
       .map(([id, candidate, url]) => ({ id, candidate: Number(candidate), url }));
+    return leaveOut(listed);
   }
   const q = new URLSearchParams({ limit: String(limit) });
   if (state) q.set("state", state);
@@ -231,8 +268,11 @@ async function sites() {
   if (recrawl) q.set("retry", "recrawl");
   const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
   const { items } = await withRetry("queue", () => call("GET", `/admin/essentials/queue?${q}`));
-  return items.map((g) => ({ id: g.id, candidate: g.website_candidate_id, url: g.website_url }));
+  return leaveOut(
+    items.map((g) => ({ id: g.id, candidate: g.website_candidate_id, url: g.website_url })),
+  );
 }
+const leaveOut = (list) => withoutRefusing(args, list, { id: (s) => s.id, urls: (s) => [s.url] });
 
 runState.stage = "queue";
 const list = await sites();
@@ -263,6 +303,8 @@ function enqueuePost(batch) {
   });
 }
 
+/** Sites not asked because their host refused us in this run: they stay queued. */
+let leftOut = 0;
 const work = [...list];
 await Promise.all(
   Array.from({ length: Math.min(concurrency, work.length) }, async () => {
@@ -274,6 +316,10 @@ await Promise.all(
       } catch (err) {
         process.stderr.write(`${site.id} ${site.url}: ${String(err)}\n`);
         r = null;
+      }
+      if (r === undefined) {
+        leftOut++;
+        continue;
       }
       if (r === null) {
         noAnswerSites.push(site);
@@ -290,6 +336,7 @@ await Promise.all(
     }
   }),
 );
+if (leftOut > 0) process.stderr.write(`${leftOut} not asked: their site refused us in this run\n`);
 runState.stage = "posting";
 const crawledCount = Object.values(counts).reduce((a, b) => a + b, 0);
 // A site that gives no answer is recorded as an `unreachable` crawl (no absences), which leaves

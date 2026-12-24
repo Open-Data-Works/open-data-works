@@ -25,7 +25,8 @@ candidates ([`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 We show the public record as it was published, and label what we have not checked instead of hiding
 it. Agenda items, motions, file numbers, document names and meeting names are the government's own
 words, on the site and in every download. Some name people who are not officials, or give an address
-or a phone number, because the public record does. We hide none of it on our own.
+or a phone number, because the public record does. We hide none of it on our own. The holders of sewage plant permits are
+shown as EPA publishes them, and a few are private people.
 
 Officials are named in their office: the site and the officials files list each person with office,
 board and term, and the votes file names the members who cast recorded votes, as the government
@@ -35,7 +36,8 @@ Anyone can ask us to remove their name (below). We then replace it with "[name r
 wherever the site shows that item or meeting and in every file built after that. The list of these
 requests is not public. Older builds stay until newer ones replace them (30 are kept), and a copy
 someone downloaded, a Zenodo version already deposited, and the government's own record do not
-change.
+change. We keep the government's links as they are: a name in a link's address (a file called after a
+person) stays, and the document it opens still shows the name.
 
 Files we keep in this code repository (the topic pages' data, evidence quotes, reports of our
 checks) leave private people's names out, so a topic page can show "[name withheld]".
@@ -51,6 +53,12 @@ checks) leave private people's names out, so a topic page can show "[name withhe
   section of that government's page and give the meeting date, the item and the name. Reports are
   read only by the people who review them and are never published. You can also
   [write to us](https://opendataworks.org/contact). Do not use a public issue.
+- **To have your name removed from the Sewage plants section:** [write to
+  us](https://opendataworks.org/contact) with the permit number. Or, on that card, press **Show details**,
+  then **Report a wrong figure**, choose "Something is wrong" and write the permit number in the note. We
+  replace the plant's and the holder's names with "[name removed on request]" on the page and in new downloads. The permit number and the link to EPA's record
+  stay, as an agenda link does, and EPA's own page still shows the name. Our list holds the permit
+  number, never the name. The file as EPA published it stays in our private archive, unchanged.
 - **Your name as an official:** email the contact address. We take a person off the government's page
   and out of new officials files (the last 30 builds keep it until newer ones replace them). Recorded votes stay as the government published them: a vote is
   an act in office.
