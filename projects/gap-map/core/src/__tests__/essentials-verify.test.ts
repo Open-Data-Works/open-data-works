@@ -382,6 +382,23 @@ describe("checkPage", () => {
     expect(at("/en/registration")).toEqual(no);
   });
 
+  it("rejects Citizenserve's 'Not Enabled' page, but keeps a working portal", () => {
+    const at = (title: string, text: string) =>
+      checkPage(
+        page({
+          category: "permits_licensing",
+          url: "https://www.citizenserve.com/Portal/PortalController?Action=showHomePage&installationID=1",
+          ownSiteLink: true,
+          body: `<html><head><title>${title}</title></head><body><font id='errorMessage'>${text}</font></body></html>`,
+        }),
+      );
+    expect(at("PORTAL NOT ENABLED", "Not Enabled")).toEqual({
+      verdict: "rejected",
+      reason: "soft_404",
+    });
+    expect(at("Home | Citizenserve Online Portal", "Apply for a permit").verdict).toBe("confirmed");
+  });
+
   it("rejects Accela's unconfigured 'City of Metropolis' demo tenant, but keeps a real one", () => {
     // aca-prod.accela.com/MONTGOMERY (and DOUGLAS, YONKERS, JOHNSONCO, RENO), 2026-11-30.
     const demo = shell("accela-unconfigured-tenant");

@@ -269,6 +269,74 @@ describe("PoliteGetter", () => {
     expect(starts.slice(4).map(([, t]) => t - 6000)).toEqual([0, 5000, 10000]);
   });
 
+  it("serverOf: sites of one server take turns, and only they", async () => {
+    let now = 0;
+    const starts: [string, number][] = [];
+    const lookups: string[] = [];
+    const { fetchFn } = web({
+      "https://a.gov/robots.txt": { body: "User-agent: *\nCrawl-delay: 10" },
+    });
+    const timed = ((url: string, init?: RequestInit) => {
+      starts.push([new URL(url).hostname, now]);
+      return fetchFn(url, init);
+    }) as unknown as typeof fetch;
+    const getter = new PoliteGetter(timed, {
+      clock: () => now,
+      sleep: (ms) => {
+        now += ms;
+        return Promise.resolve();
+      },
+      serverOf: (host) => {
+        lookups.push(host);
+        return Promise.resolve(host === "c.gov" ? "192.0.3" : "192.0.2");
+      },
+    });
+    await getter.get("https://a.gov/", ask);
+    // Two seconds after the server's last request, not a.gov's own ten.
+    await getter.get("https://b.gov/", ask);
+    await getter.get("https://c.gov/", ask);
+    expect(starts).toEqual([
+      ["a.gov", 0],
+      ["a.gov", 10_000],
+      ["b.gov", 12_000],
+      ["b.gov", 14_000],
+      ["c.gov", 14_000],
+      ["c.gov", 16_000],
+    ]);
+    expect(lookups).toEqual(["a.gov", "b.gov", "c.gov"]);
+  });
+
+  it("runsOn: waits as many times longer as there are runs on the server", async () => {
+    const getter = new PoliteGetter(web({}).fetchFn, {
+      clock: () => 0,
+      sleep: () => Promise.resolve(),
+      serverOf: () => Promise.resolve("192.0.2"),
+      runsOn: (server) => (server === "192.0.2" ? 1 : 0),
+    });
+    const turns = [await getter.turn("https://a.gov/", 0), await getter.turn("https://b.gov/", 0)];
+    expect(turns).toEqual([0, 4000]);
+  });
+
+  it("serverOf: sites asked together never get the same turn", async () => {
+    const starts: number[] = [];
+    const waits: number[] = [];
+    const getter = new PoliteGetter(web({}).fetchFn, {
+      clock: () => 0,
+      sleep: (ms) => {
+        waits.push(ms);
+        return Promise.resolve();
+      },
+      serverOf: () => Promise.resolve("unknown"),
+    });
+    await Promise.all(
+      ["a", "b", "c", "d"].map(async (h) =>
+        starts.push(await getter.turn(`https://${h}.gov/`, 2000)),
+      ),
+    );
+    expect(starts.sort((x, y) => x - y)).toEqual([0, 2000, 4000, 6000]);
+    expect(waits).toEqual([2000, 4000, 6000]);
+  });
+
   it("oneServerMs: every request waits that long, and a robots.txt may ask for as much", async () => {
     let now = 0;
     const starts: number[] = [];

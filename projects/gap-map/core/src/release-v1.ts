@@ -34,12 +34,19 @@ import {
   V1_WATER,
   datasetSql,
 } from "./release-datasets.js";
-import { AGENDA_CHECKS, agendaCheckSql, agendaItemPublishableSql } from "./agenda-crosscheck.js";
+import {
+  AGENDA_CHECKS,
+  AGENDA_PDF_CHECK,
+  AGENDA_PDF_FAULT_NOTE,
+  agendaCheckSql,
+  agendaItemPublishableSql,
+} from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
 import { PAGE_BODY_CHECK, publicPageBody, publicPageTitle } from "./page-meeting-names.js";
 import {
   LABELLED_LINK_MAX_AGE_DAYS,
   LINK_CHECK_MAX_AGE_DAYS,
+  MEETING_FUTURE_DAYS,
   MEETING_READINGS,
   MEETING_READING_CHECK,
   MEETING_SUBPAGE_CHECK,
@@ -60,7 +67,7 @@ import {
   screenMeetingName,
   screenPublicText,
 } from "./name-screen.js";
-import { publicTextSql } from "./public-title.js";
+import { TITLE_UNDER_REVIEW, publicTextSql } from "./public-title.js";
 import { TAKEDOWN_MASK } from "./takedowns.js";
 import { SCREEN_MODE } from "./screen-mode.js";
 import {
@@ -215,7 +222,9 @@ export const V1_MEETING_PAGES: V1Table = {
     "the date was read from the website's own text. A row is withheld (kept unpublished, not " +
     "deleted) when a document was opened and names no date that fits, or contradicts the row (another " +
     "government, date or meeting type, or a cancelled / moved / no-meeting notice), when its " +
-    "agenda and minutes are the same file, when it has only a video, or, under " +
+    "agenda and minutes are the same file, when it has only a video, when its date cannot be right " +
+    "(still to come although the row has minutes and no agenda, or more than " +
+    `${MEETING_FUTURE_DAYS} days ahead: 12 rows of the 2026-12-24 build), or, under ` +
     "`document_not_opened`, when its page lists one of its files under several dates (looked for " +
     "among neighbouring rows, so a rare pair can remain). Dead links " +
     "and links that are pages rather than documents are dropped from a published row, not exported.",
@@ -302,12 +311,15 @@ const AGENDA_CHECK_NOTE =
 export const V1_AGENDA_ITEMS: V1Table = {
   name: "agenda_items",
   file: "odw-agenda-items",
-  what: "One row per agenda item a vendor platform numbers or links to a legislative file.",
+  what:
+    "One row per agenda item a vendor platform numbers or links to a legislative file, or that we " +
+    "could read from an AgendaCenter agenda PDF.",
   gate:
-    "agendaItemPublishableSql (core/src/agenda-crosscheck.ts): not superseded, never AgendaCenter " +
-    "(items read from agenda PDFs are held back until checked), and never a CivicClerk meeting that our " +
+    "agendaItemPublishableSql (core/src/agenda-crosscheck.ts): not superseded, on AgendaCenter " +
+    "only what a reader that passed its check read from the agenda PDF, and never a CivicClerk meeting that our " +
     "comparison with its agenda found to be the clerk's unedited template. `agenda_check` says how each item compares with the " +
-    "published agenda; for only the items we could match, keep `matched` and `not_needed`. The item's " +
+    "published agenda; for only the items we could match, keep `matched` and `not_needed`. `read_from_pdf` items are the ones we " +
+    "could read, and the agenda may list more. The item's " +
     "meeting must also pass the meetings gate, so every item's meeting_id is in odw-meetings.",
   omitted:
     "`topic_tag_source` (a rule tagger's label, replaced when a better one lands), superseded rows, " +
@@ -1367,7 +1379,7 @@ export function missingSchemaColumns(schema: Schema, tables: readonly V1Table[])
 const md = (v: string) => v.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 
 /** Provenance columns, shown once for every file. */
-const PROVENANCE_COLUMNS = ["id", "source", "source_url", "sha256", "bytes", "fetched_at"];
+export const PROVENANCE_COLUMNS = ["id", "source", "source_url", "sha256", "bytes", "fetched_at"];
 
 /** What the dictionary says about names in platform text, by the setting in screen-mode.ts. */
 const TEXT_AS_PUBLISHED = [
@@ -1740,6 +1752,11 @@ export function renderTrustPage(
     "  item and vote checks above were drawn from meetings that match. The files now hold the others",
     "  too, each with an `agenda_check` label; a first check of 160 of them asked only whether they",
     "  are on the printed agenda (156 are).",
+    `- **AgendaCenter agenda items** (\`agenda_check\` is \`read_from_pdf\`): read from agenda PDFs by our`,
+    `  own rules, and not in the table above. In a blind check of ${AGENDA_PDF_CHECK.checkedOn},`,
+    `  ${AGENDA_PDF_CHECK.itemsRight} of ${AGENDA_PDF_CHECK.items} items were right and ${AGENDA_PDF_CHECK.agendasComplete} of ${AGENDA_PDF_CHECK.agendas} agendas missed no item of business`,
+    `  ([check](../../${AGENDA_PDF_CHECK.source})). The agenda may list more than we could read.`,
+    `  ${AGENDA_PDF_FAULT_NOTE}.`,
     "- **Fields no check has covered**: agenda item section headings on the vendor-platform check,",
     "  CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403",
     "  to our crawler), meeting `title` and `meeting_type`, `matter_*`, `item_type` and `topic`.",
@@ -1792,6 +1809,103 @@ export interface V1Page {
   next_after: number | null;
 }
 
+/** Where the platform text in a table's rows is stored, by the exported column of the same name. */
+const STORED_TEXT: Partial<
+  Record<V1SqlTableName, { from: string; id: string; columns: readonly string[] }>
+> = {
+  meetings: { from: "meetings", id: "meeting_id", columns: ["body", "title"] },
+  agenda_items: {
+    from: "agenda_items",
+    id: "item_id",
+    columns: ["section", "title", "matter_file", "action"],
+  },
+  agenda_item_votes: { from: "agenda_item_votes", id: "vote_id", columns: ["motion"] },
+  meeting_documents: { from: "meeting_documents", id: "document_id", columns: ["label"] },
+  agenda_item_attachments: {
+    from: "agenda_item_attachments",
+    id: "attachment_id",
+    columns: ["label"],
+  },
+};
+/** Our masks, and the one retired before "full" existed. A removal on request is not among them. */
+const OWN_MASKS = [
+  NAME_MASK,
+  CONTACT_MASK,
+  PLATE_MASK,
+  ADDRESS_MASK,
+  TITLE_UNDER_REVIEW,
+  "[case title withheld]",
+];
+
+const masksIn = (v: unknown) =>
+  typeof v === "string" ? OWN_MASKS.filter((m) => v.includes(m)) : [];
+/** Whether a shown text holds a mask of ours that its stored original does not. */
+const masked = (shown: unknown, original: unknown): boolean =>
+  masksIn(shown).some((m) => !masksIn(original).includes(m));
+
+function throwOwnMasks(table: string, id: string, ours: readonly unknown[]): void {
+  if (ours.length > 0)
+    throw new V1ExportError(
+      `${table}: ${ours.length} rows hold a mask of ours that the government did not print (${id} ${ours.slice(0, 5).join(", ")})`,
+    );
+}
+
+/**
+ * refuseOwnMasks for a file's own-website meetings; `items` are what the rows were shaped from and
+ * carry the stored board and link text.
+ */
+export function refuseOwnPageMasks(
+  items: readonly { id: number; body: string | null; title: string | null }[],
+  rows: readonly V1Row[],
+): void {
+  if (SCREEN_MODE !== "full") return;
+  const originals = new Map<V1Value | undefined, (typeof items)[number]>(
+    items.map((i) => [i.id, i]),
+  );
+  const ours = rows.filter((r) => {
+    const original = originals.get(r["extraction_id"]);
+    return masked(r["body"], original?.body) || masked(r["page_title"], original?.title);
+  });
+  throwOwnMasks(
+    "meeting_pages",
+    "extraction_id",
+    ours.map((r) => r["extraction_id"]),
+  );
+}
+
+/**
+ * While text is shown as published, refuses rows that hold a mask of ours: public record hidden by
+ * mistake. A government may print the same words itself, so a row counts only when its stored
+ * original does not hold them. Reads D1 for the rows with a mask only; the error names rows, never
+ * their text.
+ */
+export async function refuseOwnMasks(
+  db: D1Database,
+  table: V1SqlTableName,
+  rows: readonly V1Row[],
+): Promise<void> {
+  const stored = STORED_TEXT[table];
+  if (SCREEN_MODE !== "full" || !stored) return;
+  const hits = rows.filter((r) => stored.columns.some((c) => masksIn(r[c]).length > 0));
+  const ours: V1Value[] = [];
+  for (let i = 0; i < hits.length; i += 100) {
+    const some = hits.slice(i, i + 100);
+    const { results } = await db
+      .prepare(
+        `SELECT id, ${stored.columns.join(", ")} FROM ${stored.from}
+         WHERE id IN (${some.map(() => "?").join(", ")})`,
+      )
+      .bind(...some.map((r) => r[stored.id]))
+      .all<Record<string, unknown>>();
+    const originals = new Map(results.map((o) => [o["id"], o]));
+    for (const r of some) {
+      const original = originals.get(r[stored.id]);
+      if (stored.columns.some((c) => masked(r[c], original?.[c]))) ours.push(r[stored.id] ?? null);
+    }
+  }
+  throwOwnMasks(table, stored.id, ours);
+}
+
 /** One keyset page of a SQL-gated v1 table, shaped and checked. */
 export async function v1ExportPage(
   db: D1Database,
@@ -1810,6 +1924,7 @@ export async function v1ExportPage(
   const rows = results.map((r) =>
     shapeV1Row(spec, screenV1Row(table, r), `${table} ${String(r[key])}`),
   );
+  await refuseOwnMasks(db, table, rows);
   // A table whose key is not an exported column pages on the selected `cursor`.
   const last = sqlOf(table).cursor ? Number(results.at(-1)?.["cursor"]) : rows.at(-1)?.[key];
   return {

@@ -25,7 +25,7 @@ import {
   SITE_REFUSAL_FLOW,
   WEBSITE_VERIFY_FLOW,
 } from "./flow-names.js";
-import { isWall } from "./bot-wall.js";
+import { challengePage, isWall } from "./bot-wall.js";
 import { isPrivateUrl } from "./refused-urls.js";
 
 /** The api Worker, on Cloudflare's network, or anything a session runs outside it. */
@@ -369,7 +369,7 @@ export async function correctMisreadRefusal(
   const misread = (body: string): string | null =>
     body.trim() === ""
       ? "an empty page proves nothing"
-      : isWall({ status: 200, body })
+      : isWall({ status: 200, body }) || challengePage(body) !== null
         ? "today's rule still reads this page as a wall"
         : null;
   // Each refusal kept with its page is proved by that page.

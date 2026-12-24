@@ -1,6 +1,7 @@
 // A small fixed database with rows on each side of every export gate, and what each table exports
 // from it. Used by export-rules.test.ts (a changed rule changes a version) and
 // export-v1-script.test.ts (the export script writes what the gates let through).
+import { AGENDA_PDF_CHECKED_PARSERS } from "../agenda-crosscheck.js";
 import { PAGE_EXTRACTOR_VERSION, listPageExtractions } from "../meetings-page.js";
 import { MEETINGS_LINK_CHECK_FLOW, withPublishDecisions } from "../meetings-links.js";
 import { MEETINGS_DOC_TEXT_FLOW } from "../meetings-doc-text.js";
@@ -69,7 +70,8 @@ export async function seeded() {
       VALUES (1, '1', 11, 101, 'legistar', 'one', 'https://one.example/', 'active', 'x'),
              (2, '2', 22, 102, 'legistar', 'two', 'https://two.example/', 'shared', 'x'),
              (3, '1', 11, 101, 'civicclerk', 'cc', 'https://cc.example/', 'active', 'x'),
-             (4, '1', 11, 103, 'legistar', 'no', 'https://no.example/', 'active', 'x');`);
+             (4, '1', 11, 103, 'legistar', 'no', 'https://no.example/', 'active', 'x'),
+             (5, '1', 11, 101, 'agendacenter', 'https://one.example', 'https://one.example/AgendaCenter', 'active', 'x');`);
   const meetings: [number, number, string, string, string | null][] = [
     [1, 1, "legistar", "City Council", "Regular meeting"],
     [2, 2, "legistar", "City Council", null], // shared portal
@@ -82,6 +84,9 @@ export async function seeded() {
     [9, 3, "civicclerk", "City Council", "mismatch"],
     [10, 3, "civicclerk", "City Council", "template"],
     [11, 3, "civicclerk", "City Council", "unreadable"],
+    // Agenda PDFs read by a reader that passed its check, and by one that has not.
+    [12, 5, "agendacenter", "Town Board", null],
+    [13, 5, "agendacenter", "Town Board", null],
     [7, 1, "legistar", "Notice of possible quorum", "Notice of possible quorum"],
   ];
   for (const [id, source, platform, body, title] of meetings)
@@ -115,7 +120,7 @@ export async function seeded() {
        VALUES (?, ?, '1', ?, ?, ?, 'Hearings', '26-0001', ?, ?, 'rules-v1', 2, 'x', 'y', ?)`,
       id,
       meeting,
-      meeting === 4 || meeting >= 8 ? "civicclerk" : "legistar",
+      meeting >= 12 ? "agendacenter" : meeting === 4 || meeting >= 8 ? "civicclerk" : "legistar",
       `i${id}`,
       title,
       o.action ?? null,
@@ -146,6 +151,18 @@ export async function seeded() {
     for (const action of ACTIONS) item(1, "Approve the budget", { action, outcome });
   for (const title of TITLES) for (const meeting of [1, 6]) item(meeting, title);
   for (const meeting of [2, 3, 4, 5]) item(meeting, "Approve the budget");
+  for (const [meeting, parser] of [
+    [12, AGENDA_PDF_CHECKED_PARSERS[0]],
+    [13, "agenda-pdf/not-checked"],
+  ] as const) {
+    run(
+      `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+       VALUES ('agenda_items_load', ?, 'loaded', 'items', ?, '2026-10-14T00:00:00Z')`,
+      `meeting:${meeting}`,
+      JSON.stringify({ parser, url: "https://one.example/a.pdf" }),
+    );
+    item(meeting, "Approve the budget");
+  }
   item(1, "Approve the budget", { superseded: "2026-11-03" });
   item(1, "Approve the budget");
   run("UPDATE agenda_items SET name_screen = NULL WHERE id = ?", id); // not screened yet

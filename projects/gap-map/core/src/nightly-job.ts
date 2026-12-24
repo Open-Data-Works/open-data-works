@@ -52,7 +52,7 @@ import {
   type NightlyPackId,
   type NightlyTableInfo,
 } from "./nightly-fingerprint.js";
-import { NIGHTLY_DATA_DICTIONARY } from "./nightly-dictionary.js";
+import { dataDictionary } from "./data-dictionary.js";
 import {
   RELEASE_COLUMNS,
   RELEASE_PAGE_MAX,
@@ -68,6 +68,7 @@ import {
   V1_TABLES,
   V1ExportError,
   isV1SqlTable,
+  refuseOwnPageMasks,
   shapeMeetingPageRows,
   v1CsvHeader,
   v1CsvLines,
@@ -194,6 +195,7 @@ export const defaultReads: NightlyReads = {
       });
       const decided = await withPublishDecisions(db, items);
       const rows = shapeMeetingPageRows(decided, c.state);
+      refuseOwnPageMasks(items, rows);
       const last = items.at(-1)?.id;
       const more = items.length === EXTRACTIONS_PAGE;
       if (more && !(last !== undefined && last > c.after))
@@ -807,7 +809,7 @@ export async function buildZip(
     // The dictionary and VERSION.txt are part of the zip, not of the data hash.
     const level = format === "csv" ? 6 : 0;
     for (const [name, text] of [
-      ["DATA-DICTIONARY.md", NIGHTLY_DATA_DICTIONARY],
+      ["DATA-DICTIONARY.md", dataDictionary()],
       ["VERSION.txt", nightlyVersionText(state.date, pack.id, format)],
     ] as const) {
       const file =

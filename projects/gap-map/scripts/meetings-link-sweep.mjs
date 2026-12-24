@@ -17,6 +17,9 @@
 // --dry-run fetches and classifies but posts nothing; --out writes every answer as JSON, --unreached
 // the links that got no turn (--host-deadline, for all sites of one server together). --servers FILE
 // carries the servers that refused us from one sweep of a run to the next, and the links left for it.
+// --refusals FILE (default: link-refusals-<day>.jsonl in the temporary folder) gets the proof of each
+// refusal, one JSON line each: status, size, the WAF's header, the
+// marker that decided it and the first 64 KB of the page. Keep that file out of git: it holds others' pages.
 //
 // A sweep that fetches and posts takes the run marker (exit 3: another run has it). --dry-run and
 // --post do not: whoever runs those keeps them apart from other runs.
@@ -28,15 +31,18 @@
 // never worked around, and that host is asked no more in the run (its other links stay unchecked), nor
 // is its server once a second of its sites refuses; so is a bot challenge served with a 200 (core
 // classifyLinkCheck reads its markers and the WAF's cf-mitigated / x-amzn-waf-action header). Only
-// the headers and, for an HTML, plain-text or untyped answer, the first 32 KB are read. Hosts many
+// the headers and, for an HTML, plain-text or untyped answer, the first 64 KB are read. Hosts many
 // governments share: lib/shared-hosts.mjs.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
 import { metRefusal } from "./lib/polite-request.mjs";
 import { refusalsRecorded, refusingSites } from "./lib/refusing-sites.mjs";
 import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
 import { serverPace } from "./lib/server-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import { NOT_ASKED } from "./lib/shared-hosts.mjs";
 import {
   USER_AGENT,
@@ -54,6 +60,7 @@ import {
   MAX_LINK_CHECKS_POST,
   classifyLinkCheck,
   nothingNew,
+  refusalMarker,
 } from "../core/dist/index.js";
 
 logUncaught();
@@ -66,11 +73,16 @@ const postFile = option(args, "post", undefined);
 const outFile = option(args, "out", undefined);
 const unreachedFile = option(args, "unreached", undefined);
 const serversFile = option(args, "servers", undefined);
+const refusalsFile = option(
+  args,
+  "refusals",
+  join(tmpdir(), `link-refusals-${new Date().toISOString().slice(0, 10)}.jsonl`),
+);
 const limit = Number(option(args, "limit", "0"));
 const concurrency = Number(option(args, "concurrency", "6"));
 const HOST_DEADLINE_MS = Number(option(args, "host-deadline", "900")) * 1000;
 const REQUEST_TIMEOUT_MS = 20_000;
-const HTML_BYTES = 32_000;
+const HTML_BYTES = 64_000;
 const recheck = args.includes("--recheck");
 const dryRun = args.includes("--dry-run");
 if ([state, urlsFile, postFile].filter(Boolean).length !== 1) {
@@ -140,7 +152,7 @@ function robotsFor(origin) {
         const page = await get(`${origin}/robots.txt`, { timeoutMs: REQUEST_TIMEOUT_MS });
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
-        if (kind === "wall") return { wall: true };
+        if (kind === "wall") return { wall: page };
         return kind === "file" ? parseRobots(page.body) : NO_ROBOTS;
       })(),
     );
@@ -204,7 +216,11 @@ const servers = {
   links: [],
   ...(serversFile && existsSync(serversFile) ? JSON.parse(readFileSync(serversFile, "utf8")) : {}),
 };
-const pace = serverPace({ minDelayMs: MIN_DELAY_MS, refusals: servers.refused });
+const pace = serverPace({
+  minDelayMs: MIN_DELAY_MS,
+  refusals: servers.refused,
+  share: await shareServers(args),
+});
 async function politeTurn(url) {
   const { origin, hostname } = new URL(url);
   if (!robotsByOrigin.has(origin)) {
@@ -213,7 +229,7 @@ async function politeTurn(url) {
   }
   const robots = await robotsFor(origin);
   if (robots.unreachable) return { stop: "no_answer" };
-  if (robots.wall) return { stop: "wall" };
+  if (robots.wall) return { stop: "wall", page: robots.wall };
   if (!allowed(robots, url) || robots.delayMs > MAX_CRAWL_DELAY_MS) return { stop: "robots" };
   await pace.turn(hostname, robots.delayMs);
   return {};
@@ -237,7 +253,7 @@ async function check(url) {
     if (await pace.stopped(hostname)) return "stopped";
     const turn = await politeTurn(at);
     if (turn.stop === "no_answer") return { ...base, finalUrl: at };
-    if (turn.stop === "wall") return { ...base, finalUrl: at, wall: true };
+    if (turn.stop === "wall") return { ...base, finalUrl: at, wall: true, robotsPage: turn.page };
     if (turn.stop === "robots") return { ...base, finalUrl: at, robotsBlocked: true };
     const r = await fetchOnce(at);
     if (r === null) return { ...base, finalUrl: at };
@@ -299,6 +315,26 @@ const totals = {
   failedPosts: 0,
 };
 let postChain = Promise.resolve();
+
+/** What the site answered when it refused us, so that a wrong reading can be found without asking again. */
+function keepProof(answer, seen) {
+  const page = seen.robotsPage;
+  const status = page ? page.status : seen.httpStatus;
+  const body = page ? page.body : seen.bodyStart;
+  const wafAction = seen.wafAction ?? null;
+  const proof = {
+    url: answer.url,
+    final_url: page ? new URL("/robots.txt", seen.finalUrl).toString() : seen.finalUrl,
+    checked_at: answer.checked_at,
+    http_status: status,
+    waf_action: wafAction,
+    marker: refusalMarker({ status, body, wafAction }),
+    // A page is read up to 64 KB: a size at or over that is a lower bound.
+    chars: body.length,
+    body: body.slice(0, HTML_BYTES),
+  };
+  appendFileSync(refusalsFile, `${JSON.stringify(proof)}\n`);
+}
 
 /** Queue an answer for posting; in a recheck (--urls, --post) not one that says nothing new. */
 function keep(answer) {
@@ -366,9 +402,17 @@ await Promise.all(
         // A wall is that host's answer to us, not to one link.
         if (reason === "blocked_waf") {
           const { hostname } = new URL(seen.finalUrl ?? url);
+          keepProof(answer, seen);
           refusedHosts.add(hostname);
           await pace.refused(hostname);
-          metRefusal(seen.finalUrl ?? url, { status: seen.httpStatus, body: seen.bodyStart });
+          metRefusal(
+            seen.finalUrl ?? url,
+            // A challenge named by its header may show a harmless page: noted without one, so that
+            // the page is never taken as proof of a misreading.
+            seen.wafAction
+              ? {}
+              : (seen.robotsPage ?? { status: seen.httpStatus, body: seen.bodyStart }),
+          );
         }
       }
     }

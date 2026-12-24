@@ -32,9 +32,9 @@ const SMALL_PAGE_CHARS = 10_000;
 /** A firewall's page for a blocked request, with any status: website-assess.ts knows it too. */
 export const FIREWALL_PAGE_RE =
   /page can't be displayed\. contact support for additional information\.(?:<br\s*\/?>)?\s*the incident id is/i;
-const isChallenge = (body: string): boolean => {
+const challenge = (body: string): string | null => {
   const start = body.slice(0, 5000);
-  return CHALLENGE_RE.test(start) || FIREWALL_PAGE_RE.test(start);
+  return (CHALLENGE_RE.exec(start) ?? FIREWALL_PAGE_RE.exec(start))?.[0] ?? null;
 };
 
 export interface FetchedPage {
@@ -44,13 +44,43 @@ export interface FetchedPage {
   body: string;
 }
 
+/** What makes an answer a wall: its status, or the words of the page that say so. Null: no wall. */
+export function wallMarker(p: Pick<FetchedPage, "status" | "body">): string | null {
+  if ([401, 403, 429, 451].includes(p.status)) return `status ${p.status}`;
+  if (p.body.length >= SMALL_PAGE_CHARS) return challenge(p.body);
+  return challenge(p.body) ?? SMALL_CHALLENGE_RE.exec(withoutRecaptchaLoader(p.body))?.[0] ?? null;
+}
+
 /** A bot wall or challenge page (never worked around). */
 export function isWall(p: Pick<FetchedPage, "status" | "body">): boolean {
-  return (
-    [401, 403, 429, 451].includes(p.status) ||
-    isChallenge(p.body) ||
-    (p.body.length < SMALL_PAGE_CHARS && SMALL_CHALLENGE_RE.test(withoutRecaptchaLoader(p.body)))
-  );
+  return wallMarker(p) !== null;
+}
+
+/**
+ * Bot-challenge interstitials served in place of the document, often with a 200 (tasks/odw-
+ * meetings-selfhosted-v10): Cloudflare (a challenge's own script, not the `scripts/jsd` beacon
+ * real pages carry), Imperva/Incapsula and Distil, Akamai Bot Manager, AWS WAF, DataDome,
+ * PerimeterX, Vercel, DDoS-Guard, Radware, Sucuri, SiteGround, Wordfence, DDoSNull. A challenge
+ * is a wall: recorded unknown/blocked_waf, never live, never worked around.
+ */
+const CHALLENGE_PAGE_RE =
+  /<title>\s*(?:just a moment|attention required|checking your browser|pardon our interruption|access to this page has been denied|vercel security checkpoint|ddos-guard|you are being redirected|your access to this site has been limited|verifying your browser)|_cf_chl_opt|cf-chl-|\/cdn-cgi\/challenge-platform\/h\/|_incapsula_resource|sec-if-cpt|\bbm-verify\b|\bgokuprops\b|awswafcookiedomainlist|captcha-delivery\.com|\bpx-captcha\b|perfdrive\.com|sucuri_cloudproxy_js|sgcaptcha|app\.ddosnull\.com|errors\.edgesuite\.net/i;
+/**
+ * Words that are a wall only on a page too small to be a document: a challenge page is a few KB,
+ * while a real agenda page may carry a contact form's reCAPTCHA.
+ */
+const SMALL_INTERSTITIAL_RE =
+  /captcha|verify (?:that )?you are (?:a )?human|are you a robot|enable javascript and cookies to continue/i;
+
+/** The words that make a page a challenge to the meeting link check, which knows more of them. */
+export function challengePage(html: string): string | null {
+  const body = html.slice(0, 32_000);
+  const found =
+    CHALLENGE_PAGE_RE.exec(body) ??
+    (body.length < SMALL_PAGE_CHARS
+      ? SMALL_INTERSTITIAL_RE.exec(withoutRecaptchaLoader(body))
+      : null);
+  return found?.[0] ?? null;
 }
 
 /**
@@ -62,7 +92,7 @@ export function isWall(p: Pick<FetchedPage, "status" | "body">): boolean {
 export function robotsAnswer(p: FetchedPage): "file" | "wall" | "none" {
   // A file naming /captcha paths is no wall.
   if (p.status === 200 && !/<html|<!doctype/i.test(p.body.slice(0, 500))) return "file";
-  if (p.status === 429 || isChallenge(p.body)) return "wall";
+  if (p.status === 429 || challenge(p.body) !== null) return "wall";
   if (p.status >= 400 && p.status < 500) return "none";
   return isWall(p) ? "wall" : "none";
 }

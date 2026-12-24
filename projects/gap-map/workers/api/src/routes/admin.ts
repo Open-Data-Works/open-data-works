@@ -97,6 +97,8 @@ import {
   vendorOriginWebsites,
   MAX_SERVER_HOSTS,
   serversOf,
+  busyServers,
+  tickServers,
   RELEASE_PAGE_MAX,
   releaseExportPage,
   V1_PAGE_MAX,
@@ -115,6 +117,7 @@ import { adminAuth } from "../middleware/admin-auth.js";
 import agendaItemsRoute from "./agenda-items.js";
 import { adminReportsRoute } from "./reports.js";
 import runMarkerRoute from "./run-marker.js";
+import serverUseRoute from "./server-use.js";
 import aiReadRoute from "./ai-read.js";
 import whisperTestRoute from "./whisper-test.js";
 import censusBpsRoute from "./census-bps.js";
@@ -152,6 +155,7 @@ admin.route("/check-sample", checkSampleRoute);
 admin.route("/numbers-check", numbersCheckRoute);
 admin.route("/reports", adminReportsRoute);
 admin.route("/run-marker", runMarkerRoute);
+admin.route("/server-use", serverUseRoute);
 
 /** Parses a JSON object body; anything else (bad JSON, arrays, primitives) becomes {}. */
 async function readJson(req: Request): Promise<Record<string, unknown>> {
@@ -319,6 +323,8 @@ admin.post("/websites/verify", async (c) => {
   }
   const summary = await verifyWebsiteCandidates(c.env.GAPMAP_DB, c.env.SOURCES, {
     limit: Math.min(limit, MAX_VERIFY_BATCH),
+    serverOf: tickServers().serverOf,
+    busyServer: await busyServers(c.env.GAPMAP_DB),
     ...(candidateIds ? { candidateIds } : {}),
   });
   log.info("website verify (admin)", { ...summary, count: summary.checked });

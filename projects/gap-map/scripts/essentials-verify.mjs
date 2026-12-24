@@ -60,6 +60,7 @@ import {
   NO_ROBOTS,
 } from "./lib/polite.mjs";
 import { serverQueue } from "./lib/server-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import { RenderFailed, RenderUnavailable, renderer } from "./lib/render.mjs";
 import {
   MAX_VERIFY_PAGE_CHARS,
@@ -425,7 +426,8 @@ for (const loc of list) {
 }
 const hosts = [...byHost];
 // One host of a server at a time, and the server's pace: many towns' sites can share it.
-const queue = await serverQueue(hosts, ([host]) => host, paceByServer());
+const pace = paceByServer({ share: await shareServers(args) });
+const queue = await serverQueue(hosts, ([host]) => host, pace);
 const dry = Boolean(outFile || locationsFile);
 const call = dry ? null : adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const reports = []; // a dry run keeps everything for the file

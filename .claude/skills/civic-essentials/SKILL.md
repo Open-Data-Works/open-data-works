@@ -262,7 +262,9 @@ Re-calibrate with `essentials-verify-pilot.test.ts` data: raise the floors, neve
 The api worker's cron also verifies layer 2 locations (`verifyEssentialsBatch`,
 `core/src/essentials-verify-job.ts`; chief's ruling `odw-maintenance-cap-10pct`): on every odd minute
 `ESSENTIALS_VERIFY_BATCH` pending locations (wrangler.toml `[vars]`; `"0"` or unset pauses it; at
-most 40), one per host, so ticks a minute apart keep every host's delay. Same etiquette and the same
+most 40), one per host, so ticks a minute apart keep every host's delay. Sites on one server (a /24 range,
+`tickServers`, `core/src/server-lookup.ts`) take turns, 2 s apart, in the website job too; sites whose
+look-up fails share one such turn (`serverLookupsFailed` in the tick's log). Same etiquette and the same
 `recordVerifications` path as `essentials-verify.mjs` (flow `essentials_verify`, method `cron`):
 honest User-Agent, robots.txt of every host a redirect leads to (`PoliteGetter`) with Crawl-delay (≤ 30 s waited before the page; over 30 s is `blocked_robots`; a Cloudflare 52x page is no answer, so an incident trips the outage guard; the homepage and tenant-probe checks are skipped when the delay is over 6 s), 60 s per location, aborted at its end, a 3 MB cap per page and no body read for a document, walls
 recorded and never worked around, no answer an attempt (three make it unreadable), a tick where
@@ -757,6 +759,15 @@ document text; local-government copyright varies by state.
      `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
      or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
      `agenda-votes-attribution`).
+   - **One pace per server for all runs** (`core/src/server-use.ts`, `POST /admin/server-use`). The link
+     sweep, `meetings-load.mjs`, `agenda-items-load.mjs`, `essentials-crawl.mjs` and `essentials-verify.mjs` say once a minute which servers they ask
+     (`scripts/lib/shared-servers.mjs`); where another run asks the same server, each waits twice as long
+     (three runs: three times). The cron leaves such a server's sites in its queue (`serverBusy` in the
+     page check's log line, `outOfTime` in the website check's); after 24 hours of waiting it takes a
+     one-hour turn there, and the runs slow down for it. `GET /admin/server-use` shows the runs, the waiting
+     servers and the day's failed look-ups. A killed run is forgotten after 3
+     minutes; with the api down a run keeps its own pace. A new script that asks many governments' sites
+     uses `serverPace({ minDelayMs, share: await shareServers(args) })`.
    - **Link checks beside a long run** (chief, 2026-12-23). A long link sweep fetches without the
      marker and takes it only to post its answers (`--dry-run --out FILE`, then `--post FILE`). One
      exception: while the AgendaCenter agenda load (the marker names `agenda-items-load.mjs`) holds it,
@@ -772,7 +783,10 @@ document text; local-government copyright varies by state.
      Squarespace began to refuse us; neighbouring addresses count as one server, and one that
      refuses by a second of its sites is left for another day), recorded under the marker (`--beside-agenda-load` for the exception), a
      5-minute pause when the database is busy and the end at the third, nothing from 03:35 UTC. Start
-     it only when the nightly export has published; the same command resumes it.
+     it only when the nightly export has published; the same command resumes it. The
+     sweep keeps the proof of every refusal (marker, size, WAF header, the page's first 64 KB) in
+     `refusals.jsonl` in DIR (`--refusals`), so a page misread as a wall is found without asking again.
+     Never commit that file: it holds other people's pages.
 3. **Dry run first** (no admin key, except for Legistar and AgendaCenter; nothing written but the run marker and refusals when there is a key): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
@@ -975,7 +989,7 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      dropped like a dead link. An agenda published as its own HTML page is kept (videos exempt).
      That is `linksOk`. **Ruling B (2026-12-05):** `publishable` also needs a kept agenda or
      minutes document whose page-1 text was read and `fits`; the row is `withheld`
-     (`WITHHELD_REASONS`: links, document_contradicts, same_document, no_document_fits) otherwise,
+     (`WITHHELD_REASONS`: wrong_date, links, document_contradicts, same_document, no_document_fits) otherwise,
      kept in D1, never deleted. Without it the page-v14 check found 10 of 16 errors were the site's
      own labels (posting dates, another meeting's file). Hand-check "date + links" on publishable rows.
      **Labelled rows (2026-12-23, Desk ruling odw-show-and-label):** `publish.reading` says under which
@@ -1191,14 +1205,14 @@ projects/gap-map/scripts/meetings-discover.mjs --state <file> --session <link> [
 The old source stays: its older meetings are still true. Showing only the current platform on the
 town page is a page decision, not this flow's.
 
-## Agenda items (Legistar, CivicClerk, eScribe)
+## Agenda items (Legistar, CivicClerk, eScribe, AgendaCenter PDFs)
 
 What a meeting takes up and decides (migration 0024, `core/src/agenda-items.ts`; Desk ruling
 `odw-agenda-finance-tables-approved`; research: Desk note `odw-depth-meeting-topics`). Built on the
 meetings index: only meetings already in `meetings` are read. Titles, numbers, matters, outcomes,
 named votes and file links only; never item text beyond the title, never document text.
 
-**AgendaCenter (agenda PDFs; pilot, not loaded).** Read only with `--platform agendacenter`: the
+**AgendaCenter (agenda PDFs).** Read only with `--platform agendacenter`: the
 loader fetches `meetings.agenda_url` (downloads stop at `MAX_AGENDA_PDF_BYTES`, 20 MB: `too_large`;
 an HTML answer is `not_pdf`), reads the PDF **in the container** (`readAgendaPdf`,
 `@gap-map/core/agenda-pdf`, pdf.js; the api never reads a PDF and must not import that entry point:
@@ -1208,9 +1222,11 @@ The reading is the stored snapshot; the PDF is not stored (Desk ruling `odw-agen
 raw PDFs only for a local dev set). A parser fix reaches stored rows by re-running the loader
 (AgendaCenter is not a reshape platform). Scans (`no text layer`) and unnumbered agendas or notices
 (`no numbered items`) are recorded `parse_failed`. `--ids <file>` limits a run to listed meeting ids
-(a pilot); `--tenants/--out` dry runs keep the PDFs locally as the dev set. These items are never
-publishable (`agendaItemPublishableSql`) until a check of them exists. Do not run a full load
-without the chief's go-ahead: the 95% item-accuracy gate (Desk task `odw-agendacenter-offworker`).
+(a pilot); `--tenants/--out` dry runs keep the PDFs locally as the dev set. Only
+items read by a version in `AGENDA_PDF_CHECKED_PARSERS` (`core/src/agenda-crosscheck.ts`) are
+published, labelled `read_from_pdf`; the fact finder leaves them out. A new parser version's items stay
+unpublished until it passes its own blind check (95% of items, and what the agendas are missing) and is
+added to that list, with `AGENDA_PDF_CHECK` updated.
 **It refuses rather than guesses** (`AGENDA_PDF_DOUBTS`): any sign that a title was cut, a list was
 missed or an entry has no number refuses the whole agenda (`parse_failed`, "layout not read: ..."), about
 one agenda in six is accepted. Blind check of 2026-12-23 (docs/audits/agendacenter-rules-2026-12-23): 99
@@ -1539,10 +1555,10 @@ projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] 
 /admin/agenda-items/reshape {platform: "civicclerk"}`, dry run first) before re-checking. Each verdict names the tree it judged
     (`treeKey` = live items : newest item snapshot), so a re-read that changes the tree makes it
     stale. **The publishing gate** is `agendaItemPublishableSql(alias)`: every live
-    item except AgendaCenter's and those of a meeting whose latest verdict is `template`. Every
+    item except AgendaCenter's from a reader that has not passed its check and those of a meeting whose latest verdict is `template`. Every
     export of agenda items must filter with it and show `agendaCheckSql(alias)` beside each item:
     the public `agenda_check` column (`AGENDA_CHECKS`: `matched`, `not_matched`, `not_checked`,
-    `not_needed`), per item where the verdict names every miss, else per
+    `not_needed`, `read_from_pdf`), per item where the verdict names every miss, else per
     meeting. Nothing compares a new or re-read meeting by itself, so its items stay
     `not_checked`, and an unedited template among them is published, until the cross-check runs. `GET /admin/agenda-items/status?part=crosscheck`
     reports verdict counts and publishable items by platform under `crosscheck`. After a

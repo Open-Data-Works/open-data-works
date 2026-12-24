@@ -34,6 +34,7 @@ import {
   NO_ROBOTS,
 } from "./lib/polite.mjs";
 import { serverQueue } from "./lib/server-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import {
   MAX_CRAWL_PAGES,
   MAX_CRAWL_REPORTS,
@@ -71,7 +72,7 @@ const OUTAGE_SHARE = 0.8;
 const OUTAGE_MIN = 10;
 const SITE_DEADLINE_MS = Number(option(args, "site-deadline", "120")) * 1000;
 
-const pace = paceByServer();
+const pace = paceByServer({ share: await shareServers(args) });
 
 async function crawl(site) {
   const crawledAt = new Date().toISOString();

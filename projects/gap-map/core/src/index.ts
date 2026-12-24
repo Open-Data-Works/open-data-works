@@ -659,6 +659,7 @@ export {
   v1PageSql,
   v1CountSql,
   shapeV1Row,
+  refuseOwnPageMasks,
   shapeMeetingPageRows,
   v1CsvHeader,
   v1CsvLines,
@@ -699,6 +700,7 @@ export type {
   V1Page,
   V1Count,
 } from "./release-v1.js";
+export { renderStoredColumns } from "./data-dictionary.js";
 export type {
   NotFoundBlindCheck,
   ReleaseCounts,
@@ -974,6 +976,7 @@ export type {
 export {
   nextLinkRound,
   nothingNew,
+  refusalMarker,
   LINK_RECHECK_AGE_DAYS,
   MAX_EXTRACTION_LINK_IDS,
   extractionLinks,
@@ -1270,6 +1273,7 @@ export * from "./client-refusals.js";
 export * from "./agenda-reread.js";
 export * from "./meetings-reload.js";
 export * from "./run-marker.js";
+export * from "./server-use.js";
 export * from "./external-weekly.js";
 export {
   CIVICCLERK_VOTE_LISTS,
@@ -1763,6 +1767,37 @@ export type {
   PensionStateCode,
   PensionYear,
 } from "./pensions.js";
+// How local pension money is invested (scripts/load-census-pensions.mjs).
+export {
+  CENSUS_PENSIONS,
+  CENSUS_PENSIONS_MAX_BYTES,
+  CENSUS_PENSIONS_ROWS_BUILD,
+  CENSUS_PENSIONS_ROWS_SOURCE,
+  CENSUS_PENSIONS_SOURCE,
+  INVESTMENT_ITEMS,
+  governmentWords,
+  investmentFacts,
+  investmentYear,
+  mergedYears,
+  planKind,
+  planWords,
+  withoutEmptyLines,
+  isFullCount,
+  namedOwner,
+  otherOwner,
+  planListRow,
+  reportedValue,
+  surveyPlans,
+} from "./census-pensions.js";
+export type {
+  CensusPensionBundle,
+  InvestmentFacts,
+  InvestmentPlan,
+  InvestmentTotal,
+  InvestmentYear,
+  PensionItem,
+  SurveyPlan,
+} from "./census-pensions.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,
@@ -2705,5 +2740,11 @@ export {
   loadSiteAnswers,
   siteHostOf,
 } from "./site-refusals.js";
-export { MAX_SERVER_HOSTS, UNKNOWN_SERVER, serverKey, serversOf } from "./server-lookup.js";
-export type { ServerLookup } from "./server-lookup.js";
+export {
+  MAX_SERVER_HOSTS,
+  UNKNOWN_SERVER,
+  serverKey,
+  serversOf,
+  tickServers,
+} from "./server-lookup.js";
+export type { ServerLookup, TickServers } from "./server-lookup.js";

@@ -25,6 +25,7 @@ import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker, underRunMarker } from "./lib/run-marker.mjs";
+import { serverUseGroup } from "./lib/shared-servers.mjs";
 import {
   MEETING_PLATFORMS,
   RELOAD_KILL_MINUTES,
@@ -35,6 +36,7 @@ import {
 } from "../core/dist/index.js";
 
 logUncaught();
+serverUseGroup();
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const platform = option(args, "platform", undefined);

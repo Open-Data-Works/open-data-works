@@ -807,6 +807,11 @@ describe("a refusal that was our own misreading", () => {
     expect(await (await setup({ status: 200, page: WALL })).fix()).toMatchObject({ ok: false });
   });
 
+  it("keeps to what the link check calls a challenge too", async () => {
+    const human = "<h1>Verify you are human</h1>";
+    expect(await (await setup({ status: 200, page: human })).fix()).toMatchObject({ ok: false });
+  });
+
   it("never lifts the site's own no, nor what one page cannot prove", async () => {
     for (const status of [401, 403, 429, 451, 503])
       expect(await (await setup({ status })).fix({ page }), String(status)).toMatchObject({

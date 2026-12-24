@@ -12,6 +12,7 @@
  * so no migration; its (flow, subject_id, id) index serves "the latest check of these URLs".
  * @module
  */
+import { challengePage, wallMarker } from "./bot-wall.js";
 import { isRefusalStatus, siteHostOf } from "./site-refusals.js";
 import {
   classifyDocText,
@@ -140,31 +141,24 @@ export interface LinkResponse {
   wafAction?: string | null;
 }
 
-/**
- * Bot-challenge interstitials served in place of the document, often with a 200 (tasks/odw-
- * meetings-selfhosted-v10): Cloudflare (a challenge's own script, not the `scripts/jsd` beacon
- * real pages carry), Imperva/Incapsula and Distil, Akamai Bot Manager, AWS WAF, DataDome,
- * PerimeterX, Vercel, DDoS-Guard, Radware, Sucuri, SiteGround, Wordfence, DDoSNull. A challenge
- * is a wall: recorded unknown/blocked_waf, never live, never worked around.
- */
-const CHALLENGE_PAGE_RE =
-  /<title>\s*(?:just a moment|attention required|checking your browser|pardon our interruption|access to this page has been denied|vercel security checkpoint|ddos-guard|you are being redirected|your access to this site has been limited|verifying your browser)|_cf_chl_opt|cf-chl-|\/cdn-cgi\/challenge-platform\/h\/|_incapsula_resource|sec-if-cpt|\bbm-verify\b|\bgokuprops\b|awswafcookiedomainlist|captcha-delivery\.com|\bpx-captcha\b|perfdrive\.com|sucuri_cloudproxy_js|sgcaptcha|app\.ddosnull\.com|errors\.edgesuite\.net/i;
-/**
- * Words that are a wall only on a page too small to be a document: a challenge page is a few KB,
- * while a real agenda page may carry a contact form's reCAPTCHA.
- */
-const SMALL_CHALLENGE_RE =
-  /captcha|verify (?:that )?you are (?:a )?human|are you a robot|enable javascript and cookies to continue/i;
-const SMALL_PAGE_CHARS = 10_000;
 const WAF_ACTION_RE = /challenge|captcha|block/i;
 
-/** Whether an answer is a bot challenge, by the WAF's header or the page's own markers. */
-function isChallenge(r: LinkResponse): boolean {
-  if (r.wafAction && WAF_ACTION_RE.test(r.wafAction)) return true;
-  const body = r.bodyStart.slice(0, 32_000);
+/** What makes an answer a bot challenge: the WAF's header or the page's own words. Null: none. */
+function challengeMarker(r: Pick<LinkResponse, "wafAction" | "bodyStart">): string | null {
+  if (r.wafAction && WAF_ACTION_RE.test(r.wafAction)) return `waf ${r.wafAction}`;
+  return challengePage(r.bodyStart);
+}
+
+/** For the record of a refusal: the first thing in the answer that made it one. */
+export function refusalMarker(r: {
+  status: number | null;
+  body: string;
+  wafAction?: string | null;
+}): string {
   return (
-    CHALLENGE_PAGE_RE.test(body) ||
-    (body.length < SMALL_PAGE_CHARS && SMALL_CHALLENGE_RE.test(body))
+    challengeMarker({ bodyStart: r.body, wafAction: r.wafAction ?? null }) ??
+    wallMarker({ status: r.status ?? 0, body: r.body }) ??
+    `status ${r.status}`
   );
 }
 
@@ -254,7 +248,7 @@ export function classifyLinkCheck(r: LinkResponse): {
 } {
   if (r.robotsBlocked) return { status: "unknown", reason: "blocked_robots" };
   if (r.httpStatus === null) return { status: "unknown", reason: "no_answer" };
-  if (r.wall || isRefusalStatus(r.httpStatus) || isChallenge(r)) {
+  if (r.wall || isRefusalStatus(r.httpStatus) || challengeMarker(r) !== null) {
     return { status: "unknown", reason: "blocked_waf" };
   }
   if (r.httpStatus === 404) return { status: "dead", reason: "not_found" };
@@ -508,8 +502,26 @@ export type LinkStanding = LinkCheckStatus | "unchecked" | "stale" | "page" | "c
 export const LINK_KINDS = ["agenda", "minutes", "video"] as const;
 export type MeetingLinkKind = (typeof LINK_KINDS)[number];
 
+/** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
+export const MEETING_FUTURE_DAYS = 366;
+/**
+ * Whether a row's date is certainly wrong (chief's ruling, 2026-12-24): too far ahead, or still to
+ * come although the row holds minutes and no agenda (a file named "2027.08.03 Minutes approved"). An
+ * upcoming meeting's own agenda may stand beside the last meeting's minutes, so that row stays.
+ */
+export function isWrongMeetingDate(
+  row: { meeting_date?: string; agenda_url: string | null; minutes_url: string | null },
+  now: Date,
+): boolean {
+  if (!row.meeting_date) return false;
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  if (row.meeting_date > day(now.getTime() + MEETING_FUTURE_DAYS * 86_400_000)) return true;
+  return row.meeting_date > day(now.getTime()) && row.minutes_url !== null && !row.agenda_url;
+}
+
 /**
  * Why a row is not published (tasks/odw-meetings-pages-date-gate, the chief's ruling B):
+ *   - wrong_date: the date cannot be right (isWrongMeetingDate), whatever the links say.
  *   - links: a link is unchecked, unknown or stale, or none is live (the link gate).
  *   - document_contradicts: an agenda or minutes document's page-1 text contradicts the row
  *     (another government, date or meeting type, or a moved / cancelled / no-meeting notice).
@@ -521,6 +533,7 @@ export type MeetingLinkKind = (typeof LINK_KINDS)[number];
  *     meeting's file), which only the document shows.
  */
 export const WITHHELD_REASONS = [
+  "wrong_date",
   "links",
   "document_contradicts",
   "same_document",
@@ -617,6 +630,7 @@ function isPageNotDocument(
 export function publishableMeeting(
   row: Pick<PageExtractionRow, "agenda_url" | "minutes_url" | "video_url"> & {
     page_url?: string | null;
+    meeting_date?: string;
   },
   checks: Map<string, LatestLinkCheck>,
   now: Date = new Date(),
@@ -661,15 +675,17 @@ export function publishableMeeting(
   const fits = (["agenda", "minutes"] as const).some(
     (k) => kept[k] !== null && docText[k]?.verdict === "fits",
   );
-  const withheld: WithheldReason | null = !linksOk
-    ? "links"
-    : standings.includes("contradicts")
-      ? "document_contradicts"
-      : sameDocument
-        ? "same_document"
-        : !fits
-          ? "no_document_fits"
-          : null;
+  const withheld: WithheldReason | null = isWrongMeetingDate(row, now)
+    ? "wrong_date"
+    : !linksOk
+      ? "links"
+      : standings.includes("contradicts")
+        ? "document_contradicts"
+        : sameDocument
+          ? "same_document"
+          : !fits
+            ? "no_document_fits"
+            : null;
   return {
     publishable: withheld === null,
     linksOk,
