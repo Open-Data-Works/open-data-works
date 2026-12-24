@@ -80,6 +80,8 @@ const COMMENT_PERIOD_RE =
 
 const DATE_ONLY_RE = /^(?:[a-z]+day,? )?[A-Z][a-z]{2,8}\.? \d{1,2}(?:st|nd|rd|th)?(?:,? 20\d\d)?$/;
 
+/** US Letter, in points: what every agenda we read is printed on. */
+const PAGE_WIDTH = 612;
 const words = (t: string) => t.split(/\s+/).length;
 /** Names of members, one or several on a line: "Meta Janowitz Eileen MacMahon-Strasser". */
 const rosterLine = (t: string) =>
@@ -100,7 +102,7 @@ const titleLike = (t: string) =>
   !(PERSON_RE.test(t) && !THING_RE.test(t));
 /** Speaks to the public or lays down a rule. */
 const RULE_RE =
-  /\b(?:you|your|may|shall|will|must|please|should|can|cannot|asked|are|is|be|we|they|their|limited|limit|wish\w*)\b/i;
+  /\b(?:you|your|may|shall|will|must|please|should|can|cannot|asked|we|they|limited|limit|wish\w*)\b/;
 const capitals = (t: string) => /[A-Z]{3}/.test(t) && !/[a-z]{2}/.test(t);
 
 /** An entry or a heading on the agenda's own level. */
@@ -148,6 +150,12 @@ export function readPlainEntries(
   let child = null as { x: number; bullet: boolean; pitch: number | null } | null;
   let note = null as PdfLine | null;
   let plain = 0;
+  /** The right margin; on a page of short lines alone no line reaches it. */
+  const right = (page: number) =>
+    Math.max(
+      trace.right(page),
+      PAGE_WIDTH - Math.min(...lines.filter((k) => k.page === page).map((k) => k.parts[0]!.x), 108),
+    );
   let ended = false;
   let topBullet: number | null = null;
 
@@ -177,6 +185,10 @@ export function readPlainEntries(
     }
   };
   const lastTitle = () => out[out.length - 1]?.title ?? "";
+  /** How the plain entries under this heading are printed. */
+  let childCaps: boolean | null = null;
+  let childFont: string | undefined;
+  let childStreet = false;
   const nodeAt = new Map<Node, number>();
   const begin = (n: Node) => {
     settle();
@@ -184,6 +196,8 @@ export function readPlainEntries(
     nodeAt.set(n, out.length);
     nodes.push(n);
     child = null;
+    childCaps = null;
+    childFont = undefined;
   };
 
   for (let i = start; i < lines.length; i++) {
@@ -205,6 +219,15 @@ export function readPlainEntries(
         /\b(?:roll|quorum|attendance|members|present)\b/i.test(lastTop(nodes)?.title ?? "")
       )
         return refuse("numbered_name", text);
+      if (
+        entry.top &&
+        n &&
+        !n.numbered &&
+        n.group &&
+        nodes.some((k) => k.numbered) &&
+        (PROCEDURE_RE.test(entry.title) || SLOT_ENTRY_RE.test(entry.title))
+      )
+        return refuse("numbered_after_heading", text);
       if (entry.top) {
         // The section it was given is the plain heading it stands under, and no other.
         const under: Node | null = n && !n.numbered ? n : lastPlain(nodes);
@@ -269,7 +292,7 @@ export function readPlainEntries(
     if (note !== null) {
       const goesOn =
         (note.page !== l.page || note.y - l.y <= l.h * 1.7) &&
-        (lineRight(note) >= trace.right(note.page) - 120 || /^[a-z(]/.test(text)) &&
+        (lineRight(note) >= right(note.page) - 120 || /^[a-z(]/.test(text)) &&
         !PROCEDURE_RE.test(text) &&
         !BULLET_RE.test(text) &&
         !capitals(text);
@@ -317,7 +340,7 @@ export function readPlainEntries(
 
     // The line before ran on, or could have.
     if (open && near && open.plain) {
-      const full = noRoomFor(lineRight(open.line), l, text, trace.right(l.page));
+      const full = noRoomFor(lineRight(open.line), l, text, right(l.page));
       const inTitle = x >= open.x - 3 && x <= open.x + 24;
       const goesOn = OPEN_END_RE.test(open.raw.replace(/:$/, "")) || /^[a-z](?![A-Z])/.test(text);
       if (inTitle && full && !goesOn && ACT_START_RE.test(text)) return refuse("wrap_act", text);
@@ -350,7 +373,7 @@ export function readPlainEntries(
       !open.plain &&
       capitals(text) &&
       capitals(open.raw) &&
-      noRoomFor(lineRight(open.line), l, text, trace.right(l.page))
+      noRoomFor(lineRight(open.line), l, text, right(l.page))
     )
       return refuse("wrap_heading", text);
 
@@ -388,7 +411,7 @@ export function readPlainEntries(
         titleLike(t) &&
         !/^[("*]/.test(t) &&
         (bullet || !RULE_RE.test(t) || ACT_START_RE.test(t) || /\bhearing\b/i.test(t)) &&
-        (lineRight(l) < trace.right(l.page) - 60 || /\bhearing\b/i.test(t))
+        (lineRight(l) < right(l.page) - 60 || /\bhearing\b/i.test(t))
       )
         return refuse("notice_title", text);
       if (bullet && node !== null && node.group) return refuse("notice_bullet", text);
@@ -469,6 +492,9 @@ export function readPlainEntries(
       node !== null &&
       node.group &&
       Math.abs(x - child.x) <= 3 &&
+      !GROUP_NAME_RE.test(titled) &&
+      !/\bbusiness$/i.test(titled) &&
+      !/^(?:public|citizens?|audience|open|community|executive|closed)\b/i.test(t) &&
       (x > node.x + 6 || (node.caps && !style.caps));
     if (
       named &&
@@ -483,11 +509,23 @@ export function readPlainEntries(
     )
       return refuse("first_named", text);
     const known = named && !beside;
+    // On the heading's own edge, in other print: one of its entries, or the next heading.
+    if (
+      known &&
+      child !== null &&
+      !child.bullet &&
+      node !== null &&
+      node.group &&
+      node.caps &&
+      !style.caps &&
+      Math.abs(x - child.x) <= 3
+    )
+      return refuse("beside", text);
     const looks = nodes.some((n) => !n.numbered && Math.abs(n.x - x) <= 6 && sameStyle(style, n));
     const deeper = top !== null && x > top.x + 6;
     // Under the plain entries of a heading: more about the one above.
     if (child && !child.bullet && x > child.x + 6 && !known) {
-      if (near && open?.plain && noRoomFor(lineRight(open.line), l, text, trace.right(l.page))) {
+      if (near && open?.plain && noRoomFor(lineRight(open.line), l, text, right(l.page))) {
         return refuse("child_wrap", text);
       }
       if (/^[a-z]/.test(t)) return refuse("child_wrap", text);
@@ -565,7 +603,9 @@ export function readPlainEntries(
     }
     // Text under a numbered entry, or under one with numbers of its own.
     if (!under.group && under.numbered && x > under.x + 3) {
-      if (titleLike(t) && !RULE_RE.test(t)) return refuse("numbered_text", text);
+      // Only a sentence of some length that lays down a rule is surely no entry.
+      if (!DATE_ONLY_RE.test(t) && (!RULE_RE.test(t) || words(t) < 8))
+        return refuse("numbered_text", text);
       open = null;
       continue;
     }
@@ -604,6 +644,20 @@ export function readPlainEntries(
         return refuse("pitch", text);
       child.pitch ??= pitch;
     }
+    // PLANNING / Oak Street variance / HIGHWAY / Salt bids: headings of their own.
+    if (/:$/.test(t) || (childCaps !== null && childCaps !== style.caps)) {
+      return refuse("child_print", text);
+    }
+    if (childFont !== undefined && style.font !== undefined && childFont !== style.font) {
+      return refuse("child_print", text);
+    }
+    // "Application 26-4" / "14 Elm Street, side yard": one entry on two lines.
+    const street = /^\d+[A-Z]? [A-Z]/.test(t);
+    if (child && street !== childStreet) return refuse("child_mix", text);
+    if (/\bagenda\b/i.test(t) && /\b(?:20\d\d|\d{1,2})\b/.test(t)) return refuse("page_head", text);
+    childStreet = street;
+    childCaps = style.caps;
+    childFont = style.font;
     child ??= { x, bullet: false, pitch: null };
     heads(under);
     const item = add(titled, sectionName(under.title) || null);
@@ -628,7 +682,11 @@ function accepted(out: readonly ParsedAgendaItem[], plain: number): boolean {
   // "ROLL CALL" after every motion: a script for the meeting, not its list of entries.
   if (new Set(names).size < names.length) return refuse("twice", "") !== null;
   for (const k of out) {
-    if (/^(?:council |board |commission |committee )?members\b/i.test(k.section ?? "")) {
+    if (
+      /^(?:council |board |commission |committee )?members\b|\b(?:present|attendance|attending|absent)$|\bupcoming\b|\bevents$/i.test(
+        k.section ?? "",
+      )
+    ) {
       return refuse("members", k.title) !== null;
     }
     if (k.title.length < 3 || misshapen(k.title, k.section)) {
@@ -704,6 +762,13 @@ function firstEntry(
       if (trace.edge[j]) continue;
       if (
         opens &&
+        /\b(?:work ?session|workshop|hearing|interviews?|study session)\b/i.test(texts[j]!)
+      ) {
+        if (!/\bagenda\b/i.test(texts[j]!) || /\d:\d\d/.test(texts[j]!))
+          return refuse("before_opening", texts[j]!);
+      }
+      if (
+        opens &&
         ACT_START_RE.test(texts[j]!) &&
         THING_RE.test(texts[j]!) &&
         !/\b(?:agenda|meeting|notice|session)\b/i.test(texts[j]!)
@@ -739,15 +804,17 @@ function businessAfter(
   trace: OutlineTrace,
   at: number,
 ): boolean {
-  for (let i = at + 1; i < lines.length && lines[i]!.page === lines[at]!.page; i++) {
+  for (let i = at + 1; i < lines.length && lines[i]!.page <= lines[at]!.page + 1; i++) {
     if (trace.edge[i]) continue;
+    // Older minutes attached: they open and adjourn on their own.
+    if (/\bminutes\b/i.test(texts[i]!) && lines[i]!.page > lines[at]!.page) return false;
     const t = texts[i]!.replace(BULLET_RE, "").replace(/^\(?\w{1,4}[.)]\s+/, "");
     if (words(t) > 8) continue;
     if (
       ADJOURN_RE.test(t) ||
       PROCEDURE_RE.test(t) ||
       /^(?:re-?convene|return to|executive session|closed session|public hearing)/i.test(t) ||
-      /^rules (?:for|of)/i.test(t) ||
+      /^(?:rules (?:for|of)|(?:work|special|budget|study) (?:session|meeting)|workshop)/i.test(t) ||
       GROUP_NAME_RE.test(t.replace(/:$/, ""))
     )
       return true;
@@ -776,6 +843,12 @@ function entryAhead(
 
 /** An entry that says enough for the lines under it to be about it; "Public Works" does not. */
 function holdsDetail(title: string): boolean {
+  if (
+    /\b(?:applications|resolutions|ordinances|bids|appointments|permits|requests|contracts|hearings|items|following|budget|projects)\b/i.test(
+      title,
+    )
+  )
+    return false;
   return words(title) >= 5 || (ACT_START_RE.test(title) && words(title) >= 3);
 }
 

@@ -191,6 +191,15 @@ describe("what an independent review broke", () => {
     ],
     ["a form line filled in", ["5. NEW BUSINESS", [90, "Vote: Budget amendment for library"]]],
     ["a second by somebody", ["5. NEW BUSINESS", [90, "Motion by Example, second by Sample"]]],
+    [
+      "a list under a title that names many",
+      ["5. NEW BUSINESS", b("Review of applications by the board"), [120, "\u2022 Garage"]],
+    ],
+    ["one full stop", ["5. TOWN MANAGER", [90, "Contract with a paving company."]]],
+    [
+      "a month that looks like a rule",
+      ["5. TOWN MANAGER", [90, "Memorial Day parade route and road closures for May 25 2026"]],
+    ],
     ["bullets under a comment slot", ["5. PUBLIC COMMENT", b("Three minutes each")]],
     ["how it was posted, as a bullet", ["5. NEW BUSINESS", b("Posted March 1, 2026")]],
   ])("%s", (_, rows) => {
@@ -216,5 +225,61 @@ describe("what an independent review broke", () => {
     expect(list(...body, "5. ADJOURNMENT", "EXECUTIVE SESSION", b("Mill Road land"))).toBeNull();
     expect(list(...body, "STAFF REPORT", b("Background of the bids"))).toBeNull();
     expect(list(...body, "Note: items may be taken out of order")).toBeNull();
+  });
+
+  describe("plain lines under a plain heading", () => {
+    const plain = (...rows: Row[]) =>
+      list(...HEAD, "CALL TO ORDER", "ROLL CALL", ...rows, "ADJOURNMENT");
+    it("reads the frame itself", () => {
+      const rows: Row[] = ["NEW BUSINESS", [90, "Oak Street bids"], [90, "Library roof"]];
+      expect(plain(...rows)).toHaveLength(5);
+    });
+    it.each<[string, Row[]]>([
+      [
+        "a short line that sounds like a notice, on a page of short lines",
+        [
+          "NEW BUSINESS",
+          [90, "Oak Street bids"],
+          [90, "The Hartford insurance renewal for town buildings"],
+          [90, "Dog park"],
+        ],
+      ],
+      [
+        "the next heading in other print",
+        ["NEW BUSINESS", "Oak Street bids", "Old Business", "Harbor grant"],
+      ],
+      [
+        "headings of their own among the entries",
+        ["NEW BUSINESS", [90, "PLANNING"], [90, "Oak Street variance"], [90, "HIGHWAY"]],
+      ],
+      [
+        "an entry on two lines",
+        ["NEW BUSINESS", [90, "Application 26-4, side yard"], [90, "14 Elm Street, variance"]],
+      ],
+      ["a page head", ["NEW BUSINESS", [90, "Oak Street bids"], [90, "Council Agenda March 3"]]],
+      ["who is there", ["STAFF PRESENT", [90, "Town Clerk"]]],
+    ])("%s", (_, rows) => {
+      expect(plain(...rows)).toBeNull();
+    });
+    it("a work session over the call to order, or under the adjournment", () => {
+      const body: Row[] = ["CALL TO ORDER", "ROLL CALL", "NEW BUSINESS", [90, "Oak Street bids"]];
+      expect(list(...HEAD, ...body, "ADJOURNMENT")).toHaveLength(4);
+      expect(list(...HEAD, "6:00 PM Work Session", ...body, "ADJOURNMENT")).toBeNull();
+      expect(list(...HEAD, ...body, "ADJOURNMENT", "WORK SESSION", "Library roof")).toBeNull();
+    });
+  });
+
+  it("a plain heading between numbers does not take the next number under it", () => {
+    expect(
+      list(
+        ...top,
+        "4. OLD BUSINESS",
+        b("Harbor grant"),
+        "NEW BUSINESS",
+        b("Oak Street bids"),
+        "5. PUBLIC COMMENT",
+        "6. ADJOURNMENT",
+      ),
+    ).toBeNull();
   });
 });
