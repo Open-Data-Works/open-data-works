@@ -45,6 +45,8 @@ import {
   youthNotNamedNote,
   type StoredOfficial,
 } from "./officials-public.js";
+import { clientOpenSql } from "./client-refusals.js";
+import { MEETINGS_LOAD_FLOW } from "./meetings.js";
 import { placeMeetingPlatform, type PlacePlatform } from "./meeting-platforms.js";
 import {
   PLATFORM_NAMES,
@@ -496,6 +498,27 @@ const MEETINGS_FROM = `FROM meetings m
                   AND ${meetingGate("s2", "d2")}
                   AND NOT ${quorumNoticeSql("m2")})`;
 
+/**
+ * The meeting sites named on a government's page: those we read, and those that no longer answer us
+ * whose meetings are still shown. `read_at` is the last read that worked (`last_fetched_at` is the
+ * last try); `paused` is 1 while a refusal keeps every reader away (client-refusals.ts).
+ */
+const meetingSourcesSql = (now: Date) => `SELECT s.id, s.portal_url, s.platform,
+    CASE WHEN s.last_outcome = 'loaded' THEN s.last_fetched_at ELSE
+      (SELECT MAX(f.ran_at) FROM flow_runs f WHERE f.flow = '${MEETINGS_LOAD_FLOW}'
+         AND f.subject_id = 'meeting_source:' || s.id AND f.status = 'loaded') END read_at,
+    NOT ${clientOpenSql("s", now)} paused
+  FROM meeting_sources s
+  WHERE s.government_id = ?1
+    AND (s.status = 'active' OR (s.status = 'failing' AND EXISTS (
+      SELECT 1 FROM meetings m WHERE m.government_id = s.government_id AND m.meeting_source_id = s.id)))
+    AND EXISTS (SELECT 1 FROM government_websites gw
+                WHERE gw.government_id = s.government_id AND gw.status = 'found'
+                  AND gw.candidate_id = s.website_candidate_id)
+    AND EXISTS (SELECT 1 FROM essential_locations el
+                WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')
+  ORDER BY s.status <> 'active', s.id LIMIT ${MEETING_SOURCES_MAX}`;
+
 const BODY_SQL = publicTextSql("meeting", "m", "body");
 const TITLE_SQL = publicTextSql("meeting", "m", "title");
 const MEETING_COLUMNS = `m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}) AS body, ${TITLE_SQL} AS title,
@@ -693,7 +716,7 @@ export async function governmentProfile(
            WHERE ge.government_id = ?1 AND ge.status = 'found'`,
       )
       .bind(id),
-    db.prepare(`SELECT COUNT(*) n, MAX(s.last_fetched_at) read_at ${MEETINGS_FROM}`).bind(id),
+    db.prepare(`SELECT COUNT(*) n ${MEETINGS_FROM}`).bind(id),
     db
       .prepare(
         `SELECT * FROM (SELECT ${MEETING_COLUMNS}, 0 upcoming ${MEETINGS_FROM}
@@ -705,18 +728,7 @@ export async function governmentProfile(
              ORDER BY m.meeting_date ASC, m.id ASC LIMIT ${MEETINGS_UPCOMING_SHOWN})`,
       )
       .bind(id),
-    db
-      .prepare(
-        `SELECT s.id, s.portal_url, s.platform, s.last_fetched_at FROM meeting_sources s
-           WHERE s.government_id = ?1 AND s.status = 'active'
-             AND EXISTS (SELECT 1 FROM government_websites gw
-                         WHERE gw.government_id = s.government_id AND gw.status = 'found'
-                           AND gw.candidate_id = s.website_candidate_id)
-             AND EXISTS (SELECT 1 FROM essential_locations el
-                         WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')
-           ORDER BY s.id LIMIT ${MEETING_SOURCES_MAX}`,
-      )
-      .bind(id),
+    db.prepare(meetingSourcesSql(now)).bind(id),
     db.prepare(GOVERNMENT_OFFICIALS_SQL).bind(id),
     db.prepare(YOUTH_NOT_NAMED_SQL).bind(id),
     db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
@@ -828,7 +840,7 @@ export async function governmentProfile(
   }
 
   // Meetings
-  const total = rowsOf<{ n: number; read_at: string | null }>(mCount)[0];
+  const total = rowsOf<{ n: number }>(mCount)[0];
   const meetingSources = rowsOf<SummarySourceRow>(mAll);
   const platform = meetingSources[0];
   const meetingRows = shownMeetings(rowsOf<Row & { upcoming: number }>(mRows)).map(
@@ -852,7 +864,11 @@ export async function governmentProfile(
     meetingSources.length
       ? `${[...new Set(meetingSources.map((x) => PLATFORM_NAMES[x.platform] ?? x.platform))].join(" and ")} meeting ${meetingSources.length > 1 ? "portals" : "portal"}`
       : "Meeting platforms",
-    day(total?.read_at),
+    // The newest read of a site whose meetings are shown.
+    summary.sources.reduce<string | null>(
+      (d, x) => (x.held > 0 && (x.read_at ?? "") > (d ?? "") ? x.read_at : d),
+      null,
+    ),
     meetingRows,
     "No meetings on a platform we read (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings, iQM2).",
     {
@@ -1030,18 +1046,7 @@ export async function governmentMeetings(
          ORDER BY m.meeting_date DESC, m.meeting_time DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX + 1}`,
       )
       .bind(id),
-    db
-      .prepare(
-        `SELECT s.id, s.portal_url, s.platform, s.last_fetched_at FROM meeting_sources s
-         WHERE s.government_id = ?1 AND s.status = 'active'
-           AND EXISTS (SELECT 1 FROM government_websites gw
-                       WHERE gw.government_id = s.government_id AND gw.status = 'found'
-                         AND gw.candidate_id = s.website_candidate_id)
-           AND EXISTS (SELECT 1 FROM essential_locations el
-                       WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')
-         ORDER BY s.id LIMIT ${MEETING_SOURCES_MAX}`,
-      )
-      .bind(id),
+    db.prepare(meetingSourcesSql(now)).bind(id),
     db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
   ]);
   const rows = rowsOf<Row & { source_id: number }>(all);
@@ -1258,7 +1263,7 @@ export const SECTION_FIELDS: readonly FieldDoc[] = [
   {
     name: "sources",
     description:
-      "Meetings only: per platform we read, its address, meetings we hold, read date, and boards it went quiet on.",
+      "Meetings only: per platform we read, its address, meetings we hold, read date (the last read that worked), a note when new meetings may be missing because we have not read it lately, and boards it went quiet on.",
   },
   {
     name: "quiet",

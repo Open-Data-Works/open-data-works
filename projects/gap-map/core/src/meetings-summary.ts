@@ -5,6 +5,7 @@
  * source is still current. Pure functions over the grouped rows public-site.ts reads; no SQL.
  * @module
  */
+import { longDate } from "./meeting-platforms.js";
 import type {
   MeetingBody,
   MeetingSourceSummary,
@@ -18,6 +19,9 @@ export const QUIET_DAYS = 183;
 export const QUIET_MIN_MEETINGS = 3;
 /** Most quiet warnings shown (governing body first, then the most recently active). */
 export const QUIET_MAX = 5;
+
+/** A meeting site not read for more than this many days is said to be behind (we read each weekly). */
+export const LATE_READ_DAYS = 10;
 
 /** Platform names as people know them. */
 export const PLATFORM_NAMES: Readonly<Record<string, string>> = {
@@ -47,7 +51,10 @@ export interface SummarySourceRow {
   id: number;
   platform: string;
   portal_url: string;
-  last_fetched_at: string | null;
+  /** The last read that worked. */
+  read_at: string | null;
+  /** 1 while a refusal keeps every reader of ours away. */
+  paused: number;
 }
 
 const TRAILING_NOISE = new Set(["agenda", "agendas", "meeting", "meetings"]);
@@ -87,6 +94,19 @@ function hostOf(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * What a page says of a site we have not read lately, in neutral words (chief, 2026-12-24): at once
+ * when a refusal keeps us away, else after LATE_READ_DAYS. Null when it is read as usual.
+ */
+export function lateNote(
+  source: Pick<SummarySourceRow, "read_at" | "paused">,
+  today: string,
+): string | null {
+  const read = source.read_at?.slice(0, 10) ?? null;
+  if (!source.paused && read !== null && read >= daysBefore(today, LATE_READ_DAYS)) return null;
+  return `${read ? `Last read ${longDate(read)}. ` : ""}New meetings may be missing.`;
 }
 
 export interface MeetingsSummary {
@@ -191,7 +211,8 @@ export function summarizeMeetings(
       host: hostOf(s.portal_url),
       portal_url: s.portal_url,
       held: sourceHeld.get(s.id) ?? 0,
-      read_at: s.last_fetched_at ? s.last_fetched_at.slice(0, 10) : null,
+      read_at: s.read_at ? s.read_at.slice(0, 10) : null,
+      late_note: lateNote(s, today),
       last,
       quiet_since: anySourceCurrent && last !== null && last < cutoff ? last : null,
       stale_bodies: stale.sort((a, b) => Number(isGoverning(b.name)) - Number(isGoverning(a.name))),

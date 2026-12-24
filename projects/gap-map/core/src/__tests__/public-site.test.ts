@@ -90,8 +90,8 @@ async function seeded() {
   );
   run(
     sqlite,
-    `INSERT INTO meeting_sources (id, government_id, website_candidate_id, essential_location_id, platform, tenant, portal_url, created_at, last_fetched_at)
-     VALUES (1, '1', 1, 1, 'agendacenter', 'daphneal.com', 'http://www.daphneal.com/AgendaCenter', '2026-10-01', '2026-12-09T00:00:00Z')`,
+    `INSERT INTO meeting_sources (id, government_id, website_candidate_id, essential_location_id, platform, tenant, portal_url, created_at, last_fetched_at, last_outcome)
+     VALUES (1, '1', 1, 1, 'agendacenter', 'daphneal.com', 'http://www.daphneal.com/AgendaCenter', '2026-10-01', '2026-12-09T00:00:00Z', 'loaded')`,
   );
   const meet = (id: number, date: string, body: string) =>
     run(
@@ -1588,6 +1588,65 @@ describe("governmentMeetings", () => {
       (x) => x.id === "meetings",
     )!;
     expect(p.sources).toEqual(town.sources);
+  });
+
+  describe("a source we have not read lately", () => {
+    const both = async (db: Awaited<ReturnType<typeof seeded>>["db"], now: string) => {
+      const at = new Date(now);
+      const town = (await governmentProfile(db, "1", at))!.sections.find(
+        (x) => x.id === "meetings",
+      )!;
+      const page = (await governmentMeetings(db, "1", at))!;
+      expect(page.sources).toEqual(town.sources);
+      return { source: town.sources![0]!, sourceDate: town.source_date };
+    };
+    const NOTE = "Last read December 9, 2026. New meetings may be missing.";
+
+    it("says so after ten days", async () => {
+      const { db } = await seeded();
+      expect((await both(db, "2026-12-19T12:00:00Z")).source.late_note).toBeNull();
+      expect((await both(db, "2026-12-20T12:00:00Z")).source.late_note).toBe(NOTE);
+    });
+
+    it("says so at once when the site or the shared host refused us", async () => {
+      const { db, sqlite } = await seeded();
+      const refused = (flow: string, subject: string) =>
+        run(
+          sqlite,
+          `INSERT INTO flow_runs (flow, subject_id, status, ran_at) VALUES (?, ?, 'refused', '2026-12-10T19:12:19Z')`,
+          flow,
+          subject,
+        );
+      run(sqlite, `UPDATE meeting_sources SET tenant = 'https://www.daphneal.com'`);
+      refused("client_refusal", "agendacenter:daphneal.com");
+      expect((await both(db, "2026-12-10T20:00:00Z")).source.late_note).toBe(NOTE);
+      run(sqlite, `UPDATE meeting_sources SET platform = 'legistar', tenant = 'daphne'`);
+      expect((await both(db, "2026-12-10T20:00:00Z")).source.late_note).toBeNull();
+      refused("platform_refusal", "legistar");
+      expect((await both(db, "2026-12-10T20:00:00Z")).source.late_note).toBe(NOTE);
+    });
+
+    it("keeps naming a failing source whose meetings are shown, with its last read that worked", async () => {
+      const { db, sqlite } = await seeded();
+      const load = (status: string, at: string) =>
+        run(
+          sqlite,
+          `INSERT INTO flow_runs (flow, subject_id, status, ran_at) VALUES ('meetings_load', 'meeting_source:1', ?, ?)`,
+          status,
+          at,
+        );
+      load("loaded", "2026-12-09T00:00:00Z");
+      load("fetch_failed", "2026-12-24T17:00:00Z");
+      run(
+        sqlite,
+        `UPDATE meeting_sources SET status = 'failing', last_outcome = 'fetch_failed', last_fetched_at = '2026-12-24T17:00:00Z'`,
+      );
+      const { source, sourceDate } = await both(db, "2026-12-24T18:00:00Z");
+      expect(source).toMatchObject({ read_at: "2026-12-09", late_note: NOTE });
+      expect(sourceDate).toBe("2026-12-09");
+      sqlite.exec(`PRAGMA foreign_keys = OFF; DELETE FROM meetings`);
+      expect((await governmentMeetings(db, "1"))!.sources).toEqual([]);
+    });
   });
 
   it("is null for an unknown or inactive government, and empty for one with no meetings", async () => {
