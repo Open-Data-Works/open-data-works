@@ -32,6 +32,16 @@ describe("edge cache", () => {
     expect(api).toHaveBeenCalledTimes(3);
   });
 
+  it("does not let the zone keep an answer in the browser for hours", async () => {
+    const cache = stubCache();
+    cache.match.mockResolvedValue(
+      new Response("{}", { headers: { "Cache-Control": "public, max-age=14400, s-maxage=300" } }),
+    );
+    const res = await call(answer(), "/v1/search?q=daphne");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
+    expect(await res.text()).toBe("{}");
+  });
+
   it("keeps no error, no unmarked answer, no other path and no HEAD", async () => {
     const cache = stubCache();
     await call(answer(503), "/v1/search?q=daphne");
