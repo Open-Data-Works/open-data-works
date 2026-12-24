@@ -231,7 +231,9 @@ const hostSql = (url: string): string => {
   // Some listed addresses have no scheme.
   const at = `CASE instr(${url}, '//') WHEN 0 THEN 1 ELSE instr(${url}, '//') + 2 END`;
   const rest = `lower(substr(${url}, ${at}))`;
-  const host = `substr(${rest}, 1, instr(${rest} || '/', '/') - 1)`;
+  // A port, or a query right after the host, is not part of it.
+  const cut = `replace(replace(replace(${rest}, ':', '/'), '?', '/'), '#', '/')`;
+  const host = `substr(${rest}, 1, instr(${cut} || '/', '/') - 1)`;
   return `CASE WHEN ${host} LIKE 'www.%' THEN substr(${host}, 5) ELSE ${host} END`;
 };
 

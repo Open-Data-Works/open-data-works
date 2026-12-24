@@ -697,7 +697,10 @@ describe("the ways a refusal could get lost", () => {
     t.sqlite
       .exec(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at, reasons)
       VALUES (11, '1', 'http://www.coeymans.example/old', 'directory', '2026-10-01', 'inconclusive', '${ago(20)}', '["blocked:http_403","via:worker"]')`);
-    expect(await unnotedRefusingHosts(t.db)).toHaveLength(1);
+    for (const url of ["https://coeymans.example:443/x", "https://www.coeymans.example?p=1"]) {
+      t.sqlite.prepare("UPDATE website_candidates SET url = ? WHERE id = 11").all(url);
+      expect((await unnotedRefusingHosts(t.db)).map((h) => h.host)).toEqual(["coeymans.example"]);
+    }
     t.log("cron", ["title_phrase", "via:worker"], 200, 2);
     expect(await unnotedRefusingHosts(t.db)).toEqual([]);
   });
