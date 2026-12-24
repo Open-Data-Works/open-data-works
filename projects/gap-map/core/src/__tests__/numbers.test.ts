@@ -4,6 +4,9 @@ import { CENSUS_FINANCE_CAUTION } from "../census-finance.js";
 import { EPA_WATER_AS_OF } from "../epa-water.js";
 import type { PermitRecord, PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
+import type { StoredElectric } from "../city-electric.js";
+import type { StoredLibrary } from "../libraries.js";
+import type { TurnoutBundle, TurnoutTuple } from "../voter-turnout.js";
 import type { BridgeTotals } from "../nbi.js";
 import {
   NUMBER_BASIS,
@@ -483,6 +486,90 @@ describe("federal grants", () => {
     expect(section.rows[0]).toMatchObject({ awarded_usd: 4_212_345, grants: 7 });
   });
 
+  const withHud = (f: BundledFiles, dollars: number[], group: 0 | 1 = 0): BundledFiles => ({
+    ...f,
+    hud: {
+      source: "hud_cpd_formula",
+      source_url: "https://example.gov",
+      fiscal_year: 2026,
+      fetched_at: "2026-12-24T00:00:00Z",
+      sha256: "0",
+      governments: { [city.id]: [dollars, group] },
+    },
+  });
+
+  it("puts HUD's next-year money under the total, never in it", () => {
+    const f = withHud(files([4_212_345, 7, []]), [600_000, 300_000, 0, 50_000, 0, 0]);
+    const { card, section } = read(f);
+    expect(card!.headline).toBe("Awarded $4.2 million in direct federal grants");
+    expect(card!.details.slice(2)).toEqual([
+      { label: "HUD community grants set aside for fiscal 2026", value: "$950,000" },
+      { label: "HUD 2026: Community Development Block Grant", value: "$600,000" },
+      { label: "HUD 2026: HOME, for affordable housing", value: "$300,000" },
+      { label: "HUD 2026: Housing for people with AIDS", value: "$50,000" },
+    ]);
+    const cautions = card!.cautions.join(" ");
+    expect(cautions).toContain("another year and are not part of the total");
+    expect(cautions).toContain("whole metro area");
+    expect(cautions).not.toMatch(/group of governments|smaller places that take part/);
+    expect(section.rows[0]).toMatchObject({
+      awarded_usd: 4_212_345,
+      hud_set_aside_usd: 950_000,
+      hud_block_grant_usd: 600_000,
+    });
+    const county = read(withHud(f, [1, 2, 0, 0, 0, 0], 1), { ...city, gov_type: "county" }).card!;
+    expect(county.cautions.join(" ")).toMatch(/group of governments.*smaller places/);
+  });
+
+  it("shows HUD's money alone when no grant was matched, and says so", () => {
+    const f = withHud(files([1, 1, []]), [187_918, 0, 0, 0, 0, 0]);
+    f.grants!.governments = {};
+    const { card, section } = read(f);
+    expect(card).toMatchObject({
+      headline: "$187,918 set aside by HUD for 2026",
+      period: "Oct 2025 to Sep 2026",
+    });
+    expect(card!.cautions.at(-1)).toMatch(
+      /^We matched no direct federal grant of fiscal year 2025/,
+    );
+    expect(section.rows[0]).toMatchObject({ awarded_usd: null, hud_set_aside_usd: 187_918 });
+  });
+
+  it("marks a group's money in the headline, the citation, the line and the row", () => {
+    const f = withHud(files([1, 1, []]), [0, 681_137, 0, 0, 0, 0], 1);
+    f.grants!.governments = {};
+    const all = read(f);
+    expect(all.card!.headline).toBe("$681,137 set aside by HUD for 2026, for a group it leads");
+    expect(all.card!.citation).toContain("2026, for a group of governments it leads. Source");
+    expect(all.card!.details[1]!.label).toMatch(/HOME.*\(for a group it leads\)$/);
+    expect(all.section.rows[0]!.hud_group_home_usd).toBe(681_137);
+    const part = withHud(f, [50, 70, 0, 0, 0, 0], 1);
+    expect(read(part).card!.headline).toBe("$120 set aside by HUD for 2026");
+    expect(read(part).card!.citation).toContain("2026, $70 of it for a group of governments");
+    const own = read(withHud(f, [50, 70, 0, 0, 0, 0]));
+    expect(own.card!.citation).not.toContain("group");
+    expect(own.section.rows[0]!.hud_group_home_usd).toBeNull();
+  });
+
+  it("names both sources, and HUD's own year when a place is not on its list", () => {
+    const f = withHud(files([1, 1, []]), [1, 0, 0, 0, 0, 0]);
+    expect(read(f).section.source).toMatch(/USAspending.*2025; HUD.*2026/);
+    f.hud!.fiscal_year = 2027;
+    f.hud!.governments = {};
+    expect(read(f).card!.cautions.join(" ")).toContain("fiscal year 2027 does not name");
+  });
+
+  it("never says a place that is not on HUD's list gets nothing", () => {
+    const f = withHud(files([1, 1, []]), [1, 0, 0, 0, 0, 0]);
+    f.hud!.governments = {};
+    expect(read(f).card!.cautions.join(" ")).toMatch(
+      /through their state.*does not mean it gets none/,
+    );
+    f.grants!.governments = {};
+    expect(read(f).card).toBeNull();
+    expect(read(f).section.checked).toMatch(/^Not matched\. .*does not mean it gets none/);
+  });
+
   it("explains programs that add up to more than the total, and the District", () => {
     const { card } = read(files([58_691, 2, [["20.106", 700_000]]]));
     expect(card!.cautions.join(" ")).toMatch(/more than the total, because .* were cut/);
@@ -580,5 +667,336 @@ describe("bridges", () => {
     const held = card({ ...city, id: "3" }, [1, 1, 0, 0, 0, null, null]);
     expect(held.card).toBeNull();
     expect(held.section.checked).toMatch(/^Not matched yet\./);
+  });
+});
+
+describe("voters and turnout", () => {
+  const file = (
+    t: TurnoutTuple,
+    more: Partial<
+      Pick<TurnoutBundle, "held" | "combined" | "notes" | "inside" | "merged" | "voted_2020">
+    > = {},
+  ): BundledFiles => ({
+    turnout: {
+      source: "eac_eavs",
+      source_url: "https://example.gov/x",
+      election: "2024-11-05",
+      fetched_at: "2026-12-23T23:05:00Z",
+      files: [],
+      governments: { "1": t },
+      combined: {},
+      notes: {},
+      inside: {},
+      merged: {},
+      voted_2020: {},
+      held: {},
+      ...more,
+    },
+  });
+  const place = { id: "1", name: "Autauga County", gov_type: "county", state: "AL" };
+  const read = (f: BundledFiles, p = place) =>
+    NUMBER_DATASETS.find((d) => d.id === "turnout")!.read([], p, f);
+  const of = (card: { details: { label: string; value: string | null }[] }, label: string) =>
+    card.details.find((d) => d.label === label)?.value;
+  const FULL: TurnoutTuple = [28388, 46292, 41817, 4475, "blank", ["AUTAUGA COUNTY"]];
+
+  it("shows both counts, and each share with what it is a share of", () => {
+    const { card, section } = read(file(FULL));
+    expect(card).toMatchObject({
+      basis: "reported",
+      headline: "28,388 people voted, 46,292 registered",
+      period: "General election of Nov 5, 2024",
+    });
+    expect(of(card!, "Voted, as a share of all registered")).toBe("61.3%");
+    expect(of(card!, "Voted, as a share of active registered")).toBe("67.9%");
+    expect(of(card!, "Reported for")).toBe("AUTAUGA COUNTY");
+    expect(section.rows[0]).toMatchObject({ voted: 28388, registered: 46292 });
+    expect(card!.cautions.join(" ")).toContain("including its cities and towns");
+    expect(JSON.stringify(card)).not.toMatch(/\b(high|low|higher|lower|rank|average)\b/i);
+  });
+
+  it("gives no share when more voted than were registered, or the counts are missing", () => {
+    const over = read(file([620, 600, 600, "na", "blank", ["X TOWN"]]));
+    expect(over.card!.details.some((d) => d.label.includes("share"))).toBe(false);
+    expect(over.card!.cautions.join(" ")).toContain("More people voted than the file lists");
+    const nd = read(file([5000, "na", "na", "na", "blank", ["X COUNTY"]]), {
+      ...place,
+      state: "ND",
+    });
+    expect(nd.card!.headline).toBe("5,000 people voted");
+    expect(of(nd.card!, "Registered voters")).toBe('Not reported ("does not apply")');
+    expect(nd.card!.cautions.join(" ")).toContain("does not register voters");
+    expect(nd.section.rows[0]).toMatchObject({ registered: null });
+  });
+
+  it("does not show a count that does not fit, and says so", () => {
+    const { card, section } = read(file(FULL, { held: { "1": ["registered"] } }));
+    expect(card!.headline).toBe("28,388 people voted");
+    expect(JSON.stringify([card, section])).not.toMatch(/46,?292|41,?817|4,?475/);
+    expect(card!.cautions[0]).toContain("does not fit");
+    const v = read(file(FULL, { held: { "1": ["voted"] } }));
+    expect(v.card!.headline).toBe("46,292 registered voters");
+    expect(JSON.stringify(v)).not.toMatch(/28,?388/);
+    // Nothing to show: a card that says so, with the survey's link and none of the numbers.
+    for (const [held, state, words] of [
+      [["voted", "registered"], "AL", "do not fit this place's size"],
+      [["row"], "VT", "17 Vermont towns"],
+    ] as const) {
+      const r = read(file(FULL, { held: { "1": [...held] } }), { ...place, state });
+      expect(r.card).toMatchObject({ headline: "Not shown" });
+      expect(r.card!.source.url).toContain("eac.gov");
+      expect(r.card!.cautions[0]).toContain(words);
+      expect(r.section.rows).toEqual([]);
+      expect(JSON.stringify(r)).not.toMatch(/28,?388|46,?292|mistake|wrong/i);
+    }
+  });
+
+  it("puts the 2020 count beside one that differs much from it", () => {
+    const { card } = read(file(FULL, { voted_2020: { "1": 17993 } }));
+    expect(of(card!, "People who voted on Nov 3, 2020")).toBe("17,993");
+    expect(of(read(file(FULL)).card!, "People who voted on Nov 3, 2020")).toBeUndefined();
+  });
+
+  it("says where a row covers more or less than the government", () => {
+    const wards = read(file([1, 2, 2, "na", "blank", ["K 01", "K 02"]]), {
+      ...place,
+      gov_type: "municipal",
+      state: "NH",
+    });
+    expect(of(wards.card!, "Reported for")).toBe("2 rows added up: K 01 to K 02");
+    expect(wards.card!.headline).toBe("1 person voted, 2 registered");
+    const joint = read(file(FULL, { combined: { "1": "NUMBERS INCLUDE EDMUNDS TWP" } }));
+    expect(joint.card!.cautions.join(" ")).toContain("NUMBERS INCLUDE EDMUNDS TWP");
+    const noted = read(file(FULL, { notes: { "1": "WE ARE ABOUT 3,000 OFF." } }));
+    expect(noted.card!.cautions).toContain(
+      'The election office wrote in the file: "WE ARE ABOUT 3,000 OFF."',
+    );
+    const none = read(
+      file(["na", "na", "na", "na", "blank", ["N PLT"]], {
+        combined: { "1": "NUMBERS INCLUDED WITH PORTAGE LAKE" },
+      }),
+    );
+    expect(none.card).toBeNull();
+    expect(none.section.checked).toContain("NUMBERS INCLUDED WITH PORTAGE LAKE");
+  });
+
+  it("says when a merged city's counts include other cities, and sends those to its page", () => {
+    const f = file(FULL, { merged: { "1": ["CITY OF INDIANAPOLIS", 23] }, inside: { "2": "1" } });
+    const city = { ...place, gov_type: "municipal", state: "IN" };
+    expect(read(f, city).card!.cautions.join(" ")).toContain("23 other cities and towns inside it");
+    expect(read(f, { ...city, id: "2" }).section.checked).toContain(
+      "The numbers are on the page of City of Indianapolis",
+    );
+  });
+
+  it("shows no parts that add up to more than the total", () => {
+    // Grundy County, Illinois repeats its total as "other".
+    const { card, section } = read(file([26815, 38854, 35856, 2998, 38854, ["GRUNDY COUNTY"]]));
+    expect(of(card!, "Of those, active")).toContain("Not shown");
+    expect(of(card!, "Of those, other")).toBeUndefined();
+    expect(of(card!, "Voted, as a share of active registered")).toBeUndefined();
+    expect(of(card!, "Voted, as a share of all registered")).toBe("69.0%");
+    expect(section.rows[0]).toMatchObject({ registered: 38854, registered_active: null });
+  });
+
+  it("does not say a Virginia county's counts include cities", () => {
+    const va = read(file(FULL), { ...place, state: "VA" }).card!.cautions.join(" ");
+    expect(va).toContain("not part of a county");
+    expect(va).not.toContain("including its cities");
+  });
+
+  it("points to the pages that have the numbers, and never says nobody voted", () => {
+    const why = (gov_type: string, state: string) =>
+      read(file(FULL), { id: "2", name: "X", gov_type, state }).section.checked;
+    expect(why("municipal", "OH")).toContain("Ohio answers the federal election survey by county");
+    expect(why("county", "WI")).toContain("by city and town");
+    expect(why("municipal", "VT")).toContain("Not matched");
+    expect(why("county", "AK")).toContain("whole state");
+    expect(read({}, place).card).toBeNull();
+  });
+});
+
+describe("electric utility", () => {
+  const place = { id: "1", name: "Elm", gov_type: "municipal", state: "OH" };
+  type Numbers = StoredElectric[2];
+  const FULL: Numbers = [3270, 168_839, 14_633_000, 2577, 31_966, 4_216_000, 75.5];
+  const read = (numbers: Numbers | null, form: StoredElectric[1] = 0) =>
+    NUMBER_DATASETS.find((d) => d.id === "electric")!.read([], place, {
+      electric: {
+        source: "eia_861",
+        source_url: "https://example.gov/eia",
+        year: 2025,
+        fetched_at: "2026-12-24T00:39:00Z",
+        sha256: "0",
+        governments: numbers ? { "1": ["City of Elm - (OH)", form, numbers] } : {},
+      },
+    });
+
+  it("shows customers, the average home bill, prices and time without power", () => {
+    const { card, section } = read(FULL);
+    expect(card).toMatchObject({ headline: "3,270 electricity customers in 2025", period: "2025" });
+    expect(card!.details.map((d) => d.value)).toEqual([
+      "City of Elm - (OH)",
+      "3,270",
+      "2,577",
+      "$136.33",
+      "13.19",
+      "8.67",
+      "168,839",
+      "$14,633,000",
+      "76",
+    ]);
+    expect(card!.citation).toContain(
+      "City of Elm - (OH) (Elm, Ohio) had 3,270 customers and an average home bill of $136.33 a month in 2025",
+    );
+    expect(card!.citation).toContain("EIA-861, 2025 (October 2026), https://www.eia.gov/");
+    expect(section.rows[0]).toMatchObject({ home_bill_usd_month: 136.33, short_form: "no" });
+  });
+
+  it("gives a small utility no home bill, and says why", () => {
+    const { card, section } = read([80, 652, 456_300, null, null, null, null], 1);
+    expect(card!.details.map((d) => d.label)).toEqual([
+      "Utility",
+      "Customers",
+      "Average price for all customers, cents per kilowatt-hour",
+      "Power sold, megawatt-hours",
+      "Paid for power by all customers",
+    ]);
+    expect(card!.cautions.join(" ")).toMatch(/short form/);
+    expect(section.rows[0]).toMatchObject({ home_customers: null, all_cents_per_kwh: 69.98 });
+  });
+
+  it("gives no price where another company bills for delivery", () => {
+    const { card, section } = read(FULL, 2);
+    expect(JSON.stringify(card!.details)).not.toContain("price for all customers");
+    expect(card!.cautions.join(" ")).toContain("not their whole bill");
+    expect(section.rows[0]!.all_cents_per_kwh).toBeNull();
+  });
+
+  it("points out a price that is hard to believe, and never rounds a minute to none", () => {
+    const low = read([504, 73_948, 1_063_000, null, null, null, null], 1).card!;
+    expect(low.cautions.join(" ")).toContain("unusually low");
+    const minutes = (m: number) =>
+      read([...FULL.slice(0, 6), m]).card!.details.find((d) => /^Minutes/.test(d.label))!.value;
+    expect([minutes(0.117), minutes(0), minutes(1)]).toEqual(["Less than 1", "0", "1"]);
+  });
+
+  it("gives no average bill for a handful of homes", () => {
+    const { card } = read([1608, 9000, 700_000, 73, 100, 40_000, null]);
+    expect(card!.details.find((d) => d.label === "Homes among them")!.value).toBe("73");
+    expect(JSON.stringify(card)).not.toMatch(/home bill/);
+  });
+
+  it("tells a zero from a missing number, and never says a place has no power", () => {
+    const zero = read([0, 0, 0, 0, 0, 0, 110.9]).card!;
+    expect(zero.headline).toBe("0 electricity customers in the file");
+    expect(zero.cautions.join(" ")).toContain("other companies sell the power");
+    const none = read([null, null, null, null, null, null, null], 1).card!;
+    expect(none.headline).toBe("No numbers reported for 2025");
+    expect(none.details.map((d) => d.value).slice(1)).toEqual(Array(3).fill("Not reported"));
+    expect(none.citation).toContain("gave no numbers for 2025");
+    expect(none.cautions.join(" ")).toContain("Missing is not zero");
+    expect(read(FULL).card!.cautions.join(" ")).toMatch(
+      /worked out from the utility's yearly totals.*own report. It counts major storms/,
+    );
+    expect(read(null).card).toBeNull();
+    expect(read(null).section.checked).toMatch(/^Not matched\. We did not match .*Many places/);
+  });
+});
+
+describe("public libraries", () => {
+  const FULL: StoredLibrary = [
+    "ELM PUBLIC LIBRARY",
+    "2023-07-01",
+    "2024-06-30",
+    [1, 2, 1],
+    0,
+    [28350, 41000, 900, 5200, 7800, 412000, 398000, 14100],
+  ];
+  const place = { id: "1", name: "Elm", gov_type: "municipal", state: "OH" };
+  const read = (libraries: StoredLibrary[], p = place) =>
+    NUMBER_DATASETS.find((d) => d.id === "libraries")!.read([], p, {
+      libraries: {
+        source: "imls_pls",
+        source_url: "https://example.gov/pls",
+        year: "2024",
+        fetched_at: "2026-12-24T00:39:00Z",
+        files: [],
+        governments: { "1": libraries },
+      },
+    });
+  const with_ = (more: Record<number, StoredLibrary[5][number]>): StoredLibrary =>
+    [...FULL.slice(0, 5), FULL[5].map((v, i) => more[i] ?? v)] as StoredLibrary;
+
+  it("shows what the library reported, for its own year", () => {
+    const card = read([FULL]).card!;
+    expect(card).toMatchObject({
+      basis: "reported",
+      headline: "28,350 library visits",
+      period: "Jul 1, 2023 to Jun 30, 2024",
+    });
+    expect(card.details.map((d) => d.value)).toEqual([
+      "ELM PUBLIC LIBRARY",
+      "1 main library, 2 branches, 1 bookmobile",
+      "28,350",
+      "41,000",
+      "900",
+      "5,200",
+      "7,800",
+      "$412,000",
+      "$398,000",
+    ]);
+    expect(card.citation).toContain(
+      "ELM PUBLIC LIBRARY (Elm, Ohio) reported 28,350 visits, 41,000 physical items lent, $412,000 to run the library",
+    );
+    expect(card.cautions.join(" ")).toContain("Its service area holds 14,100 people");
+  });
+
+  it("never shows the survey's own estimate, or a missing number as zero", () => {
+    const { card, section } = read([with_({ 0: "estimated", 1: "missing" })]);
+    expect(card!.headline).toBe("$412,000 to run the library");
+    expect(card!.details[2]!.value).toBe("Not reported");
+    expect(section.rows[0]).toMatchObject({ visits: null, visits_estimated: null });
+    expect(card!.cautions.join(" ")).toContain("We do not show those");
+    const closed = read([with_({ 0: "closed", 1: "closed", 5: "closed" })]).card!;
+    expect(closed.headline).toBe("No numbers reported");
+    expect(closed.cautions.join(" ")).toContain('marks this library "temporarily closed"');
+    expect(closed.citation).toContain("gave no numbers for visits, lending or spending");
+  });
+
+  it("does not headline a zero, and says what it can mean", () => {
+    const card = read([with_({ 0: "missing", 1: 0 })]).card!;
+    expect(card.headline).toBe("$412,000 to run the library");
+    expect(card.details[3]!.value).toBe("0");
+    expect(card.citation).not.toContain("0 physical items");
+    expect(card.cautions.join(" ")).toContain("can also mean the library gave no answer");
+    const none = [...FULL] as StoredLibrary;
+    none[3] = null;
+    expect(read([none]).section.rows[0]).toMatchObject({ main_libraries: null, branches: null });
+  });
+
+  it("says when the library estimated its visits itself", () => {
+    const guess = [...FULL] as StoredLibrary;
+    guess[4] = 1;
+    const card = read([guess]).card!;
+    expect(card.headline).toBe("About 28,350 library visits");
+    expect(card.cautions.join(" ")).toContain("typical weeks");
+  });
+
+  it("adds several libraries up, and leaves a total out when one part is missing", () => {
+    const { card, section } = read([FULL, with_({ 1: "missing" })]);
+    expect(card!.headline).toBe("56,700 library visits");
+    expect(card!.cautions[0]).toContain("2 libraries added up");
+    // They can serve the same people: no sum of service areas.
+    expect(section.rows[0]!.service_area_population).toBeNull();
+    expect(card!.cautions.join(" ")).toContain("Their service areas can differ from this place");
+    expect(card!.cautions.join(" ")).not.toContain("by the survey");
+    expect(section.rows[0]).toMatchObject({ physical_items_lent: null, branches: 4 });
+  });
+
+  it("does not say there is no library where we matched none", () => {
+    const { card, section } = read([FULL], { ...place, id: "2" });
+    expect(card).toBeNull();
+    expect(section.checked).toContain("there may still be one here");
   });
 });

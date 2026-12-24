@@ -26,6 +26,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
+import { refusingSites } from "./lib/refusing-sites.mjs";
 import {
   MAX_GOVERNMENT_LIST,
   TOWNSHIP_PATH_RE,
@@ -34,8 +35,9 @@ import {
   nameForms,
   normalizeText,
   prioritizeSitemaps,
+  pageBaseUrl,
 } from "../core/dist/index.js";
-import { RobotsRefused, politeFetcher } from "./lib/polite-request.mjs";
+import { RobotsRefused, SiteRefusedBefore, politeFetcher } from "./lib/polite-request.mjs";
 
 const args = process.argv.slice(2);
 const call = adminClient(args);
@@ -51,7 +53,9 @@ const onlyCounties = new Set(
     .filter(Boolean),
 );
 const out = option(args, "out", join(tmpdir(), `${state.toLowerCase()}-county-pages.json`));
-const { politeFetch } = politeFetcher();
+/** Known once the counties are (below), before the first page is asked for. */
+let refusedBefore = () => true;
+const { politeFetch } = politeFetcher({ refusedBefore: (url) => refusedBefore(url) });
 
 async function governments(extra) {
   const all = [];
@@ -68,7 +72,7 @@ async function governments(extra) {
   }
 }
 
-/** Pages robots.txt kept us out of, in the whole run. */
+/** Pages robots.txt or an earlier refusal kept us from, in the whole run. */
 let closed = 0;
 async function fetchPage(url) {
   try {
@@ -79,7 +83,7 @@ async function fetchPage(url) {
     if (!res.ok) return null;
     return { url: res.url, body: (await res.text()).slice(0, 2_000_000) };
   } catch (err) {
-    if (err instanceof RobotsRefused) {
+    if (err instanceof RobotsRefused || err instanceof SiteRefusedBefore) {
       closed++;
       process.stderr.write(`${err.message}\n`);
     }
@@ -102,11 +106,12 @@ function links(page) {
       .replace(/&nbsp;|&#160;/g, " ")
       .replace(/\s+/g, " ")
       .trim();
+  const base = pageBaseUrl(page.body, null, page.url);
   for (const m of page.body.matchAll(
     /<a\b([^>]*?)href\s*=\s*["']([^"'#]+)["']([^>]*)>([\s\S]*?)<\/a>/gi,
   )) {
     try {
-      const url = new URL(m[2].replace(/&amp;/g, "&"), page.url);
+      const url = new URL(m[2].replace(/&amp;/g, "&"), base);
       if (!/^https?:$/.test(url.protocol)) continue;
       const texts = [clean(m[4])];
       for (const a of (m[1] + m[3]).matchAll(/\b(?:aria-label|title)\s*=\s*"([^"]*)"/gi)) {
@@ -158,6 +163,7 @@ for (const g of locals) {
   byCounty.get(k).push(g);
 }
 process.stdout.write(`${state}: ${counties.length} counties with a website\n`);
+refusedBefore = await refusingSites(args, { governmentIds: counties.map((c) => c.id) });
 
 // counties: listing-shaped (directories/county_listings.mjs); checks + pages: every county read
 // and every page read, for the county-pages check (directories/county_pages.mjs).
@@ -189,7 +195,7 @@ for (const county of counties) {
     result.counties.push({
       county: county.county_name,
       listing_url: null,
-      note: closed > closedBefore ? "homepage closed by robots.txt" : "homepage unreachable",
+      note: closed > closedBefore ? "homepage closed to us" : "homepage unreachable",
     });
     process.stdout.write(`  ${county.county_name}: ${result.counties.at(-1).note}\n`);
     continue;

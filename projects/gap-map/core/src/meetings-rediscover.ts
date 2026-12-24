@@ -6,6 +6,7 @@
 // the page that links it as evidence), so verification judges it and the source refresh turns a
 // confirmed one into a meeting source, as for any other location. Nothing here writes; the script
 // (scripts/meetings-rediscover.mjs) fetches politely and posts.
+import { refusalFilter } from "./site-refusals.js";
 import { extractOutboundLinksWithText } from "./html.js";
 import {
   MEETING_PLATFORMS,
@@ -202,7 +203,8 @@ type ListedGovernment = Pick<
 
 /**
  * The flagged governments re-discovery reads, with what it needs: the current website and its
- * candidate id (the research route checks it), existing sources, own-site meetings pages.
+ * candidate id (the research route checks it), existing sources, own-site meetings pages. Without
+ * those whose website refused us (site-refusals.ts).
  */
 export async function rediscoveryTargets(
   db: D1Database,
@@ -278,7 +280,11 @@ export async function rediscoveryTargets(
       });
     }
   }
-  return out;
+  return refusalFilter(db)(
+    out,
+    (t) => t.government_id,
+    (t) => [t.website_url, ...t.pages],
+  );
 }
 
 /** Active governments with a found website and no meeting source (any status) of any platform. */

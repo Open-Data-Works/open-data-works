@@ -111,6 +111,12 @@ describe("gapmap_fetch_url guards", () => {
     }
   });
 
+  it("leaves Legistar's shared host to the scripts that know who refused us", async () => {
+    const body = await callFetch({ url: "https://webapi.legistar.com/v1/a/events" });
+    expect(body.result.isError).toBe(true);
+    expect(body.result.content[0]!.text).toContain("check-fetch.mjs");
+  });
+
   it("rejects non-GET/HEAD methods", async () => {
     const body = await callFetch({ url: "https://example.com", method: "POST" });
     expect(body.result.isError).toBe(true);

@@ -54,10 +54,24 @@ describe("bundledFiles", () => {
   });
 
   it("leaves them out, and keeps the rest, when the file is missing or not the pinned one", async () => {
-    expect(Object.keys((await files(null)).files)).toEqual(["bridges", "grants"]);
+    expect(Object.keys((await files(null)).files)).toEqual([
+      "bridges",
+      "grants",
+      "turnout",
+      "libraries",
+      "hud",
+      "electric",
+    ]);
     vi.resetModules();
     const other = new TextEncoder().encode(FILE.replace("npdes", "npdez")).buffer as ArrayBuffer;
-    expect(Object.keys((await files(other)).files)).toEqual(["bridges", "grants"]);
+    expect(Object.keys((await files(other)).files)).toEqual([
+      "bridges",
+      "grants",
+      "turnout",
+      "libraries",
+      "hud",
+      "electric",
+    ]);
   });
 
   it("masks a permit as soon as it is listed, and shows it again when lifted", async () => {
@@ -74,6 +88,10 @@ describe("bundledFiles", () => {
     expect(Object.keys((await files(data, listing([], true))).files)).toEqual([
       "bridges",
       "grants",
+      "turnout",
+      "libraries",
+      "hud",
+      "electric",
     ]);
   });
 

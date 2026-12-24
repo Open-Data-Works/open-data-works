@@ -11,6 +11,16 @@ import {
   SnapshotMismatchError,
   verifyWebsiteCandidates,
   MAX_VERIFY_BATCH,
+  loadSiteAnswers,
+  MAX_NOTED_HOSTS,
+  MAX_NOTES_PER_HOST,
+  SITE_REFUSAL_STATUSES,
+  noteUnnotedHosts,
+  unnotedRefusingHosts,
+  noteSiteAnswer,
+  siteHostOf,
+  markRefusedWorker,
+  MAX_REFUSING_GOVERNMENTS,
   repairConfirmedDates,
   requeueCandidates,
   rejectCandidates,
@@ -89,6 +99,7 @@ import {
   V1ExportError,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
+import type { SiteNote, UnnotedHost } from "@gap-map/core";
 import type { Env } from "../index.js";
 import { storedPlants } from "../bundled-files.js";
 import { adminAuth } from "../middleware/admin-auth.js";
@@ -314,6 +325,94 @@ admin.post("/websites/repair-dates", async (c) => {
   const rows = await repairConfirmedDates(c.env.GAPMAP_DB, apply);
   log.info("website dates repaired (admin)", { apply, count: rows.length });
   return c.json({ applied: apply, count: rows.length, rows });
+});
+
+// POST /admin/websites/refusal-marks {apply?} — current websites the outside checker read after the
+// site had refused the Worker (core markRefusedWorker): marked, so their label says the site blocks
+// automated visits. A dry run unless `apply` is true.
+admin.post("/websites/refusal-marks", async (c) => {
+  const { apply = false } = await readJson(c.req.raw);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  const rows = await markRefusedWorker(c.env.GAPMAP_DB, apply);
+  log.info("refused websites marked (admin)", { apply, count: rows.length });
+  return c.json({ applied: apply, count: rows.length, rows });
+});
+
+// GET /admin/sites/unnoted-refusing — hosts that refused a reader before refusals were noted by host
+// (core unnotedRefusingHosts). Writes nothing; reads the whole check log, so for a script, not a loop.
+admin.get("/sites/unnoted-refusing", async (c) => {
+  const hosts = await unnotedRefusingHosts(c.env.GAPMAP_DB);
+  log.info("unnoted refusing hosts listed (admin)", { count: hosts.length });
+  return c.json({ count: hosts.length, hosts });
+});
+
+// POST /admin/sites/note-refusing {hosts} — notes some of them, as that route gave them. Safe to
+// repeat. Sent in small steps by scripts/note-refusing-hosts.mjs.
+const siteNote = (n: unknown): n is SiteNote => {
+  if (n === null || typeof n !== "object") return false;
+  const { reader, status, at } = n as Record<string, unknown>;
+  return (
+    (reader === "worker" || reader === "outside") &&
+    SITE_REFUSAL_STATUSES.some((s) => s === status) &&
+    typeof at === "string" &&
+    /^\d{4}-\d\d-\d\d(T[\d:.]+Z)?$/.test(at) &&
+    !Number.isNaN(Date.parse(at))
+  );
+};
+const unnotedHost = (h: unknown): h is UnnotedHost => {
+  if (h === null || typeof h !== "object") return false;
+  const { host, notes } = h as Record<string, unknown>;
+  return (
+    typeof host === "string" &&
+    host !== "" &&
+    host.length <= 300 &&
+    Array.isArray(notes) &&
+    notes.length <= MAX_NOTES_PER_HOST &&
+    notes.every(siteNote)
+  );
+};
+admin.post("/sites/note-refusing", async (c) => {
+  const { hosts } = await readJson(c.req.raw);
+  if (!Array.isArray(hosts) || hosts.length > MAX_NOTED_HOSTS || !hosts.every(unnotedHost))
+    return c.json(
+      {
+        error: `hosts must be 0..${MAX_NOTED_HOSTS} rows of GET /admin/sites/unnoted-refusing`,
+      },
+      400,
+    );
+  const written = await noteUnnotedHosts(c.env.GAPMAP_DB, hosts);
+  log.info("refusing hosts noted (admin)", { count: hosts.length, written });
+  return c.json({ hosts: hosts.length, written });
+});
+
+// POST /admin/sites/refusing {government_ids} — the sites a session may not ask now: those that
+// refused one of our readers (core site-refusals.ts), among these governments' and every website on
+// record. For scripts whose addresses come from no queue (scripts/lib/refusing-sites.mjs).
+admin.post("/sites/refusing", async (c) => {
+  const { government_ids: ids } = await readJson(c.req.raw);
+  if (
+    !Array.isArray(ids) ||
+    ids.length > MAX_REFUSING_GOVERNMENTS ||
+    !ids.every((id) => typeof id === "string" && /^[0-9A-Za-z_-]{1,40}$/.test(id))
+  )
+    return c.json({ error: `government_ids must be 0..${MAX_REFUSING_GOVERNMENTS} ids` }, 400);
+  const answers = await loadSiteAnswers(c.env.GAPMAP_DB, ids as string[], { everywhere: true });
+  return c.json({ sites: answers.refusing("outside", new Date()) });
+});
+
+// POST /admin/sites/refused {url} — a script met a refusal at this address: its host is closed to
+// every reader of ours (core noteSiteAnswer). Sent by scripts/lib/refusing-sites.mjs.
+admin.post("/sites/refused", async (c) => {
+  const { url } = await readJson(c.req.raw);
+  if (typeof url !== "string" || !/^https?:\/\//i.test(url) || siteHostOf(url) === null)
+    return c.json({ error: "url must be the http(s) address that refused us" }, 400);
+  await noteSiteAnswer(c.env.GAPMAP_DB, {
+    url,
+    reader: "outside",
+    refused: true,
+    at: new Date().toISOString(),
+  });
+  return c.json({ recorded: true });
 });
 
 // POST /admin/websites/requeue {candidate_ids, reason} — send accepted candidates back to be

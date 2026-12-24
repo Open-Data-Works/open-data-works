@@ -21,7 +21,7 @@ function env() {
       sql.push({ text, binds });
       return {
         all: () => Promise.resolve({ results: [] }),
-        first: () => Promise.resolve(null),
+        first: () => Promise.resolve(text.includes("INSERT INTO flow_runs") ? { id: 1 } : null),
         run: () => Promise.resolve({ meta: { changes: 0 } }),
       };
     },
@@ -291,6 +291,36 @@ describe("POST /admin/meetings/platform-refusal", () => {
     expect(e.sql.map((s) => s.text.trim().split(/\s+/).slice(0, 3).join(" "))).toEqual([
       "INSERT INTO flow_runs",
     ]);
+  });
+});
+
+describe("the clients of a shared host that refused us", () => {
+  it("are read with the admin key", async () => {
+    const e = env();
+    const get = (headers: Record<string, string>) =>
+      app.request("/admin/meetings/client-refusals", { headers }, e.env);
+    expect((await get({})).status).toBe(401);
+    expect(await (await get(AUTH)).json()).toEqual({ closed: [], clients: [], again: [] });
+    for (const s of e.sql) expect(s.text.trim()).toMatch(/^SELECT/);
+  });
+
+  it("are written down one at a time, as one flow_runs row", async () => {
+    const e = env();
+    const post = (body: unknown, headers: Record<string, string> = AUTH) =>
+      app.request(
+        "/admin/meetings/client-refusal",
+        { method: "POST", headers, body: JSON.stringify(body) },
+        e.env,
+      );
+    const ok = { platform: "legistar", client: "a", reason: "wall_403", script: "x.mjs" };
+    expect((await post(ok, { "Content-Type": "application/json" })).status).toBe(401);
+    expect((await post({ ...ok, platform: "civicclerk" })).status).toBe(400);
+    expect(e.sql).toEqual([]);
+    expect(await (await post(ok)).json()).toEqual({ recorded: true });
+    expect(e.sql.map((s) => s.text.trim().split(/\s+/).slice(0, 3).join(" "))).toEqual([
+      "INSERT INTO flow_runs",
+    ]);
+    expect(e.sql[0]!.binds).toContain("legistar:a");
   });
 });
 

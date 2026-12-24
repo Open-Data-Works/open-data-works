@@ -62,14 +62,21 @@ export function retryPauseMs(attempt, err, pauseMs = 5000, random = Math.random)
 export async function withRetry(
   label,
   fn,
-  { tries = 4, pauseMs = 5000, attemptMs = 150_000, random = Math.random } = {},
+  {
+    tries = 4,
+    pauseMs = 5000,
+    attemptMs = 150_000,
+    random = Math.random,
+    // False: an overload is thrown at once, for a caller with its own rule (busyStop).
+    retryOverloaded = true,
+  } = {},
 ) {
   for (let attempt = 1; ; attempt++) {
     try {
       return await withDeadline(fn(), attemptMs, label);
     } catch (err) {
       const limit = isOverloaded(err) ? Math.max(tries, OVERLOADED_TRIES) : tries;
-      const last = attempt >= limit || !isTransient(err);
+      const last = attempt >= limit || !isTransient(err) || (!retryOverloaded && isOverloaded(err));
       retryStats.failedAttempts++;
       const reason = `${String(err?.message ?? err)
         .replace(/\s+/g, " ")
@@ -81,6 +88,40 @@ export async function withRetry(
       await sleep(retryPauseMs(attempt, err, pauseMs, random));
     }
   }
+}
+
+/** D1 said it was overloaded too often in one run: stop, and resume later. */
+export class BusyStopError extends Error {}
+
+/** Shortest wait after D1 says it is overloaded, for a run that writes much (busyStop). */
+export const BUSY_WAIT_MS = 60_000;
+/** The overloaded answer of one run that ends it. */
+export const BUSY_STOPS_AT = 3;
+
+/**
+ * For a long run that must not add to a busy database (chief, 2026-12-24): calls made through the
+ * returned function wait a minute after an overloaded answer and try again; the third such answer
+ * of the run, on whatever call, throws BusyStopError. `fn` must be safe to repeat, and must not
+ * retry an overload itself (withRetry's retryOverloaded: false).
+ */
+export function busyStop({ waitMs = BUSY_WAIT_MS, stopsAt = BUSY_STOPS_AT, pause = sleep } = {}) {
+  let busy = 0;
+  return async (label, fn) => {
+    for (;;) {
+      try {
+        return await fn();
+      } catch (err) {
+        if (!isOverloaded(err)) throw err;
+        busy++;
+        if (busy >= stopsAt)
+          throw new BusyStopError(`the database was busy ${busy} times in this run`);
+        process.stderr.write(
+          `${label}: the database is busy (${busy} of ${stopsAt}), waiting ${waitMs / 1000} s\n`,
+        );
+        await pause(waitMs);
+      }
+    }
+  };
 }
 
 /** Last resort for a script: show the stack of anything uncaught (a bare "Node.js v22" hides it). */

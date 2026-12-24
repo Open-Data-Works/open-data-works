@@ -1,3 +1,4 @@
+import { REFUSED_WORKER } from "./site-refusals.js";
 import { ROBOTS_NO, UNLOADABLE_REASON, UNREAD_PREFIXES } from "./website-verify.js";
 
 /**
@@ -5,9 +6,16 @@ import { ROBOTS_NO, UNLOADABLE_REASON, UNREAD_PREFIXES } from "./website-verify.
  * <date>" would read as "we read the page that day", which is false for a site that blocks automated
  * visits and stands on a registry's, a directory's or our research's word (acceptOnSource): 2,707 of
  * 24,990 on 2026-12-23. `kept_unread`: an earlier check accepted it, and a later one could not read
- * the page, so the website and its earlier date stand.
+ * the page, so the website and its earlier date stand. `read_blocks`: a check read the page, and the
+ * site refuses our reader (REFUSED_WORKER), so what it blocks today is said beside that date.
  */
-export const WEBSITE_CHECKS = ["page_read", "site_blocks", "not_opened", "kept_unread"] as const;
+export const WEBSITE_CHECKS = [
+  "page_read",
+  "site_blocks",
+  "not_opened",
+  "kept_unread",
+  "read_blocks",
+] as const;
 export type WebsiteCheck = (typeof WEBSITE_CHECKS)[number];
 
 /**
@@ -42,7 +50,8 @@ function reasonsOf(c: CheckedCandidate): string[] {
 export function websiteCheck(c: CheckedCandidate): WebsiteCheck {
   const reasons = reasonsOf(c);
   if (reasons.includes(UNLOADABLE_REASON)) return "not_opened";
-  if (!reasons.some((r) => UNREAD.some((p) => r.startsWith(p)))) return "page_read";
+  if (!reasons.some((r) => UNREAD.some((p) => r.startsWith(p))))
+    return reasons.includes(REFUSED_WORKER) ? "read_blocks" : "page_read";
   if (!reasons.some((r) => NAMED_BY[r])) return "kept_unread";
   return c.http_status === null ? "not_opened" : "site_blocks";
 }
@@ -81,6 +90,12 @@ export function websiteCheckText(c: CheckedCandidate): WebsiteCheckText {
       return {
         sentence: `The site did not open for our automated visit, ${official}`,
         short: "did not open for us, accepted",
+      };
+    case "read_blocks":
+      return {
+        sentence:
+          "The site blocks automated visits. An earlier check read the page and accepted the website.",
+        short: "blocks automated visits, accepted",
       };
     case "kept_unread":
       return {

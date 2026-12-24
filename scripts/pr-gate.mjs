@@ -18,7 +18,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { reviewedKeys, topicWaiver, TOPICS_FILE } from "./pr-gate-topics.mjs";
-import { reviewedPlaces, turnoutWaiver } from "./pr-gate-turnout.mjs";
+import { reviewedTexts, reviewedWaiver } from "./pr-gate-reviewed.mjs";
 
 export const ALLOW_MARKER = "pr-gate: allow";
 
@@ -149,10 +149,10 @@ export function addedLines(diff) {
  * Scans added lines. `screen(text)` is core's screenTitle (injected so tests need no build);
  * it returns {flagged, masked}. `topics` (pr-gate-topics.mjs) adds the generated topic file's two
  * rules: `waives` excuses a reviewed name there, `contact` finds a contact detail, never excused.
- * `isPlace` (pr-gate-turnout.mjs) excuses a reviewed place name in the generated turnout file.
+ * `isReviewed` (pr-gate-reviewed.mjs) excuses a reviewed text in the file it was reviewed for.
  * Returns findings [{rule, file, line}], never the matched text.
  */
-export function scanAdded(added, screen, topics = null, isPlace = () => false) {
+export function scanAdded(added, screen, topics = null, isReviewed = () => false) {
   const findings = [];
   for (const { file, line, text } of added) {
     if (SKIP_FILE.test(file)) continue;
@@ -167,7 +167,7 @@ export function scanAdded(added, screen, topics = null, isPlace = () => false) {
     if (!allowed && NAME_FILE.test(file)) {
       const unexcused = nameCandidates(text, file).some((string) => {
         const { flagged, masked } = screen(string);
-        return flagged && !topics?.waives({ file, line, string, masked }) && !isPlace({ file, string }); // prettier-ignore
+        return flagged && !topics?.waives({ file, line, string, masked }) && !isReviewed({ file, string }); // prettier-ignore
       });
       if (unexcused) hit("name");
     }
@@ -176,7 +176,7 @@ export function scanAdded(added, screen, topics = null, isPlace = () => false) {
 }
 
 /** The topic file's rules, when the diff touches it: read once, against the generator's own output. */
-function topicRules(added, contact) {
+function topicRules(added, contact, rescreen) {
   if (!added.some((l) => l.file === TOPICS_FILE)) return null;
   const root = fileURLToPath(new URL("../", import.meta.url));
   let identical = true;
@@ -189,7 +189,7 @@ function topicRules(added, contact) {
   }
   const list = JSON.parse(readFileSync(resolve(root, "scripts/topic-names-reviewed.json"), "utf8"));
   const content = readFileSync(resolve(root, TOPICS_FILE), "utf8");
-  return { contact, waives: topicWaiver({ content, identical, reviewed: reviewedKeys(list), contact }) }; // prettier-ignore
+  return { contact, waives: topicWaiver({ content, identical, reviewed: reviewedKeys(list), contact, rescreen }) }; // prettier-ignore
 }
 
 function main() {
@@ -206,32 +206,40 @@ function main() {
     );
     process.exit(2); // fail closed: an unrun name screen must not read as a pass
   }
-  return import(pathToFileURL(corePath).href).then(({ screenTitle, contactDetail }) => {
-    const diff = execFileSync(
-      "git",
-      ["diff", "-U0", "--no-color", "--no-ext-diff", base.includes("..") ? base : `${base}...HEAD`],
-      {
-        encoding: "utf8",
-        maxBuffer: 1 << 30,
-      },
-    );
-    const added = addedLines(diff);
-    const places = reviewedPlaces(
-      JSON.parse(readFileSync(new URL("turnout-places-reviewed.json", import.meta.url), "utf8")),
-    );
-    const contact = (s) => (/^https?:\S+$/.test(s) ? null : contactDetail(s));
-    const findings = scanAdded(
-      added,
-      (s) => screenTitle(s),
-      topicRules(added, contact),
-      turnoutWaiver(places),
-    );
-    for (const f of findings) process.stdout.write(`${f.rule}\t${f.file}:${f.line}\n`);
-    process.stdout.write(
-      `pr-gate: ${findings.length} finding(s). Meaning and fixes: docs/pr-gate.md\n`,
-    );
-    process.exit(findings.length ? 1 : 0);
-  });
+  return import(pathToFileURL(corePath).href).then(
+    ({ screenTitle, officeHolders, contactDetail }) => {
+      const diff = execFileSync(
+        "git",
+        [
+          "diff",
+          "-U0",
+          "--no-color",
+          "--no-ext-diff",
+          base.includes("..") ? base : `${base}...HEAD`,
+        ],
+        {
+          encoding: "utf8",
+          maxBuffer: 1 << 30,
+        },
+      );
+      const added = addedLines(diff);
+      const reviewed = JSON.parse(
+        readFileSync(new URL("names-reviewed.json", import.meta.url), "utf8"),
+      );
+      const contact = (s) => (/^https?:\S+$/.test(s) ? null : contactDetail(s));
+      const findings = scanAdded(
+        added,
+        (s) => screenTitle(s),
+        topicRules(added, contact, (s) => screenTitle(s, officeHolders(s)).masked),
+        reviewedWaiver(reviewedTexts(reviewed), screenTitle),
+      );
+      for (const f of findings) process.stdout.write(`${f.rule}\t${f.file}:${f.line}\n`);
+      process.stdout.write(
+        `pr-gate: ${findings.length} finding(s). Meaning and fixes: docs/pr-gate.md\n`,
+      );
+      process.exit(findings.length ? 1 : 0);
+    },
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
