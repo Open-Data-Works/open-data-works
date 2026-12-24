@@ -212,6 +212,36 @@ export function votesOf(body) {
   return out;
 }
 
+/** The descriptions a stored CivicClerk answer gives its items: the item's words and the text. */
+export function descriptionsOf(body) {
+  let j;
+  try {
+    j = JSON.parse(body);
+  } catch {
+    return [];
+  }
+  const out = [];
+  const walk = (x) => {
+    if (Array.isArray(x)) return x.forEach(walk);
+    if (!x || typeof x !== "object") return;
+    const text = normalize(x.agendaObjectItemDescription);
+    // The published title ends where a list is pasted into the name (core's civicClerkName).
+    const full = String(x.agendaObjectItemName ?? "");
+    const name = wordsOf(full.replace(/<(ul|ol|li)\b.*/is, "")) || wordsOf(full);
+    if (name) out.push({ name, text });
+    Object.values(x).forEach(walk);
+  };
+  walk(j);
+  return out;
+}
+
+/** One item's description; null when it has none, or two items share the title and differ. */
+export function descriptionOf(descriptions, title) {
+  const name = wordsOf(title);
+  const own = new Set((descriptions ?? []).filter((d) => d.name === name).map((d) => d.text));
+  return own.size === 1 ? [...own][0] || null : null;
+}
+
 const PUT_OFF = /^(motion )?(to )?(table|postpone|defer|continue)\b/i;
 const STEP =
   /\b(amend(?! ?ed)|amendment|suspend|waive|open|close|emergency|substitute|reconsider\w*|table|postpone\w*|public hearing|first reading|refer)\b/i;
@@ -782,6 +812,33 @@ export function facetsOf(facets, text) {
     if (hits.length) out[name] = f.many ? hits.map((v) => v.value).join("; ") : hits[0].value;
   }
   return out;
+}
+
+/**
+ * What an item's own description names where its row has no value for a facet, or only one the
+ * facet lists as `vague`: a list for a person to read, never written into a row. On 2026-12-24 the
+ * description alone gave the title's own label for 55 of 65 surveillance rows and 147 of 161 tax
+ * rows: it also names the board that meets, asks questions, and tells the history of a plan.
+ */
+export function namedInDescription(facets, detail, description) {
+  if (!description) return [];
+  return Object.entries(facets ?? {}).flatMap(([facet, f]) => {
+    const vague = f.vague ?? [];
+    if (!f.values || (detail[facet] && !vague.includes(detail[facet]))) return [];
+    return f.values.flatMap((v) => {
+      if (vague.includes(v.value)) return [];
+      // The first three places, each once: the first may be only the name of a board.
+      const words = [];
+      let end = 0;
+      for (const m of description.matchAll(new RegExp(v.pattern, v.case ? "g" : "gi"))) {
+        if (words.length === 3) break;
+        if (m.index < end) continue;
+        end = m.index + m[0].length + 150;
+        words.push(description.slice(Math.max(0, m.index - 150), end));
+      }
+      return words.length ? [{ facet, value: v.value, words: words.join(" ... ") }] : [];
+    });
+  });
 }
 
 /** Groups one matter across meetings: a Legistar file number, else the title. */
@@ -1410,6 +1467,7 @@ export function buildRows(topic, options) {
     names = {},
   } = options;
   const hidden = [];
+  const described = [];
   const matters = new Map();
   for (const item of kept) {
     // The stored record's own votes come first: the table keeps one motion per item, not always the
@@ -1568,6 +1626,7 @@ export function buildRows(topic, options) {
     };
     const out = found ? row : holdRow(row, row.hold_reason);
     rows.push(out);
+    if (found) described.push({ row: out, text: descriptionOf(s.descriptions, raw.title) });
     if (!out.id) fresh.push(out);
   }
   const order = (a, b) =>
@@ -1600,7 +1659,8 @@ export function buildRows(topic, options) {
     }
     if (out.outcome !== "passed" && !read.category) out.category = topic.undecided?.[out.category] ?? out.category; // prettier-ignore
     const [was, now] = [topic.categories[r.category], topic.categories[out.category]];
-    if (was !== now && out.title === r.title)
+    // The title says the kind and the technology: it follows when either was mended.
+    if ((was !== now || (detail && "technology" in detail)) && out.title === r.title)
       out.title = out.detail.technology ? `${out.detail.technology}: ${now.toLowerCase()}` : now;
     return out;
   };
@@ -1635,5 +1695,19 @@ export function buildRows(topic, options) {
     r.body = maskBody(withholdNames(r.body ?? "", withheld)) || r.body;
     r.detail = Object.fromEntries(Object.entries(r.detail).map(([k, v]) => [k, clean(v)]));
   }
-  return { rows: rows.sort((a, b) => number(a.id) - number(b.id)), lastId: last, hidden };
+  // Rows still without a value, unless a person has read this facet (a detail in read_outcomes).
+  const toRead = described.flatMap(({ row, text }) => {
+    const r = rows.find((x) => x.id === row.id);
+    if (r?.status !== "shown") return [];
+    // A reading holds for its own meeting only, as in readByHand.
+    const { on, detail } = topic.read_outcomes?.[r.id] ?? {};
+    const read = (on === r.date && detail) || {};
+    return namedInDescription(topic.facets, r.detail, text).filter((d) => !(d.facet in read)).map((d) => ({ id: r.id, on: r.date, ...d })); // prettier-ignore
+  });
+  return {
+    rows: rows.sort((a, b) => number(a.id) - number(b.id)),
+    lastId: last,
+    hidden,
+    described: toRead,
+  };
 }
