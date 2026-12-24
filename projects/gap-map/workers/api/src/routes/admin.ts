@@ -92,6 +92,7 @@ import {
   vendorOriginWebsites,
   MAX_SERVER_HOSTS,
   serversOf,
+  tickServers,
   RELEASE_PAGE_MAX,
   releaseExportPage,
   V1_PAGE_MAX,
@@ -314,6 +315,7 @@ admin.post("/websites/verify", async (c) => {
   }
   const summary = await verifyWebsiteCandidates(c.env.GAPMAP_DB, c.env.SOURCES, {
     limit: Math.min(limit, MAX_VERIFY_BATCH),
+    serverOf: tickServers().serverOf,
     ...(candidateIds ? { candidateIds } : {}),
   });
   log.info("website verify (admin)", { ...summary, count: summary.checked });

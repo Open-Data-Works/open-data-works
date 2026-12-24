@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { LOOKUPS_AT_ONCE, UNKNOWN_SERVER, serverKey, serversOf } from "../server-lookup.js";
+import {
+  LOOKUPS_AT_ONCE,
+  UNKNOWN_SERVER,
+  serverKey,
+  serversOf,
+  tickServers,
+} from "../server-lookup.js";
+// @ts-expect-error -- a script's helper, plain JavaScript
+import { serverKey as scriptServerKey } from "../../../scripts/lib/server-pace.mjs";
 
 const answer = (Status: number, ...data: string[]) =>
   Response.json({ Status, Answer: data.map((d) => ({ type: /^\d/.test(d) ? 1 : 5, data: d })) });
@@ -19,6 +27,26 @@ describe("serverKey", () => {
     expect(serverKey("192.0.2.7")).toBe(serverKey("192.0.2.200"));
     expect(serverKey("192.0.2.7")).not.toBe(serverKey("192.0.3.7"));
     expect(serverKey("198.185.159.144")).toBe(serverKey("198.49.23.145"));
+  });
+});
+
+describe("the scripts' own serverKey", () => {
+  it("draws the same lines", () => {
+    const key = scriptServerKey as typeof serverKey;
+    for (const a of ["192.0.2.7", "198.185.159.144", "198.49.23.145", "127.0.0.9", "a.example"])
+      expect(key(a), a).toBe(serverKey(a));
+  });
+});
+
+describe("tickServers", () => {
+  it("looks one site up at a time and counts the ones without an answer", async () => {
+    const { fetchImpl } = dns((h) =>
+      h === "tick-ok.example" ? answer(0, "192.0.2.1") : answer(2),
+    );
+    const { serverOf, stats } = tickServers(fetchImpl);
+    expect(await serverOf("tick-ok.example")).toBe("192.0.2");
+    expect(await serverOf("tick-bad.example")).toBe(UNKNOWN_SERVER);
+    expect(stats).toEqual({ serverLookups: 2, serverLookupsFailed: 1 });
   });
 });
 

@@ -176,6 +176,11 @@ export interface PoliteOptions {
    * for as much. Without it a Crawl-delay over MAX_CRAWL_DELAY_MS closes the site.
    */
   oneServerMs?: number;
+  /**
+   * The server a host is on (server-lookup.ts). With it a request also waits MIN_DELAY_MS after the
+   * last one to any site on that server; a site's own Crawl-delay stays the site's.
+   */
+  serverOf?: (host: string) => Promise<string>;
   /** When each site may next be asked; share one to keep the gap across runs in one process. */
   slots?: Map<string, number>;
   /** Whether a site may not be asked (site-refusals.ts closedTo): checked at every hop. */
@@ -197,6 +202,7 @@ export interface RequestExtras {
 
 export class PoliteGetter {
   private readonly robots = new Map<string, Promise<RobotsAnswer>>();
+  private readonly servers = new Map<string, Promise<string>>();
   private readonly nextSlot: Map<string, number>;
   private readonly endsAt: number;
   private readonly sleep: (ms: number) => Promise<void>;
@@ -214,15 +220,27 @@ export class PoliteGetter {
     for (const [site, at] of this.nextSlot) if (at < this.clock()) this.nextSlot.delete(site);
   }
 
-  /** Waits for this site's turn; returns when that was. */
+  /** Waits for this site's turn, and its server's; returns when that was. */
   async turn(url: string, delayMs: number): Promise<number> {
     const site = this.paceKey(url);
+    // Looked up first: from here to the claim nothing may wait, or two callers get one turn.
+    const server = await this.serverKeyOf(url);
     const now = this.clock();
-    const at = Math.max(now, this.nextSlot.get(site) ?? 0);
+    const at = Math.max(now, this.nextSlot.get(site) ?? 0, this.nextSlot.get(server ?? "") ?? 0);
     if (at > this.endsAt) throw new OutOfTimeError(`no turn for ${site} within this run`);
     this.nextSlot.set(site, at + Math.max(delayMs, this.opts.oneServerMs ?? 0));
+    if (server !== null) this.nextSlot.set(server, at + MIN_DELAY_MS);
     if (at > now) await this.sleep(at - now);
     return at;
+  }
+
+  /** The slot of a site's server; looked up once a run, so a site does not change lanes in it. */
+  private async serverKeyOf(url: string): Promise<string | null> {
+    if (!this.opts.serverOf || this.opts.oneServerMs !== undefined) return null;
+    const host = new URL(url).hostname;
+    let server = this.servers.get(host);
+    if (!server) this.servers.set(host, (server = this.opts.serverOf(host)));
+    return `server ${await server}`;
   }
 
   private paceKey(url: string): string {
