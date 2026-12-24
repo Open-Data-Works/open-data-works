@@ -680,7 +680,7 @@ a website lane A has since changed count as unresolved. A test runs all three on
 and checks the category list against `ESSENTIAL_CATEGORIES`. Milestones (25 → 50 → … → 100%) read
 `found_pct` and `found_pop_pct`.
 
-## Meetings index (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings)
+## Meetings index (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings, iQM2)
 
 Built on this layer's meetings locations (migration 0020, `core/src/meetings.ts`). Metadata and
 links only (body, local date and time, agenda / minutes / video / detail URLs): never store or serve
@@ -1091,9 +1091,9 @@ wall time; document links are relative to the tenant (links to other hosts are d
 cancelled meeting is renamed "CANCELLED MEETING". A meeting the platform deletes later stays in
 `meetings`; `meeting_details.withdrawn_at` marks it (step 4).
 
-**iQM2** (`<place>.iqm2.com`, tenant e.g. `bullochga`; allowed by the chief 2026-12-23; not loaded
-until its hand check passes, `UNCHECKED_MEETING_PLATFORMS`; the first one did not,
-`docs/audits/iqm2-meetings-check-2026-12-23`). One page holds a whole window
+**iQM2** (`<place>.iqm2.com`, tenant e.g. `bullochga`; allowed by the chief 2026-12-23).
+**Checked** 2026-12-24: 72 of 75 meetings right (`docs/audits/iqm2-meetings-check-2026-12-24`,
+benchmark `meetings-iqm2-2026-12-24.json`; the first check did not pass). One page holds a whole window
 (`/Citizens/Calendar.aspx?From=&To=`), each meeting with the platform's own id; its status says when
 it is cancelled. robots.txt asks for 60 s between requests: the loader waits that long here
 (`maxPlatformDelayMs`; 30 s elsewhere is the most) and stops at the first refusal. A video has no

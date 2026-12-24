@@ -52,6 +52,7 @@ function locationUrl(g: number, rnd: () => number): string {
     `https://${tenant}.api.civicclerk.com/v1/Events`,
     `https://pub-${tenant}.escribemeetings.com/?Year=2026`,
     `https://${tenant}.municodemeetings.com/`,
+    `https://${tenant}.iqm2.com/Citizens/Default.aspx`,
     `${site(g)}AgendaCenter`,
     `https://town${g}.gov/agendacenter/Council-2`,
     `https://${others}.legistar.com/Calendar.aspx`,

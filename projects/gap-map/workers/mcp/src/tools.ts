@@ -152,6 +152,9 @@ export async function safeFetch(
       ...(got.byRobotsTxt
         ? { note: "The site answered this for its robots.txt; the page itself was not asked for." }
         : {}),
+      ...(got.refusedNow
+        ? { note: `Not asked for: its robots.txt is kept at ${got.refusedNow}, which refused us.` }
+        : {}),
       redirected_to: respHeaders["location"] ?? null,
       headers: respHeaders,
       body_truncated: truncated,

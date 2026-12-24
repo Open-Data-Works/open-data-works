@@ -9,9 +9,11 @@ import {
   robotsAnswer,
   sleep,
   MAX_CRAWL_DELAY_MS,
+  MIN_DELAY_MS,
   USER_AGENT,
 } from "./polite.mjs";
 import { metRefusal } from "./polite-request.mjs";
+import { MAX_ROBOTS_REDIRECTS, keptElsewhere, redirectOf, siteOf } from "./redirects.mjs";
 
 const TIMEOUT_MS = 30_000;
 const MAX_REDIRECTS = 5;
@@ -61,6 +63,15 @@ export function createPoliteFetcher({
   };
   const robotsByOrigin = new Map();
   const lastHit = new Map();
+  /** site -> when it may next be asked: many sites' robots.txt can lead to one vendor's host. */
+  const nextSlot = new Map();
+  /** Claims the turn before the wait, so two callers never ask one site together. */
+  async function turn(url) {
+    const site = siteOf(url);
+    const at = Math.max(Date.now(), nextSlot.get(site) ?? 0);
+    nextSlot.set(site, at + Math.max(MIN_DELAY_MS, minDelayMs));
+    if (at > Date.now()) await sleep(at - Date.now());
+  }
 
   async function raw(url, accept) {
     // TIMEOUT_MS bounds the wait for headers and then each pause in the body, not the whole
@@ -111,27 +122,77 @@ export function createPoliteFetcher({
     }
   }
 
-  /** The origin's robots rules, or {failure}. Read once per origin, before any other request. */
+  const refused = (url) => {
+    if (!stopOnRefusal) return null;
+    const service = serviceOf(new URL(url).host);
+    const why = stops.get(service) ?? stopList?.get(service);
+    return why ? { outcome: "host_stopped", stoppedBy: why.status, finalUrl: url } : null;
+  };
+  /** The outcome that keeps us from asking this address at all, or null. */
+  async function notToAsk(url) {
+    const { host } = new URL(url);
+    if (neverAsk(host)) return { outcome: "never_asked", finalUrl: url };
+    if (refusedBefore(host)) return { outcome: "host_stopped", stoppedBy: 403, finalUrl: url };
+    if (await shared?.closed(url)) return { outcome: "host_stopped", finalUrl: url };
+    return refused(url);
+  }
+
+  /**
+   * An origin's robots.txt, redirects to another robots.txt followed: rules, {failure}, or {done}
+   * when it is kept on a host that refused us, now or before. Such a host is not asked, and without
+   * its file the site is not either. (Until 2026-12-24 a redirect was read as "no robots.txt", so
+   * the pages of sites that keep the file on their vendor's host were fetched against its rules.)
+   */
+  async function readRobotsOf(origin, url) {
+    let at = `${origin}/robots.txt`;
+    for (let hop = 0; ; hop++) {
+      await turn(at);
+      // Another site whose file is there too may have been refused while this one waited.
+      const meanwhile = refused(at);
+      if (meanwhile) return { done: meanwhile };
+      const r = await raw(at, "text/plain,*/*;q=0.5");
+      const here = new URL(at).origin;
+      lastHit.set(here, Date.now());
+      robotsSeen.set(here, { status: r?.status ?? null, at: new Date().toISOString() });
+      if (!r) return { failure: "no_answer" };
+      const seen = { status: r.status, body: r.buf.toString("utf8") };
+      if (isWall({ ...seen, body: "" }) || robotsAnswer(seen) === "wall") {
+        stop(at, r.status);
+        await shared?.met(hop === 0 ? url : at, r.status, true);
+        // A plain 401 or 403 here only says there is no robots.txt (polite.mjs robotsAnswer).
+        if (robotsAnswer(seen) === "wall") metRefusal(here, seen);
+        // The host that keeps this site's file refused, not the site: the answer names that host.
+        const kept = keptElsewhere(origin, at);
+        if (kept) metRefusal(here, seen);
+        if (kept || (siteOf(at) !== siteOf(origin) && robotsAnswer(seen) === "wall")) {
+          return { done: { outcome: "host_stopped", stoppedBy: r.status, finalUrl: at } };
+        }
+      }
+      if (r.status >= 500) return { failure: "robots_unreachable" };
+      let next;
+      try {
+        next = redirectOf(r, at);
+      } catch {
+        return { failure: "robots_unreachable" }; // it leads to no web address
+      }
+      if (!next)
+        return parseRobots(
+          r.status === 200 && !/<html/i.test(seen.body.slice(0, 500)) ? seen.body : "",
+        );
+      // An ordinary page is no robots.txt; after five hops the file may be taken as missing.
+      if (!new URL(next).pathname.endsWith("/robots.txt") || hop === MAX_ROBOTS_REDIRECTS)
+        return parseRobots("");
+      const closed = await notToAsk(next);
+      if (closed) return { done: closed };
+      at = next;
+    }
+  }
+
+  /** Read once per origin, before any other request. */
   async function robotsFor(origin, url) {
     if (!robotsByOrigin.has(origin)) {
-      const r = await raw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
+      robotsByOrigin.set(origin, await readRobotsOf(origin, url));
       lastHit.set(origin, Date.now());
-      robotsSeen.set(origin, { status: r?.status ?? null, at: new Date().toISOString() });
-      const seen = r && { status: r.status, body: r.buf.toString("utf8") };
-      if (seen && (isWall({ ...seen, body: "" }) || robotsAnswer(seen) === "wall")) {
-        stop(`${origin}/robots.txt`, r.status);
-        await shared?.met(url, r.status, true);
-        // A plain 401 or 403 here only says there is no robots.txt (polite.mjs robotsAnswer).
-        if (robotsAnswer(seen) === "wall") metRefusal(origin, seen);
-      }
-      let rules;
-      if (!r) rules = { failure: "no_answer" };
-      else if (r.status >= 500) rules = { failure: "robots_unreachable" };
-      else {
-        const text = r.buf.toString("utf8");
-        rules = parseRobots(r.status === 200 && !/<html/i.test(text.slice(0, 500)) ? text : "");
-      }
-      robotsByOrigin.set(origin, rules);
     }
     return robotsByOrigin.get(origin);
   }
@@ -156,29 +217,21 @@ export function createPoliteFetcher({
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const origin = new URL(url).origin;
       const step = await exclusive(origin, async () => {
-        const refused = () => {
-          if (!stopOnRefusal) return null;
-          const service = serviceOf(new URL(url).host);
-          const why = stops.get(service) ?? stopList?.get(service);
-          return why ? { outcome: "host_stopped", stoppedBy: why.status, finalUrl: url } : null;
-        };
-        if (neverAsk(new URL(url).host)) return { done: { outcome: "never_asked", finalUrl: url } };
-        if (refusedBefore(new URL(url).host))
-          return { done: { outcome: "host_stopped", stoppedBy: 403, finalUrl: url } };
-        if (await shared?.closed(url)) return { done: { outcome: "host_stopped", finalUrl: url } };
-        const before = refused();
-        if (before) return { done: before };
+        const closed = await notToAsk(url);
+        if (closed) return { done: closed };
         const robots = await robotsFor(origin, url);
-        const atRobots = refused();
+        const atRobots = refused(url);
         if (atRobots) return { done: atRobots };
+        if (robots.done) return { done: robots.done };
         if (robots.failure) return { done: { outcome: robots.failure } };
         if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { done: { outcome: "robots_crawl_delay" } };
         if (!allowed(robots, url))
           return { done: { outcome: "robots", blockedUrl: url, finalUrl: url } };
         const wait = (lastHit.get(origin) ?? 0) + Math.max(robots.delayMs, minDelayMs) - Date.now();
         if (wait > 0) await sleep(wait);
+        await turn(url);
         // Another origin of the same service may have been refused while this one waited.
-        const meanwhile = refused();
+        const meanwhile = refused(url);
         if (meanwhile) return { done: meanwhile };
         const res = await raw(url, "text/html,application/pdf,application/json,*/*;q=0.8");
         lastHit.set(origin, Date.now());

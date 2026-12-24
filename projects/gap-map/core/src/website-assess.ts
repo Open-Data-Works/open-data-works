@@ -60,6 +60,8 @@ export interface FetchedPage {
   outOfTime?: boolean;
   /** Never fetched: the site refused one of our readers (site-refusals.ts); the status is that answer's. */
   notAsked?: { at: string; until: string | null };
+  /** The other site its robots.txt is kept on, when that refused us just now. */
+  refusedNow?: string;
 }
 
 export interface Assessment {

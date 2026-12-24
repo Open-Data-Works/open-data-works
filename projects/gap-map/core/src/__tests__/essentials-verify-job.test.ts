@@ -117,6 +117,23 @@ describe("verifyEssentialsBatch", () => {
     expect(run.method).toBe("cron");
   });
 
+  it("writes down a vendor's refusal of a town's robots.txt for the vendor, not the town", async () => {
+    const { db, sqlite, ids } = await seed(["union.gov"]);
+    sqlite.exec("UPDATE essential_locations SET verdict = 'confirmed', verified_at = NULL");
+    const { fetchImpl, calls } = fakeFetch({
+      "https://union.gov/robots.txt": {
+        status: 302,
+        headers: { location: "https://cms.vendor.com/union/robots.txt" },
+      },
+      "https://cms.vendor.com/union/robots.txt": { status: 403 },
+    });
+    await verifyEssentialsBatch(db, mockBucket().bucket, { limit: 5, fetchImpl, ...noWait });
+    expect(calls).toHaveLength(2);
+    expect(verdict(sqlite, ids[0]!)).toBe("confirmed");
+    const noted = sqlite.prepare("SELECT subject_id FROM flow_runs WHERE flow = 'site_refusal'");
+    expect(noted.all()).toEqual([{ subject_id: "cms.vendor.com" }]);
+  });
+
   it("checks one location per host per tick and leaves the rest pending", async () => {
     const { db, sqlite, ids, more } = await seed(
       ["union.gov", "sharon.gov"],

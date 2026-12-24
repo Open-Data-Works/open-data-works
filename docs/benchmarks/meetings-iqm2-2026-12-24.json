@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "meetings",
+  "scope": "Platform meetings, iQM2 (before its first load)",
+  "measure": "Right government, date, time, body, links and cancelled flag",
+  "sample": "iqm2-meetings-check-2026-12-24",
+  "checked_on": "2026-12-24",
+  "drawn": 80,
+  "judged": 75,
+  "correct": 72,
+  "bar": 0.95,
+  "method": "Five meetings from each of 16 places, a seeded random draw from a dry read of the listings; one place gave no answer, so its five were not judged. Two readers, blind to each other and on different models, compared each stored record with the start of the agenda and minutes it links, or with the meeting's own page when it links none. Wrong and unsettled count against accuracy.",
+  "source": "docs/audits/iqm2-meetings-check-2026-12-24/README.md",
+  "notes": "The interval reaches down to about 89%. This is the second check: the first, on 2026-12-23, did not pass (63 of 69); a fault in our reader was fixed and new meetings were drawn. Two meetings have no time in our record although their documents give one; a missing time is not counted as wrong. Counted as wrong it would be 70 of 75 (93.3%). For 18 meetings the only evidence was the platform's own page."
+}
