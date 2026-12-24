@@ -33,6 +33,7 @@ import {
   addTakedown,
   liftTakedown,
   listTakedowns,
+  takedownName,
   addRecordTakedown,
   liftRecordTakedown,
   listRecordTakedowns,
@@ -768,6 +769,8 @@ admin.get("/export-v1/count", async (c) => {
 //   POST /admin/takedowns {item_id, words: ["Jane Roe"]}  remove the words from all that item's
 //                                                         meeting shows (or give meeting_id)
 //   POST /admin/takedowns {meeting_id, lift: true}        show the meeting as published again
+//   Own-website rows: extraction_id or government_id in place of item_id or meeting_id; the words
+//   go from all rows of that government's website.
 // A name in a built file (the sewage plants card): list the record, not the name.
 //   POST /admin/takedowns {kind: "permit", key: "WI0000001"}   mask that permit's plant and holder
 //   POST /admin/takedowns {kind, key, lift: true}              show it as published again
@@ -783,19 +786,18 @@ admin.post("/takedowns", async (c) => {
   const b: unknown = await c.req.json().catch(() => null);
   if (typeof b !== "object" || b === null || Array.isArray(b))
     return c.json({ error: "send a JSON object" }, 400);
-  const {
-    meeting_id: meetingId,
-    item_id: itemId,
-    words,
-    lift,
-    kind,
-    key,
-  } = b as Record<string, unknown>;
+  const { words, lift, kind, key, ...ids } = b as Record<string, unknown>;
+  const target = {
+    meetingId: ids["meeting_id"],
+    itemId: ids["item_id"],
+    extractionId: ids["extraction_id"],
+    governmentId: ids["government_id"],
+  };
   if (lift !== undefined && (lift !== true || words !== undefined))
     return c.json({ error: "send words, or lift: true, not both" }, 400);
   try {
     if (kind !== undefined || key !== undefined) {
-      if ([meetingId, itemId, words].some((x) => x !== undefined))
+      if ([...Object.values(target), words].some((x) => x !== undefined))
         return c.json({ error: "send kind and key alone, or a meeting with words" }, 400);
       const record = parseTakedownRecord(kind, key);
       if (lift) {
@@ -813,10 +815,10 @@ admin.post("/takedowns", async (c) => {
       return c.json({ ...out, other_permits: inFile?.other_permits ?? null });
     }
     const out = lift
-      ? await liftTakedown(c.env.GAPMAP_DB, { meetingId, itemId })
-      : await addTakedown(c.env.GAPMAP_DB, { meetingId, itemId, words });
+      ? await liftTakedown(c.env.GAPMAP_DB, target)
+      : await addTakedown(c.env.GAPMAP_DB, { ...target, words });
     log.info("takedown list changed", {
-      meeting_id: out.meeting_id,
+      place: takedownName(out),
       lifted: lift === true,
     });
     return c.json(out);

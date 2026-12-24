@@ -8,6 +8,7 @@ import { FINANCE_MEASURE_KEYS } from "../census-finance.js";
 import { NAME_SCREEN_VERSION, screenTitle } from "../name-screen.js";
 import { releaseExportPage } from "../release-export.js";
 import { isV1SqlTable, shapeMeetingPageRows, v1ExportPage } from "../release-v1.js";
+import { seedDatasets } from "./dataset-rows.js";
 import { FORMS } from "./outcome-forms.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
@@ -192,6 +193,7 @@ export async function seeded() {
   finance(4, "48200000002", "2", 0);
   finance(4, "48200000003", null, 7); // no government
 
+  seedDatasets((sql) => run(sql));
   // Officials: in office, past, known from votes only, and taken down. One voter's name is linked.
   for (const [n, status] of ["verified", "observed", "observed", "retired"].entries())
     run(
@@ -238,8 +240,10 @@ export async function seeded() {
     const url = `https://one.example/doc${n}.pdf`;
     run(
       `INSERT INTO page_meeting_extractions (government_id, essential_location_id, page_url,
-         snapshot_id, extractor_version, meeting_date, agenda_url, date_source, created_at)
-       VALUES ('1', 101, 'https://one.example/m', 2, ?, '2026-11-10', ?, 'link_text', 'x')`,
+         snapshot_id, extractor_version, meeting_date, agenda_url, body, title,
+         date_source, created_at)
+       VALUES ('1', 101, 'https://one.example/m', 2, ?, '2026-11-10', ?,
+         'Archived Town Board', 'Agenda', 'link_text', 'x')`,
       PAGE_EXTRACTOR_VERSION,
       url,
     );

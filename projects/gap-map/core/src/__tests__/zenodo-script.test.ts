@@ -139,7 +139,17 @@ function publish(store: string, date: string, content: string, record: object = 
   const manifest = buildNightlyManifest({
     builtAt: `${date}T04:50:00Z`,
     files,
-    fingerprint: { directory: {}, meetings: {}, finance: {}, officials: {}, links: {} },
+    fingerprint: {
+      directory: {},
+      meetings: {},
+      finance: {},
+      officials: {},
+      links: {},
+      jobs: {},
+      permits: {},
+      water: {},
+      opioid: {},
+    },
   });
   mkdirSync(join(store, date), { recursive: true });
   for (const n of NIGHTLY_FILE_NAMES)
@@ -279,7 +289,11 @@ describe("zenodo-deposit.mjs", { timeout: 30_000 }, () => {
       await refused(/differ from the stored record: 400/);
       const down = { meeting_id: 5006, words: ["Item"] };
       publish(store, "2027-01-01", "a", { takedowns: [{ ...down, since: "2027-01-02" }] });
-      await refused(/on request after this build started/);
+      await refused(/on request in 1 places after this build started/);
+      // An own-website removal has no meeting.
+      const site = { meeting_id: null, words: ["Item"], since: "2027-01-02" };
+      publish(store, "2027-01-01", "a", { takedowns: [site] });
+      await refused(/on request in 1 places after this build started/);
       publish(store, "2027-01-01", "a", { takedowns: [{ ...down, since: "2026-12-02" }] });
       await refused(/still shows words removed on request: 1 \(item 7\)/);
       writeFileSync(recordFile(store), "{");
