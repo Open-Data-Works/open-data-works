@@ -14,12 +14,23 @@ export function serverKey(address) {
   return range ? (RANGES[range] ?? range) : address;
 }
 
+/**
+ * By the system's own lookup: `dns.resolve4` got REFUSED from the name server for most of a few
+ * hundred names at once (2026-12-24), and each of those sites then seemed to have its own server.
+ */
+const addressesOf = async (host) =>
+  (await dns.lookup(host, { all: true, family: 4 })).map((a) => a.address);
+/** With 5, 10, 15 and 20 s between them: after a burst the name server refuses for about 20 s. */
+const LOOKUP_TRIES = 5;
+/** Sites whose lookup keeps failing wait for one another: they may well share a server. */
+const UNKNOWN_SERVER = "unknown";
+
 /** Sites of one server that refuse us before it is asked no more in the run. */
 export const SERVER_REFUSALS = 2;
 
 /**
  * `serverOf(host)`: the server a site is on, by the lowest of its addresses, for their order
- * changes; the host itself when it has none we can find. `turn(host, delayMs)` waits until both may
+ * changes; the host itself when there is no such name. `turn(host, delayMs)` waits until both may
  * be asked. The turn is claimed before the wait, so two callers never ask together.
  * `refused(host)` notes a refusal; `stopped(host)` says whether its server had SERVER_REFUSALS of
  * them. `refusals` ({server: [sites]}) carries those over to the run's next process.
@@ -27,23 +38,26 @@ export const SERVER_REFUSALS = 2;
 export function serverPace({
   minDelayMs,
   refusals = {},
-  resolve = (h) => dns.resolve4(h),
+  resolve = addressesOf,
   now = Date.now,
   wait = (ms) => new Promise((done) => setTimeout(done, ms)),
 } = {}) {
   const servers = new Map();
   const next = new Map();
+  const find = async (host) => {
+    for (let tries = 1; ; tries++) {
+      try {
+        const addresses = await resolve(host);
+        return addresses.length ? serverKey([...addresses].sort()[0]) : host;
+      } catch (err) {
+        if (err.code === "ENOTFOUND") return host; // no such site: nothing will be asked
+        if (tries === LOOKUP_TRIES) return UNKNOWN_SERVER;
+        await wait(tries * 5_000);
+      }
+    }
+  };
   const serverOf = (host) => {
-    if (!servers.has(host))
-      servers.set(
-        host,
-        Promise.resolve()
-          .then(() => resolve(host))
-          .then(
-            (addresses) => (addresses.length ? serverKey([...addresses].sort()[0]) : host),
-            () => host,
-          ),
-      );
+    if (!servers.has(host)) servers.set(host, find(host));
     return servers.get(host);
   };
   const turn = async (host, delayMs = minDelayMs) => {

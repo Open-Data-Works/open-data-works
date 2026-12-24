@@ -20,7 +20,13 @@ describe("lib/server-pace.mjs", () => {
     const pace = serverPace({
       minDelayMs: 2000,
       resolve: (h: string) =>
-        addresses[h] ? Promise.resolve(addresses[h]) : Promise.reject(new Error("ENOTFOUND")),
+        addresses[h]
+          ? Promise.resolve(addresses[h])
+          : Promise.reject(
+              Object.assign(new Error(h), {
+                code: h.startsWith("busy") ? "EAI_AGAIN" : "ENOTFOUND",
+              }),
+            ),
       now: () => 1000,
       wait: (ms: number) => (waits.push(ms), Promise.resolve()),
     });
@@ -61,7 +67,13 @@ describe("lib/server-pace.mjs", () => {
     expect([await pace.stopped("a"), await pace.stopped("c")]).toEqual([true, false]);
     expect(pace.refusals).toEqual({ "5.5.5": ["a", "b"] });
   });
-  it("takes a name it cannot look up for its own server", async () => {
+  it("puts sites whose lookup keeps failing on one server, after five tries", async () => {
+    const { pace, waits } = await setUp({});
+    const waited = [5000, 10_000, 15_000, 20_000];
+    expect(await pace.serverOf("busy1")).toBe(await pace.serverOf("busy2"));
+    expect(waits).toEqual([...waited, ...waited]);
+  });
+  it("takes a name that does not exist for its own server", async () => {
     const { pace, waits } = await setUp({});
     expect(await pace.serverOf("x")).toBe("x");
     await pace.turn("x", 0);
