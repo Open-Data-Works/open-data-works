@@ -45,6 +45,8 @@ also serves the country around it stays.
 4. **Fort Worth (TX) and Bartley (NE)** are marked "temporarily closed" with no numbers. The card quotes
    the mark and says we have not checked it.
 5. **No number per resident and no ranking.** The people served can differ from the government's own.
+   Where two libraries are added up, no figure for the people served is shown: Hanover's two serve the
+   same town, so a sum would count it twice.
 
 | Reported among the 5,183 matched | Libraries |
 | -------------------------------- | --------: |
