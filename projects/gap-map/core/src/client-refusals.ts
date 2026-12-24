@@ -45,6 +45,20 @@ export const CLIENT_REFUSAL_FLOW = "client_refusal";
 export const CLIENT_REFUSAL_STATUSES = ["refused", "vendor"] as const;
 
 const HOUR = 3_600_000;
+
+/**
+ * What a run says at its end about refusals no answer came after (RefusalStop.drop). None is held
+ * against its source. A website of its own is closed all the same: that was written down when it
+ * refused (CLIENT_REFUSAL_DAYS), so its work is not due before then.
+ */
+export function unsettledRefusalsLine(platform: string, n: number): string {
+  const after =
+    platform === OWN_SITE
+      ? `each site was closed for ${CLIENT_REFUSAL_DAYS} days when it refused; no failure recorded for its source`
+      : "not recorded, still due";
+  return `${platform}: ${n} refusals at the end of the run with no answer after them: ${after}`;
+}
+
 const clientsSince = (now: Date) =>
   new Date(now.getTime() - CLIENT_REFUSAL_DAYS * 24 * HOUR).toISOString();
 const vendorSince = (now: Date) =>
