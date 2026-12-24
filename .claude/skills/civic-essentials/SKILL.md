@@ -338,9 +338,21 @@ now `"20"` governments per run; `"0"` pauses it). No step writes a website or a 
    the new address (`meeting_source_moved`), so no meeting or document is listed twice. Never add a
    second AgendaCenter source by hand for a website that moved.
 
-Limit: this follows one recorded website to its new address. When a different candidate becomes the
-website (a `.gov` from the registry replacing the old `.org`), the new site is crawled as usual, but its
-AgendaCenter is added as a second source beside the old one: check for a pair before loading it.
+**A `.gov` beside an older address** (`core/src/gov-switch.ts`). Never switch one with SQL.
+
+1. `node projects/gap-map/scripts/gov-switches.mjs --out FILE` judges every pair from its two stored
+   front pages and changes nothing. Only `same_site` is a switch: 70% of the text and 70% of the links
+   in common, and a `.gov` page that does not call the old address its own. Two pages read months
+   apart differ by their news: re-check both candidates (`POST /admin/websites/verify`) before
+   reading `different_site` as a second site.
+2. A person looks at the list. Then `--apply ids.txt` switches those `.gov` candidates; the api judges
+   each again. The links, absences and meeting sources move along under their own ids, and a
+   `website_moved` row hands the rest to the hourly job: same AgendaCenter source, new address.
+3. `--undo governments.txt` puts the last switch back (`website_gov_switch` in `flow_runs`).
+
+Limit: when the verifier itself replaces a website by a better-named candidate (`websiteRank`), nobody
+compared the two sites (the old one can be the county's), so nothing moves: the new site is crawled as
+usual and its AgendaCenter is added as a second source. Check for a pair before loading it.
 
 A move onto a hosting vendor's own address (`isVendorHost`) is never followed. For a website that
 moved before 2026-12-24: `POST /admin/websites/moves {government_ids}` logs the move from the checks

@@ -97,6 +97,9 @@ import {
   listStoredPages,
   listGovBeside,
   MAX_GOV_BESIDE_LIST,
+  MAX_GOV_SWITCHES,
+  runGovSwitches,
+  undoGovSwitches,
   readStoredPage,
   vendorOriginWebsites,
   MAX_SERVER_HOSTS,
@@ -1037,6 +1040,37 @@ admin.get("/websites/gov-beside", async (c) => {
     return c.json({ error: "after must be <government id>:<candidate id>, limit at least 1" }, 400);
   const from = { governmentId: after[1]!, candidateId: Number(after[2]) };
   return c.json(await listGovBeside(c.env.GAPMAP_DB, from, Number(limit)));
+});
+
+// POST /admin/websites/gov-switches {candidate_ids, apply?} — which of these .gov candidates are the
+// same site as the website we show (core/src/gov-switch.ts), from their stored pages; with
+// apply: true, the .gov becomes the website. {undo: [government ids]} puts the old ones back.
+admin.post("/websites/gov-switches", async (c) => {
+  const b = await readJson(c.req.raw);
+  const unknown = Object.keys(b).filter((k) => !["candidate_ids", "apply", "undo"].includes(k));
+  if (unknown.length > 0) return c.json({ error: `unknown field: ${unknown.join(", ")}` }, 400);
+  const { candidate_ids: ids, apply = false, undo } = b;
+  const few = (v: unknown): v is unknown[] =>
+    Array.isArray(v) && v.length > 0 && v.length <= MAX_GOV_SWITCHES;
+  if (undo !== undefined) {
+    if (ids !== undefined || b["apply"] !== undefined)
+      return c.json({ error: "undo goes alone" }, 400);
+    if (!few(undo) || !undo.every((id) => typeof id === "string" && /^\d{1,12}$/.test(id)))
+      return c.json({ error: `undo must be 1 to ${MAX_GOV_SWITCHES} government ids` }, 400);
+    const undone = await undoGovSwitches(c.env.GAPMAP_DB, undo as string[]);
+    log.info("website .gov switches undone", { count: undone.filter((u) => u.undone).length });
+    return c.json({ undone });
+  }
+  if (!few(ids) || !ids.every((id) => Number.isInteger(id)))
+    return c.json({ error: `candidate_ids must be 1 to ${MAX_GOV_SWITCHES} integers` }, 400);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  const items = await runGovSwitches(c.env.GAPMAP_DB, c.env.SOURCES, {
+    candidateIds: ids as number[],
+    apply,
+  });
+  const count = items.filter((i) => i.switched).length;
+  if (apply) log.info("websites switched to their .gov", { count });
+  return c.json({ applied: apply, items });
 });
 
 // GET /admin/websites/stored-pages/<candidate id> — that page as stored (JSON: {id, body}), also of

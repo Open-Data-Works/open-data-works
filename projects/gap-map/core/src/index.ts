@@ -1082,6 +1082,8 @@ export {
 export type { StoredPage } from "./stored-pages.js";
 export { MAX_GOV_BESIDE_LIST, listGovBeside } from "./gov-beside.js";
 export type { GovBeside } from "./gov-beside.js";
+export { MAX_GOV_SWITCHES, runGovSwitches, undoGovSwitches } from "./gov-switch.js";
+export type { GovSwitch } from "./gov-switch.js";
 export { MAX_VENDOR_ORIGIN_LIST, vendorOriginWebsites } from "./vendor-origins.js";
 export type { VendorOriginCandidate, VendorOriginWebsite } from "./vendor-origins.js";
 
