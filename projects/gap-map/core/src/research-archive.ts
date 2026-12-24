@@ -325,7 +325,7 @@ export function parseArchiveRef(
 ): { key: string; uploadId: string } {
   if (
     typeof key !== "string" ||
-    !/^sources\/[a-z_]+\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9._-]{1,100}$/.test(key) ||
+    !/^sources\/[a-z0-9_]+\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9._-]{1,100}$/.test(key) ||
     !isArchiveSource(key.split("/")[1] ?? "")
   ) {
     throw new ArchiveUploadError("key must be a research-archive key from begin");
