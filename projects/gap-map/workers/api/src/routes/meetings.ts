@@ -8,7 +8,11 @@ import {
   parseSubpageRead,
   recordSubpageRead,
   parsePlatformRefusal,
+  loadClientRefusals,
+  parseClientRefusal,
+  recordClientRefusal,
   recordPlatformRefusal,
+  releaseClients,
   AGENDA_BUSY_MINUTES,
   AGENDA_ITEMS_FLOW,
   MAX_DUE_SOURCES_PAGE,
@@ -197,12 +201,38 @@ meetings.post("/responses", async (c) => {
   }
 });
 
-// POST /admin/meetings/platform-refusal {platform, script, refusals: [{tenant, reason}]} — a run
+// GET /admin/meetings/client-refusals — who may not be asked now on the platform with one host for all
+// its clients (core client-refusals.ts): {closed: [{platform, until}], clients: [{platform, client,
+// until}]}. Read-only; every loader asks before its first request.
+meetings.get("/client-refusals", async (c) =>
+  c.json(await loadClientRefusals(c.env.GAPMAP_DB, new Date())),
+);
+
+// POST /admin/meetings/client-refusal {platform, client, reason: wall_403, script[, at]} — one of its
+// clients refused us: closed to every reader for CLIENT_REFUSAL_DAYS. `at` for one found in the log.
+meetings.post("/client-refusal", async (c) => {
+  const now = new Date();
+  const input = parseClientRefusal(await readBody(c.req), now);
+  if ("error" in input) return c.json(input, 400);
+  await recordClientRefusal(c.env.GAPMAP_DB, input, now);
+  log.warn("a client of a platform refused us", {
+    error_kind: "client_refused",
+    platform: input.platform,
+    tenant: input.client,
+    reason: input.reason,
+  });
+  return c.json({ recorded: true });
+});
+
+// POST /admin/meetings/platform-refusal {platform, script, refusals: [{tenant, reason}][,
+// passed_on: [tenant]]} — a run
 // stopped asking a platform that refused us: one flow_runs row (platform_refusal), no source touched.
 meetings.post("/platform-refusal", async (c) => {
   const input = parsePlatformRefusal(await readBody(c.req));
   if ("error" in input) return c.json(input, 400);
-  await recordPlatformRefusal(c.env.GAPMAP_DB, input, new Date());
+  const now = new Date();
+  await recordPlatformRefusal(c.env.GAPMAP_DB, input, now);
+  await releaseClients(c.env.GAPMAP_DB, input, now);
   log.warn("a platform refused us", {
     error_kind: "platform_refused",
     platform: input.platform,

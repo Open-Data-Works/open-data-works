@@ -14,7 +14,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { RUN_MARKER_FLOW, holdRunMarker } from "../run-marker.js";
 import { localEnv, runNode, scriptRig } from "./script-run.js";
 
-const { TREE, SCRIPTS, answersRunMarker, markers } = scriptRig();
+const { TREE, SCRIPTS, answersRunMarker, markers, refusals } = scriptRig();
 
 describe("check-fetch.mjs: hand-check fetches obey robots.txt first", { timeout: 30_000 }, () => {
   let site: Server;
@@ -571,11 +571,12 @@ describe(
       clients = [...Array<string>(8).fill("shut"), "b", "c"];
       refusing = ["shut"];
       const r = await reread();
-      expect(legistarAsked()).toHaveLength(10);
-      expect(lastLine(r.stdout)).toMatch(/10 due, 2 read, 0 left/);
-      expect(r.stdout).not.toMatch(/refused us/);
-      // Its first refusal waits for another city's answer; then all of them are its own.
-      expect(posted.filter((p) => p.failure)).toHaveLength(8);
+      // Asked once: its other meetings wait, for 30 days (core client-refusals.ts).
+      expect(legistarAsked()).toHaveLength(3);
+      expect(lastLine(r.stdout)).toMatch(/10 due, 2 read, 7 left/);
+      expect(r.stdout).not.toMatch(/PROBLEM legistar/);
+      expect(refusals.sent.map((s) => s["client"])).toEqual(["shut"]);
+      expect(posted.filter((p) => p.failure)).toHaveLength(1);
     }, 60_000);
 
     it("agenda-rollcalls.mjs: a refusing platform stops it with every item still pending", async () => {

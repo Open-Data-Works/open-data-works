@@ -26,6 +26,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { option } from "./lib/admin.mjs";
 import { createPoliteFetcher, extensionOf, MAX_BYTES_DEFAULT } from "./lib/polite-fetch.mjs";
+import { withClientRefusals } from "./lib/platform-refusal.mjs";
 import { serviceOf, stopList } from "./lib/stop-list.mjs";
 
 const args = process.argv.slice(2);
@@ -72,13 +73,14 @@ const urls = [
 mkdirSync(outDir, { recursive: true });
 
 const refusals = stopList(stopsDir);
-const { politeFetch } = createPoliteFetcher({
+const fetcher = createPoliteFetcher({
   maxBytes: MAX_BYTES,
   minDelayMs: MIN_DELAY,
   stopOnRefusal: true,
   serviceOf,
   stopList: refusals,
 });
+const politeFetch = withClientRefusals(args, fetcher.politeFetch);
 
 const results = [];
 for (const [n, url] of urls.entries()) {

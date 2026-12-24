@@ -152,7 +152,8 @@ export function createPoliteFetcher({
           if (!stopOnRefusal) return null;
           const service = serviceOf(new URL(url).host);
           const why = stops.get(service) ?? stopList?.get(service);
-          return why ? { outcome: "host_stopped", stoppedBy: why.status, finalUrl: url } : null;
+          if (!why) return null;
+          return { outcome: "host_stopped", stoppedBy: why.status, stop: why, finalUrl: url };
         };
         if (neverAsk(new URL(url).host)) return { done: { outcome: "never_asked", finalUrl: url } };
         const before = refused();
