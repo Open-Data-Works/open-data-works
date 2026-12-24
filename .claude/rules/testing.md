@@ -78,6 +78,11 @@ Run: `pnpm turbo test --filter=@gap-map/*`
   one host wait at least 2 s for each other.
 - Keep a test file under about 80 s; start a new file rather than adding to the longest one.
 
+A saved agenda or page keeps no private person: replace residents, applicants, claimants, award
+recipients and employees in personnel items with `[Name]`, and their home address with `[Address]`.
+Officials acting in office stay. In test code use an invented name ("Gerald Voss"), never one from an
+agenda, and a 555-01xx phone number.
+
 ---
 
 ## vitest.config.ts pattern

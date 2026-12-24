@@ -3,7 +3,7 @@
 // Prints them for a reader, on a terminal only: never paste the output into a PR or a CI log.
 //   node scripts/topic-names.mjs [--add "topic|name|kind"]...
 import { readFileSync, writeFileSync } from "node:fs";
-import { screenTitle } from "../projects/gap-map/core/dist/index.js";
+import { officeHolders, screenTitle } from "../projects/gap-map/core/dist/index.js";
 import { nameCandidates } from "./pr-gate.mjs";
 import {
   flaggedSpans,
@@ -31,8 +31,8 @@ const content = readFileSync(new URL(`../${TOPICS_FILE}`, import.meta.url), "utf
 const topics = topicsByLine(content);
 const left = new Set();
 content.split("\n").forEach((line, n) => {
-  for (const s of nameCandidates(line)) {
-    const r = screenTitle(s);
+  for (const s of nameCandidates(line, TOPICS_FILE)) {
+    const r = screenTitle(s, officeHolders(s));
     if (!r.flagged) continue;
     for (const x of flaggedSpans(s, r.masked) ?? ["(cannot be lined up)"])
       if (x !== "[name withheld]" && !keys.has(topicNameKey(topics[n], x))) left.add(`${topics[n]}|${x}`); // prettier-ignore

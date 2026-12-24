@@ -967,8 +967,11 @@ const OFFICIAL_CAPACITY_RE = new RegExp(
   "gu",
 );
 
-/** The people a text names beside their own office, which screenTitle's rules do not read. */
-function officeHolders(text: string): Set<string> {
+/**
+ * The people a text names beside their own office, which screenTitle's rules do not read. Used for
+ * text bound for the repository: by repoText, and by the PR gate on the generated topic file.
+ */
+export function officeHolders(text: string): Set<string> {
   return officialNameKeys(
     [DEPARTMENT_OFFICE_RE, OFFICIAL_CAPACITY_RE].flatMap((re) =>
       // The office too: "PH Strategist" itself reads as a name.

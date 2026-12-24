@@ -5,7 +5,8 @@
 // A flagged name there passes only when all of these hold:
 //   - the file is byte for byte what topic-pages.mjs writes from docs/research/trackers;
 //   - topic + name is in scripts/topic-names-reviewed.json, entered by a reader as what it is
-//     (REVIEW_KINDS), never a person;
+//     (REVIEW_KINDS), never a person; or it is an official named beside their own public office
+//     (core's officeHolders, the rule the tracker build masks by);
 //   - the text holds no email, phone number or street address: those are never waived.
 import { createHash } from "node:crypto";
 
@@ -57,13 +58,14 @@ export function flaggedSpans(text, masked) {
 /**
  * Builds the waiver scanAdded asks before it reports a name in the generated file.
  * `identical`: the file is what the generator writes. `contact(text)`: a contact detail or null.
+ * `rescreen(text)`: the text masked again, names beside their own public office kept.
  */
-export function topicWaiver({ content, identical, reviewed, contact }) {
+export function topicWaiver({ content, identical, reviewed, contact, rescreen = null }) {
   const topics = topicsByLine(content);
   return ({ file, line, string, masked }) => {
     if (file !== TOPICS_FILE || !identical || contact(string) !== null) return false;
     const topic = topics[line - 1];
-    const spans = topic ? flaggedSpans(string, masked) : null;
+    const spans = topic ? flaggedSpans(string, rescreen ? rescreen(string) : masked) : null;
     // A span that is the mask itself was already taken out of the file.
     return spans?.every((s) => s === MASK || reviewed.has(topicNameKey(topic, s))) ?? false;
   };

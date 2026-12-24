@@ -16,6 +16,11 @@ by-hand privacy and safety pass, not the reviewer's judgment.
 | `email`  | an address that is not `contact@opendataworks.org`, `exports@mail.opendataworks.org`, on `example.*`, `.test`, `.invalid`, `users.noreply.github.com`, or a redaction placeholder (`name.removed@`, `someone@`) | use an `example.*` address                                    |
 | `name`   | in a test, fixture or data file (`__tests__/`, `fixtures/`, `data/`, `*.test.*`, `.csv`, `.tsv`, `.jsonl`, `.sql`), a quoted string or cell that core's private-name screen (`screenTitle`) flags               | use a synthetic name, or mask the real one                    |
 
+For `name`, the gate reads the text between any two quotes on a line, so a quote before it cannot
+hide a name, and every cell of a CSV or TSV row. Unquoted cells in `docs/research/` are left to the
+next check, which reads them against its reviewed list. It works line by line: a string that starts
+on one line and ends on another is not read.
+
 Output names the rule, file and line, never the matched text, so a leaked value is not copied into
 the CI log.
 
@@ -65,6 +70,8 @@ while its quotes name places and firms the screen takes for people ("Ann Arbor")
   (`topic-pages.mjs --check`), so a hand edit gets no exception;
 - the topic and name are in `scripts/topic-names-reviewed.json`: a hash and what it is (place,
   agency, company, statute, or ordinary words such as "Large Scale"). A person is never entered.
+  An official named right beside their own public office ("Jane Roe, Planning & Zoning Director")
+  needs no entry: core's `officeHolders` finds them, the rule the tracker build masks by.
 
 An email, phone number or street address there fails as `contact` and has no exception. After
 reading each new name, add it with

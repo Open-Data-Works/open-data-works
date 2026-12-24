@@ -2090,6 +2090,18 @@ export type {
   UpcomingSummary,
 } from "./public-site.js";
 export { NUMBER_BASIS, NUMBER_DATASETS, NUMBER_DRAFTS } from "./numbers.js";
+// Voter registration and turnout (scripts/load-turnout.mjs).
+export {
+  TURNOUT_COLUMNS,
+  TURNOUT_EARLIER_COLUMNS,
+  TURNOUT_ELECTION,
+  TURNOUT_FILES,
+  TURNOUT_SOURCE,
+  buildTurnout,
+  parseEarlierRow,
+  parseTurnoutRow,
+} from "./voter-turnout.js";
+export type { TurnoutBundle } from "./voter-turnout.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,
@@ -2283,6 +2295,7 @@ export {
   NAME_SCREEN_VERSION,
   TITLE_UNDER_REVIEW,
   nameKeys,
+  officeHolders,
   officialNameKeys,
   publicTitleSql,
   screenItemTitle,

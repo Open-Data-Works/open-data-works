@@ -1489,7 +1489,7 @@ projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] 
     meeting. Nothing compares a new or re-read meeting by itself, so its items stay
     `not_checked`, and an unedited template among them is published, until the cross-check runs. `GET /admin/agenda-items/status?part=crosscheck`
     reports verdict counts and publishable items by platform under `crosscheck`. After a
-    CivicClerk re-read, run the cross-check again (pending picks up the changed trees). Publishing
+    CivicClerk re-read or reshape, run the cross-check again (pending picks up the changed trees). Publishing
     itself is the principal's decision.
 
 ## What not to do
