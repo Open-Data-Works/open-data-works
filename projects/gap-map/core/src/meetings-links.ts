@@ -70,29 +70,56 @@ export const LINK_CHECK_REASON_STATUS: Record<LinkCheckReason, LinkCheckStatus> 
 export const nothingNew = (reason: string): boolean =>
   ["no_answer", "server_error", "blocked_waf"].includes(reason);
 
+/** The links with one of each site first, then a second of each, and so on; else in their order. */
+export function oneOfEachSiteFirst(urls: readonly string[]): string[] {
+  const perSite = new Map<string | null, number>();
+  const turns: string[][] = [];
+  for (const url of urls) {
+    const site = siteHostOf(url);
+    const n = perSite.get(site) ?? 0;
+    perSite.set(site, n + 1);
+    (turns[n] ??= []).push(url);
+  }
+  return turns.flat();
+}
+
 /**
- * The next round of a long first check (scripts/meetings-link-rounds.mjs): the first links in order,
- * at most `perHost` of one host so that a round is not one big site's, none of a host in `leaveOut`
- * (siteHostOf's spelling). `rest` keeps the order of those that wait.
+ * The next round of a long first check (scripts/meetings-link-rounds.mjs): one link of each site
+ * first, at most `perSite` of one, none of a site in `leaveOut`. Of the sites not in `asked` (never
+ * asked before) only `newSites` get into a round, with one link each, spread over it: on 2026-12-24
+ * 18 of 181 new sites asked at once met us with a bot check. All sites are in siteHostOf's
+ * spelling. `rest` keeps the order of those that wait.
  */
 export function nextLinkRound(
   pending: readonly string[],
-  o: { size: number; perHost: number; leaveOut?: ReadonlySet<string | null> },
+  o: {
+    size: number;
+    perSite: number;
+    newSites: number;
+    asked: ReadonlySet<string | null>;
+    leaveOut?: ReadonlySet<string | null>;
+  },
 ): { take: string[]; rest: string[] } {
-  const take: string[] = [];
-  const rest: string[] = [];
-  const perHost = new Map<string | null, number>();
+  const known: string[] = [];
+  const fresh = new Map<string | null, string>();
+  const perSite = new Map<string | null, number>();
   for (const url of new Set(pending)) {
-    const host = siteHostOf(url);
-    const n = perHost.get(host) ?? 0;
-    if (take.length >= o.size || n >= o.perHost || o.leaveOut?.has(host)) {
-      rest.push(url);
+    const site = siteHostOf(url);
+    if (o.leaveOut?.has(site)) continue;
+    if (!o.asked.has(site)) {
+      if (fresh.size < o.newSites && !fresh.has(site)) fresh.set(site, url);
       continue;
     }
-    perHost.set(host, n + 1);
-    take.push(url);
+    const n = perSite.get(site) ?? 0;
+    perSite.set(site, n + 1);
+    if (n < o.perSite) known.push(url);
   }
-  return { take, rest };
+  const first = [...fresh.values()].slice(0, o.size);
+  const take = oneOfEachSiteFirst(known).slice(0, o.size - first.length);
+  const step = take.length / first.length;
+  for (let i = first.length - 1; i >= 0; i--) take.splice(Math.floor(i * step), 0, first[i]!);
+  const taken = new Set(take);
+  return { take, rest: [...new Set(pending)].filter((url) => !taken.has(url)) };
 }
 
 /** A check older than this no longer clears a link for publishing. */

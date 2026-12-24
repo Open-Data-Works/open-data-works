@@ -18,7 +18,8 @@ const CORE = resolve(__dirname, "../..");
 
 /** The environment without the egress proxy, so fetches reach 127.0.0.1 directly. */
 export function localEnv(): NodeJS.ProcessEnv {
-  const env = { ...process.env };
+  // The link sweep waits 10 s between two requests to one site: a test sets its own time.
+  const env: NodeJS.ProcessEnv = { GAPMAP_LINK_SITE_DELAY_MS: "0", ...process.env };
   for (const k of ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NODE_USE_ENV_PROXY"])
     delete env[k];
   return env;

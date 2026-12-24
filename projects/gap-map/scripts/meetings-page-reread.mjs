@@ -10,7 +10,7 @@
 // A missed day does no harm: what is due waits for the next run.
 //
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-page-reread.mjs
-//       [--dry-run] [--concurrency 10] [--api URL] [--secret-file PATH]
+//       [--dry-run] [--concurrency 40] [--api URL] [--secret-file PATH]
 //
 // Takes the run marker (exit 3: another run has it; run it again later).
 // --dry-run says what is due and writes nothing. No page is fetched here, only the new links.
@@ -75,7 +75,7 @@ if (dryRun) {
         return v ? [`--${n}`, v] : [];
       });
       const sweep = join(dirname(fileURLToPath(import.meta.url)), "meetings-link-sweep.mjs");
-      const concurrency = option(args, "concurrency", "10");
+      const concurrency = option(args, "concurrency", "40");
       status =
         spawnSync(
           process.execPath,

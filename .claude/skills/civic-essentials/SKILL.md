@@ -798,12 +798,17 @@ document text; local-government copyright varies by state.
      for the marker. Any other run that holds it is waited for: `meetings-load.mjs`, or a run that
      starts the agenda load itself (`agenda-reread.mjs`, `meetings-discover.mjs`) and gives the
      marker its own name. For the first check of a new batch of links (tens of thousands) use
-     `meetings-link-rounds.mjs --urls FILE --work DIR`, which keeps all of this: rounds of 20,000,
-     at most 700 a site, 2 s between requests to one server however many sites it holds
+     `meetings-link-rounds.mjs --urls FILE --work DIR`, which keeps all of this: rounds of 2,000 (about ten minutes),
+     at most 60 a site, one link of each site first; 10 s between requests to one site, 200 requests a
+     minute in all (every link sweep), and 2 s between requests to one server however many sites it holds
      (`scripts/lib/server-pace.mjs`: without that, on 2026-12-23, 118 towns' shared server and
      Squarespace began to refuse us; neighbouring addresses count as one server, and one that
      refuses by a second of its sites is left for another day), recorded under the marker (`--beside-agenda-load` for the exception), a
-     5-minute pause when the database is busy and the end at the third, nothing from 03:35 UTC. Start
+     5-minute pause when the database is busy and the end at the third, nothing from 03:35 UTC. Sites
+     never asked before (`--asked FILE` names the others) come 25 to a round, one link each until they
+     answer; when 5 sites refuse in one round the run ends for that day (exit 7): read `refusals.jsonl`
+     before the next. (2026-12-23/24: 251 sites answered one to three quick requests and then refused;
+     18 of 181 new sites refused at the first.) Start
      it only when the nightly export has published; the same command resumes it. The
      sweep keeps the proof of every refusal (marker, size, WAF header, the page's first 64 KB) in
      `refusals.jsonl` in DIR (`--refusals`), so a page misread as a wall is found without asking again.
