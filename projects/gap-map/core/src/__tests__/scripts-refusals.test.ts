@@ -17,13 +17,14 @@ const QUEUE: Record<string, string> = {
 };
 /** Addresses from elsewhere: the script asks our api which sites it may not ask. */
 const ASKS = [
-  // AgendaCenter, on governments' own sites; its other platforms are LOADS.
+  // Like meetings-load.mjs: for AgendaCenter, on governments' own sites; its other platforms are LOADS.
   "agenda-items-load.mjs",
   "check-fetch.mjs",
   "check-harness.mjs",
   "county-pages.mjs",
   "directory-dossier.mjs",
   "meetings-doc-text.mjs",
+  "meetings-load.mjs",
   "meetings-link-sweep.mjs",
   "meetings-subpages.mjs",
   "officials-roster-pages.mjs",
@@ -34,7 +35,6 @@ const LOADS =
 const NOT_A_GOVERNMENT: Record<string, string> = {
   "agenda-crosscheck.mjs": LOADS,
   "agenda-rollcalls.mjs": LOADS,
-  "meetings-load.mjs": LOADS,
   "officials-terms.mjs": LOADS,
   "packet-minutes.mjs": LOADS,
   "dissolution-precheck.mjs": "a national source",

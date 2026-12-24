@@ -10,7 +10,7 @@
 //       (--limit may exceed one sources page: pages are read with offset until it is met)
 //   node projects/gap-map/scripts/meetings-load.mjs --sources sources.tsv [--out DIR] [--since ...]
 //       (exactly the sources listed, all of them unless --limit is given: tab-separated id,
-//        platform, tenant per line, e.g. to re-load
+//        platform, tenant and, if known, the government's id per line, e.g. to re-load
 //        the few a fix touched. With --out it is a dry run, no admin key: raw responses and a
 //        summary.json of parsed counts are written to DIR, nothing is posted)
 //
@@ -57,6 +57,10 @@
 // Municode Meetings and iQM2 are asked no more after its first refusal: a wall, or a robots.txt that keeps us
 // out, is walled, or no longer states a Crawl-delay (core strictRobotsFailure).
 //
+// An AgendaCenter is on the town's own site. One whose site refused another of our readers
+// (core site-refusals.ts) is not asked, in any mode: it keeps its meetings, nothing is recorded, and
+// it stays due. The vendors' platforms go by the rule above alone.
+//
 // Etiquette, never relaxed: our real User-Agent; robots.txt honoured per host (our group, else
 // `*`; Crawl-delay, at least 2 s between requests to one host); a wall (401/403/429 or a challenge
 // page) is recorded as a fetch failure and never worked around; at most MAX_PAGES pages a source.
@@ -71,13 +75,14 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { adminClient, option } from "./lib/admin.mjs";
+import { adminClient, hasAdmin, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
 import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import { agendaCenterPace } from "./lib/agendacenter-pace.mjs";
 import { shareServers } from "./lib/shared-servers.mjs";
 import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
+import { refusingSites } from "./lib/refusing-sites.mjs";
 import { allowed, isWall, parseRobots, sleep, MIN_DELAY_MS, USER_AGENT } from "./lib/polite.mjs";
 import {
   maxPlatformDelayMs,
@@ -271,12 +276,19 @@ async function fetchRaw(url, accept, post) {
  * no robots.txt: nothing disallowed, the 2 s floor still applies. A 401, 403, 429 or a wall in its
  * place is a refusal ({failure, robotsRefused}, lib/platform-refusal.mjs): nothing else is asked there.
  */
+let siteRefuses = () => false; // AgendaCenter only (withoutRefusingSites)
 async function robotsFor(origin, platform) {
   if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
   if (!robotsByHost.has(origin)) {
     // After a refused robots.txt it is asked for again: no sooner than any other request.
-    const r = await askRobots(origin, (at) => fetchRaw(at, "text/plain,*/*;q=0.5"), turn);
+    const r = await askRobots(
+      origin,
+      (at) => fetchRaw(at, "text/plain,*/*;q=0.5"),
+      turn,
+      platform === "agendacenter" ? siteRefuses : undefined,
+    );
     if (!r) return null; // not cached: the next source on this host asks again
+    if (r.leftAlone) return r;
     lastHitByHost.set(paceKey(origin), Date.now());
     const refused = robotsRefusal(platform, r, origin);
     if (refused) return refused;
@@ -306,7 +318,7 @@ async function politeAsk(url, accept, platform, { stays, offSite }) {
     const origin = new URL(req.url).origin;
     const robots = await robotsFor(origin, platform);
     if (!robots) return { failure: "no_answer" };
-    if (robots.robotsRefused) return robots;
+    if (robots.robotsRefused || robots.leftAlone) return robots;
     if (robots.unreachable) return { failure: "robots_unreachable" };
     if (robots.delayMs > maxPlatformDelayMs(platform)) return { failure: "robots_crawl_delay" };
     if (!allowed(robots, req.url)) return { failure: "robots" };
@@ -362,6 +374,8 @@ const totals = {
   kept: 0,
   // Sources read whole: every page loaded.
   complete: 0,
+  // AgendaCenter sources not asked: their site refused another of our readers.
+  closedSites: 0,
   errors: 0,
 };
 const addDateFlags = (counts) => {
@@ -482,6 +496,12 @@ async function loadSource(source) {
       totals.httpFallbacks++;
       url = httpUrl;
       result = await politeGet(url, accept, source);
+    }
+    if (result.leftAlone) {
+      // Its robots.txt is on a site we may not ask: as withoutRefusingSites.
+      totals.sources--;
+      totals.closedSites++;
+      return;
     }
     // A source that failed last time too is no news about the platform (7 eScribe clients always
     // answer 401), nor is one never read; their answers still count. Without the due list's word
@@ -768,7 +788,6 @@ if (sourcesFile !== undefined) {
   // Every listed source unless --limit is given (parseSourcesTsv).
   sources = parseSourcesTsv(readFileSync(sourcesFile, "utf8"), {
     ...(platform === undefined ? {} : { platform }),
-    ...(limitArg === undefined ? {} : { limit }),
   });
 } else if (due) {
   sources = [];
@@ -813,9 +832,12 @@ if (sourcesFile !== undefined) {
   // Every page is read before any source loads: loading moves a source to the end of the order.
   sources = [];
   let offset = 0;
-  while (offset !== null && sources.length < limit) {
+  // The closed ones stay at the head of this list, as nothing asks them: --limit counts the others.
+  const enough = () =>
+    platform !== undefined && platform !== "agendacenter" && sources.length >= limit;
+  while (offset !== null && !enough()) {
     const q = new URLSearchParams({
-      limit: String(Math.min(limit - sources.length, SOURCES_PAGE)),
+      limit: String(SOURCES_PAGE),
       offset: String(offset),
     });
     if (platform) q.set("platform", platform);
@@ -825,6 +847,37 @@ if (sourcesFile !== undefined) {
     offset = page.next_offset ?? null;
   }
 }
+
+/** The sources less the AgendaCenters on a site that refused another of our readers. */
+async function withoutRefusingSites(list) {
+  const own = list.filter((s) => s.platform === "agendacenter");
+  // Without a key no AgendaCenter site is asked at all (startRefusals).
+  if (own.length === 0 || !hasAdmin(args)) return list;
+  const governmentOf = (s) => s.governmentId ?? s.government_id;
+  const unnamed = own.filter((s) => !governmentOf(s)).length;
+  // Without them the api knows only the refusals on record for the host, not those in their own logs.
+  if (unnamed > 0 && sourcesFile === undefined)
+    throw new Error("the api does not say whose the sources are: it is older than this script");
+  if (unnamed > 0)
+    process.stderr.write(
+      `${unnamed} AgendaCenter lines without a government id: only refusals on record for their host are known\n`,
+    );
+  siteRefuses = await refusingSites(args, {
+    items: own.map((s) => ({ governmentId: governmentOf(s), urls: [s.tenant] })),
+    retry: withRetry,
+  });
+  const closed = new Set(own.filter((s) => siteRefuses(s.tenant)));
+  totals.closedSites = closed.size;
+  if (closed.size > 0)
+    process.stdout.write(
+      `${closed.size} AgendaCenter sources not asked: their site refused another of our readers\n`,
+    );
+  return list.filter((s) => !closed.has(s));
+}
+sources = await withoutRefusingSites(sources);
+if (!due && (sourcesFile === undefined || limitArg !== undefined))
+  sources = sources.slice(0, limit);
+const closedBefore = totals.closedSites;
 
 const queues = hostQueues(sources, (s) => meetingLoadQueue(s.platform, s.tenant));
 process.stderr.write(
@@ -853,5 +906,5 @@ const refusedBy = await endRefusals(refusals, dryRun ? null : api, outDir);
 if (refusedBy.length > 0) process.exitCode = 1;
 const oldestLeft = left.map((s) => s.lastComplete ?? null).filter((d) => d !== null);
 process.stdout.write(
-  `done ${JSON.stringify({ ...totals, due: sources.length, left: left.length, oldestLeft: oldestLeft.sort()[0] ?? null, refusedBy, leftAlone: refusals.leftAlone() })}\n`,
+  `done ${JSON.stringify({ ...totals, due: sources.length - (totals.closedSites - closedBefore), left: left.length, oldestLeft: oldestLeft.sort()[0] ?? null, refusedBy, leftAlone: refusals.leftAlone() })}\n`,
 );

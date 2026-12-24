@@ -56,6 +56,7 @@ const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 export interface DueMeetingSource {
   id: number;
+  governmentId: string;
   platform: MeetingPlatform;
   tenant: string;
   /** Day of the last complete load (when none is on record: of the last answer), or null. */
@@ -132,7 +133,7 @@ export async function listDueMeetingSources(
   const { results } = await db
     .prepare(
       `WITH listed AS (
-         SELECT ms.id, ms.platform, ms.tenant, ms.last_fetched_at,
+         SELECT ms.id, ms.government_id, ms.platform, ms.tenant, ms.last_fetched_at,
                 COALESCE(ms.last_outcome IN ('fetch_failed', 'parse_failed'), 0) failing,
                 ${HELD} held,
                 ${lastComplete()} complete_at,
@@ -145,7 +146,7 @@ export async function listDueMeetingSources(
          SELECT *, (${TRIED}) tried, (${TRIED} AND substr(f.ran_at, 1, 10) < ?5) tried_before
          FROM listed
        )
-       SELECT id, platform, tenant, failing, empty, tried_before,
+       SELECT id, government_id, platform, tenant, failing, empty, tried_before,
               substr(COALESCE(complete_at, last_fetched_at), 1, 10) last_complete,
               substr(full_at, 1, 10) last_full
        FROM src
@@ -168,6 +169,7 @@ export async function listDueMeetingSources(
     )
     .all<{
       id: number;
+      government_id: string;
       platform: string;
       tenant: string;
       last_complete: string | null;
@@ -184,6 +186,7 @@ export async function listDueMeetingSources(
     return [
       {
         id: r.id,
+        governmentId: r.government_id,
         platform: r.platform,
         tenant: r.tenant,
         lastComplete: r.last_complete,
@@ -279,6 +282,12 @@ export interface ReloadTotals {
   failures: number;
   errors: number;
   refusedBy: string[];
+  /**
+   * AgendaCenter sources not asked, as the town's own site refused another of our readers
+   * (site-refusals.ts). Counted in neither `due` nor `left`: they keep their meetings and are due
+   * again once the site may be asked.
+   */
+  closedSites?: number;
   /** Platforms or clients not asked because they refused an earlier run (RefusalStop.leftAlone). */
   leftAlone?: string[];
 }
@@ -329,6 +338,9 @@ export function reloadReport(run: ReloadRun): { line: string; problem: boolean }
             : []),
           `failed ${n(l.failures)}, no answer ${n(l.noAnswer)}`,
         ]
+      : []),
+    ...(l?.closedSites
+      ? [`not asked, the town's own site refused another of our readers: ${n(l.closedSites)}`]
       : []),
     ...(l?.leftAlone?.length ? [`not asked, refused us earlier: ${l.leftAlone.join(", ")}`] : []),
     run.late
