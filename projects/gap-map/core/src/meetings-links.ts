@@ -15,6 +15,7 @@
 import { isRefusalStatus, siteHostOf } from "./site-refusals.js";
 import {
   classifyDocText,
+  LOOKUP_CHUNK,
   latestDocTexts,
   type DocTextGovernment,
   type DocTextRow,
@@ -122,8 +123,6 @@ export const LABELLED_LINK_MAX_AGE_DAYS = 90;
 /** Most checks one POST /admin/meetings/link-checks may carry. */
 export const MAX_LINK_CHECKS_POST = 100;
 const MAX_URL = 2000;
-/** URLs per `IN (...)` lookup (D1 binds at most 100 parameters). */
-const LOOKUP_CHUNK = 90;
 
 /** What the sweep saw for one link. `httpStatus` null: no answer (timeout, connection refused). */
 export interface LinkResponse {
@@ -468,9 +467,9 @@ export async function latestLinkChecks(
     const { results } = await db
       .prepare(
         `SELECT id, subject_id, status, failure_reason, ran_at FROM flow_runs
-         WHERE flow = ? AND subject_id IN (${chunk.map(() => "?").join(", ")})`,
+         WHERE flow = ? AND subject_id IN (SELECT value FROM json_each(?))`,
       )
-      .bind(MEETINGS_LINK_CHECK_FLOW, ...chunk)
+      .bind(MEETINGS_LINK_CHECK_FLOW, JSON.stringify(chunk))
       .all<{
         id: number;
         subject_id: string;
@@ -795,9 +794,9 @@ async function governmentsById(
     const chunk = list.slice(i, i + LOOKUP_CHUNK);
     const { results } = await db
       .prepare(
-        `SELECT id, name, gov_type, state FROM governments WHERE id IN (${chunk.map(() => "?").join(", ")})`,
+        `SELECT id, name, gov_type, state FROM governments WHERE id IN (SELECT value FROM json_each(?))`,
       )
-      .bind(...chunk)
+      .bind(JSON.stringify(chunk))
       .all<{ id: string; name: string; gov_type: string; state: string }>();
     for (const g of results) out.set(g.id, { name: g.name, gov_type: g.gov_type, state: g.state });
   }
