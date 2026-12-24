@@ -49,7 +49,8 @@ between them. **26 plans added since are in no list;** they are matched by name,
 
 - **Read by hand,** because the name does not say it: Upper Perk Police (Pennsylvania) is a joint force, and Newtown, Connecticut's "Selectmen &
   Board of Ed" plan is the town's own.
-- **A person in a plan's name is cut** ("... C/O" and a name, one plan). The survey's own file has it, and so do our two files in R2.
+- **A person in a plan's name is cut** ("... C/O" and a name, one plan). The survey's own file has it, and so do our files in R2, a private store that keeps
+  them as published. **Before any every-column file is published, that part of the plan's name must be cut** (`withoutPerson`).
 - **Separate bodies** (hospital, utility, transit, library, school board, authority) stand under their own name, never in the government's total.
 - **Left out, 65 plans:** joint plans of several governments, such as a regional police force; plans in no list whose name fits no one
   government; plans of a government not in our list (Cahokia and Centreville, Illinois, now merged; Allingtown, Connecticut); and those
