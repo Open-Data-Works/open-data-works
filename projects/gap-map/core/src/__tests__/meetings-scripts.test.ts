@@ -749,6 +749,8 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
          const denied = () => new Response("<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD></HTML>", { status: 403 });
          const oneHost = u.hostname === "webapi.legistar.com";
          if (oneHost && process.env.FAKE_REFUSING === "robots") return denied();
+         const to = { "into.example": "https://webapi.legistar.com/v1/shut/events", "webapi.legistar.com": "https://elsewhere.example/x" }[u.hostname];
+         if (to && process.env.FAKE_REFUSING === "elsewhere" && u.pathname !== "/robots.txt") return Response.redirect(to, 302);
          if (u.hostname.startsWith("private") && u.pathname === "/robots.txt") return new Response("no", { status: 403 });
          if (u.pathname === "/robots.txt") return new Response("", { status: 404 });
          const city = oneHost ? u.pathname.split("/")[2] : u.hostname.split(".")[0];
@@ -913,6 +915,45 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
       expect(posted).toMatchObject([
         { path: "/admin/meetings/platform-refusal", body: { platform: "legistar" } },
       ]);
+    });
+
+    it("a hand check minds redirects: into the shared host, and out of it to a site that refuses", async () => {
+      refusals.clients = [{ platform: "legistar", client: "shut", until: "2027-01-22" }];
+      const args = ["--out", join(TREE, "check"), "--stops", join(TREE, "stops-3")];
+      const r = await script(
+        "check-fetch.mjs",
+        [...args, "https://into.example/x", "https://webapi.legistar.com/v1/out/events"],
+        "elsewhere",
+      );
+      expect(outcomes(r.stdout)).toEqual(["host_stopped", "wall_403"]);
+      expect(readFileSync(log, "utf8")).not.toContain("/shut/");
+      expect(refusals.sent).toEqual([]);
+      expect(posted).toEqual([]);
+    });
+
+    it("a hand check goes on with other hosts when our api cannot say who refused", async () => {
+      // An api older than the script.
+      const old = createServer((_req, res) => {
+        res.statusCode = 404;
+        res.end("{}");
+      });
+      await new Promise<void>((r) => old.listen(0, "127.0.0.1", r));
+      const args = ["--out", join(TREE, "check"), "--stops", join(TREE, "stops-4")];
+      const r = await runNode(
+        [join(SCRIPTS, "check-fetch.mjs"), ...args, urls[1]!, "https://ok.example/p"],
+        TREE,
+        {
+          NODE_OPTIONS: `--import ${preload}`,
+          ADMIN_SECRET: "x",
+          GAPMAP_API_URL: `http://127.0.0.1:${(old.address() as AddressInfo).port}`,
+          FAKE_LOG: log,
+          FAKE_REFUSING: "",
+        },
+      );
+      old.close();
+      expect(outcomes(r.stdout)).toEqual(["host_stopped", "fetched"]);
+      expect(r.code).toBe(1);
+      expect(readFileSync(log, "utf8")).not.toContain("legistar");
     });
 
     it("officials-terms does not run beside another reader", async () => {

@@ -15,6 +15,8 @@ import {
   strictRobotsFailure,
 } from "../../core/dist/index.js";
 
+const REREAD_STATE_MS = 5 * 60_000;
+
 const script = () => basename(process.argv[1]);
 
 /**
@@ -59,14 +61,22 @@ export async function startRefusals(args) {
     );
     return refusals;
   }
-  const { closed, clients } = await api("GET", "/admin/meetings/client-refusals");
-  for (const c of closed) {
-    refusals.leave(c.platform);
-    process.stdout.write(`${c.platform} refused us: not asked before ${c.until}\n`);
-  }
-  for (const c of clients) refusals.leave(c.platform, c.client);
-  if (clients.length > 0)
-    process.stdout.write(`${clients.length} clients refused us in the last days: not asked\n`);
+  const read = async (first) => {
+    const { closed, clients } = await api("GET", "/admin/meetings/client-refusals");
+    for (const c of closed) {
+      if (refusals.stopped(c.platform)) continue;
+      refusals.leave(c.platform);
+      process.stdout.write(`${c.platform} refused us: not asked before ${c.until}\n`);
+    }
+    for (const c of clients)
+      if (!refusals.refused(c.platform, c.client)) refusals.leave(c.platform, c.client);
+    if (first && clients.length > 0)
+      process.stdout.write(`${clients.length} clients refused us in the last days: not asked\n`);
+  };
+  await read(true);
+  // A hand check in another session may be refused while a long load goes on. A failed look is made
+  // up for by the next.
+  setInterval(() => void read(false).catch(() => undefined), REREAD_STATE_MS).unref();
   return refusals;
 }
 
@@ -108,28 +118,40 @@ export async function endRefusals(refusals, api, outDir) {
 const SHARED_API_HOST = "webapi.legistar.com";
 
 /**
- * `politeFetch` of a hand check, which leaves alone who refused any reader of ours on the shared
- * host, and writes down who refuses this one. Our api is only asked when a check comes to that host.
+ * For createPoliteFetcher in a hand check: who may not be asked on the shared host, and where a
+ * refusal there is written down. Our api is asked when an address or a redirect first leads there.
  */
-export function withClientRefusals(args, politeFetch) {
+export function clientRefusals(args) {
   let started = null;
-  return async (url) => {
-    const { hostname, pathname } = new URL(url);
-    if (hostname !== SHARED_API_HOST) return politeFetch(url);
-    const refusals = await (started ??= startRefusals(args));
-    // /v1/<client>/…
-    const client = pathname.split("/")[2]?.toLowerCase() ?? "";
-    if (refusals.stopped(SHARED_API_PLATFORM) || refusals.refused(SHARED_API_PLATFORM, client))
-      return { outcome: "host_stopped", finalUrl: url };
-    const since = new Date().toISOString();
-    const got = await politeFetch(url);
-    // Its robots.txt refused just now: the page itself was not asked (polite-fetch.mjs).
-    const atRobots = got.stop?.url.endsWith("/robots.txt") && got.stop.at >= since;
-    if (atRobots) refusals.note(SHARED_API_PLATFORM, client, `robots_wall_${got.stoppedBy}`);
-    else if (got.outcome.startsWith("wall_"))
-      refusals.note(SHARED_API_PLATFORM, client, got.outcome);
-    await refusals.settle();
-    return got;
+  const start = () =>
+    (started ??= startRefusals(args).catch((err) => {
+      process.exitCode = 1;
+      process.stderr.write(`${SHARED_API_HOST} is not asked: ${err.message}\n`);
+      const none = new RefusalStop();
+      none.leave(SHARED_API_PLATFORM);
+      return none;
+    }));
+  /** /v1/<client>/… */
+  const clientOf = (pathname) => pathname.split("/")[2]?.toLowerCase() ?? "";
+  return {
+    async closed(url) {
+      const { hostname, pathname } = new URL(url);
+      if (hostname !== SHARED_API_HOST) return false;
+      const refusals = await start();
+      return (
+        refusals.stopped(SHARED_API_PLATFORM) ||
+        refusals.refused(SHARED_API_PLATFORM, clientOf(pathname))
+      );
+    },
+    async met(url, status) {
+      const { hostname, pathname } = new URL(url);
+      if (hostname !== SHARED_API_HOST) return;
+      const refusals = await start();
+      if (pathname === "/robots.txt")
+        refusals.note(SHARED_API_PLATFORM, "robots.txt", `robots_wall_${status}`);
+      else refusals.note(SHARED_API_PLATFORM, clientOf(pathname), `wall_${status}`);
+      await refusals.settle();
+    },
   };
 }
 

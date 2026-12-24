@@ -219,12 +219,13 @@ describe("a run on a shared host", () => {
     expect(s.passedOn("legistar")).toEqual([]);
   });
 
-  it("closes no client for a challenge page, which is not its answer", async () => {
+  it("writes nothing down for a challenge page: it is not the client that answered", async () => {
     const { s, wrote } = run();
     s.note("legistar", "a", "wall_200");
     await s.settle();
     expect(wrote).toEqual([]);
-    expect(s.refused("legistar", "a")).toBe(false);
+    // This run asks it nothing more all the same.
+    expect(s.refused("legistar", "a")).toBe(true);
   });
 
   it("says who was left alone, for the daily reports", () => {

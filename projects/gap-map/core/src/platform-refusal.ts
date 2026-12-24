@@ -96,6 +96,8 @@ interface PlatformState {
   closed: boolean;
   /** Shared hosts only: every client that refused in this run, and those that usually answer. */
   clients: Set<string>;
+  /** Clients of a shared host not asked again in this run: `clients`, and those behind a wall page. */
+  turnedAway: Set<string>;
   usual: Set<string>;
 }
 
@@ -132,6 +134,7 @@ export class RefusalStop {
         own: new Set(),
         closed: false,
         clients: new Set(),
+        turnedAway: new Set(),
         usual: new Set(),
       };
       this.platformStates.set(platform, s);
@@ -183,9 +186,10 @@ export class RefusalStop {
       s.closed = true;
       return;
     }
-    // Only a 401 or 403 is one client's answer. A challenge page counts toward the stop alone.
-    if (!isClientRefusal(failure)) return;
     const client = tenant.toLowerCase();
+    s.turnedAway.add(client);
+    // Only a 401 or 403 is the client's own answer, for 30 days. A challenge page is one for this run.
+    if (!isClientRefusal(failure)) return;
     if (limit === REFUSALS_TO_STOP) s.usual.add(client);
     if (s.clients.has(client)) return;
     s.clients.add(client);
@@ -203,7 +207,7 @@ export class RefusalStop {
     const client = tenant.toLowerCase();
     return (
       this.before.has(`${platform}|${client}`) ||
-      (this.platformStates.get(platform)?.clients.has(client) ?? false)
+      (this.platformStates.get(platform)?.turnedAway.has(client) ?? false)
     );
   }
 

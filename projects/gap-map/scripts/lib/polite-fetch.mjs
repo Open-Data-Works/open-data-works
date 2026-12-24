@@ -43,6 +43,7 @@ export function createPoliteFetcher({
   serviceOf = (host) => host,
   stopList = null,
   neverAsk = () => false,
+  shared = null,
 } = {}) {
   /** service (a host, by default) -> {status, url, at}: those that refused us. */
   const stops = new Map(Object.entries(stopped).map(([h, why]) => [serviceOf(h), why]));
@@ -114,8 +115,10 @@ export function createPoliteFetcher({
       lastHit.set(origin, Date.now());
       robotsSeen.set(origin, { status: r?.status ?? null, at: new Date().toISOString() });
       const seen = r && { status: r.status, body: r.buf.toString("utf8") };
-      if (seen && (isWall({ ...seen, body: "" }) || robotsAnswer(seen) === "wall"))
+      if (seen && (isWall({ ...seen, body: "" }) || robotsAnswer(seen) === "wall")) {
         stop(`${origin}/robots.txt`, r.status);
+        await shared?.met(`${origin}/robots.txt`, r.status);
+      }
       let rules;
       if (!r) rules = { failure: "no_answer" };
       else if (r.status >= 500) rules = { failure: "robots_unreachable" };
@@ -152,10 +155,10 @@ export function createPoliteFetcher({
           if (!stopOnRefusal) return null;
           const service = serviceOf(new URL(url).host);
           const why = stops.get(service) ?? stopList?.get(service);
-          if (!why) return null;
-          return { outcome: "host_stopped", stoppedBy: why.status, stop: why, finalUrl: url };
+          return why ? { outcome: "host_stopped", stoppedBy: why.status, finalUrl: url } : null;
         };
         if (neverAsk(new URL(url).host)) return { done: { outcome: "never_asked", finalUrl: url } };
+        if (await shared?.closed(url)) return { done: { outcome: "host_stopped", finalUrl: url } };
         const before = refused();
         if (before) return { done: before };
         const robots = await robotsFor(origin);
@@ -173,7 +176,10 @@ export function createPoliteFetcher({
         const res = await raw(url, "text/html,application/pdf,application/json,*/*;q=0.8");
         lastHit.set(origin, Date.now());
         // Judged inside the queue, so a request already waiting for this host is not sent.
-        if (res && isWall({ status: res.status, body: wallText(res) })) stop(url, res.status);
+        if (res && isWall({ status: res.status, body: wallText(res) })) {
+          stop(url, res.status);
+          await shared?.met(url, res.status);
+        }
         return { r: res };
       });
       if (step.done) return step.done;
