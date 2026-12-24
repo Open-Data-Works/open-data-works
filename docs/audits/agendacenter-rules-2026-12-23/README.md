@@ -105,6 +105,10 @@ of its entries were agendas or packets. One was found in the first 204 agendas l
 in the 307 accepted from the six sets above. An outline that lists the meeting's own agenda is now refused.
 On the same 1,645 PDFs those 2 are the only accepted agendas that change. Earlier refusals stand
 (`AGENDA_PDF_REFUSALS_STAND`), so no PDF is downloaded again for this version.
+Among the first 456 agendas loaded, a search of the titles found 4 such lists, and one real agenda (Marianna
+FL) that lists its own file as an item and is refused too. `2026-12-24.4` missed one of the lists, whose
+file name joins its words with underscores (Sparta NJ); `2026-12-24.5` reads an underscore as a space. On the
+1,645 PDFs that changes no accepted agenda.
 
 ## The check of what was loaded (2026-12-23, 23:10 UTC)
 

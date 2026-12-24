@@ -392,7 +392,7 @@ describe("parseAgendaPdfLines: rules", () => {
 
   it("a list that does not start at its first value is no outline", () => {
     const r = parseAgendaPdfLines([
-      L(700, 72, "C. Jenkins - Ph (865) 435-7722"),
+      L(700, 72, "C. Voss - Ph (865) 555-0100"), // pr-gate: allow (invented name)
       L(686, 72, "I. Call to order"),
       L(672, 72, "II. Roll call"),
     ]);
@@ -1169,7 +1169,7 @@ describe("parseAgendaPdfLines: rules", () => {
           L(672 - i * 42, 108, `${t.toUpperCase()}.PDF`),
         ],
       );
-    for (const own of ["11.09.2026 City Council Agenda", "Agenda"]) {
+    for (const own of ["11.09.2026 City Council Agenda", "Agenda", "TC_AGENDA-10272026.W"]) {
       expect(() => parseAgendaPdfLines(outline(own))).toThrow("a list of documents");
     }
     for (const act of [

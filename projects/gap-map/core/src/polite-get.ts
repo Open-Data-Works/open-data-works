@@ -7,6 +7,7 @@
  */
 import { robotsAnswer } from "./bot-wall.js";
 import { robotsAllowsPath, type RobotsRule } from "./robots-match.js";
+import type { SiteRefusal } from "./site-refusals.js";
 
 /** Least time between the starts of two requests to one site. */
 export const MIN_DELAY_MS = 2_000;
@@ -146,7 +147,8 @@ type RobotsAnswer =
 
 export type PoliteAnswer =
   /** `byRobotsTxt`: the site answered so for its robots.txt; the page itself was not asked for. */
-  | { res: Response; url: string; byRobotsTxt?: true }
+  /** `notAsked`: this site, or the one a redirect led to, refused one of our readers before. */
+  | { res: Response; url: string; byRobotsTxt?: true; notAsked?: SiteRefusal }
   /** `status`: what robots.txt answered, for `robots_unreachable`. */
   | { refused: RobotsRefusal; blockedUrl: string; status?: number };
 
@@ -160,6 +162,8 @@ export interface PoliteOptions {
   budgetMs?: number;
   /** When each site may next be asked; share one to keep the gap across runs in one process. */
   slots?: Map<string, number>;
+  /** Whether a site may not be asked (site-refusals.ts closedTo): checked at every hop. */
+  closed?: (url: string) => SiteRefusal | null;
 }
 
 /**
@@ -264,7 +268,13 @@ export class PoliteGetter {
    */
   async get(
     start: string,
-    opts: { accept: string; timeoutMs: number; signal?: AbortSignal | undefined } & RequestExtras,
+    opts: {
+      accept: string;
+      timeoutMs: number;
+      signal?: AbortSignal | undefined;
+      /** False gives a redirect back as the answer, its Location unread. */
+      follow?: boolean;
+    } & RequestExtras,
   ): Promise<PoliteAnswer> {
     let extras: RequestExtras = {
       ...(opts.method === undefined ? {} : { method: opts.method }),
@@ -273,6 +283,8 @@ export class PoliteGetter {
     };
     let url = start;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const notAsked = this.opts.closed?.(url) ?? null;
+      if (notAsked) return { res: new Response(null, { status: 403 }), url, notAsked };
       const robots = await this.robotsFor(new URL(url).origin);
       if (robots.kind === "unreachable")
         return { refused: "robots_unreachable", blockedUrl: url, status: robots.status };
@@ -289,7 +301,7 @@ export class PoliteGetter {
       const timeout = AbortSignal.timeout(opts.timeoutMs);
       const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
       const res = await this.request(url, opts.accept, signal, extras);
-      const next = await redirectTarget(res, url);
+      const next = opts.follow === false ? null : await redirectTarget(res, url);
       if (!next) return { res, url: res.url || url };
       // As fetch does: only a 307 or 308 repeats a POST. What was meant for one origin (a cookie)
       // is not sent to another.

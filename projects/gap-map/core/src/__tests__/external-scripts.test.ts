@@ -97,6 +97,7 @@ describe(
       ].map((i) => ({ ...i, fetch_url: i.url, source: "census", government: "X", state: "IN" }));
       const api = createServer((req, res) => {
         res.setHeader("content-type", "application/json");
+        if (req.url === "/admin/sites/refusing") return void res.end('{"sites":[]}');
         if (req.url?.startsWith("/admin/websites/external-queue")) {
           const after = Number(new URL(req.url, "http://x").searchParams.get("after"));
           res.end(
@@ -150,6 +151,8 @@ describe(
       const all = <T>(k: string) => reports.flatMap((x) => (x[k] as T[] | undefined) ?? []);
       expect(all<{ candidate_id: number; status: number }>("pages")).toEqual([
         expect.objectContaining({ candidate_id: 1, status: 200, final_url: `${base["a"]}/home` }),
+        // A wall or a 429 in place of robots.txt is the site's refusal.
+        expect.objectContaining({ candidate_id: 8, final_url: `${base["f"]}/`, body: "" }),
         expect.objectContaining({ candidate_id: 10, status: 200, final_url: `${base["g"]}/two` }),
       ]);
       expect(all<number>("no_answer")).toEqual([5, 9]);
@@ -159,9 +162,8 @@ describe(
         { candidate_id: 4, reason: "robots_unreachable", blocked_url: `${base["b"]}/home` },
         { candidate_id: 6, reason: "crawl_delay", blocked_url: `${base["c"]}/` },
         { candidate_id: 7, reason: "disallowed", blocked_url: `${base["d"]}/` },
-        { candidate_id: 8, reason: "robots_unreachable", blocked_url: `${base["f"]}/` },
       ]);
-      expect(r.stdout).toMatch(/"blockedByRobots":6/);
+      expect(r.stdout).toMatch(/"blockedByRobots":5/);
     }, 60_000);
   },
 );
@@ -196,6 +198,7 @@ describe(
       }));
       const api = createServer((req, res) => {
         res.setHeader("content-type", "application/json");
+        if (req.url === "/admin/sites/refusing") return void res.end('{"sites":[]}');
         if (req.url?.startsWith("/admin/websites/external-queue")) {
           const after = Number(new URL(req.url, "http://x").searchParams.get("after"));
           queueAfters.push(after);
@@ -862,6 +865,7 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
   let locked = false;
   let twinFlags: unknown[] = [];
   let listedHost = "";
+  let refusing: string[] = [];
   let tried = new Set<number>();
 
   beforeAll(async () => {
@@ -873,10 +877,17 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
         return;
       }
       siteHits.push(req.url ?? "");
+      if (refusing.length > 0 && req.url === "/c1") {
+        res.statusCode = 302;
+        res.setHeader("location", `${siteBase.replace("127.0.0.1", "localhost")}/home`);
+        return void res.end();
+      }
       res.statusCode = req.url === "/robots.txt" ? 404 : 200;
       res.end("<title>Township</title>");
     });
     const api = createServer((req, res) => {
+      if (!locked && req.url === "/admin/sites/refusing")
+        return void res.end(JSON.stringify({ sites: refusing }));
       const u = new URL(req.url ?? "", "http://x");
       asked.push(`${req.method} ${u.pathname}${u.search}`);
       res.setHeader("content-type", "application/json");
@@ -931,6 +942,7 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
   beforeEach(() => {
     [siteHits, asked, scopeKnown, refusePost, count, hiccups] = [[], [], true, false, 3, 0];
     listedHost = "127.0.0.1";
+    refusing = [];
     locked = false;
     twinFlags = [];
     tried = new Set();
@@ -987,6 +999,14 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
     expect(siteHits).toContain("/c1");
     expect(twinFlags).toEqual([true]);
     expect(last(r.stdout)).toMatch(/1 due, 1 tried, 0 left \\| 1 websites found/);
+  }, 60_000);
+
+  it("follows no redirect to a site that refused us, and records nothing", async () => {
+    refusing = ["localhost"];
+    count = 1;
+    const r = await run();
+    expect(siteHits, r.stderr).toEqual(["/robots.txt", "/c1"]);
+    expect(twinFlags).toEqual([]);
   }, 60_000);
 
   it("still ends with a report when the api refuses its key", async () => {

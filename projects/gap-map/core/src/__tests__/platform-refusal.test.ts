@@ -201,7 +201,7 @@ describe("the record of a platform's refusal", () => {
   };
 
   it("accepts what the loaders send and refuses the rest", () => {
-    expect(parsePlatformRefusal(body)).toEqual(body);
+    expect(parsePlatformRefusal(body)).toEqual({ ...body, passedOn: [] });
     for (const bad of [
       null,
       { ...body, platform: "x" },

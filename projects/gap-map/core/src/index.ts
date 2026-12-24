@@ -17,6 +17,7 @@ export {
   sameOrigin,
   matchVendor,
   compactHtml,
+  pageBaseUrl,
 } from "./html.js";
 export type { PatternRule, OutboundLink, VendorMatch } from "./html.js";
 
@@ -68,7 +69,9 @@ export {
   REJECT_SCORE,
   assessHomepage,
   clientRedirectTarget,
+  isCountyHost,
   namesOwnTownship,
+  ownSiteLeads,
   placeSiblingFor,
   placeSiteMark,
   PLACE_KINDS,
@@ -82,6 +85,7 @@ export type {
   GovernmentIdentity,
   FetchedPage,
   Assessment,
+  OwnSiteLead,
 } from "./website-assess.js";
 
 export {
@@ -108,6 +112,7 @@ export {
   fetchPage,
   fetchCandidate,
   verifyWebsiteCandidates,
+  markRefusedWorker,
   repairConfirmedDates,
   requeueCandidates,
   rejectCandidates,
@@ -1248,6 +1253,7 @@ export {
   tagAgendaItem,
 } from "./agenda-items.js";
 export * from "./platform-refusal.js";
+export * from "./client-refusals.js";
 export * from "./agenda-reread.js";
 export * from "./meetings-reload.js";
 export * from "./run-marker.js";
@@ -1293,6 +1299,8 @@ export {
   sectionOnlyTopics,
   templateVerdict,
 } from "./agenda-crosscheck.js";
+export { CARRIED_METHOD, VERDICT_FATES } from "./agenda-verdict-carry.js";
+export type { VerdictFate } from "./agenda-verdict-carry.js";
 export type {
   AgendaCrosscheckStatus,
   AgendaCrosscheckVerdict,
@@ -2089,6 +2097,48 @@ export type {
   UpcomingSummary,
 } from "./public-site.js";
 export { NUMBER_BASIS, NUMBER_DATASETS, NUMBER_DRAFTS } from "./numbers.js";
+// Voter registration and turnout (scripts/load-turnout.mjs).
+export {
+  TURNOUT_COLUMNS,
+  TURNOUT_EARLIER_COLUMNS,
+  TURNOUT_ELECTION,
+  TURNOUT_FILES,
+  TURNOUT_SOURCE,
+  buildTurnout,
+  parseEarlierRow,
+  parseTurnoutRow,
+} from "./voter-turnout.js";
+export type { TurnoutBundle } from "./voter-turnout.js";
+// Public libraries (scripts/load-libraries.mjs).
+export {
+  LIBRARY_COLUMNS,
+  LIBRARY_FILE,
+  LIBRARY_SOURCE,
+  LIBRARY_YEAR,
+  buildLibraries,
+  parseLibraryRow,
+} from "./libraries.js";
+export type { LibraryBundle } from "./libraries.js";
+// HUD's community grants set aside by formula (scripts/load-hud.mjs).
+export {
+  HUD_FILE_URL,
+  HUD_SOURCE,
+  HUD_YEAR,
+  buildHud,
+  hudFacts,
+  parseHudRows,
+} from "./hud-allocations.js";
+export type { HudBundle } from "./hud-allocations.js";
+// City-owned electric utilities, form EIA-861 (scripts/load-electric.mjs).
+export {
+  ELECTRIC_FILE_URL,
+  ELECTRIC_SOURCE,
+  ELECTRIC_YEAR,
+  buildElectric,
+  electricFacts,
+  parseElectric,
+} from "./city-electric.js";
+export type { ElectricBundle } from "./city-electric.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,
@@ -2282,6 +2332,7 @@ export {
   NAME_SCREEN_VERSION,
   TITLE_UNDER_REVIEW,
   nameKeys,
+  officeHolders,
   officialNameKeys,
   publicTitleSql,
   screenItemTitle,
@@ -2444,6 +2495,8 @@ export type { ReplayDiff, ReplayField, ReplaySectionKind, ReplayTally } from "./
 
 // The gate before a reshape is applied (scripts/agenda-items-reshape.mjs --gate).
 export {
+  DROP_REASONS,
+  dropReasonsOf,
   GATE_VERDICTS,
   RESHAPE_GATE,
   RESHAPE_GATE_ID_RE,
@@ -2453,6 +2506,8 @@ export {
   passGate,
   reshapeGateOf,
   reshapeGateProblem,
+  reshapeIds,
+  MAX_RESHAPE_IDS,
   sectionMovesOf,
   storeReshapeGate,
 } from "./reshape-gate.js";
@@ -2546,3 +2601,19 @@ export type {
   WastewaterMatch,
   WastewaterMatchReason,
 } from "./epa-wastewater.js";
+export {
+  MAX_REFUSING_GOVERNMENTS,
+  SHARED_API_HOST,
+  SITE_REFUSAL_STATUSES,
+  type SiteNote,
+  type UnnotedHost,
+  MAX_NOTED_HOSTS,
+  MAX_NOTES_PER_HOST,
+  noteUnnotedHosts,
+  unnotedRefusingHosts,
+  noteSiteAnswer,
+  isRefusalStatus,
+  isWorkerBlocked,
+  loadSiteAnswers,
+  siteHostOf,
+} from "./site-refusals.js";

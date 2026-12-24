@@ -118,6 +118,18 @@ describe("PoliteGetter", () => {
     await expect(getterFor(loop.fetchFn).get("https://x.gov/", ask)).rejects.toThrow("redirects");
   });
 
+  it("gives a redirect back as the answer when told not to follow", async () => {
+    const { fetchFn, seen } = web({ "https://a.gov/x": { to: "https://b.gov/y" } });
+    const got = await new PoliteGetter(fetchFn, { sleep: noSleep }).get("https://a.gov/x", {
+      ...ask,
+      follow: false,
+    });
+    if ("refused" in got) throw new Error(got.refused);
+    expect(got.res.status).toBe(301);
+    expect(got.res.headers.get("location")).toBe("https://b.gov/y");
+    expect(seen).toEqual(["https://a.gov/robots.txt", "https://a.gov/x"]);
+  });
+
   it("reads nothing when robots.txt answers 5xx or asks for too long a delay", async () => {
     const down = web({ "https://x.gov/robots.txt": { status: 503 } });
     expect(await getterFor(down.fetchFn).get("https://x.gov/", ask)).toMatchObject({

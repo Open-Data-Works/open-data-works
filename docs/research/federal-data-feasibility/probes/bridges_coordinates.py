@@ -1,3 +1,7 @@
+# DO NOT RUN. Kept as the record of how this research was done. It asks other people's sites under an
+# old name of ours, and without today's rules (robots.txt first, no site that refused us).
+raise SystemExit("Do not run: kept as a record. Use projects/gap-map/scripts/check-fetch.mjs")
+
 # Seeded check: do a joined bridge's own coordinates fall inside the government its FIPS codes name?
 import csv,sys,random,json,time,urllib.request,subprocess
 S=sys.argv[1]; UA="CivicDirectory/1.0 (+https://github.com/open-data-works/open-data-works)"

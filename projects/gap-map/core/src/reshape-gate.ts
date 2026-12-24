@@ -25,6 +25,22 @@ export const RESHAPE_GATE = {
   minRight: 0.95,
 } as const;
 
+/**
+ * Why a stored row is no item of its answer any more. None looks at what the title says of a person.
+ */
+export const DROP_REASONS = {
+  heading: "a heading: it has rows under it, or is a section",
+  file_label: "a file's label, filed as a row",
+  placeholder: "a pointer to the agenda file, a template's heading or a blank row",
+  note: "a note or a file under an item, with no number of its own",
+  no_number: "a row with neither an outline nor a file number",
+  no_name: "a row with no name",
+  deleted: "deleted by the clerk in the platform",
+  folded_line: "a lettered line no longer read apart from its row",
+  not_in_answer: "not in the stored answer, or not listed by this platform's parser",
+} as const;
+export type DropReason = keyof typeof DROP_REASONS;
+
 /** One row a reshape changes: its section before and after. */
 export interface SectionChange {
   kind: SectionChangeKind;
@@ -35,6 +51,9 @@ export interface SectionChange {
   tenant: string;
   before: string | null;
   after: string | null;
+  /** Dropped rows: why the parse does not list the row (DROP_REASONS), and its title. */
+  reason?: DropReason;
+  title?: string;
 }
 
 /** Rows a reshape changes in one tenant, by kind. */
@@ -51,7 +70,9 @@ export type GateVerdict = (typeof GATE_VERDICTS)[number];
 export interface ReshapeGate {
   platform: string;
   keepDropped: boolean;
-  /** The dry run read every meeting, from the first to the last. */
+  /** The meetings the dry run was limited to; null: none, it read the whole platform. */
+  meetingIds: number[] | null;
+  /** The dry run read every meeting (of meetingIds), from the first to the last. */
   complete: boolean;
   seed: number;
   /** Every row the dry run would change: an apply may change no other, and none otherwise. */
@@ -59,9 +80,38 @@ export interface ReshapeGate {
   sample: (SectionChange & { n: number; verdict: GateVerdict | null })[];
 }
 
+/** What a reshape and its gate must share. */
+export interface ReshapeRun {
+  platform: string;
+  keepDropped: boolean;
+  /** Only these meetings (reshapeIds); null or absent: every meeting of the platform. */
+  meetingIds?: readonly number[] | null | undefined;
+}
+
+/** Most meetings a reshape limited to a list takes. */
+export const MAX_RESHAPE_IDS = 1000;
+
+/** A list of meeting ids as a run holds it: each once, in order; null when it is not one. */
+export function reshapeIds(v: unknown): number[] | null {
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAX_RESHAPE_IDS) return null;
+  if (!v.every((x) => Number.isSafeInteger(x) && (x as number) > 0)) return null;
+  return [...new Set(v as number[])].sort((a, b) => a - b);
+}
+
 /** One change, whole: the row, the kind and both sections. */
 function changeKey(x: SectionChange): string {
   return JSON.stringify([x.kind, x.meetingId, x.vendorItemId, x.before, x.after]);
+}
+
+/** Dropped rows counted by reason. */
+export function dropReasonsOf(rows: readonly SectionChange[]): Partial<Record<DropReason, number>> {
+  const out: Partial<Record<DropReason, number>> = {};
+  for (const r of rows)
+    if (r.kind === "dropped") {
+      const k = r.reason ?? "not_in_answer";
+      out[k] = (out[k] ?? 0) + 1;
+    }
+  return out;
 }
 
 /** Counts changes per tenant, most losses first. */
@@ -100,6 +150,7 @@ function acrossTenants(rows: readonly SectionChange[], seed: number): SectionCha
 export function reshapeGateOf(input: {
   platform: string;
   keepDropped: boolean;
+  meetingIds?: readonly number[] | null | undefined;
   complete: boolean;
   seed: number;
   rows: readonly SectionChange[];
@@ -114,6 +165,7 @@ export function reshapeGateOf(input: {
   return {
     platform: input.platform,
     keepDropped: input.keepDropped,
+    meetingIds: input.meetingIds ? [...input.meetingIds] : null,
     complete: input.complete,
     seed: input.seed,
     rows,
@@ -143,10 +195,7 @@ function isSectionChange(v: unknown): v is SectionChange {
 }
 
 /** Why a gate does not allow this apply; null when it does. */
-export function reshapeGateProblem(
-  gate: unknown,
-  run: { platform: string; keepDropped: boolean },
-): string | null {
+export function reshapeGateProblem(gate: unknown, run: ReshapeRun): string | null {
   const g = gate as Partial<ReshapeGate> | null;
   if (
     typeof g !== "object" ||
@@ -161,6 +210,13 @@ export function reshapeGateProblem(
   if (g.platform !== run.platform) return `the gate is for ${g.platform}, not ${run.platform}`;
   if (g.keepDropped !== run.keepDropped)
     return "the gate's dry run and this apply differ in keep_dropped";
+  const ids = g.meetingIds ?? null; // a gate made before a run could be limited has none
+  if (ids !== null && JSON.stringify(reshapeIds(ids)) !== JSON.stringify(ids))
+    return "the gate's meeting ids are not a list of ids, each once and in order";
+  if (JSON.stringify(ids) !== JSON.stringify(run.meetingIds ?? null))
+    return "the gate's dry run and this apply are not limited to the same meetings";
+  if (ids !== null && !g.rows.every((x) => ids.includes(x.meetingId)))
+    return "the gate lists changes in a meeting it is not limited to";
   if (g.complete !== true) return "the gate's dry run did not read every meeting";
   // The sample must be the one the seed draws from the rows, not one picked by hand.
   const drawn = reshapeGateOf(g as ReshapeGate).sample;
@@ -201,6 +257,8 @@ export interface PassedGate {
   readonly id: string;
   readonly platform: string;
   readonly keepDropped: boolean;
+  /** The only meetings it lets a reshape write; null: any. */
+  readonly meetingIds: readonly number[] | null;
   /** The changes it does not cover. */
   readonly outside: (changes: readonly SectionChange[]) => SectionChange[];
 }
@@ -209,7 +267,7 @@ export interface PassedGate {
 export function passGate(
   id: string,
   gate: unknown,
-  run: { platform: string; keepDropped: boolean },
+  run: ReshapeRun,
 ): PassedGate | { problem: string } {
   const problem = reshapeGateProblem(gate, run);
   if (problem !== null) return { problem };
@@ -217,7 +275,9 @@ export function passGate(
   return {
     [passed]: true,
     id,
-    ...run,
+    platform: run.platform,
+    keepDropped: run.keepDropped,
+    meetingIds: run.meetingIds ?? null,
     outside: (changes) => changes.filter((x) => !known.has(changeKey(x))),
   };
 }
@@ -229,7 +289,7 @@ const gateObjectKey = (id: string) => `gates/agenda-reshape/${id}.json`;
 export async function storeReshapeGate(
   bucket: R2Bucket,
   gate: unknown,
-  run: { platform: string; keepDropped: boolean },
+  run: ReshapeRun,
 ): Promise<{ id: string } | { problem: string }> {
   const problem = reshapeGateProblem(gate, run);
   if (problem !== null) return { problem };
@@ -245,7 +305,7 @@ export async function storeReshapeGate(
 export async function loadReshapeGate(
   bucket: R2Bucket,
   id: string,
-  run: { platform: string; keepDropped: boolean },
+  run: ReshapeRun,
 ): Promise<PassedGate | { problem: string }> {
   const stored = RESHAPE_GATE_ID_RE.test(id) ? await bucket.get(gateObjectKey(id)) : null;
   if (!stored) return { problem: "no such gate is stored" };

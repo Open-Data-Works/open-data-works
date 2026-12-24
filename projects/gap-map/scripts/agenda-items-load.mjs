@@ -63,8 +63,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
+import { onStopSignal } from "./lib/proxy-relaunch.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
-import { endRefusals, refusalOf, robotsRefusal, pageServed } from "./lib/platform-refusal.mjs";
+import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
@@ -84,7 +85,6 @@ import {
   MAX_AGENDA_PDF_POST_ITEMS,
   MAX_LISTING_PAGES,
   MAX_MEETING_RESPONSE_BYTES,
-  RefusalStop,
   agendaItemsUrl,
   civicClerkWindowUrl,
   isAgendaItemPlatform,
@@ -147,6 +147,8 @@ const reader = option(args, "reader", "rule");
 const budgetUsd = option(args, "budget-usd", undefined);
 const startedAt = Date.now();
 const dryRun = outDir !== undefined;
+/** The signal that asked this run to stop, if one did. */
+let stopSignal = null;
 
 const fail = (msg) => {
   process.stderr.write(`${msg}\n`);
@@ -202,6 +204,13 @@ const onlyIds =
 const admin = dryRun && reader !== "ai" ? null : adminClient(args);
 const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
 await (admin === null ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
+// A stopped run finishes the meetings in hand, then prints its totals and gives the marker back. A
+// second signal ends it at once.
+onStopSignal((signal, n) => {
+  if (n > 1) process.exit(130);
+  stopSignal = signal;
+  process.stdout.write(`${signal}: stopping after the meetings in hand\n`);
+});
 
 // ── Polite fetching (the same rules as meetings-load.mjs) ──────────────────────────────────
 
@@ -331,12 +340,15 @@ async function robotsFor(origin, p) {
   return robotsByHost.get(origin);
 }
 
-const refusals = new RefusalStop();
+const refusals = await startRefusals(args);
 
 /** Clients whose robots.txt was refused: left alone for the rest of the run. */
 const refusedClients = new Set();
 const leftAlone = (p, tenant) =>
-  refusals.stopped(p) || refusals.waits(p, tenant) || refusedClients.has(`${p}|${tenant}`);
+  refusals.stopped(p) ||
+  refusals.refused(p, tenant) ||
+  refusals.waits(p, tenant) ||
+  refusedClients.has(`${p}|${tenant}`);
 
 /**
  * politeFetch for one client of a platform, counted toward the platform's stop. {failure:
@@ -346,7 +358,6 @@ async function fetchFor(p, tenant, req, accept, binary = false) {
   if (leftAlone(p, tenant)) return { failure: "left_alone" };
   const r = await politeFetch(p, req, accept, binary, () => leftAlone(p, tenant));
   if (r.failure === "left_alone") return r;
-  if (r.page) pageServed(new URL(req.url).origin);
   if (r.robotsRefused) refusedClients.add(`${p}|${tenant}`);
   refusals.note(p, tenant, r.page ? null : (refusalOf(p, r) ?? r.failure));
   await refusals.settle();
@@ -872,7 +883,7 @@ async function meetingsToLoad() {
   const doneSince = notReadSince === undefined ? null : Date.parse(notReadSince);
   // --first-only needs every meeting listed before it can take the newest.
   const most = firstOnly ? Infinity : limit;
-  while (afterId !== null && rows.length < most) {
+  while (afterId !== null && rows.length < most && stopSignal === null) {
     const q = new URLSearchParams({
       since,
       until,
@@ -957,7 +968,8 @@ process.stdout.write(
 // One worker per host at a time; each host's meetings in order.
 let stopped = 0;
 let lastDone = 0;
-const timeUp = () => maxMinutes > 0 && Date.now() - startedAt > maxMinutes * 60_000;
+const timeUp = () =>
+  stopSignal !== null || (maxMinutes > 0 && Date.now() - startedAt > maxMinutes * 60_000);
 /** Governments an agenda was loaded for in this run (--first-only). */
 const gained = new Set();
 /** Meetings of a city that refused, until the platform answers another: read after the rest. */
@@ -971,7 +983,7 @@ async function readOne(m) {
     stopped++;
     return leave(m);
   }
-  if (refusals.stopped(m.platform)) return leave(m);
+  if (refusals.stopped(m.platform) || refusals.refused(m.platform, m.tenant)) return leave(m);
   if (refusals.waits(m.platform, m.tenant)) return last ? leave(m) : void postponed.push(m);
   try {
     await findAgendaRef(m);
@@ -1038,7 +1050,7 @@ const refusedBy = await endRefusals(refusals, dryRun ? null : api, outDir);
 clearInterval(progress);
 if (stopped > 0)
   process.stdout.write(
-    `stopped after ${maxMinutes} min with ${stopped} meetings left: resume with the same --not-read-since\n`,
+    `stopped ${stopSignal === null ? `after ${maxMinutes} min` : `by ${stopSignal}`} with ${stopped} meetings left: resume with the same --not-read-since\n`,
   );
 const requests = Object.fromEntries(requestsByHost);
 if (dryRun)
@@ -1047,6 +1059,7 @@ if (dryRun)
     JSON.stringify({ since, until, totals, requests, summary }, null, 1),
   );
 process.stdout.write(
-  `done ${JSON.stringify({ ...totals, refusedBy, requests: [...requestsByHost.values()].reduce((a, b) => a + b, 0) })}\n`,
+  `done ${JSON.stringify({ ...totals, refusedBy, leftAlone: refusals.leftAlone(), requests: [...requestsByHost.values()].reduce((a, b) => a + b, 0) })}\n`,
 );
 if (refusedBy.length > 0) process.exitCode = 1;
+if (stopSignal !== null) process.exitCode = 130;

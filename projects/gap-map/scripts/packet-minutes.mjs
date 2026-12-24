@@ -33,6 +33,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { adminClient, adminSecret, apiBase, option } from "./lib/admin.mjs";
+import { clientRefusals } from "./lib/platform-refusal.mjs";
 import { findMinutesPage, scannedPages } from "./lib/minutes-text.mjs";
 import { packetMinutesDue } from "./lib/packet-minutes-due.mjs";
 import { createPoliteFetcher } from "./lib/polite-fetch.mjs";
@@ -343,6 +344,7 @@ const { politeFetch } = createPoliteFetcher({
   maxBytes: MAX_PACKET_BYTES,
   stopOnRefusal: true,
   stopList: refusals,
+  shared: clientRefusals(args),
 });
 /** When each service was last asked: CivicClerk's tenants are many hosts but one vendor. */
 const lastAsked = new Map();

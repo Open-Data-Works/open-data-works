@@ -1,0 +1,1102 @@
+[
+  {
+    "n": 1,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "194491",
+    "value": "People who voted",
+    "shown": "25,965",
+    "read": "25965",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "185997",
+    "value": "Registered voters",
+    "shown": "9,469",
+    "read": "9469",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "190463",
+    "value": "People who voted",
+    "shown": "8,539",
+    "read": "8539",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "189878",
+    "value": "Registered voters",
+    "shown": "880",
+    "read": "880",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "123706",
+    "value": "People who voted",
+    "shown": "2,034",
+    "read": "2034",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "128247",
+    "value": "Registered voters",
+    "shown": "136,948",
+    "read": "136948",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "135035",
+    "value": "People who voted",
+    "shown": "518,088",
+    "read": "518088",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "187627",
+    "value": "Registered voters",
+    "shown": "8,948",
+    "read": "8948",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "171101",
+    "value": "People who voted",
+    "shown": "9,892",
+    "read": "9892",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "175662",
+    "value": "Registered voters",
+    "shown": "17,779",
+    "read": "17779",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "129273",
+    "value": "People who voted",
+    "shown": "12,861",
+    "read": "12861",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "169408",
+    "value": "Registered voters",
+    "shown": "7,533",
+    "read": "7533",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "164620",
+    "value": "People who voted",
+    "shown": "7,400",
+    "read": "7400",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "125982",
+    "value": "Registered voters",
+    "shown": "22,017",
+    "read": "22017",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "194503",
+    "value": "People who voted",
+    "shown": "121,062",
+    "read": "121062",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "135067",
+    "value": "Registered voters",
+    "shown": "100,105",
+    "read": "100105",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "124215",
+    "value": "People who voted",
+    "shown": "98,671",
+    "read": "98671",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "166022",
+    "value": "Registered voters",
+    "shown": "23,378",
+    "read": "23378",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "168745",
+    "value": "People who voted",
+    "shown": "5,352",
+    "read": "5352",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "turnout",
+    "stratum": "county",
+    "government_id": "161557",
+    "value": "Registered voters",
+    "shown": "4,631",
+    "read": "4631",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "212144",
+    "value": "People who voted",
+    "shown": "226",
+    "read": "226",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "183910",
+    "value": "Registered voters",
+    "shown": "30,353",
+    "read": "30353",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "188022",
+    "value": "People who voted",
+    "shown": "27,732",
+    "read": "27732",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "194233",
+    "value": "Registered voters",
+    "shown": "2,273",
+    "read": "2273",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "177253",
+    "value": "People who voted",
+    "shown": "297",
+    "read": "297",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "202748",
+    "value": "Registered voters",
+    "shown": "29,102",
+    "read": "29102",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "177246",
+    "value": "People who voted",
+    "shown": "312",
+    "read": "312",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "136560",
+    "value": "Registered voters",
+    "shown": "432",
+    "read": "432",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "136582",
+    "value": "People who voted",
+    "shown": "3,458",
+    "read": "3458",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "177112",
+    "value": "Registered voters",
+    "shown": "318",
+    "read": "318",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "177290",
+    "value": "People who voted",
+    "shown": "1,230",
+    "read": "1230",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "177284",
+    "value": "Registered voters",
+    "shown": "1,067",
+    "read": "1067",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "202823",
+    "value": "People who voted",
+    "shown": "3,989",
+    "read": "3989",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "175834",
+    "value": "Registered voters",
+    "shown": "6,643",
+    "read": "6643",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "177275",
+    "value": "People who voted",
+    "shown": "963",
+    "read": "963",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "177269",
+    "value": "Registered voters",
+    "shown": "258",
+    "read": "258",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "209831",
+    "value": "People who voted",
+    "shown": "767",
+    "read": "767",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "166094",
+    "value": "Registered voters",
+    "shown": "270,639",
+    "read": "270639",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "177260",
+    "value": "People who voted",
+    "shown": "5,312",
+    "read": "5312",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "136554",
+    "value": "Registered voters",
+    "shown": "293",
+    "read": "293",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "209836",
+    "value": "People who voted",
+    "shown": "1,255",
+    "read": "1255",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "115059",
+    "value": "Registered voters",
+    "shown": "3,360",
+    "read": "3360",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "177254",
+    "value": "People who voted",
+    "shown": "524",
+    "read": "524",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "turnout",
+    "stratum": "city",
+    "government_id": "177129",
+    "value": "Registered voters",
+    "shown": "6,349",
+    "read": "6349",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "166196",
+    "value": "People who voted",
+    "shown": "174",
+    "read": "174",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "193481",
+    "value": "Registered voters",
+    "shown": "3,156",
+    "read": "3156",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "170022",
+    "value": "People who voted",
+    "shown": "1,135",
+    "read": "1135",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "194261",
+    "value": "Registered voters",
+    "shown": "1,304",
+    "read": "1304",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "205710",
+    "value": "People who voted",
+    "shown": "1,020",
+    "read": "1020",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "212152",
+    "value": "Registered voters",
+    "shown": "1,157",
+    "read": "1157",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "166297",
+    "value": "People who voted",
+    "shown": "769",
+    "read": "769",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "115216",
+    "value": "Registered voters",
+    "shown": "360",
+    "read": "360",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "193476",
+    "value": "People who voted",
+    "shown": "11,212",
+    "read": "11212",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "114421",
+    "value": "Registered voters",
+    "shown": "803",
+    "read": "803",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "209895",
+    "value": "People who voted",
+    "shown": "285",
+    "read": "285",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "177681",
+    "value": "Registered voters",
+    "shown": "96",
+    "read": "96",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "136634",
+    "value": "People who voted",
+    "shown": "4,385",
+    "read": "4385",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "177709",
+    "value": "Registered voters",
+    "shown": "534",
+    "read": "534",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "166266",
+    "value": "People who voted",
+    "shown": "262",
+    "read": "262",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "202154",
+    "value": "Registered voters",
+    "shown": "2,321",
+    "read": "2321",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "161508",
+    "value": "People who voted",
+    "shown": "2,118",
+    "read": "2118",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "177336",
+    "value": "Registered voters",
+    "shown": "521",
+    "read": "521",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "183931",
+    "value": "People who voted",
+    "shown": "2,542",
+    "read": "2542",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "170095",
+    "value": "Registered voters",
+    "shown": "1,929",
+    "read": "1929",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "177768",
+    "value": "People who voted",
+    "shown": "952",
+    "read": "952",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "136630",
+    "value": "Registered voters",
+    "shown": "489",
+    "read": "489",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "204594",
+    "value": "People who voted",
+    "shown": "141",
+    "read": "141",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "194168",
+    "value": "Registered voters",
+    "shown": "1,086",
+    "read": "1086",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "191870",
+    "value": "People who voted",
+    "shown": "1,848",
+    "read": "1848",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "208236",
+    "value": "Registered voters",
+    "shown": "804",
+    "read": "804",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "136617",
+    "value": "People who voted",
+    "shown": "401",
+    "read": "401",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "177299",
+    "value": "Registered voters",
+    "shown": "565",
+    "read": "565",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "177472",
+    "value": "People who voted",
+    "shown": "823",
+    "read": "823",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "dataset": "turnout",
+    "stratum": "town",
+    "government_id": "209909",
+    "value": "Registered voters",
+    "shown": "839",
+    "read": "839",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "183910",
+    "value": "Of those, inactive",
+    "shown": "12,411",
+    "read": "12411",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "166196",
+    "value": "Of those, inactive",
+    "shown": "29",
+    "read": "29",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "193481",
+    "value": "Of those, inactive",
+    "shown": "425",
+    "read": "425",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "194491",
+    "value": "Of those, inactive",
+    "shown": "1,389",
+    "read": "1389",
+    "verdict": "correct"
+  },
+  {
+    "n": 79,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "190463",
+    "value": "Of those, inactive",
+    "shown": "1,649",
+    "read": "1649",
+    "verdict": "correct"
+  },
+  {
+    "n": 80,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "123706",
+    "value": "Of those, inactive",
+    "shown": "286",
+    "read": "286",
+    "verdict": "correct"
+  },
+  {
+    "n": 81,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "128247",
+    "value": "Of those, inactive",
+    "shown": "24,842",
+    "read": "24842",
+    "verdict": "correct"
+  },
+  {
+    "n": 82,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "135035",
+    "value": "Of those, inactive",
+    "shown": "79,746",
+    "read": "79746",
+    "verdict": "correct"
+  },
+  {
+    "n": 83,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "187627",
+    "value": "Of those, inactive",
+    "shown": "885",
+    "read": "885",
+    "verdict": "correct"
+  },
+  {
+    "n": 84,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "171101",
+    "value": "Of those, inactive",
+    "shown": "1,960",
+    "read": "1960",
+    "verdict": "correct"
+  },
+  {
+    "n": 85,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "175662",
+    "value": "Of those, inactive",
+    "shown": "522",
+    "read": "522",
+    "verdict": "correct"
+  },
+  {
+    "n": 86,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "129273",
+    "value": "Of those, inactive",
+    "shown": "1,289",
+    "read": "1289",
+    "verdict": "correct"
+  },
+  {
+    "n": 87,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "166297",
+    "value": "Of those, inactive",
+    "shown": "150",
+    "read": "150",
+    "verdict": "correct"
+  },
+  {
+    "n": 88,
+    "dataset": "turnout",
+    "stratum": "inactive",
+    "government_id": "169408",
+    "value": "Of those, inactive",
+    "shown": "895",
+    "read": "895",
+    "verdict": "correct"
+  },
+  {
+    "n": 89,
+    "dataset": "turnout",
+    "stratum": "own election board",
+    "government_id": "162161",
+    "value": "People who voted",
+    "shown": "114,629",
+    "read": "114629",
+    "verdict": "correct"
+  },
+  {
+    "n": 90,
+    "dataset": "turnout",
+    "stratum": "own election board",
+    "government_id": "102545",
+    "value": "Registered voters",
+    "shown": "1,800,799",
+    "read": "1800799",
+    "verdict": "correct"
+  },
+  {
+    "n": 91,
+    "dataset": "turnout",
+    "stratum": "own election board",
+    "government_id": "168741",
+    "value": "People who voted",
+    "shown": "196,230",
+    "read": "196230",
+    "verdict": "correct"
+  },
+  {
+    "n": 92,
+    "dataset": "turnout",
+    "stratum": "own election board",
+    "government_id": "102882",
+    "value": "Registered voters",
+    "shown": "105,934",
+    "read": "105934",
+    "verdict": "correct"
+  },
+  {
+    "n": 93,
+    "dataset": "turnout",
+    "stratum": "own election board",
+    "government_id": "102859",
+    "value": "People who voted",
+    "shown": "9,000",
+    "read": "9000",
+    "verdict": "correct"
+  },
+  {
+    "n": 94,
+    "dataset": "turnout",
+    "stratum": "own election board",
+    "government_id": "189911",
+    "value": "Registered voters",
+    "shown": "71,591",
+    "read": "71591",
+    "verdict": "correct"
+  },
+  {
+    "n": 95,
+    "dataset": "turnout",
+    "stratum": "own election board",
+    "government_id": "162169",
+    "value": "People who voted",
+    "shown": "70,393",
+    "read": "70393",
+    "verdict": "correct"
+  },
+  {
+    "n": 96,
+    "dataset": "turnout",
+    "stratum": "own election board",
+    "government_id": "162604",
+    "value": "Registered voters",
+    "shown": "17,061",
+    "read": "17061",
+    "verdict": "correct"
+  },
+  {
+    "n": 97,
+    "dataset": "turnout",
+    "stratum": "rows added up",
+    "government_id": "183890",
+    "value": "People who voted",
+    "shown": "4,529",
+    "read": "4529",
+    "verdict": "correct"
+  },
+  {
+    "n": 98,
+    "dataset": "turnout",
+    "stratum": "rows added up",
+    "government_id": "170002",
+    "value": "Registered voters",
+    "shown": "18,166",
+    "read": "18166",
+    "verdict": "correct"
+  },
+  {
+    "n": 99,
+    "dataset": "turnout",
+    "stratum": "rows added up",
+    "government_id": "204917",
+    "value": "People who voted",
+    "shown": "24,420",
+    "read": "24420",
+    "verdict": "correct"
+  },
+  {
+    "n": 100,
+    "dataset": "turnout",
+    "stratum": "rows added up",
+    "government_id": "169998",
+    "value": "Registered voters",
+    "shown": "11,718",
+    "read": "11718",
+    "verdict": "correct"
+  },
+  {
+    "n": 101,
+    "dataset": "turnout",
+    "stratum": "rows added up",
+    "government_id": "194805",
+    "value": "People who voted",
+    "shown": "2,819,077",
+    "read": "2819077",
+    "verdict": "correct"
+  },
+  {
+    "n": 102,
+    "dataset": "turnout",
+    "stratum": "rows added up",
+    "government_id": "108944",
+    "value": "Registered voters",
+    "shown": "56,494",
+    "read": "56494",
+    "verdict": "correct"
+  },
+  {
+    "n": 103,
+    "dataset": "turnout",
+    "stratum": "rows added up",
+    "government_id": "202148",
+    "value": "People who voted",
+    "shown": "19,651",
+    "read": "19651",
+    "verdict": "correct"
+  },
+  {
+    "n": 104,
+    "dataset": "turnout",
+    "stratum": "rows added up",
+    "government_id": "170003",
+    "value": "Registered voters",
+    "shown": "21,676",
+    "read": "21676",
+    "verdict": "correct"
+  },
+  {
+    "n": 105,
+    "dataset": "turnout",
+    "stratum": "merged city and county",
+    "government_id": "175834",
+    "value": "People who voted",
+    "shown": "4,279",
+    "read": "4279",
+    "verdict": "correct"
+  },
+  {
+    "n": 106,
+    "dataset": "turnout",
+    "stratum": "merged city and county",
+    "government_id": "165866",
+    "value": "Registered voters",
+    "shown": "631,154",
+    "read": "631154",
+    "verdict": "correct"
+  },
+  {
+    "n": 107,
+    "dataset": "turnout",
+    "stratum": "merged city and county",
+    "government_id": "164742",
+    "value": "People who voted",
+    "shown": "598",
+    "read": "598",
+    "verdict": "correct"
+  },
+  {
+    "n": 108,
+    "dataset": "turnout",
+    "stratum": "merged city and county",
+    "government_id": "194679",
+    "value": "Registered voters",
+    "shown": "154,655",
+    "read": "154655",
+    "verdict": "correct"
+  },
+  {
+    "n": 109,
+    "dataset": "turnout",
+    "stratum": "merged city and county",
+    "government_id": "175728",
+    "value": "People who voted",
+    "shown": "293,509",
+    "read": "293509",
+    "verdict": "correct"
+  },
+  {
+    "n": 110,
+    "dataset": "turnout",
+    "stratum": "merged city and county",
+    "government_id": "166054",
+    "value": "Registered voters",
+    "shown": "293,793",
+    "read": "293793",
+    "verdict": "correct"
+  }
+]

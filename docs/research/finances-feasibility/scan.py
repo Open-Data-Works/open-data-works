@@ -1,3 +1,7 @@
+# DO NOT RUN. Kept as the record of how this research was done. It asks other people's sites under an
+# old name of ours, and without today's rules (robots.txt first, no site that refused us).
+raise SystemExit("Do not run: kept as a record. Use projects/gap-map/scripts/check-fetch.mjs")
+
 """Find where each sampled government publishes its annual financial report and adopted budget.
 
 Read-only, robots.txt honoured, one request per host every 1.5 s, our real User-Agent.

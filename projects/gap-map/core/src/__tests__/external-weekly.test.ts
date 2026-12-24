@@ -111,8 +111,8 @@ describe("externalQueue, weekly scope (real SQL)", () => {
     // row says why it failed.
     row([12, "1", "census", "unreachable", "network:timeout"]);
     sqlite.exec("UPDATE website_candidates SET url = 'http://www.site6.example' WHERE id = 12");
-    expect(await ids(EXTERNAL_WEEKLY_SCOPE)).toEqual([1, 2, 3, 10, 12]);
-    expect(await ids()).toEqual([1, 2, 3, 4, 5, 9, 12]);
+    expect(await ids(EXTERNAL_WEEKLY_SCOPE)).toEqual([2, 3, 12]); // 1, 10 and 11 refused us
+    expect(await ids()).toEqual([2, 3, 5, 9, 12]);
   });
 
   it("lets the www twin stand in, except for a current website or a host judged by itself", async () => {
