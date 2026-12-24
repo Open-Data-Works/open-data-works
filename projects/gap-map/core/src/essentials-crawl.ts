@@ -14,7 +14,7 @@
  */
 import { isVendorOriginHost } from "./cisa-dotgov.js";
 import { recordFlowRun } from "./flow-runs.js";
-import { compactHtml, extractOutboundLinksWithText } from "./html.js";
+import { compactHtml, extractOutboundLinksWithText, pageBaseUrl } from "./html.js";
 import type { OutboundLink } from "./html.js";
 import { isHomepageEcho, pageFeatures } from "./page-features.js";
 import {
@@ -329,13 +329,14 @@ export function framedPages(html: string, baseUrl: string, scope: CrawlScope): s
     frameset ||
     extractOutboundLinksWithText(html, baseUrl).filter((l) => inScope(scope, l.url)).length <= 2;
   const out: string[] = [];
+  const base = pageBaseUrl(html, null, baseUrl);
   for (const m of html.matchAll(FRAME_SRC_RE)) {
     if (!frameset && m[1]!.toLowerCase() === "frame") continue;
     const raw = (m[2] ?? m[3] ?? m[4] ?? "").replace(/&amp;/g, "&").trim();
     if (!raw || WIDGET_FRAME_RE.test(raw)) continue;
     let u: URL;
     try {
-      u = new URL(raw, baseUrl);
+      u = new URL(raw, base);
     } catch {
       continue;
     }

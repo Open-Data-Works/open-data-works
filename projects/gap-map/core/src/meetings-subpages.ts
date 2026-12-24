@@ -16,11 +16,11 @@ import {
   SUBPAGE_READ_FLOW,
   extractPageMeetings,
   insertRows,
-  pageBaseUrl,
   sha256Hex,
 } from "./meetings-page.js";
 import type { PageMeeting } from "./meetings-page.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { pageBaseUrl } from "./html.js";
 import { refusedUrl } from "./refused-urls.js";
 
 /** Subpages read per meetings page, at most. */
@@ -185,6 +185,7 @@ export function meetingSubpages(
   max: number = MAX_MEETING_SUBPAGES,
 ): MeetingSubpage[] {
   const here = new URL(pageUrl);
+  const base = pageBaseUrl(html, null, pageUrl);
   const thisYear = now.getUTCFullYear();
   const all = withoutElements(html.slice(0, MAX_PAGE_HTML), ["script", "style"]);
   const inBody = new Set(
@@ -197,7 +198,7 @@ export function meetingSubpages(
     position++;
     let u: URL;
     try {
-      u = new URL(a.href, pageUrl);
+      u = new URL(a.href, base);
     } catch {
       continue;
     }
