@@ -535,7 +535,7 @@ for (const r of sampledRows) {
     minutes_url: r.publish.minutesUrl,
     video_url: r.publish.videoUrl,
     docText,
-    stillPublishable: !contradicted && !sameFile && fits,
+    stillPublishable: r.publish.withheld !== "wrong_date" && !contradicted && !sameFile && fits,
   });
 }
 const rowsDropped = judged.filter((j) => !j.stillPublishable).length;

@@ -19,7 +19,13 @@ import { isWall, type FetchedPage as WallPage } from "./bot-wall.js";
 import { compactHtml } from "./html.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { isHomepageEcho } from "./page-features.js";
-import { PoliteGetter, robotsAllows, siteSlots, type PoliteAnswer } from "./polite-get.js";
+import {
+  OutOfTimeError,
+  PoliteGetter,
+  robotsAllows,
+  siteSlots,
+  type PoliteAnswer,
+} from "./polite-get.js";
 import {
   ESSENTIALS_VERIFY_FLOW,
   MAX_VERIFY_PAGE_CHARS,
@@ -32,7 +38,11 @@ import { closedTo, loadSiteAnswers, type SiteRefusal } from "./site-refusals.js"
 import type { VendorCategory } from "./vendors.js";
 
 /** `notAsked`: the site behind it refused one of our readers before; the status is that answer's. */
-type FetchedPage = WallPage & { notAsked?: SiteRefusal };
+type FetchedPage = WallPage & {
+  notAsked?: SiteRefusal;
+  /** The answer came for robots.txt, and was this; the page was not asked for. */
+  robotsSaid?: { status: number; body: string };
+};
 
 export const ESSENTIALS_VERIFY_VIA = "cron";
 /** The flow_runs status of a budget page left for the container script's browser. */
@@ -66,6 +76,10 @@ export interface VerifyJobOptions {
   limit: number;
   fetchImpl?: typeof fetch;
   now?: () => Date;
+  /** The server a host is on: its sites share one pace too (polite-get.ts). */
+  serverOf?: (host: string) => Promise<string>;
+  /** A server another run is asking: its pages stay in the queue, for a later tick. */
+  busyServer?: (server: string) => boolean;
   /** Waits between two requests to one host; tests pass a no-op. */
   sleep?: (ms: number) => Promise<void>;
   /** The time by which turns at a site are kept (tests). */
@@ -90,6 +104,8 @@ export interface VerifyJobSummary {
   robotsUnreachable: number;
   /** Not fetched: the site refused one of our readers before (site-refusals.ts). */
   notAsked: number;
+  /** Left in the queue: another run is asking their server. */
+  serverBusy: number;
 }
 
 /** The body as text, at most MAX_READ_BYTES of it (the rest is not downloaded). */
@@ -136,6 +152,8 @@ export async function verifyEssentialsBatch(
     closed: (url) => closed(url),
     ...(opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots }),
     ...(opts.clock ? { clock: opts.clock } : {}),
+    ...(opts.serverOf ? { serverOf: opts.serverOf } : {}),
+    ...(opts.busyServer ? { busyServer: opts.busyServer } : {}),
   });
   const summary: VerifyJobSummary = {
     queued: 0,
@@ -149,6 +167,7 @@ export async function verifyEssentialsBatch(
     blockedByRobots: 0,
     robotsUnreachable: 0,
     notAsked: 0,
+    serverBusy: 0,
   };
   if (opts.limit <= 0) return summary;
 
@@ -161,6 +180,10 @@ export async function verifyEssentialsBatch(
   summary.queued = queue.length;
   // One location per host: the next tick, a minute on, keeps the host's delay.
   const seen = new Set<string>();
+  const { serverOf, busyServer } = opts;
+  // Spare ones, for those whose server another run is asking.
+  const most = busyServer ? 2 * opts.limit : opts.limit;
+  const candidates: VerifyQueueItem[] = [];
   const batch: VerifyQueueItem[] = [];
   const refused: VerifyQueueItem[] = [];
   for (const loc of queue) {
@@ -168,11 +191,22 @@ export async function verifyEssentialsBatch(
       if (refused.length < opts.limit) refused.push(loc);
       continue;
     }
-    if (batch.length === opts.limit) continue;
+    if (candidates.length === most) continue;
     const host = hostOf(loc.url)?.replace(/^www\./, "") ?? null;
     if (host === null || seen.has(host)) continue;
     seen.add(host);
-    batch.push(loc);
+    candidates.push(loc);
+  }
+  // All looked up together, so that a slow answer costs the tick once.
+  const busy = await Promise.all(
+    candidates.map(async ({ url }) =>
+      busyServer && serverOf ? busyServer(await serverOf(new URL(url).hostname)) : false,
+    ),
+  );
+  for (const [i, loc] of candidates.entries()) {
+    if (batch.length === opts.limit) break;
+    if (busy[i]) summary.serverBusy++;
+    else batch.push(loc);
   }
   if (batch.length === 0 && refused.length === 0) return summary;
   if (batch.length > 0)
@@ -189,7 +223,7 @@ export async function verifyEssentialsBatch(
   const get = async (
     url: string,
     signal?: AbortSignal,
-  ): Promise<FetchedPage | Extract<PoliteAnswer, { refused: unknown }> | null> => {
+  ): Promise<FetchedPage | Extract<PoliteAnswer, { refused: unknown }> | "busy" | null> => {
     try {
       const got = await getter.get(url, {
         accept: "text/html,application/xhtml+xml,*/*;q=0.8",
@@ -217,9 +251,12 @@ export async function verifyEssentialsBatch(
         finalUrl: got.url,
         contentType,
         body,
+        ...(got.said ? { robotsSaid: got.said } : {}),
         ...(got.notAsked ? { notAsked: got.notAsked } : {}),
       };
-    } catch {
+    } catch (err) {
+      // This getter has no time budget: a redirect led to a server another run is asking.
+      if (err instanceof OutOfTimeError) return "busy";
       return null;
     }
   };
@@ -246,7 +283,8 @@ export async function verifyEssentialsBatch(
       let pending = homepages.get(loc.website_url);
       if (!pending) homepages.set(loc.website_url, (pending = get(loc.website_url)));
       const home = await pending;
-      if (!home || "refused" in home || home.status !== 200 || isWall(home)) return {};
+      if (!home || home === "busy" || "refused" in home || home.status !== 200 || isWall(home))
+        return {};
       return {
         homeEcho: isHomepageEcho(
           { url: loc.url, finalUrl: page.finalUrl, body: page.body },
@@ -258,7 +296,7 @@ export async function verifyEssentialsBatch(
     }
   };
 
-  type Outcome = VerifyReport | "held" | null;
+  type Outcome = VerifyReport | "held" | "busy" | null;
   const miss = (
     loc: VerifyQueueItem,
     access: VerifyReport["access"],
@@ -286,6 +324,7 @@ export async function verifyEssentialsBatch(
       slow.add(loc.location_id);
     const page = await get(loc.url, signal);
     if (signal.aborted || page === null) return null;
+    if (page === "busy") return "busy";
     if ("refused" in page) {
       // Its server fails: no answer from the site, and nothing else may be read (RFC 9309).
       if (page.refused === "robots_unreachable") {
@@ -298,6 +337,8 @@ export async function verifyEssentialsBatch(
     if (isWall(page))
       return {
         ...miss(loc, "blocked_waf", page.status, page.finalUrl),
+        wallBody: page.robotsSaid?.body ?? page.body,
+        ...(page.robotsSaid ? { wallRobotsStatus: page.robotsSaid.status } : {}),
         ...(page.notAsked ? { notAsked: true as const } : {}),
       };
     const extra: { homeEcho?: boolean } =
@@ -359,8 +400,8 @@ export async function verifyEssentialsBatch(
             clearTimeout(timer);
             cancel.abort(); // anything of this location still in flight stops with it
           }
-        } catch {
-          results[i] = null;
+        } catch (err) {
+          results[i] = err instanceof OutOfTimeError ? "busy" : null;
         }
       }
     },
@@ -368,6 +409,8 @@ export async function verifyEssentialsBatch(
   await Promise.all(workers);
 
   const reports: VerifyReport[] = [];
+  /** Not asked in the end, for a server in use: no answer of ours, nor an attempt. */
+  let redirected = 0;
   for (const [i, r] of results.entries()) {
     const loc = batch[i]!;
     if (r === "held") {
@@ -379,6 +422,9 @@ export async function verifyEssentialsBatch(
         method: ESSENTIALS_VERIFY_VIA,
         detail: { location_id: loc.location_id, category: loc.category },
       });
+    } else if (r === "busy") {
+      summary.serverBusy++;
+      redirected++;
     } else if (r === null) {
       summary.noAnswer++;
       reports.push(miss(loc, "no_answer"));
@@ -388,7 +434,7 @@ export async function verifyEssentialsBatch(
   }
   // Most of the tick got no answer: our network, not the sites. Spend nobody's tries. A robots.txt
   // server error is an answer: counted here, sites that stay broken would hold the queue for good.
-  const asked = batch.length - summary.held;
+  const asked = batch.length - summary.held - redirected;
   if (
     asked >= OUTAGE_MIN &&
     (summary.noAnswer - summary.robotsUnreachable) / asked > OUTAGE_SHARE

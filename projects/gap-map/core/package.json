@@ -28,6 +28,10 @@
       "types": "./dist/nightly-job.d.ts",
       "import": "./dist/nightly-job.js"
     },
+    "./nightly-remove": {
+      "types": "./dist/nightly-remove.d.ts",
+      "import": "./dist/nightly-remove.js"
+    },
     "./nightly-pack": {
       "types": "./dist/nightly-pack.d.ts",
       "import": "./dist/nightly-pack.js"

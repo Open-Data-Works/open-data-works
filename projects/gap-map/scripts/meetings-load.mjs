@@ -18,7 +18,8 @@
 // sites are read side by side, one queue per site; every Legistar, CivicClerk and eScribe source
 // stays in one queue per platform, as each is one vendor's service (core meetingLoadQueue). Each queue's sources run one after another (core runHostQueues, largest queue first), so
 // a host never gets two requests from us at once and its robots rules and Crawl-delay hold as
-// before. Each response is still posted to the api on its own, one page per request.
+// before; a server with many sites gets one request every 2 seconds for all of them
+// (lib/agendacenter-pace.mjs). Each response is still posted to the api on its own, one page per request.
 //
 // --refresh first turns new meetings locations (layer 2) into sources. --since defaults to 12
 // months ago (Legistar, CivicClerk and eScribe; AgendaCenter's page shows each board's latest year).
@@ -74,6 +75,8 @@ import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
 import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
+import { agendaCenterPace } from "./lib/agendacenter-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import { allowed, isWall, parseRobots, sleep, MIN_DELAY_MS, USER_AGENT } from "./lib/polite.mjs";
 import {
@@ -197,7 +200,15 @@ const robotsByHost = new Map();
 const lastHitByHost = new Map();
 /** The longest delay a site's robots.txt asked for: kept before its other robots.txt files too. */
 const delayBySite = new Map();
-/** Waits until `delayMs` after the site's last request; books the time first, so none share it. */
+/** Many AgendaCenter sites, and a vendor's cities, share a server. */
+const pace = agendaCenterPace({
+  minDelayMs: MIN_DELAY_MS,
+  share: await shareServers(args),
+});
+/**
+ * Waits until `delayMs` after the site's last request, and MIN_DELAY_MS after its server's; books the
+ * time first, so none share it.
+ */
 async function turn(url, delayMs = MIN_DELAY_MS) {
   const site = siteOf(url);
   const now = Date.now();
@@ -207,6 +218,7 @@ async function turn(url, delayMs = MIN_DELAY_MS) {
   );
   lastHitByHost.set(site, at);
   if (at > now) await sleep(at - now);
+  await pace.turn(new URL(url).hostname);
 }
 
 /**

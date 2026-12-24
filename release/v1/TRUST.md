@@ -2,9 +2,9 @@
      the directory coverage in release/v1/manifest-v1.json. Do not edit the numbers by hand;
      change the benchmark file or re-export, and regenerate. -->
 
-# How much to trust Open Data Works v1 (DRAFT)
+# How much to trust Open Data Works v1
 
-DRAFT, unpublished. Every accuracy number below comes from a seeded random sample of stored rows, each
+Every accuracy number below comes from a seeded random sample of stored rows, each
 compared with an official source (the government's page, the posted document, or the
 platform's own record); each check's method below says which. Accuracy is correct / judged
 (rows that could not be judged are left out and counted separately), with a 95% Wilson score
@@ -43,7 +43,7 @@ interval. Each row shows its bar (95%; 97% for websites); a result needs at leas
 
 ## Not checked yet
 
-Every v1 dataset has at least one hand check above.
+Every v1 dataset has at least one check above.
 - **CivicClerk agenda items whose meeting does not match its agenda as a whole**: the CivicClerk
   item and vote checks above were drawn from meetings that match. The files now hold the others
   too, each with an `agenda_check` label; a first check of 160 of them asked only whether they

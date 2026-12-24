@@ -49,9 +49,12 @@ import {
   V1_TABLES,
   V1ExportError,
   estimateCsvBytes,
+  refuseOwnPageMasks,
   shapeMeetingPageRows,
   v1CsvHeader,
   v1CsvLines,
+  v1ParquetColumns,
+  v1ParquetMismatch,
 } from "../core/dist/index.js";
 import { adminClient, option } from "./lib/admin.mjs";
 import { withRetry } from "./lib/retry.mjs";
@@ -79,23 +82,8 @@ const call = adminClient(args);
 const get = (label, path) => withRetry(label, () => call("GET", path));
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
-const INT32_MAX = 2 ** 31 - 1;
-
 function parquetOf(table, rows) {
-  for (const c of table.columns)
-    if (c.type === "integer")
-      for (const r of rows)
-        if (r[c.name] !== null && r[c.name] !== undefined && Math.abs(r[c.name]) > INT32_MAX)
-          throw new V1ExportError(`${table.name}: ${c.name} ${r[c.name]} does not fit INT32`);
-  return Buffer.from(
-    parquetWriteBuffer({
-      columnData: table.columns.map((c) => ({
-        name: c.name,
-        data: rows.map((r) => r[c.name] ?? null),
-        type: c.type === "integer" ? "INT32" : "STRING",
-      })),
-    }),
-  );
+  return Buffer.from(parquetWriteBuffer({ columnData: v1ParquetColumns(table, rows) }));
 }
 
 /** Parquet bytes from a sample, scaled to `rows` (a column store compresses, so this is rough). */
@@ -145,6 +133,7 @@ async function walk(table, cursor, onRows) {
       );
       const items = page.items ?? [];
       const rows = shapeMeetingPageRows(items, state);
+      refuseOwnPageMasks(items, rows);
       const last = items.at(-1)?.id;
       const more = items.length === EXTRACTIONS_PAGE;
       if (more && !(last > after)) throw new V1ExportError(`${state}: page cursor did not advance`);
@@ -256,18 +245,8 @@ async function exportTable(table) {
   const back = await parquetReadObjects({
     file: parquet.buffer.slice(parquet.byteOffset, parquet.byteOffset + parquet.byteLength),
   });
-  if (back.length !== rows.length)
-    throw new V1ExportError(
-      `${table.name}: parquet read back ${back.length} rows of ${rows.length}`,
-    );
-  back.forEach((b, i) => {
-    for (const c of table.columns) {
-      const v = b[c.name] ?? null;
-      const want = rows[i][c.name] ?? null;
-      if (v !== want)
-        throw new V1ExportError(`${table.name}: parquet row ${i + 1} ${c.name} did not round-trip`);
-    }
-  });
+  const differs = v1ParquetMismatch(table, rows, back);
+  if (differs) throw new V1ExportError(`${table.name}: parquet did not round-trip: ${differs}`);
   const files = [
     { name: `${table.file}.csv`, buf: csv },
     { name: `${table.file}.parquet`, buf: parquet },
@@ -279,7 +258,7 @@ async function exportTable(table) {
   return {
     table: table.name,
     rows: rows.length,
-    governments: new Set(rows.map((r) => r.government_id)).size,
+    governments: new Set(rows.map((r) => r.government_id).filter(Boolean)).size,
     files: files.map((f) => ({
       name: f.name,
       bytes: statSync(join(out, f.name)).size,

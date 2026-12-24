@@ -76,6 +76,8 @@ import {
   MIN_DELAY_MS,
   USER_AGENT,
 } from "./lib/polite.mjs";
+import { agendaCenterPace } from "./lib/agendacenter-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import {
   AGENDA_ITEM_PLATFORMS,
@@ -219,7 +221,15 @@ const robotsByHost = new Map();
 const lastHitByHost = new Map();
 /** The longest delay a site's robots.txt asked for: kept before its other robots.txt files too. */
 const delayBySite = new Map();
-/** Waits until `delayMs` after the site's last request; books the time first, so none share it. */
+/** The other platforms' city hosts are one vendor's, paced as before. */
+const pace =
+  platform === "agendacenter"
+    ? agendaCenterPace({ minDelayMs: MIN_DELAY_MS, share: await shareServers(args) })
+    : null;
+/**
+ * Waits until `delayMs` after the site's last request, and MIN_DELAY_MS after its server's; books the
+ * time first, so none share it.
+ */
 async function turn(url, delayMs = MIN_DELAY_MS) {
   const site = siteOf(url);
   const now = Date.now();
@@ -229,6 +239,7 @@ async function turn(url, delayMs = MIN_DELAY_MS) {
   );
   lastHitByHost.set(site, at);
   if (at > now) await sleep(at - now);
+  await pace?.turn(new URL(url).hostname);
 }
 const requestsByHost = new Map();
 

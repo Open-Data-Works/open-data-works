@@ -39,6 +39,7 @@ import "./lib/proxy-relaunch.mjs";
 import {
   NIGHTLY_MANIFEST,
   SCREEN_MODE,
+  SITE_TAKEDOWN_FLOW,
   TAKEDOWN_FLOW,
   ZENODO_FILES,
   ZENODO_RECORD_SAMPLE,
@@ -173,12 +174,13 @@ const storedRecord = recordFile
       takedowns: async () =>
         (
           await d1(
-            `SELECT subject_id, detail, ran_at FROM flow_runs
-             WHERE flow = ?1 AND status = 'active'`,
-            [TAKEDOWN_FLOW],
+            `SELECT flow, subject_id, detail, ran_at FROM flow_runs
+             WHERE flow IN (?1, ?2) AND status = 'active'`,
+            [TAKEDOWN_FLOW, SITE_TAKEDOWN_FLOW],
           )
         ).map((r) => ({
-          meeting_id: Number(r.subject_id),
+          // An own-website one is kept under a government id, which could equal some meeting's.
+          meeting_id: r.flow === TAKEDOWN_FLOW ? Number(r.subject_id) : null,
           since: r.ran_at,
           words: JSON.parse(r.detail).words,
         })),

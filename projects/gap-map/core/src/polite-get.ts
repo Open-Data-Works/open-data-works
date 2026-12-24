@@ -136,23 +136,36 @@ type RobotsAnswer =
   | { kind: "unreachable"; status: number }
   /**
    * A bot wall (403, 429) or Cloudflare's own 52x answered: that is the site's answer to us, its
-   * pages included. Only the status is passed on: what was served for robots.txt is not the page.
+   * pages included. What was served for robots.txt is not the page: it is passed on apart (`said`).
    */
   | {
       kind: "site_answer";
       status: number;
       /** Where it answered from: a lapsed domain bounces robots.txt to another site too. */
       landed: string;
+      said: { status: number; body: string };
     };
 
 export type PoliteAnswer =
-  /** `byRobotsTxt`: the site answered so for its robots.txt; the page itself was not asked for. */
+  /**
+   * `byRobotsTxt`: the site answered so for its robots.txt, `said` as it came; the page itself was
+   * not asked for.
+   */
   /** `notAsked`: this site, or the one a redirect led to, refused one of our readers before. */
-  | { res: Response; url: string; byRobotsTxt?: true; notAsked?: SiteRefusal }
+  | {
+      res: Response;
+      url: string;
+      byRobotsTxt?: true;
+      said?: { status: number; body: string };
+      notAsked?: SiteRefusal;
+    }
   /** `status`: what robots.txt answered, for `robots_unreachable`. */
   | { refused: RobotsRefusal; blockedUrl: string; status?: number };
 
-/** The run's time is up: the page was not asked for, and nothing is known about it. */
+/**
+ * The run's time is up, or another run is asking that server: the page was not asked for, and nothing
+ * is known about it.
+ */
 export class OutOfTimeError extends Error {}
 
 export interface PoliteOptions {
@@ -160,6 +173,19 @@ export interface PoliteOptions {
   clock?: () => number;
   /** No request starts later than this after the getter was made (OutOfTimeError). */
   budgetMs?: number;
+  /**
+   * For sites of one vendor's server that asks for this Crawl-delay (platform-refusal.ts): every
+   * request waits this long after the last one, whichever site it is for, and a robots.txt may ask
+   * for as much. Without it a Crawl-delay over MAX_CRAWL_DELAY_MS closes the site.
+   */
+  oneServerMs?: number;
+  /**
+   * The server a host is on (server-lookup.ts). With it a request also waits MIN_DELAY_MS after the
+   * last one to any site on that server; a site's own Crawl-delay stays the site's.
+   */
+  serverOf?: (host: string) => Promise<string>;
+  /** A server another run is asking now (server-use.ts): not asked, as when the time is up. */
+  busyServer?: (server: string) => boolean;
   /** When each site may next be asked; share one to keep the gap across runs in one process. */
   slots?: Map<string, number>;
   /** Whether a site may not be asked (site-refusals.ts closedTo): checked at every hop. */
@@ -181,6 +207,7 @@ export interface RequestExtras {
 
 export class PoliteGetter {
   private readonly robots = new Map<string, Promise<RobotsAnswer>>();
+  private readonly servers = new Map<string, Promise<string>>();
   private readonly nextSlot: Map<string, number>;
   private readonly endsAt: number;
   private readonly sleep: (ms: number) => Promise<void>;
@@ -198,15 +225,36 @@ export class PoliteGetter {
     for (const [site, at] of this.nextSlot) if (at < this.clock()) this.nextSlot.delete(site);
   }
 
-  /** Waits for this site's turn; returns when that was. */
+  /** Waits for this site's turn, and its server's; returns when that was. */
   async turn(url: string, delayMs: number): Promise<number> {
-    const site = siteOf(url);
+    const site = this.paceKey(url);
+    // Looked up first: from here to the claim nothing may wait, or two callers get one turn.
+    const server = await this.serverKeyOf(url);
     const now = this.clock();
-    const at = Math.max(now, this.nextSlot.get(site) ?? 0);
+    const at = Math.max(now, this.nextSlot.get(site) ?? 0, this.nextSlot.get(server ?? "") ?? 0);
     if (at > this.endsAt) throw new OutOfTimeError(`no turn for ${site} within this run`);
-    this.nextSlot.set(site, at + delayMs);
+    this.nextSlot.set(site, at + Math.max(delayMs, this.opts.oneServerMs ?? 0));
+    if (server !== null) this.nextSlot.set(server, at + MIN_DELAY_MS);
     if (at > now) await this.sleep(at - now);
     return at;
+  }
+
+  /** The slot of a site's server; looked up once a run, so a site does not change lanes in it. */
+  private async serverKeyOf(url: string): Promise<string | null> {
+    if (!this.opts.serverOf || this.opts.oneServerMs !== undefined) return null;
+    const host = new URL(url).hostname;
+    let server = this.servers.get(host);
+    if (!server) this.servers.set(host, (server = this.opts.serverOf(host)));
+    const key = await server;
+    if (this.opts.busyServer?.(key)) throw new OutOfTimeError(`another run is asking ${key}`);
+    return `server ${key}`;
+  }
+
+  private paceKey(url: string): string {
+    return this.opts.oneServerMs === undefined ? siteOf(url) : "one server";
+  }
+  private get maxDelayMs(): number {
+    return Math.max(MAX_CRAWL_DELAY_MS, this.opts.oneServerMs ?? 0);
   }
 
   private request(url: string, accept: string, signal: AbortSignal, init: RequestExtras = {}) {
@@ -238,9 +286,9 @@ export class PoliteGetter {
     const answer = await readAnswer(res, res.url || url);
     // The Crawl-delay it asks for counts from this request, not only from the next one.
     if (answer.kind === "policy") {
-      const delayMs = Math.min(answer.policy.delayMs, MAX_CRAWL_DELAY_MS);
-      const next = Math.max(this.nextSlot.get(siteOf(url)) ?? 0, askedAt + delayMs);
-      this.nextSlot.set(siteOf(url), next);
+      const delayMs = Math.min(answer.policy.delayMs, this.maxDelayMs);
+      const next = Math.max(this.nextSlot.get(this.paceKey(url)) ?? 0, askedAt + delayMs);
+      this.nextSlot.set(this.paceKey(url), next);
     }
     // http:// to https:// to www.: the same file, not asked for again under each address.
     for (const at of [...passed.slice(1), url]) {
@@ -293,10 +341,11 @@ export class PoliteGetter {
           res: new Response(null, { status: robots.status }),
           url: landing(url, robots.landed),
           byRobotsTxt: true,
+          said: robots.said,
         };
       const { policy } = robots;
       if (!robotsAllows(policy, url)) return { refused: "disallowed", blockedUrl: url };
-      if (policy.delayMs > MAX_CRAWL_DELAY_MS) return { refused: "crawl_delay", blockedUrl: url };
+      if (policy.delayMs > this.maxDelayMs) return { refused: "crawl_delay", blockedUrl: url };
       await this.turn(url, policy.delayMs);
       const timeout = AbortSignal.timeout(opts.timeoutMs);
       const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
@@ -338,18 +387,19 @@ async function redirectTarget(res: Response, from: string): Promise<string | nul
 async function readAnswer(res: Response, landed: string): Promise<RobotsAnswer> {
   const body = await readChars(res, MAX_ROBOTS_CHARS);
   const { status } = res;
-  if (status >= 520 && status <= 530) return { kind: "site_answer", status, landed };
+  const answered = { landed, said: { status, body } };
+  if (status >= 520 && status <= 530) return { kind: "site_answer", status, ...answered };
   const said = robotsAnswer({
     status,
     finalUrl: landed,
     contentType: res.headers.get("content-type") ?? "",
     body,
   });
-  if (status === 429) return { kind: "site_answer", status, landed };
+  if (status === 429) return { kind: "site_answer", status, ...answered };
   // A missing file's 404 page, or a full page, may carry a bot vendor's script and be no wall.
   const missing = status === 404 || status === 410;
   if (said === "wall" && !missing && body.length < CHALLENGE_PAGE_CHARS)
-    return { kind: "site_answer", status: 403, landed };
+    return { kind: "site_answer", status: 403, ...answered };
   if (status >= 500) return { kind: "unreachable", status };
   return { kind: "policy", policy: readRobots(said === "file" ? body : "") };
 }

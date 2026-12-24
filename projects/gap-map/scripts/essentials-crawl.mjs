@@ -11,9 +11,11 @@
 //
 // Etiquette, never relaxed: our real User-Agent; robots.txt honoured (the most specific group
 // for our token, else `*`; Allow/Disallow with wildcards; Crawl-delay, at least 2 s between
-// requests to one host); at most MAX_CRAWL_PAGES pages per site, plus MAX_PROBE_PAGES probes of
-// PROBE_PATHS (/budget, /finance, /transparency) when nothing found named the category. A bot
-// wall (403/429 or a challenge page) is recorded as blocked_waf and never worked around.
+// requests to one host, and to one server, which hundreds of towns can share); at most
+// MAX_CRAWL_PAGES pages per site, plus MAX_PROBE_PAGES probes of PROBE_PATHS (/budget, /finance,
+// /transparency) when nothing found named the category. A bot wall (403/429 or a challenge page)
+// is recorded as blocked_waf and never worked around. One site of a server is read at a time, and
+// once two of its sites refuse us, its others are not asked in this run: they stay queued.
 import { writeFileSync, readFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
 import { withoutRefusing } from "./lib/refusing-sites.mjs";
@@ -22,6 +24,7 @@ import {
   allowed,
   get,
   isWall,
+  paceByServer,
   parseRobots,
   robotsAnswer,
   resolve,
@@ -29,6 +32,8 @@ import {
   MAX_CRAWL_DELAY_MS,
   NO_ROBOTS,
 } from "./lib/polite.mjs";
+import { serverQueue } from "./lib/server-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import {
   MAX_CRAWL_PAGES,
   MAX_CRAWL_REPORTS,
@@ -65,6 +70,8 @@ const concurrency = Number(option(args, "concurrency", "6"));
 const OUTAGE_SHARE = 0.8;
 const OUTAGE_MIN = 10;
 const SITE_DEADLINE_MS = Number(option(args, "site-deadline", "120")) * 1000;
+
+const pace = paceByServer({ share: await shareServers(args) });
 
 async function crawl(site) {
   const crawledAt = new Date().toISOString();
@@ -305,14 +312,21 @@ function enqueuePost(batch) {
 
 /** Sites not asked because their host refused us in this run: they stay queued. */
 let leftOut = 0;
-const work = [...list];
+let serverRefused = 0;
+const hostOf = (site) => (URL.canParse(site.url) ? new URL(site.url).hostname : null);
+const queue = await serverQueue(list, hostOf, pace);
 await Promise.all(
-  Array.from({ length: Math.min(concurrency, work.length) }, async () => {
-    while (work.length > 0) {
-      const site = work.shift();
+  Array.from({ length: Math.min(concurrency, list.length) }, async () => {
+    for (let turn; (turn = await queue.next()) !== null; turn.done()) {
+      const { item: site, host } = turn;
+      if (host !== null && (await pace.stopped(host))) {
+        serverRefused++;
+        continue;
+      }
       let r;
       try {
         r = await crawl(site);
+        if (host !== null && r?.site_access === "blocked_waf") await pace.refused(host);
       } catch (err) {
         process.stderr.write(`${site.id} ${site.url}: ${String(err)}\n`);
         r = null;
@@ -337,6 +351,10 @@ await Promise.all(
   }),
 );
 if (leftOut > 0) process.stderr.write(`${leftOut} not asked: their site refused us in this run\n`);
+if (serverRefused > 0)
+  process.stderr.write(
+    `${serverRefused} not asked: two sites on their server refused us in this run\n`,
+  );
 runState.stage = "posting";
 const crawledCount = Object.values(counts).reduce((a, b) => a + b, 0);
 // A site that gives no answer is recorded as an `unreachable` crawl (no absences), which leaves

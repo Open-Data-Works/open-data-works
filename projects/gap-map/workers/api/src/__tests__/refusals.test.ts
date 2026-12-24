@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { MAX_NOTED_HOSTS, MAX_REFUSING_GOVERNMENTS } from "@gap-map/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MAX_NOTED_HOSTS, MAX_REFUSING_GOVERNMENTS, MAX_SERVER_HOSTS } from "@gap-map/core";
 import { app, type Env } from "../index.js";
 import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
 
@@ -124,6 +124,40 @@ describe("noting old refusals in steps", () => {
       Array(MAX_NOTED_HOSTS + 1).fill(row),
     ])
       expect((await post(PATH, { hosts }, e.env)).status).toBe(400);
+    expect(e.writes).toEqual([]);
+  });
+});
+
+describe("POST /admin/sites/servers", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("needs the admin key and host names, and asks DNS alone", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (url: string) => {
+      asked.push(new URL(url).hostname);
+      return Promise.resolve(
+        Response.json({ Status: 0, Answer: [{ type: 1, data: "192.0.2.4" }] }),
+      );
+    });
+    const e = env();
+    const path = "/admin/sites/servers";
+    expect((await post(path, { hosts: ["a.example"] }, e.env, "no")).status).toBe(401);
+    for (const hosts of [
+      undefined,
+      [],
+      [5],
+      ["https://a.example/"],
+      Array(MAX_SERVER_HOSTS + 1).fill("a.example"),
+    ])
+      expect((await post(path, { hosts }, e.env)).status).toBe(400);
+    const body = { hosts: ["a.example", "b.example"] };
+    const res = await post(path, body, e.env);
+    expect(await res.json()).toMatchObject({
+      servers: { "a.example": "192.0.2", "b.example": "192.0.2" },
+      fromCache: 0,
+      failed: 0,
+    });
+    expect(await (await post(path, body, e.env)).json()).toMatchObject({ fromCache: 2 });
+    expect(asked).toEqual(["cloudflare-dns.com", "cloudflare-dns.com"]);
     expect(e.writes).toEqual([]);
   });
 });

@@ -31,7 +31,7 @@ import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { screenMeetingName } from "./name-screen.js";
-import { withPublishDecisions } from "./meetings-links.js";
+import { MEETING_FUTURE_DAYS, withPublishDecisions } from "./meetings-links.js";
 import { governmentPageExtractions } from "./meetings-page.js";
 import { shapeMeetingPageRows } from "./release-v1.js";
 import { publicTextSql } from "./public-title.js";
@@ -114,8 +114,6 @@ export const MEETING_SOURCES_MAX = 10;
 export const MEETING_GROUPS_MAX = 300;
 /** The export carries at most this many meetings, newest first. */
 export const EXPORT_MEETINGS_MAX = 2000;
-/** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
-export const MEETING_FUTURE_DAYS = 366;
 
 // ── Search ────────────────────────────────────────────────────────────────────────────────────
 
@@ -889,8 +887,11 @@ export async function governmentProfile(
   };
 }
 
-/** The federal and national datasets the "What we have" block groups in one row, in page order. */
-export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[] = [
+/**
+ * The federal, national and state datasets the "What we have" block groups in one row, in page
+ * order. `state`: the state's own file, so the row does not call it federal.
+ */
+export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string; state?: true }[] = [
   { section: "finance", word: "finance" },
   { section: "employment", word: "jobs" },
   { section: "building_permits", word: "housing permits" },
@@ -902,6 +903,9 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "voter_turnout", word: "voting" },
   { section: "public_libraries", word: "libraries" },
   { section: "electric_utility", word: "electricity" },
+  { section: "property_tax", word: "property tax", state: true },
+  { section: "pensions", word: "local pensions", state: true },
+  { section: "pension_investments", word: "pension investments" },
 ];
 
 /**
@@ -953,7 +957,9 @@ export function profileTopics(
     id: "federal",
     label: federal.length ? words.charAt(0).toUpperCase() + words.slice(1) : "Federal data",
     status: federal.length ? "read" : "not_found",
-    detail: federal.length ? "federal data" : null,
+    detail: federal.length
+      ? `${[...new Set(federal.map((p) => (p.state ? "state" : "federal")))].join(" and ")} data`
+      : null,
     section: federal[0]?.section ?? "finance",
   });
   return topics;
@@ -1653,6 +1659,114 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
           "Minutes the average customer was without power in the year, major storms counted (SAIDI), as the utility reports it. Empty when not reported or when the report contradicts itself.",
       },
       { name: "short_form", description: "yes when it filed the short form for small utilities." },
+    ],
+  },
+  {
+    id: "property_tax",
+    title: "Property tax",
+    columns: [
+      {
+        name: "year",
+        description:
+          "The state file's year: a tax year in New York, Texas and Minnesota, a budget year by the year it ends in Connecticut and Iowa.",
+      },
+      {
+        name: "levy_usd",
+        description:
+          "This government's own property tax for the year, dollars. Empty where the state's file gives only a rate (Connecticut, Iowa). A 0 is what the file says.",
+      },
+      {
+        name: "rate_usd",
+        description:
+          "Its tax rate, dollars per the amount in rate_per. Empty where the state's file gives no rate (Minnesota).",
+      },
+      {
+        name: "rate_per",
+        description:
+          "What the rate is counted on, such as 1000 of full value. States count value in different ways, so do not compare rates between states.",
+      },
+    ],
+  },
+  {
+    id: "pensions",
+    title: "Local pensions",
+    columns: [
+      {
+        name: "year",
+        description:
+          "The state file's year: a report year in Pennsylvania (every two years), a budget year by the year it ends in California and Connecticut.",
+      },
+      {
+        name: "plan",
+        description:
+          "The plan as the state lists it. California gives a type of fund, not a plan. Pennsylvania's plan letters are written out as police, firefighters or other employees, and we number plans that share a letter in one year.",
+      },
+      {
+        name: "promised_usd",
+        description:
+          "Estimated cost of the pensions promised so far, dollars. Empty in California, whose file gives only the difference.",
+      },
+      {
+        name: "set_aside_usd",
+        description: "The plan's assets, dollars. Empty in California.",
+      },
+      {
+        name: "promised_minus_set_aside_usd",
+        description:
+          "Promised minus set aside, dollars. Negative when more is set aside than promised.",
+      },
+    ],
+  },
+  {
+    id: "pension_investments",
+    title: "Pension investments",
+    columns: [
+      {
+        name: "year",
+        description:
+          "The survey year. It covers the plan's budget year that ended between July of the year before and June of this one.",
+      },
+      {
+        name: "plan",
+        description: "The plan's name as the survey writes it.",
+      },
+      {
+        name: "part_of_total",
+        description:
+          '"yes" for the government\'s own plan. "no" for a plan of a hospital, utility, school board or similar body, which the card keeps out of the total.',
+      },
+      {
+        name: "investments_usd",
+        description:
+          "Total cash and investments the plan reported, dollars. Empty: not reported, only estimated by the Census Bureau, or left out by us.",
+      },
+      {
+        name: "cash_usd",
+        description: "Part of it in cash and short-term investments, dollars.",
+      },
+      {
+        name: "long_term_usd",
+        description: "Part of it in long-term investments, dollars.",
+      },
+      {
+        name: "return_pct",
+        description:
+          "What the plan's money earned or lost in the year, percent (annual money-weighted rate of return).",
+      },
+      {
+        name: "investment_costs_usd",
+        description: "What the plan paid to have the money invested, dollars.",
+      },
+      {
+        name: "assumed_return_pct",
+        description:
+          "The rate the plan uses to value future pensions, percent (discount rate). It is mostly the return the plan expects over many years.",
+      },
+      {
+        name: "left_out",
+        description:
+          '"yes" where the survey has a total that its other figures for the plan contradict, so we leave it and its parts out.',
+      },
     ],
   },
 ];

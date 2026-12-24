@@ -1017,6 +1017,7 @@ describe("publishableMeeting: ruling B, a row publishes only with a read documen
 
   it("every withheld reason is one the vocabulary lists", () => {
     expect(WITHHELD_REASONS).toEqual([
+      "wrong_date",
       "links",
       "document_contradicts",
       "same_document",
@@ -1086,6 +1087,62 @@ describe("publishableMeeting: ruling B, a row publishes only with a read documen
       linksOk: false,
       withheld: "links",
     });
+  });
+
+  it("withholds a date that cannot be right, and only that", () => {
+    const decide = (meeting_date: string, agenda: string | null, minutes: string | null) =>
+      publishableMeeting(
+        { meeting_date, agenda_url: agenda, minutes_url: minutes, video_url: null },
+        live(A, M),
+        now, // 2026-12-01
+        undefined,
+        { agenda: fits, minutes: fits },
+      ).withheld;
+    // Minutes of a meeting still to come; an agenda beside them can make the row real.
+    expect(decide("2026-12-02", null, M)).toBe("wrong_date");
+    expect(decide("2026-12-02", A, M)).toBeUndefined();
+    expect(decide("2026-12-01", null, M)).toBeUndefined();
+    // 366 days ahead is the last day kept.
+    expect(decide("2027-12-02", A, null)).toBeUndefined();
+    expect(decide("2027-12-03", A, null)).toBe("wrong_date");
+    // Whatever the links say.
+    expect(
+      publishableMeeting(
+        { meeting_date: "2029-10-29", agenda_url: A, minutes_url: null, video_url: null },
+        new Map(),
+        now,
+      ).withheld,
+    ).toBe("wrong_date");
+  });
+
+  it("withPublishDecisions gives no label to a wrong date whose links work", async () => {
+    const { db } = await migratedD1();
+    await recordLinkChecks(
+      db,
+      [A, M].map((url) => ({
+        url,
+        status: "live" as const,
+        reason: "ok" as const,
+        httpStatus: 200,
+        finalUrl: null,
+        contentType: "application/pdf",
+        checkedAt: fresh,
+      })),
+    );
+    const got = await withPublishDecisions(
+      db,
+      [
+        { meeting_date: "2027-08-03", agenda_url: null, minutes_url: M, video_url: null },
+        { meeting_date: "2027-08-03", agenda_url: A, minutes_url: null, video_url: null },
+        { meeting_date: "2028-09-14", agenda_url: A, minutes_url: null, video_url: null },
+      ],
+      now,
+    );
+    expect(got.map((r) => r.publish.reading)).toEqual([
+      undefined,
+      "document_not_opened",
+      undefined,
+    ]);
   });
 
   it("withPublishDecisions: a fitting read document publishes; one URL in both slots is one file", async () => {

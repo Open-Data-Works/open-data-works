@@ -798,6 +798,145 @@
         "kind": "utility",
         "why": "The electric utility of the city of Clyde, Ohio (EIA utility number 3824)."
       }
+    ],
+    "projects/gap-map/workers/api/src/data/pensions.json": [
+      {
+        "text": "Town of Warren Pension Plan",
+        "kind": "place",
+        "why": "The pension plan of the Town of Warren, a local government in Litchfield County, Connecticut, as the state's file lists it."
+      }
+    ],
+    "projects/gap-map/workers/api/src/data/census-pensions.json": [
+      {
+        "text": "WARREN FIREMEN'S PENSION AND RELIEF PLAN",
+        "kind": "place",
+        "why": "A pension plan of the City of Warren, AR, as the Census survey names it."
+      },
+      {
+        "text": "MADISON FIREMENS PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the City of Madison, FL, as the Census survey names it."
+      },
+      {
+        "text": "ROCHELLE FIREMENS PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the City of Rochelle, IL, as the Census survey names it."
+      },
+      {
+        "text": "LOGAN TWP NON-UNIF EMP PENSION PLAN",
+        "kind": "place",
+        "why": "A pension plan of the Township of Logan, PA, as the Census survey names it."
+      },
+      {
+        "text": "ALMA FIREMEN'S PENSION AND RELIEF PLAN",
+        "kind": "place",
+        "why": "A pension plan of the City of Alma, AR, as the Census survey names it."
+      },
+      {
+        "text": "HUGO FIREMEN PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the Town of Hugo, CO, as the Census survey names it."
+      },
+      {
+        "text": "DOUGLAS TWP NON-UNIF EMP PENSION PLAN",
+        "kind": "place",
+        "why": "A pension plan of the Township of Douglass, PA, as the Census survey names it."
+      },
+      {
+        "text": "PERRY TWP NON-UNIF EMP PENSION PLAN",
+        "kind": "place",
+        "why": "A pension plan of the Township of Perry, PA, as the Census survey names it."
+      },
+      {
+        "text": "TYLER FIREMENS RELIEF RETIREMENT SYSTEM",
+        "kind": "place",
+        "why": "A pension plan of the City of Tyler, TX, as the Census survey names it."
+      },
+      {
+        "text": "NORMAN FIREMEN'S PENSION AND RELIEF PLAN",
+        "kind": "place",
+        "why": "A pension plan of the Town of Norman, AR, as the Census survey names it."
+      },
+      {
+        "text": "TOWN OF WARREN PENSION PLAN",
+        "kind": "place",
+        "why": "A pension plan of the Town of Warren, CT, as the Census survey names it."
+      },
+      {
+        "text": "HARVEY POLICEMEN PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the City of Harvey, IL, as the Census survey names it."
+      },
+      {
+        "text": "HARVEY FIREMENS PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the City of Harvey, IL, as the Census survey names it."
+      },
+      {
+        "text": "MADISON POLICEMENS PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the City of Madison, IL, as the Census survey names it."
+      },
+      {
+        "text": "TYRONE TWP NON-UNIF EMP PENSION PLAN",
+        "kind": "place",
+        "why": "A pension plan of the Township of Tyrone, PA, as the Census survey names it."
+      },
+      {
+        "text": "SHIRLEY TWP NON-UNIF EMP PENSION PLAN",
+        "kind": "place",
+        "why": "A pension plan of the Township of Shirley, PA, as the Census survey names it."
+      },
+      {
+        "text": "CECIL TWP NON-UNIF EMP PENSION PLAN",
+        "kind": "place",
+        "why": "A pension plan of the Township of Cecil, PA, as the Census survey names it."
+      },
+      {
+        "text": "HENRIETTA FIREMENS RELIEF AND RETIREMENT FUND",
+        "kind": "place",
+        "why": "A pension plan of the Town of Henrietta, TX, as the Census survey names it."
+      },
+      {
+        "text": "LOGAN FIREMENS PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the City of Logan, WV, as the Census survey names it."
+      },
+      {
+        "text": "BRADLEY POLICEMENS PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the Village of Bradley, IL, as the Census survey names it."
+      },
+      {
+        "text": "BRADLEY FIREFIGHTERS PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the Village of Bradley, IL, as the Census survey names it."
+      },
+      {
+        "text": "SCOTT TWP NON-UNIF EMP PENSION PLAN",
+        "kind": "place",
+        "why": "A pension plan of the Township of Scott, PA, as the Census survey names it."
+      },
+      {
+        "text": "CHARLOTTE FIREFIGHTERS RETIREMENT SYSTEM",
+        "kind": "place",
+        "why": "A pension plan of the City of Charlotte, NC, as the Census survey names it."
+      },
+      {
+        "text": "LYNN HAVEN FIREMENS PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the City of Lynn Haven, FL, as the Census survey names it."
+      },
+      {
+        "text": "LYNN HAVEN GENERAL PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the City of Lynn Haven, FL, as the Census survey names it."
+      },
+      {
+        "text": "ANNA FIREFIGHTERS PENSION FUND",
+        "kind": "place",
+        "why": "A pension plan of the City of Anna, IL, as the Census survey names it."
+      }
     ]
   }
 }

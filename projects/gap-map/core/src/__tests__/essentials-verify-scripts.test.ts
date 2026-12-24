@@ -24,6 +24,11 @@ describe("essentials-verify.mjs dry run", { timeout: 30_000 }, () => {
   beforeAll(async () => {
     server = createServer((req, res) => {
       hits.push(req.url ?? "");
+      if (req.url === "/robots.txt" && req.headers.host?.startsWith("127.0.0.98")) {
+        res.statusCode = 403;
+        res.end("<title>Access Denied</title>");
+        return;
+      }
       if (req.url === "/robots.txt") {
         // The rule that froze verify for hours as a regex; and a crawl delay longer than the
         // per-location deadline the test passes.
@@ -35,6 +40,10 @@ describe("essentials-verify.mjs dry run", { timeout: 30_000 }, () => {
       }
       if (req.url === "/never") return; // headers never come
       res.setHeader("content-type", "text/html");
+      if (req.url === "/walled") {
+        res.end(`<title>Portal</title><div class="captcha"></div>`);
+        return;
+      }
       res.end(`<html><head><title>Agendas</title></head><body>${req.url}</body></html>`);
     });
     await new Promise<void>((r) => server.listen(0, "0.0.0.0", r)); // 127.0.0.x: many hosts
@@ -91,6 +100,41 @@ describe("essentials-verify.mjs dry run", { timeout: 30_000 }, () => {
     expect(hits).not.toContain("/held");
     expect(hits).not.toContain("/second");
   }, 30_000);
+
+  it("sends the page it called a block, so that the block can be proven", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "verify-"));
+    const out = join(dir, "out.json");
+    const url = `http://127.0.0.1:${port}/walled`;
+    const byRobots = `http://127.0.0.98:${port}/agendas`;
+    writeFileSync(
+      join(dir, "locs.tsv"),
+      `1\tg1\t9\tmeetings\t${url}\n2\tg2\t9\tmeetings\t${byRobots}`,
+    );
+    const r = await runNode(
+      [
+        join(SCRIPTS, "essentials-verify.mjs"),
+        ...["--locations", join(dir, "locs.tsv"), "--out", out],
+      ],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const { reports } = JSON.parse(readFileSync(out, "utf8")) as {
+      reports: { location_id: number }[];
+    };
+    expect(reports.sort((a, b) => a.location_id - b.location_id)).toEqual([
+      expect.objectContaining({
+        access: "blocked_waf",
+        status: 200,
+        body: "",
+        wall_body: `<title>Portal</title><div class="captcha"></div>`,
+      }),
+      expect.objectContaining({
+        access: "blocked_waf",
+        wall_body: "<title>Access Denied</title>",
+        wall_robots_status: 403,
+      }),
+    ]);
+  });
 
   it("skipped ids do not dilute the outage check", async () => {
     // 12 hosts that never answer + 3 skipped: an outage (12 of 12 fetches), so the 12 are not

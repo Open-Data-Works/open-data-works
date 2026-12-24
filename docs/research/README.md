@@ -29,6 +29,9 @@ continued.
 | [`transcripts-feasibility`](transcripts-feasibility/README.md)             | archived | Meeting video transcripts: feasibility and cost                                    |
 | [`transcripts-swagit-pilot`](transcripts-swagit-pilot/README.md)           | pilot    | Swagit published transcripts (not collected; awaiting permission)                  |
 | [`voter-turnout`](voter-turnout/README.md)                                 | pilot    | Registered voters and turnout per government, from the federal election survey     |
+| [`property-tax`](property-tax/README.md)                                   | pilot    | Property tax and rate per government, from five states' own files                  |
+| [`pensions`](pensions/README.md)                                           | pilot    | Local pensions per government, from three states' own files                        |
+| [`census-pensions`](census-pensions/README.md)                             | pilot    | How local pension money is invested, from a federal survey: reported values only   |
 | [`public-libraries`](public-libraries/README.md)                           | pilot    | Library visits, lending and spending per government, from the federal survey       |
 | [`city-electric`](city-electric/README.md)                                 | pilot    | City-owned electric utilities: customers, home bills, time without power, from EIA |
 | [`wastewater`](wastewater/README.md)                                       | pilot    | Sewage plants, permit holders and pollution limits per government, from EPA        |
