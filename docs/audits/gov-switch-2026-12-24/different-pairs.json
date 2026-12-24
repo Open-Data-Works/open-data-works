@@ -1,0 +1,1031 @@
+{
+  "checked_on": "2026-12-24",
+  "pairs": [
+    {
+      "candidate_id": 3299,
+      "government_id": "190100",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 5208,
+      "government_id": "166445",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 7688,
+      "government_id": "204833",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 15641,
+      "government_id": "191845",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 16292,
+      "government_id": "131345",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 16385,
+      "government_id": "205079",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 16409,
+      "government_id": "135966",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 16437,
+      "government_id": "131696",
+      "reader_a": "cannot_tell",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 16578,
+      "government_id": "134556",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 16645,
+      "government_id": "161532",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 16757,
+      "government_id": "164300",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 16768,
+      "government_id": "111010",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 16796,
+      "government_id": "133464",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 16808,
+      "government_id": "109635",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 16912,
+      "government_id": "132483",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 16966,
+      "government_id": "129619",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 16979,
+      "government_id": "204218",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 16988,
+      "government_id": "164570",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 17003,
+      "government_id": "132479",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 17004,
+      "government_id": "163017",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 17212,
+      "government_id": "108946",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 17229,
+      "government_id": "135173",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 17263,
+      "government_id": "134425",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 17282,
+      "government_id": "225864",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 17291,
+      "government_id": "208760",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 17341,
+      "government_id": "219532",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 17353,
+      "government_id": "175841",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 17387,
+      "government_id": "184373",
+      "reader_a": "second_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 17394,
+      "government_id": "176417",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 17485,
+      "government_id": "135149",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 17511,
+      "government_id": "167444",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 17521,
+      "government_id": "136406",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 17592,
+      "government_id": "203954",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 17662,
+      "government_id": "194703",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 17990,
+      "government_id": "167067",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 18042,
+      "government_id": "124051",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 18124,
+      "government_id": "193455",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 18139,
+      "government_id": "201555",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 18159,
+      "government_id": "108964",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 18172,
+      "government_id": "161092",
+      "reader_a": "second_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 18208,
+      "government_id": "193325",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 18278,
+      "government_id": "204301",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 18386,
+      "government_id": "161465",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 18497,
+      "government_id": "190900",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 18535,
+      "government_id": "209662",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 18922,
+      "government_id": "129483",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 18939,
+      "government_id": "109094",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 18991,
+      "government_id": "212131",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 19129,
+      "government_id": "177230",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 19147,
+      "government_id": "170945",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 19159,
+      "government_id": "169434",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 19239,
+      "government_id": "194044",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 19291,
+      "government_id": "172383",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 19477,
+      "government_id": "176029",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 19494,
+      "government_id": "106820",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 19625,
+      "government_id": "164880",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 19652,
+      "government_id": "176428",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 19787,
+      "government_id": "176831",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 19856,
+      "government_id": "105796",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 19955,
+      "government_id": "208428",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 19977,
+      "government_id": "105851",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 20004,
+      "government_id": "169554",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 20219,
+      "government_id": "134924",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 20253,
+      "government_id": "176457",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 20322,
+      "government_id": "161538",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 20553,
+      "government_id": "174923",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 20659,
+      "government_id": "124052",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 20698,
+      "government_id": "165907",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 20938,
+      "government_id": "172668",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 20947,
+      "government_id": "193874",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 20991,
+      "government_id": "176112",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 21044,
+      "government_id": "139394",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 21061,
+      "government_id": "176116",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 21072,
+      "government_id": "192317",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 21102,
+      "government_id": "162447",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 21261,
+      "government_id": "190970",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 21266,
+      "government_id": "106497",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 21295,
+      "government_id": "209710",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 21329,
+      "government_id": "166325",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 21369,
+      "government_id": "211844",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 21412,
+      "government_id": "169190",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 21487,
+      "government_id": "128048",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 21558,
+      "government_id": "170571",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 21563,
+      "government_id": "166755",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 21697,
+      "government_id": "193112",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 21755,
+      "government_id": "101750",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 21807,
+      "government_id": "202721",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 21813,
+      "government_id": "193136",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 21899,
+      "government_id": "127959",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 22104,
+      "government_id": "209128",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 22169,
+      "government_id": "186946",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 22224,
+      "government_id": "163580",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 22282,
+      "government_id": "190904",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 22332,
+      "government_id": "208066",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 22512,
+      "government_id": "170771",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 22517,
+      "government_id": "171004",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 22637,
+      "government_id": "139374",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 22834,
+      "government_id": "131420",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 22902,
+      "government_id": "140794",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 23012,
+      "government_id": "170752",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 23020,
+      "government_id": "184110",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 23031,
+      "government_id": "170839",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 23053,
+      "government_id": "191373",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 23159,
+      "government_id": "128272",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 23257,
+      "government_id": "170475",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 23275,
+      "government_id": "188001",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 23333,
+      "government_id": "106376",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 23405,
+      "government_id": "132464",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 23410,
+      "government_id": "109490",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 23465,
+      "government_id": "115082",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 23476,
+      "government_id": "190958",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 23493,
+      "government_id": "177177",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 23527,
+      "government_id": "113609",
+      "reader_a": "second_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 23639,
+      "government_id": "204771",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 23640,
+      "government_id": "172580",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 23642,
+      "government_id": "134897",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 23677,
+      "government_id": "174121",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 23681,
+      "government_id": "209647",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 23741,
+      "government_id": "175830",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 23746,
+      "government_id": "209806",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 23747,
+      "government_id": "211457",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 23856,
+      "government_id": "107120",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 23901,
+      "government_id": "161079",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 23903,
+      "government_id": "211734",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 24066,
+      "government_id": "168000",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 24099,
+      "government_id": "204960",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 24134,
+      "government_id": "194523",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 24174,
+      "government_id": "161545",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 24405,
+      "government_id": "207931",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 24471,
+      "government_id": "161310",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 24478,
+      "government_id": "100006",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 24571,
+      "government_id": "132369",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 24594,
+      "government_id": "187191",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 24649,
+      "government_id": "135044",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 24651,
+      "government_id": "162023",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 24664,
+      "government_id": "176796",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 24913,
+      "government_id": "113505",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 24917,
+      "government_id": "161766",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 25064,
+      "government_id": "162153",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 25092,
+      "government_id": "168755",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 25149,
+      "government_id": "173347",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 25232,
+      "government_id": "161320",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 25567,
+      "government_id": "177078",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 25571,
+      "government_id": "110691",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 28437,
+      "government_id": "163604",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 32584,
+      "government_id": "208814",
+      "reader_a": "second_site",
+      "reader_b": "second_site"
+    },
+    {
+      "candidate_id": 36981,
+      "government_id": "209737",
+      "reader_a": "second_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 38265,
+      "government_id": "161733",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 42522,
+      "government_id": "170993",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 43015,
+      "government_id": "136659",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 76536,
+      "government_id": "204690",
+      "reader_a": "new_site",
+      "reader_b": "new_site"
+    },
+    {
+      "candidate_id": 84280,
+      "government_id": "161008",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 96343,
+      "government_id": "174765",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 96382,
+      "government_id": "174676",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 98481,
+      "government_id": "174273",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 98914,
+      "government_id": "166671",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 101250,
+      "government_id": "171063",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 101308,
+      "government_id": "109661",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 101317,
+      "government_id": "170537",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 101762,
+      "government_id": "177477",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 102302,
+      "government_id": "175729",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 102904,
+      "government_id": "176759",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 104400,
+      "government_id": "172314",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 104404,
+      "government_id": "172312",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 104669,
+      "government_id": "126028",
+      "reader_a": "cannot_tell",
+      "reader_b": "cannot_tell"
+    },
+    {
+      "candidate_id": 104961,
+      "government_id": "190544",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 104973,
+      "government_id": "167580",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 105244,
+      "government_id": "211761",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 106666,
+      "government_id": "160557",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 107396,
+      "government_id": "136378",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    },
+    {
+      "candidate_id": 107415,
+      "government_id": "169460",
+      "reader_a": "another_office",
+      "reader_b": "another_office"
+    }
+  ]
+}
