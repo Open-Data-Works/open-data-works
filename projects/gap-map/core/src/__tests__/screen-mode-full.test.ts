@@ -301,6 +301,14 @@ describe("names removed from the rows of a government's own website", () => {
       "Zo&eacute; O&rsquo;Vex Mu&ntilde;oz", // pr-gate: allow (invented name)
       "ZOE O’VEX MUNOZ", // pr-gate: allow (invented name)
       "Zo\u200bé O'Vex\u00ad Mun\u0303oz", // pr-gate: allow (invented name)
+      ...[
+        "O&amp;#8217;Vex",
+        "O&amp;#39;Vex",
+        "O&#8242;Vex",
+        "O´Vex",
+        "O&acute;Vex",
+        "O\u034f'\u202aVex\u202c",
+      ].map((n) => `Zoé ${n} Muñoz`),
       "ipek vexar",
       "İPEK VEXAR", // pr-gate: allow (invented name)
     ];
@@ -326,6 +334,28 @@ describe("names removed from the rows of a government's own website", () => {
     );
     for (const [i, [, title]] of (await shown()).entries())
       expect(title).toBe(`N${"o".repeat(298 - cuts[i]!.length)} ${TAKEDOWN_MASK}`);
+  });
+
+  it("keeps both names when two requests come at the same moment", async () => {
+    const names = ["Ann Vexar", "Bo Frayne"]; // pr-gate: allow (invented names)
+    await read(
+      21,
+      "https://one.example/a",
+      names.map((n): [string, string] => ["Council", n]),
+    );
+    const ask = (n: string) => addTakedown(db, { governmentId: "1", words: [n] });
+    const done = await Promise.allSettled(names.map(ask));
+    // Whoever came second is told to ask again; no name is lost without a word.
+    for (const [i, d] of done.entries()) if (d.status === "rejected") await ask(names[i]!);
+    expect((await shown()).map((r) => r[1])).toEqual([TAKEDOWN_MASK, TAKEDOWN_MASK]);
+  });
+
+  it("refuses a word with nothing to see in it", async () => {
+    await read(21, "https://one.example/a", [["Council", "Ann Vexar"]]); // pr-gate: allow (invented name)
+    for (const w of ["\u200b\u200b", "&shy;&shy;", "\u0301\u0301"])
+      await expect(addTakedown(db, { governmentId: "1", words: [w] })).rejects.toThrow(
+        "no letter or digit",
+      );
   });
 
   it("takes two names that share a word out together", async () => {

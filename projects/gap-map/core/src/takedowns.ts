@@ -12,7 +12,7 @@
 // (removed-names.ts), as whole names in any case, accents or punctuation, so a re-read cannot bring one
 // back and one government can have any number.
 
-import { removeNames, spellingsIn } from "./removed-names.js";
+import { plainName, removeNames, spellingsIn } from "./removed-names.js";
 
 /** flow_runs.flow; subject_id is the meeting id. Status `active` applies, `lifted` does not. */
 export const TAKEDOWN_FLOW = "takedown";
@@ -237,11 +237,12 @@ async function otherMeetings(
 }
 
 /** ran_at moves, so the nightly's change check sees it. */
-const liftStatement = (db: D1Database, place: Place, at: string) =>
+const LATEST_ID = "SELECT IFNULL(MAX(id), 0) FROM flow_runs WHERE flow = ?1 AND subject_id = ?2";
+const liftStatement = (db: D1Database, place: Place, at: string, replaced = false) =>
   db
     .prepare(
       `UPDATE flow_runs SET status = 'lifted', ran_at = ?3
-       WHERE flow = ?1 AND subject_id = ?2 AND status = 'active'`,
+       WHERE flow = ?1 AND subject_id = ?2 AND status = 'active'${replaced ? ` AND id < (${LATEST_ID})` : ""}`,
     )
     .bind(...keyOf(place), at);
 
@@ -281,12 +282,17 @@ export async function addTakedown(
   const texts = await textsOf(db, place);
   if (!texts) throw new TakedownInputError(isSite(place) ? `no rows from ${name}` : `no ${name}`);
 
+  const latest = await db
+    .prepare(`SELECT (${LATEST_ID}) AS id`)
+    .bind(...keyOf(place))
+    .first<{ id: number }>();
   const before = await activeWords(db, place);
   const spelled = new Set(before);
   const asked = new Set<string>();
   words.forEach((raw, n) => {
     const word = raw.trim();
     const where = `word ${n + 1}`;
+    if (plainName(word) === "") throw new TakedownInputError(`${where} has no letter or digit`);
     if (TAKEDOWN_MASK.toLowerCase().includes(word.toLowerCase()))
       throw new TakedownInputError(`${where} is part of the text that replaces a name`);
     const found = texts.flatMap((t) =>
@@ -310,7 +316,7 @@ export async function addTakedown(
       asked.add(f);
     }
     // Kept as asked for; the same name spelled another way adds nothing.
-    if (isSite(place) && ![...spelled].some((s) => removeNames(word, [s], "") === ""))
+    if (isSite(place) && ![...spelled].some((s) => plainName(s) === plainName(word)))
       spelled.add(word.replace(/\s+/g, " "));
   });
   if (!isSite(place) && spelled.size > MAX_TAKEDOWN_WORDS)
@@ -323,15 +329,22 @@ export async function addTakedown(
   // The same list again changes nothing, so it must not look new to the nightly or the Zenodo gate.
   const changed = all.length > before.length;
   // One batch: a failed insert must not leave the earlier names showing.
-  if (changed)
-    await db.batch([
-      liftStatement(db, place, at),
+  // And only if no other request came in since `before` was read: its name would be lost.
+  if (changed) {
+    const [added] = await db.batch([
       db
         .prepare(
-          "INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at) VALUES (?1, ?2, 'active', ?3, ?4)",
+          `INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at)
+           SELECT ?1, ?2, 'active', ?3, ?4 WHERE (${LATEST_ID}) = ?5`,
         )
-        .bind(...keyOf(place), JSON.stringify({ words: all }), at),
+        .bind(...keyOf(place), JSON.stringify({ words: all }), at, latest?.id ?? 0),
+      liftStatement(db, place, at, true),
     ]);
+    if (added?.meta.changes !== 1)
+      throw new TakedownInputError(
+        `another request changed the list of ${name} at the same moment: send this one again`,
+      );
+  }
   const governmentId = isSite(place)
     ? place.government_id
     : (await db
@@ -343,7 +356,7 @@ export async function addTakedown(
   return {
     ...place,
     words: all.length,
-    places: texts.filter((t) => remove(place, t, all) !== t).length,
+    places: texts.filter((t) => remove(place, t, all) !== remove(place, t, [])).length,
     other_meetings: await otherMeetings(db, place, governmentId, [...asked]),
     own_website: (await siteTextsOf(db, governmentId)).filter((t) =>
       words.some((w: string) => spellingsIn(removeNames(t, removed, TAKEDOWN_MASK), w).length > 0),
@@ -395,7 +408,7 @@ export async function listTakedowns(
         ? { government_id: r.subject_id }
         : { meeting_id: Number(r.subject_id) };
     const texts = (await textsOf(db, place)) ?? [];
-    const places = texts.filter((t) => remove(place, t, words) !== t).length;
+    const places = texts.filter((t) => remove(place, t, words) !== remove(place, t, [])).length;
     const missed = isSite(place)
       ? 0 // every way to write the name is matched
       : texts.filter((t) => words.some((w) => anyForm(w).test(removeWords(t, words)))).length;

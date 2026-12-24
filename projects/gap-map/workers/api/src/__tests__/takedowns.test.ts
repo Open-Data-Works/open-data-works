@@ -34,7 +34,8 @@ function env(title: string) {
   });
   const db = {
     prepare: (sql: string) => stmt({ sql, binds: [] }),
-    batch: (list: Stmt[]) => Promise.resolve(list.map((s) => ({ results: answer(s) }))),
+    batch: (list: Stmt[]) =>
+      Promise.resolve(list.map((s) => ({ results: answer(s), meta: { changes: 1 } }))),
   } as unknown as D1Database;
   return { e: { ADMIN_KEY_SHA256: TEST_ADMIN_KEY_SHA256, GAPMAP_DB: db }, writes };
 }
@@ -73,7 +74,7 @@ describe("/admin/takedowns", () => {
     // The longest first, so the surname does not break up the full name.
     const full = "Quillon Frayne"; // pr-gate: allow (invented name)
     const stored = { words: [full, full.toUpperCase(), "Frayne", "FRAYNE"] };
-    expect(writes.at(-1)!.binds).toContain(JSON.stringify(stored));
+    expect(writes[0]!.binds).toContain(JSON.stringify(stored));
     const lift = await app.request("/admin/takedowns", post({ meeting_id: 1, lift: true }), e);
     expect(await lift.json()).toEqual({ meeting_id: 1, lifted: 1 });
   });
