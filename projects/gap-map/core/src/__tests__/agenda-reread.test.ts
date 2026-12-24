@@ -5,6 +5,7 @@ import {
   REREAD_KILL_MINUTES,
   REREAD_MAX_MINUTES,
   REREAD_SCREEN_MINUTES,
+  catchUpWindow,
   lastAgendaWrite,
   rereadReport,
   rereadWindow,
@@ -18,6 +19,13 @@ describe("rereadWindow", () => {
       until: "2026-12-09",
     });
     expect(rereadWindow(new Date("2027-01-05T00:00:00Z")).until).toBe("2026-12-22");
+  });
+
+  it("the catch-up ends the day before it starts", () => {
+    expect(catchUpWindow(new Date("2026-12-23T19:20:00Z"))).toEqual({
+      since: "2026-01-01",
+      until: "2026-11-10",
+    });
   });
 
   it("fits in the two hours a background command may take", () => {
@@ -105,6 +113,25 @@ describe("rereadReport", () => {
     expect(r.line).toMatch(/^PROBLEM \(/);
     expect(r.line).toMatch(why);
     expect(r.line).not.toContain("\n");
+  });
+
+  it("says what the catch-up read, and why it stopped", () => {
+    const c = { ...loader, due: 500, meetings: 90, meetingsFailed: 0, left: 410, items: 700 };
+    // Its old meetings are no ageing backlog.
+    const fine = rereadReport({ ...run, catchUp: { ...c, oldestLeft: "2026-01-05" } });
+    expect(fine.problem).toBe(false);
+    expect(fine.line).toContain("| catch-up: 89 older read, 700 items, 410 left |");
+    const none = rereadReport({ ...run, catchUp: { ...c, due: 0 } });
+    expect(none.line).not.toContain("catch-up");
+    for (const [over, why] of [
+      [{ refusedBy: ["civicclerk"] }, /civicclerk refused us in the catch-up/],
+      [{ databaseBusy: true }, /the database was busy; stopped the catch-up/],
+      [{ meetingsFailed: 30 }, /30 of 90 catch-up reads failed/],
+    ] as const)
+      expect(rereadReport({ ...run, catchUp: { ...c, ...over } as LoaderTotals }).line).toMatch(
+        why,
+      );
+    expect(rereadReport({ ...run, catchUp: null }).line).toMatch(/catch-up ended without/);
   });
 
   it("a few failures on a small day are no problem", () => {

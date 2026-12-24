@@ -14,6 +14,10 @@ export const REREAD_KILL_MINUTES = 110;
 export const REREAD_SCREEN_MINUTES = 8;
 /** Meeting ids one listing request covers, so a run never reads the whole table in one query. */
 export const REREAD_ID_SPAN = 50_000;
+/** The first meeting day whose agenda items we collect for every government. */
+export const CATCH_UP_SINCE = "2026-01-01";
+/** Minutes of a daily run that may go to older meetings nobody has asked about. */
+export const CATCH_UP_MAX_MINUTES = 30;
 /** Another load or reshape that wrote within this many minutes counts as running. */
 export const AGENDA_BUSY_MINUTES = 5;
 
@@ -25,6 +29,18 @@ export function rereadWindow(now: Date): { since: string; until: string } {
   return {
     since: dayOf(now.getTime() - REREAD_DAYS_BACK * DAY),
     until: dayOf(now.getTime() - AGENDA_SETTLE_DAYS * DAY),
+  };
+}
+
+/**
+ * The meeting dates of the catch-up: before rereadWindow. A government listed for the first time
+ * brings meetings that were already too old for the daily window, so no daily run ever read them
+ * (12,433 on CivicClerk by 2026-12-24).
+ */
+export function catchUpWindow(now: Date): { since: string; until: string } {
+  return {
+    since: CATCH_UP_SINCE,
+    until: dayOf(now.getTime() - (REREAD_DAYS_BACK + 1) * DAY),
   };
 }
 
@@ -65,6 +81,8 @@ export interface LoaderTotals {
   refusedBy: string[];
   /** Platforms or clients not asked because they refused an earlier run (RefusalStop.leftAlone). */
   leftAlone?: string[];
+  /** --catch-up: the database was busy, so the run stopped. */
+  databaseBusy?: boolean;
 }
 
 export interface RereadRun {
@@ -74,6 +92,8 @@ export interface RereadRun {
   /** Null when the loader ended without its `done` line (crashed or killed). */
   loader: LoaderTotals | null;
   loaderExit: number | null;
+  /** The catch-up after it; null when it ended without its `done` line, undefined when it did not run. */
+  catchUp?: LoaderTotals | null;
   /** Null when the name screen ended without its summary. */
   screen: { screened: number; pending: number } | null;
 }
@@ -84,7 +104,7 @@ const MIN_READS_FOR_SHARE = 10;
 
 /** The one-line report. It starts with PROBLEM, and says why, when someone has to look. */
 export function rereadReport(run: RereadRun): { line: string; problem: boolean } {
-  const { loader: l, screen: s } = run;
+  const { loader: l, screen: s, catchUp: c } = run;
   const why: string[] = [];
   const n = (x: number) => x.toLocaleString("en-US");
   if (!l) why.push("the loader ended without a summary");
@@ -96,6 +116,15 @@ export function rereadReport(run: RereadRun): { line: string; problem: boolean }
       why.push(`${n(l.meetingsFailed)} of ${n(l.meetings)} reads failed`);
     if (l.oldestLeft !== null && l.oldestLeft <= dayOf(run.now.getTime() - REREAD_OLD_DAYS * DAY))
       why.push(`a meeting of ${l.oldestLeft} is still unread`);
+  }
+  if (c === null) why.push("the catch-up ended without a summary");
+  else if (c) {
+    if (c.refusedBy.length > 0)
+      why.push(`${c.refusedBy.join(", ")} refused us in the catch-up; stopped asking`);
+    if (c.databaseBusy) why.push("the database was busy; stopped the catch-up");
+    if ((c.failures["script_error"] ?? 0) > 0) why.push("script errors in the catch-up");
+    if (c.meetings >= MIN_READS_FOR_SHARE && c.meetingsFailed / c.meetings > MAX_FAILED_SHARE)
+      why.push(`${n(c.meetingsFailed)} of ${n(c.meetings)} catch-up reads failed`);
   }
   if (!s) why.push("the name screen did not finish");
   else if (s.pending > 0) why.push(`${n(s.pending)} titles still unscreened`);
@@ -121,6 +150,12 @@ export function rereadReport(run: RereadRun): { line: string; problem: boolean }
         ]
       : []),
     ...(l?.leftAlone?.length ? [`not asked, refused us earlier: ${l.leftAlone.join(", ")}`] : []),
+    ...(c && c.due > 0
+      ? [
+          `catch-up: ${n(c.meetings - c.meetingsFailed - c.noAgenda)} older read, ` +
+            `${n(c.items)} items, ${n(c.left)} left`,
+        ]
+      : []),
     s ? `screen: ${n(s.screened)} titles, ${n(s.pending)} pending` : "screen: not finished",
     `${Math.round(run.minutes)} min`,
   ];

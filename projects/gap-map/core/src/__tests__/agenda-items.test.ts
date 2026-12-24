@@ -4106,6 +4106,7 @@ describe("listAgendaMeetings", () => {
       meetingDate: "2026-11-19",
       agendaUrl: null,
       itemsLoadedAt: null,
+      population: expect.any(Number) as number,
     });
     expect(
       (await listAgendaMeetings(db, { ...q, platform: "civicclerk" })).map((r) => r.meetingId),
@@ -4116,6 +4117,30 @@ describe("listAgendaMeetings", () => {
     expect(
       (await listAgendaMeetings(db, { ...q, afterId: 10, limit: 1 })).map((r) => r.meetingId),
     ).toEqual([20]);
+  });
+
+  it("neverAsked: only meetings with an agenda link that no run has asked about", async () => {
+    const { db, sqlite } = await seeded();
+    const ids = async () =>
+      (await listAgendaMeetings(db, { ...q, neverAsked: true })).map((r) => r.meetingId);
+    sqlite.prepare(`UPDATE meetings SET agenda_url = NULL`).all();
+    expect(await ids()).toEqual([]);
+    sqlite.prepare(`UPDATE meetings SET agenda_url = 'https://x.gov/a' WHERE id IN (10, 20)`).all();
+    expect(await ids()).toEqual([10, 20]);
+    // Any answer counts as asked, a failure too; a roll call or a reshape is no asking.
+    const log = (id: number, status: string, method: string) =>
+      sqlite
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, method, ran_at)
+           VALUES (?, ?, ?, ?, '2026-12-01T00:00:00Z')`,
+        )
+        .all(AGENDA_ITEMS_FLOW, `meeting:${id}`, status, method);
+    log(10, "loaded", "votes");
+    expect(await ids()).toEqual([10, 20]);
+    log(10, "fetch_failed", "items");
+    expect(await ids()).toEqual([20]);
+    log(20, "loaded", "items");
+    expect(await ids()).toEqual([]);
   });
 
   it("keeps a meeting pending until it is read AGENDA_SETTLE_DAYS after it was held", async () => {

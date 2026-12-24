@@ -4450,6 +4450,8 @@ export interface AgendaMeetingRow {
   agendaUrl: string | null;
   /** Last time this meeting's items were loaded (flow agenda_items_load), or null. */
   itemsLoadedAt: string | null;
+  /** The government's people, for a run that reads the biggest first. */
+  population: number | null;
 }
 
 export interface AgendaMeetingsQuery {
@@ -4479,6 +4481,8 @@ export interface AgendaMeetingsQuery {
   maxPopulation?: number;
   /** Only governments with no current agenda item, on any platform. */
   withoutItems?: boolean;
+  /** Only meetings with an agenda link that no run has asked about yet, whatever it was told. */
+  neverAsked?: boolean;
   afterId: number;
   /** Last meeting id to look at, so one query covers a slice of the table. Omitted = no bound. */
   throughId?: number;
@@ -4528,6 +4532,11 @@ export async function listAgendaMeetings(
     ? `AND NOT EXISTS (SELECT 1 FROM agenda_items i
                         WHERE i.government_id = m.government_id AND i.superseded_at IS NULL)`
     : "";
+  const neverAsked = q.neverAsked
+    ? `AND m.agenda_url IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM flow_runs f WHERE f.flow = ?1
+                         AND f.subject_id = 'meeting:' || m.id AND f.method = 'items')`
+    : "";
   // Another parser's refusal says nothing about what this one will read: no gap for it.
   const refusals =
     q.pdfParser === undefined
@@ -4547,7 +4556,7 @@ export async function listAgendaMeetings(
   const { results } = await db
     .prepare(
       `SELECT m.id meeting_id, m.government_id, m.platform, s.tenant, m.vendor_event_id,
-              m.meeting_date, m.agenda_url,
+              m.meeting_date, m.agenda_url, g.population,
               (SELECT MAX(f.ran_at) FROM flow_runs f
                WHERE f.flow = ?1 AND f.subject_id = 'meeting:' || m.id AND f.status = 'loaded'
                  AND f.method = 'items') items_loaded_at
@@ -4573,6 +4582,7 @@ export async function listAgendaMeetings(
          ${pdfDone}
          ${small}
          ${without}
+         ${neverAsked}
          ${slice}
          ${gap}
        ORDER BY m.id LIMIT ?7`,
@@ -4597,6 +4607,7 @@ export async function listAgendaMeetings(
       meeting_date: string;
       agenda_url: string | null;
       items_loaded_at: string | null;
+      population: number | null;
     }>();
   return results.map((r) => ({
     meetingId: r.meeting_id,
@@ -4607,6 +4618,7 @@ export async function listAgendaMeetings(
     meetingDate: r.meeting_date,
     agendaUrl: r.agenda_url,
     itemsLoadedAt: r.items_loaded_at,
+    population: r.population,
   }));
 }
 
