@@ -389,6 +389,23 @@ describe("buildRows", () => {
     const heard = t.consentItemsOf(JSON.stringify([head, own({ EventItemMatterType: "Presentation" })])); // prettier-ignore
     expect(heard).toEqual([]);
   });
+  it("reads an item numbered under the consent vote as on it, wherever the answer lists it", () => {
+    const under = { EventItemTitle: "Bill 1", EventItemMatterId: 7, EventItemAgendaNumber: "B.2" };
+    const slot = { EventItemTitle: "REMOVAL OF ITEM(S) FROM CONSENT AGENDA", EventItemAgendaNumber: "A.6" }; // prettier-ignore
+    const vote = { EventItemTitle: "CONSIDER APPROVAL OF CONSENT AGENDA ITEMS", EventItemAgendaNumber: "B.", EventItemActionName: "approved", EventItemPassedFlagName: "Pass", EventItemActionText: "to approve consent agenda items as presented" }; // prettier-ignore
+    const read = (...items: object[]) => t.consentItemsOf(JSON.stringify(items));
+    const name = t.wordsOf("Bill 1");
+    expect(read(under, slot, vote)).toEqual([{ name, approved: true }]);
+    // Something noted under the slot: what came off the list is then in doubt.
+    expect(read(under, { ...slot, EventItemActionText: "B.4 was removed" }, vote)[0].approved).toBe(false); // prettier-ignore
+    // Numbered under another part, or under the slot itself: nothing is claimed.
+    expect(read({ ...under, EventItemAgendaNumber: "C.2" }, vote)).toEqual([]);
+    expect(read({ ...under, EventItemAgendaNumber: "A.6" }, slot, vote)).toEqual([]);
+  });
+  it("leaves a field that the portal did not fill out of the result", () => {
+    const { rows } = build([item({ action: "approve [AGENDA_ITEM_NAME]", outcome: "passed" })]);
+    expect(rows[0].outcome_text).toBe("approve");
+  });
   it("finds a consent item by a title with a masked name, and takes no side when two differ", () => {
     const items = [
       { name: t.wordsOf("Agreement with Pat Voss for services"), approved: true },
@@ -741,6 +758,9 @@ describe("the confirming round", () => {
     const partly = { on: "d", accuracy: { seed: 2, n: 120, right: 108, wrong: { "dm-9": "x" } }, why: "part of the record was missing." }; // prettier-ignore
     const read = { ...fixed, ...t.incompleteReading(fixed, partly) };
     expect(read.accuracy.right).toBe(111);
+    // A row settled under the first check is not told of the second one.
+    const later = { ...read, accuracy: made.accuracy, corrected_after: { rows: [] } };
+    expect(t.methodOf({ ...later, settled: { "dm-77": "x" } })).not.toContain("second look");
     expect(() => t.incompleteReading(read, partly)).toThrow(/read again once/);
     expect(() => t.incompleteReading(checks, partly)).toThrow(/no second check/);
     expect(t.methodOf({ ...read, accuracy: made.accuracy })).toContain("The first reading found 108 of 120 right, but part of the record was missing."); // prettier-ignore

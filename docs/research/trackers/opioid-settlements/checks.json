@@ -246,7 +246,7 @@
       "os-0062": "kind: the item is a committee discussion of potential uses for the settlement money, continued to 12/2/2026; no report or update is in the record",
       "os-0416": "counted wrong later: the kind was not named in the record"
     },
-    "data_sha256": "1e4303216fb15b4ff7e6d57522192d79ad0c017ebabfbb5791b2a3636e1c7f46"
+    "data_sha256": "ba8eeb211089c35b5f977f7cacdbcea4093794edb858592ee35cd7c15c7c9a4b"
   },
   "checked_ids": [
     "os-0009",
@@ -373,7 +373,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "bf1dbaf32928745e939479f508eb1dbfc6a70882750a75083a8fa8c5e9d1086f",
-    "to_sha256": "1e4303216fb15b4ff7e6d57522192d79ad0c017ebabfbb5791b2a3636e1c7f46",
+    "to_sha256": "ba8eeb211089c35b5f977f7cacdbcea4093794edb858592ee35cd7c15c7c9a4b",
     "right_before": 117,
     "rows": [
       {
@@ -592,6 +592,30 @@
           "category",
           "title"
         ]
+      },
+      {
+        "row": "os-0570",
+        "why": "the consent agenda that holds the item was approved",
+        "was": {
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "now": {
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda",
+          "outcome_basis": "platform"
+        }
+      },
+      {
+        "row": "os-0571",
+        "why": "the item was on the consent agenda; no result is recorded",
+        "was": {
+          "outcome_text": null
+        },
+        "now": {
+          "outcome_text": "no result recorded for this item; it was on the consent agenda"
+        }
       }
     ]
   },

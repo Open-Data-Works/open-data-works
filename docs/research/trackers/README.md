@@ -72,6 +72,15 @@ screen takes for people. **Publish a page only when `publishable` is true.**
 Skill `topic-trackers`. The search runs over the nightly public files, so it reads no database. Those
 files print names as published; private names are masked before anything is written here.
 
+## What a reader of a check must be given
+
+Packets are made by one script, the same way for every row: each stored entry of the item, the
+headings above it (a Legistar answer has an agenda order and a minutes order, never mixed), motions
+on those headings, the meeting's consent entries, motions elsewhere that name the item, or the
+document's text, and the whole meeting as a file to search. Someone who knows no result compares 20
+packets with the stored files first. On 2026-12-24 a check was read on packets without some of this,
+and had to be read again.
+
 ## The label rule, as the readers of a check get it
 
 A label must be named in the record: the published titles, the quote and the item's own text

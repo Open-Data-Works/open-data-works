@@ -30,6 +30,7 @@ const TYPE_WORD = { county: "County", municipal: "Municipality", township: "Town
 const FACT_MS = 7000;
 // The published topic pages (core/src/topics.ts); a site test fails when the two drift.
 const HOME_TOPICS = [
+  ["data-centers", "data centers"],
   ["tax-breaks", "tax breaks"],
   ["opioid-settlement-money", "opioid settlement money"],
 ];

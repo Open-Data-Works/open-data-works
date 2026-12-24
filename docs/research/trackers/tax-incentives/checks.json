@@ -279,7 +279,7 @@
       "ti-1833": "outcome 'other' though the council finally adopted the resolution 3 to 0 (should be passed); also no instrument shown though the item's record names tax abatement/exemption",
       "ti-0321": "label \"Incentive, kind not named\" is untrue: the record names ad valorem tax abatements, a job growth investment grant and impact fee mitigation"
     },
-    "data_sha256": "820c6d6a076cbbae8df489f1639f01ba46b513a13408e6fefb35cfbd73b08af3"
+    "data_sha256": "298ac7e58fce64acdb5d9fb8b3d3caf488bb78c937ed4ae2e7b3e2ea93653ab2"
   },
   "checked_ids": [
     "ti-0029",
@@ -409,7 +409,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "04a3f7f5f466807731b8962eb4e7a767f176ebb2a0383331657743913310955d",
-    "to_sha256": "820c6d6a076cbbae8df489f1639f01ba46b513a13408e6fefb35cfbd73b08af3",
+    "to_sha256": "298ac7e58fce64acdb5d9fb8b3d3caf488bb78c937ed4ae2e7b3e2ea93653ab2",
     "right_before": 117,
     "rows": [
       {
@@ -686,6 +686,16 @@
           "category",
           "title"
         ]
+      },
+      {
+        "row": "ti-1114",
+        "why": "the item stands under the items that are not on the consent agenda",
+        "was": {
+          "outcome_text": "no result recorded for this item; it was on the consent agenda"
+        },
+        "now": {
+          "outcome_text": null
+        }
       }
     ]
   }

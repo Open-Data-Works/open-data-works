@@ -340,6 +340,10 @@ export function stepOfItem({ title, body, section }) {
   return COMMITTEE.test(oneLine(body)) ? " (a committee's vote)" : null;
 }
 
+/** The portal's own unfilled field ("approve [AGENDA_ITEM_NAME]") is not part of the result. */
+const withoutPlaceholder = (action) =>
+  typeof action === "string" ? action.replace(/\s*\[[A-Z]+(?:_[A-Z]+)+\]/g, "") : action;
+
 export const BY_CONSENT = "approved with the consent agenda";
 export const ON_CONSENT = "no result recorded for this item; it was on the consent agenda";
 /** Words that say an item may have been taken off the consent agenda or put off. */
@@ -417,13 +421,35 @@ export function consentItemsOf(body) {
       ) ||
       (!x?.EventItemMatterId && about(x));
     const passed = j.some((x) => theVote(x) && x.EventItemPassedFlagName === "Pass");
-    const said = j.filter((x) => about(x) || /\bagenda\b/i.test(plain(x?.EventItemTitle)));
+    // A standing slot for removals ("REMOVAL OF ITEM(S) FROM CONSENT AGENDA") with nothing noted
+    // under it says nothing was removed.
+    const emptySlot = (x) =>
+      /^\W*removal of items?\W/i.test(plain(x?.EventItemTitle)) &&
+      !x.EventItemMatterId &&
+      !x.EventItemActionName &&
+      !plain(x.EventItemActionText) &&
+      !plain(x.EventItemMinutesNote);
+    const said = j.filter((x) => !emptySlot(x) && (about(x) || /\bagenda\b/i.test(plain(x?.EventItemTitle)))); // prettier-ignore
     const headings = said
       .map((x) => plain(x.EventItemTitle))
       .filter((x) => x.length < 150 && !STANDING_TEXT.test(x));
     const motions = said.map((x) => `${plain(x.EventItemActionText)} ${plain(x.EventItemMinutesNote)}`); // prettier-ignore
     const texts = [...headings, ...motions];
     const whole = !texts.some((x) => TAKEN_OFF.test(x));
+    // The answer lists entries in no fixed order, and a heading in its own order cannot be trusted
+    // to close the consent agenda ("Business"). The numbering can: B.2 stands under "B. Consider
+    // approval of consent agenda items".
+    const parts = j
+      .filter(
+        (x) =>
+          !x?.EventItemMatterId &&
+          !emptySlot(x) &&
+          !CONSENT_ENDS.test(plain(x?.EventItemTitle)) &&
+          /\bconsent (agenda|calendar|docket)\b/i.test(plain(x?.EventItemTitle)),
+      ) // prettier-ignore
+      .map((x) => /^([A-Z]|\d+)\W*$/i.exec(plain(x.EventItemAgendaNumber))?.[1])
+      .filter(Boolean);
+    const numbered = (x) => parts.includes(/^([A-Z]|\d+)\.\d+\W*$/i.exec(plain(x?.EventItemAgendaNumber))?.[1]); // prettier-ignore
     let inside = false;
     for (const x of j) {
       const title = plain(x?.EventItemTitle);
@@ -436,11 +462,12 @@ export function consentItemsOf(body) {
       if (x.EventItemActionName || x.EventItemPassedFlagName) continue;
       const type = plain(x.EventItemMatterType);
       const typed = TYPED_CONSENT.test(type) || TYPED_CONSENT.test(plain(x.EventItemMatterStatus));
-      if (TYPED_OTHER.test(type) || !(inside || typed || x.EventItemConsent === 1)) continue;
-      const own = `${plain(x.EventItemActionText)} ${plain(x.EventItemMinutesNote)}`;
+      if (TYPED_OTHER.test(type) || !(inside || typed || numbered(x) || x.EventItemConsent === 1))
+        continue;
+      const noted = `${plain(x.EventItemActionText)} ${plain(x.EventItemMinutesNote)}`;
       const approved =
         passed &&
-        !TAKEN_OFF.test(own) &&
+        !TAKEN_OFF.test(noted) &&
         !leftOutOfList(motions, x.EventItemAgendaNumber) &&
         (whole || leftOutOthers(texts, x.EventItemAgendaNumber));
       out.push({ name: wordsOf(title), approved });
@@ -1238,7 +1265,8 @@ function methodOfFullRead(checks) {
     else
       said.push(`Another ${more} were read and checked the same way: ${b.right} of ${b.n} were right, under our bar of ${PASS_BAR}%${done.slice(n + 1).some((y) => y.again && y.accuracy.passed) ? "." : ", so what they add is not shown."}`); // prettier-ignore
   }
-  const settled = Object.keys(checks.settled ?? {});
+  // A row settled under an earlier check is not one of the second check's.
+  const settled = Object.keys(checks.settled ?? {}).filter((id) => !second || id in (checks.accuracy.wrong ?? {})); // prettier-ignore
   if (after)
     said.push(`The rows the check found wrong were then corrected or left out${settled.length ? `, except ${count(settled.length)} that a second look at the record showed to be right` : ""}; they still count as wrong here.`); // prettier-ignore
   return said.join(" ");
@@ -1660,7 +1688,10 @@ export function buildRows(topic, options) {
     const said = maskPeople(withholdNames(shown.text, withheld));
     const quote = focusQuote(said, patterns);
     const mixed = mixedVotes(m, group);
-    const own = cleanAction(mixed ?? m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
+    const own =
+      cleanAction(withoutPlaceholder(mixed ?? m.action), withheld) ||
+      RESULT_IN_TITLE.exec(said)?.[1] ||
+      "";
     const consent = !own && !m.outcome ? consentOf(s?.consent, raw.title) : undefined; // prettier-ignore
     const action = consent?.approved ? BY_CONSENT : own;
     const marked = consent?.approved
@@ -1784,6 +1815,7 @@ export function buildRows(topic, options) {
         throw new Error(`${r.id}: the quote read by hand is not in the stored copy`);
     }
     if (withhold) out.quote = withholdNames(out.quote, withhold);
+    if (out.resident_words === null) delete out.resident_words;
     if (out.outcome !== "passed" && !read.category) out.category = topic.undecided?.[out.category] ?? out.category; // prettier-ignore
     const [was, now] = [topic.categories[r.category], topic.categories[out.category]];
     // The title says the kind and the technology: it follows when either was mended.

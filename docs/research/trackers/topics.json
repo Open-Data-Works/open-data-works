@@ -201,6 +201,14 @@
         "project_rejected": "project_in_progress"
       },
       "read_outcomes": {
+        "dc-0140": {
+          "on": "2026-11-23",
+          "quote": "Data Center Moratorium Amendment - Refer to ... Planning Board",
+          "quote_read_in": "document"
+        },
+        "dc-0564": { "on": "2026-03-23", "category": "not_named" },
+        "dc-0738": { "on": "2026-11-04", "category": "not_named" },
+        "dc-0858": { "on": "2026-01-05", "category": "not_named" },
         "dc-0213": { "on": "2026-08-18", "category": "rules" },
         "dc-0230": { "on": "2026-12-09", "category": "not_named" },
         "dc-0257": { "on": "2026-09-29", "category": "not_named" },
@@ -487,6 +495,7 @@
           "outcome_basis": "platform"
         },
         "dc-0737": {
+          "category": "not_named",
           "on": "2026-11-04",
           "outcome": "other",
           "outcome_text": "ADOPTED (a direction to staff)",
@@ -1068,6 +1077,7 @@
       "probe": "incentive|abate|redevelopment (agreement|plan|project)|development agreement|economic development|tax (credit|exempt|rebate|increment)|reinvestment",
       "removed_rows": ["ti-1115"],
       "read_outcomes": {
+        "ti-1114": { "on": "2026-11-16", "outcome_text": null },
         "ti-0050": { "on": "2026-09-23", "category": "not_named" },
         "ti-0131": { "on": "2026-11-02", "category": "district" },
         "ti-0302": { "on": "2026-04-30", "category": "not_named" },
@@ -3169,6 +3179,16 @@
         "54cc60b85928193d"
       ],
       "read_outcomes": {
+        "st-0027": { "on": "2026-10-28", "category": "oversight_review" },
+        "st-0028": { "on": "2026-10-28", "category": "oversight_review" },
+        "st-0204": {
+          "on": "2026-11-10",
+          "outcome": "other",
+          "outcome_text": "no vote recorded at this meeting; the file's status is Adopted",
+          "outcome_basis": "platform"
+        },
+        "st-0583": { "on": "2026-08-26", "outcome_text": "Approve" },
+        "st-0858": { "on": "2026-11-12", "resident_words": null },
         "st-0059": { "on": "2026-01-28", "category": "discussion" },
         "st-0068": { "on": "2026-11-17", "category": "discussion" },
         "st-0145": { "on": "2026-02-25", "category": "discussion" },
@@ -3541,6 +3561,7 @@
           "on": "2026-06-23"
         },
         "st-0655": {
+          "hold": "wrong_topic",
           "detail": {
             "technology": null
           },

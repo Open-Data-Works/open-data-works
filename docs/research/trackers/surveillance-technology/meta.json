@@ -47,29 +47,29 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 634,
-    "matters": 634,
+    "rows": 633,
+    "matters": 633,
     "governments": 258,
     "states": 42,
     "population": 44150484,
-    "held_rows": 8,
+    "held_rows": 9,
     "first_date": "2026-01-06",
     "last_date": "2026-12-21",
     "by_category": {
       "discussion": 217,
       "contract_new": 117,
       "policy_rules": 67,
-      "funding_grant": 65,
+      "funding_grant": 64,
       "contract_renewal": 55,
-      "oversight_review": 40,
+      "oversight_review": 42,
       "ban_or_end": 35,
       "data_sharing": 24,
-      "other_resolution": 9,
+      "other_resolution": 7,
       "not_named": 5
     },
     "by_state": {
       "CA": 121,
-      "TX": 82,
+      "TX": 81,
       "FL": 48,
       "WI": 48,
       "VA": 45,
@@ -112,24 +112,24 @@
       "SD": 1
     },
     "by_outcome": {
-      "none_recorded": 347,
-      "passed": 180,
+      "none_recorded": 342,
+      "passed": 184,
       "other": 96,
       "failed": 11
     },
     "by_evidence": {
-      "record": 634
+      "record": 633
     },
     "with_amount": 131
   },
   "accuracy": {
-    "data_sha256": "3d9dab2864d35d1506584b70b833c5f20715d146e2315066a44b0198b74c15f2",
+    "data_sha256": "bf387d2e76f57eba9129a92d66bd9345c838498e89f302f490c46240be67e9ff",
     "checked_at": "2026-12-24",
-    "seed": 836797718,
+    "seed": 924513607,
     "n": 120,
-    "right": 111,
-    "ci_low": 86.4,
-    "ci_high": 96,
+    "right": 112,
+    "ci_low": 87.4,
+    "ci_high": 96.6,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -139,7 +139,7 @@
       "the link to the record",
       "the names of private people, masked in the data file"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 111 right. The first reading of 760 rows found 100 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. That check replaces an earlier one, because we had changed a rule for every row: a technology is shown only when the record names it, never guessed from a company's name. The label changed on 94 rows, so the earlier check (115 of 120 right) no longer stands. Earlier files of this topic were made another way, and some fell short of our bar of 95%, so none of these figures count here: 50 of 60, 56 of 60, 58 of 60, 54 of 60, 55 of 60, 116 of 120, 113 of 120, 115 of 120, 100 of 107 right. The rows the check found wrong were then corrected or left out, except two that a second look at the record showed to be right; they still count as wrong here.",
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 112 right. That is the second check. The first, counted again after its corrections, gave 111 of 120 right and did not pass: some labels for the kind of item were our guess, not named in the record. We corrected this in every row, then other readers checked rows that no earlier check of this file had drawn. Those rows were read twice. The first reading found 107 of 120 right, but our readers had been given only part of the stored record: some rows came without any, others without the consent list or a vote stored elsewhere in the file. Two new readers then read the same rows with the full record; where they disagreed and the record did not settle it, the row counts as wrong. The first reading of 760 rows found 100 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. That check replaces an earlier one, because we had changed a rule for every row: a technology is shown only when the record names it, never guessed from a company's name. The label changed on 94 rows, so the earlier check (115 of 120 right) no longer stands. Earlier files of this topic were made another way, and some fell short of our bar of 95%, so none of these figures count here: 50 of 60, 56 of 60, 58 of 60, 54 of 60, 55 of 60, 116 of 120, 113 of 120, 115 of 120, 100 of 107 right. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
     "passed": false
   },
   "missed": {
@@ -166,7 +166,7 @@
     "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
     "A quote shows the names in the published agenda title. [name withheld] marks a name that we could not read back from it; it can also be a company or an official.",
     "Rows show what governments put on their agendas, not which agencies use a technology.",
-    "Known rows on this topic that are not shown: 8 (1: the meeting's full item list has not been matched to its printed agenda; 1: no longer in our public files; 6: did not hold up against the record, or could not be read clearly).",
+    "Known rows on this topic that are not shown: 9 (1: the meeting's full item list has not been matched to its printed agenda; 1: no longer in our public files; 7: did not hold up against the record, or could not be read clearly).",
     "Outcomes are as the meeting system recorded them; the final minutes can differ. On CivicClerk we compared 38 items marked as passed, over the four topics, with the published minutes: one differed in what was decided. For governments on Legistar we could not measure this: we could check only 6 of 70 items.",
     "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
   ],
