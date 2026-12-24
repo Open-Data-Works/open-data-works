@@ -268,11 +268,11 @@ async function check(url) {
 }
 
 // ── Sweep: servers in parallel, one server's links one at a time ─────────────────────────────
-// Fifty names are looked up at a time: a round has a thousand.
+// Ten names are looked up at a time: the name server refuses a burst.
 const byServer = new Map();
 const names = [...new Set(todo.map((url) => new URL(url).hostname))];
-for (let i = 0; i < names.length; i += 50)
-  await Promise.all(names.slice(i, i + 50).map((name) => pace.serverOf(name)));
+for (let i = 0; i < names.length; i += 10)
+  await Promise.all(names.slice(i, i + 10).map((name) => pace.serverOf(name)));
 for (const url of todo) {
   const server = await pace.serverOf(new URL(url).hostname);
   const group = byServer.get(server) ?? [];
