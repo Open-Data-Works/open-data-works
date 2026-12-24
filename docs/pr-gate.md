@@ -78,23 +78,24 @@ reading each new name, add it with
 `node scripts/topic-names.mjs --add "<topic>|<name>|<kind>"`; without `--add` it prints the names
 not reviewed yet.
 
-## The turnout data
+## Reviewed texts
 
-`projects/gap-map/workers/api/src/data/voter-turnout.json` is generated JSON too. It holds the federal
-election survey's own row names, and the screen takes a few places for people. A flagged text in
-**that one file** passes only when it is, letter for letter, in
-`scripts/turnout-places-reviewed.json` (`scripts/pr-gate-turnout.mjs`). Each entry says why it is a
-place. A person is never entered. Anything else flagged there still stops the push, and secrets, ids
-and emails have no exception.
+Some files hold public names the screen takes for private people, and cannot carry `pr-gate: allow`.
+`scripts/names-reviewed.json` lists, for each such file, the exact texts we read, with a kind and why
+(`scripts/pr-gate-reviewed.mjs`). A text passes in **the file it was reviewed for** and nowhere else:
 
-## The saved essentials pages
+| File                                                        | What the texts may be                           |
+| ----------------------------------------------------------- | ----------------------------------------------- |
+| `voter-turnout.json` (the federal survey's row names)       | a place                                         |
+| `libraries.json` (library names, some named after a person) | a library                                       |
+| `essentials-verify-pilot.json` (text of government pages)   | an official, a place, an agency, ordinary words |
 
-`core/src/__tests__/fixtures/essentials-verify-pilot.json` holds the text of real government pages,
-one page a line. Private people in it read `[Name]`. What the screen still flags passes in **that one
-file** only through `scripts/essentials-names-reviewed.json` (`scripts/pr-gate-essentials.mjs`): each
-entry is an exact text with its kind (official, place, agency, ordinary words) and why. The gate takes
-those texts out and screens the rest again, so an official passes beside the office and nowhere else.
-An entry marked `alone` passes only as a whole heading. A private person is never entered.
+- A text passes as a whole string only. An entry marked `inside` may stand in a longer string: the
+  gate takes it out and screens the rest again, so an official passes beside the office and in no
+  other sentence.
+- A private person is never entered. There is no kind for one. Mask the name in the file instead.
+- Anything else flagged still stops the push. Secrets, ids and emails have no exception.
+- To add a file, add it with its kinds to `REVIEWED_FILES`. The topic file has its own rule, above.
 
 ## Before a push
 
