@@ -203,7 +203,8 @@ const onlyIds =
           .map(Number),
       );
 
-const admin = dryRun && reader !== "ai" ? null : adminClient(args);
+// Without withRetry only the paid AI call uses it: never repeated by itself, not even after an export.
+const admin = dryRun && reader !== "ai" ? null : adminClient(args, { waitExport: false });
 const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
 await (admin === null ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
 // A stopped run finishes the meetings in hand, then prints its totals and gives the marker back. A

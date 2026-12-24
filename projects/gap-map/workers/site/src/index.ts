@@ -1,6 +1,6 @@
 import { isNightlyDate, isNightlyFileName, publishedTopics } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
-import { edgeCached, keptOnFailure } from "./edge-cache.js";
+import { edgeCached, keptDuringBackup } from "./edge-cache.js";
 import { FACTS_PATH, serveFacts } from "./facts.js";
 import { FINDINGS_PATH, renderFindingsPage } from "./findings-page.js";
 import { TOPICS_FILE, TOPICS_PATH, addTopicsToSitemap, serveTopics } from "./topics-page.js";
@@ -238,7 +238,7 @@ export default {
       log.warn("edge cache failed", { error: err, error_kind: "edge_cache" });
     return edgeCached(
       request,
-      () => keptOnFailure(request, () => forward(request, env), ctx, failed),
+      () => keptDuringBackup(request, () => forward(request, env), ctx, failed),
       ctx,
       failed,
     );

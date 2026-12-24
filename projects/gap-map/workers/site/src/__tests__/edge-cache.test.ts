@@ -6,6 +6,7 @@ function stubCache() {
   const kept = new Map<string, Response>();
   const cache = {
     match: vi.fn((r: Request) => Promise.resolve(kept.get(r.url)?.clone())),
+    delete: vi.fn((r: Request) => Promise.resolve(kept.delete(r.url))),
     put: vi.fn((r: Request, res: Response) => Promise.resolve(void kept.set(r.url, res))),
   };
   vi.stubGlobal("caches", { default: cache });
@@ -13,6 +14,8 @@ function stubCache() {
 }
 const answer = (status = 200, cc = "public, max-age=60, s-maxage=300") =>
   vi.fn(() => Promise.resolve(new Response("{}", { status, headers: { "Cache-Control": cc } })));
+const backup = () =>
+  vi.fn(() => Promise.resolve(Response.json({ error_kind: "db_exporting" }, { status: 503 })));
 const call = (api: () => Promise<Response>, path: string, method = "GET") =>
   worker.fetch(new Request(`https://site.test${path}`, { method }), {
     API_SVC: { fetch: api },
@@ -70,14 +73,14 @@ describe("the last kept copy", () => {
       Promise.resolve(new Response(body, { headers: { "Cache-Control": "public, max-age=300" } })),
     );
 
-  it("stands in for a town's page and meetings while the api fails, and only then", async () => {
+  it("stands in for a town's page and meetings during the backup, and only then", async () => {
     stubCache();
     for (const path of [town, `${town}/meetings`]) {
       expect(await (await call(page("first"), path)).text()).toBe("first");
       const fresh = await call(page("second"), path);
       expect(await fresh.text()).toBe("second");
       expect(fresh.headers.get("X-Kept-Copy-From")).toBeNull();
-      const res = await call(answer(503), `${path}?x=1`);
+      const res = await call(backup(), `${path}?x=1`);
       expect(res.status).toBe(200);
       expect(await res.text()).toBe("second");
       expect(res.headers.get("X-Kept-Copy-From")).toMatch(/^\d{4}-/);
@@ -85,19 +88,26 @@ describe("the last kept copy", () => {
     }
   });
 
-  it("does not hide a 404 or a 429, and passes the failure on when there is no copy", async () => {
+  it("covers no other failure, and passes the 503 on when there is no copy", async () => {
+    stubCache();
+    await call(page("kept"), town);
+    for (const status of [429, 500, 503])
+      expect((await call(answer(status), town)).status).toBe(status);
+    expect((await call(backup(), "/v1/governments/1")).status).toBe(503);
+    expect((await call(backup(), `${town}/export`)).status).toBe(503);
+  });
+
+  it("is dropped when the page is gone", async () => {
     stubCache();
     await call(page("kept"), town);
     expect((await call(answer(404), town)).status).toBe(404);
-    expect((await call(answer(429), town)).status).toBe(429);
-    expect((await call(answer(503), "/v1/governments/1")).status).toBe(503);
-    expect((await call(answer(503), `${town}/export`)).status).toBe(503);
+    expect((await call(backup(), town)).status).toBe(503);
   });
 
   it("is not kept at the edge as a fresh answer", async () => {
     stubCache();
     await call(answer(), "/v1/search?q=daphne");
-    const api = answer(503);
+    const api = backup();
     vi.stubGlobal("caches", {
       default: {
         match: (r: Request) =>

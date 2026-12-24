@@ -1,3 +1,5 @@
+import { D1_EXPORTING_KIND } from "@gap-map/core";
+
 /**
  * Public answers kept at the edge, by address: a count or a search asked again within the api's
  * s-maxage (5 minutes, workers/api/src/shared-answers.ts) does not reach the api. The cache lives
@@ -44,18 +46,29 @@ export async function edgeCached(
   return res;
 }
 
-/** Answers kept for the minutes when the api cannot answer (the daily backup, core d1-overload.ts). */
+/** Answers kept for the minutes of the daily backup, when the api cannot answer (d1-overload.ts). */
 const KEPT_PATHS =
   /^\/v1\/(search|explore\/count|explore\/options|governments\/[A-Za-z0-9]{1,20}(\/meetings)?)$/;
-/** No older than a day, as the nightly files: a name taken out of a page is not shown for longer. */
+/** No older than a day, as the nightly files. */
 export const KEPT_SECONDS = 24 * 60 * 60;
 /** On a kept copy: when it was kept, ISO UTC. */
 export const KEPT_AT_HEADER = "X-Kept-Copy-From";
 
+async function isBackup(res: Response): Promise<boolean> {
+  if (res.status !== 503) return false;
+  const body: unknown = await res
+    .clone()
+    .json()
+    .catch(() => null);
+  return (body as { error_kind?: unknown } | null)?.error_kind === D1_EXPORTING_KIND;
+}
+
 /**
- * The api's answer; when it fails (5xx), the last good one kept at this Cloudflare location, if any.
+ * The api's answer; during the backup, the last good one kept at this Cloudflare location, if any.
+ * Never after another failure: a copy can still hold a name removed since, so it is shown for those
+ * few minutes only. A page that is gone (404) takes its copy with it.
  */
-export async function keptOnFailure(
+export async function keptDuringBackup(
   request: Request,
   load: () => Promise<Response>,
   ctx?: Pick<ExecutionContext, "waitUntil">,
@@ -79,7 +92,12 @@ export async function keptOnFailure(
     else await put;
     return res;
   }
-  if (res.status < 500) return res;
+  if (res.status === 404) {
+    const drop = cache.delete(key).catch(onError);
+    if (ctx) ctx.waitUntil(drop);
+    else await drop;
+  }
+  if (!(await isBackup(res))) return res;
   const kept = await cache.match(key).catch((err: unknown) => {
     onError(err);
     return undefined;

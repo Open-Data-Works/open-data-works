@@ -4,6 +4,8 @@
 // and is thrown at once. Every attempt that fails is logged to stderr as ONE line (status and the
 // start of the message), and counted in `retryStats` for the scripts' printed totals.
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 /**
  * Settles with `promise`, or rejects after `ms`. The timer is deliberately a normal (ref'd) one: a
  * promise that never settles, with no socket or timer left to keep Node alive, ends the process with
@@ -67,9 +69,36 @@ export function isExporting(err) {
   return /\bdb_exporting\b|long-running export/i.test(String(err?.message ?? err));
 }
 
-/** During an export a call is tried again about this often, for at most EXPORT_MAX_WAIT_MS. */
+/**
+ * During an export a call is tried again about this often, for at most EXPORT_MAX_WAIT_MS: twice the
+ * 4 minutes it took in 2026-12, and less than the run marker lives without a sign of life (core
+ * RUN_MARKER_EXPIRY_MINUTES), so a waiting run keeps its marker.
+ */
 export const EXPORT_PAUSE_MS = 60_000;
-export const EXPORT_MAX_WAIT_MS = 15 * 60_000;
+export const EXPORT_MAX_WAIT_MS = 8 * 60_000;
+
+const waiting = new AsyncLocalStorage();
+
+/**
+ * Runs `fn`, and again while the database is being exported. adminClient calls it for every request;
+ * inside withRetry only withRetry waits, because its deadline is per attempt.
+ */
+export async function waitOutExport(label, fn, { random = Math.random, pause = sleep } = {}) {
+  if (waiting.getStore()) return fn();
+  for (let waited = 0; ; ) {
+    try {
+      return await waiting.run(true, fn);
+    } catch (err) {
+      if (!isExporting(err) || waited >= EXPORT_MAX_WAIT_MS) throw err;
+      const ms = Math.round(EXPORT_PAUSE_MS * (0.5 + random() / 2));
+      waited += ms;
+      process.stderr.write(
+        `${label}: the database is being exported for its backup, waiting ${Math.round(ms / 1000)} s\n`,
+      );
+      await pause(ms);
+    }
+  }
+}
 
 export async function withRetry(
   label,
@@ -84,24 +113,18 @@ export async function withRetry(
     pause = sleep,
   } = {},
 ) {
-  let exportWaited = 0;
   for (let attempt = 1; ; attempt++) {
     try {
-      return await withDeadline(fn(), attemptMs, label);
+      // An export does not use up the tries.
+      const once = () => withDeadline(fn(), attemptMs, label);
+      return await waitOutExport(label, once, { random, pause });
     } catch (err) {
-      // An export is waited out, and does not use up the tries.
-      if (isExporting(err) && exportWaited < EXPORT_MAX_WAIT_MS) {
-        const ms = Math.round(EXPORT_PAUSE_MS * (0.5 + random() / 2));
-        exportWaited += ms;
-        process.stderr.write(
-          `${label}: the database is being exported for its backup, waiting ${Math.round(ms / 1000)} s\n`,
-        );
-        await pause(ms);
-        attempt--;
-        continue;
-      }
       const limit = isOverloaded(err) ? Math.max(tries, OVERLOADED_TRIES) : tries;
-      const last = attempt >= limit || !isTransient(err) || (!retryOverloaded && isOverloaded(err));
+      const last =
+        attempt >= limit ||
+        !isTransient(err) ||
+        isExporting(err) || // its wait is used up: another try would start it over
+        (!retryOverloaded && isOverloaded(err));
       retryStats.failedAttempts++;
       const reason = `${String(err?.message ?? err)
         .replace(/\s+/g, " ")
