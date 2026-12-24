@@ -753,7 +753,9 @@ document text; local-government copyright varies by state.
      starts the agenda load itself (`agenda-reread.mjs`, `meetings-discover.mjs`) and gives the
      marker its own name. For the first check of a new batch of links (tens of thousands) use
      `meetings-link-rounds.mjs --urls FILE --work DIR`, which keeps all of this: rounds of 20,000,
-     at most 700 a site, recorded under the marker (`--beside-agenda-load` for the exception), a
+     at most 700 a site, 2 s between requests to one server however many sites it holds
+     (`scripts/lib/server-pace.mjs`: without that, on 2026-12-23, 118 towns' shared server and
+     Squarespace began to refuse us), recorded under the marker (`--beside-agenda-load` for the exception), a
      5-minute pause when the database is busy and the end at the third, nothing from 03:35 UTC. Start
      it only when the nightly export has published; the same command resumes it.
 3. **Dry run first** (no admin key, except for Legistar and AgendaCenter; nothing written but the run marker and refusals when there is a key): `--sources sources.tsv --out DIR` with lines

@@ -14,14 +14,16 @@
 // --urls FILE sweeps those links (a JSON array) instead of a state's rows, reading nothing from the
 // api: with --dry-run --out, a sweep whose answers wait for their turn to be written. --post FILE
 // sends such a file's answers and fetches nothing; each keeps the time it was checked.
-// --dry-run fetches and classifies but posts nothing; --out writes every answer as JSON.
+// --dry-run fetches and classifies but posts nothing; --out writes every answer as JSON, --unreached
+// the links that got no turn (--host-deadline, for all sites of one server together).
 //
 // A sweep that fetches and posts takes the run marker (exit 3: another run has it). --dry-run and
 // --post do not: whoever runs those keeps them apart from other runs.
 //
 // Etiquette, never relaxed (scripts/lib/polite.mjs): our real User-Agent; robots.txt honoured
 // on every redirect hop (a link it disallows is recorded unknown/blocked_robots, not fetched); at
-// least 2 s, or the site's Crawl-delay, between any two requests to one host (robots.txt included); a bot wall is recorded unknown/blocked_waf and
+// least 2 s, or the site's Crawl-delay, between any two requests to one host (robots.txt included), and
+// 2 s between any two to one server, however many sites it has; a bot wall is recorded unknown/blocked_waf and
 // never worked around, and that host is asked no more in the run (its other links stay unchecked); so is a bot challenge served with a 200 (core classifyLinkCheck reads its
 // markers and the WAF's cf-mitigated / x-amzn-waf-action header). Only the headers and, for an
 // HTML, plain-text or untyped answer, the first 32 KB are read.
@@ -31,6 +33,7 @@ import { metRefusal } from "./lib/polite-request.mjs";
 import { refusalsRecorded, refusingSites } from "./lib/refusing-sites.mjs";
 import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
+import { serverPace } from "./lib/server-pace.mjs";
 import {
   USER_AGENT,
   allowed,
@@ -38,7 +41,6 @@ import {
   isWall,
   parseRobots,
   robotsAnswer,
-  sleep,
   MAX_CRAWL_DELAY_MS,
   MIN_DELAY_MS,
   NO_ROBOTS,
@@ -58,6 +60,7 @@ const idsFile = option(args, "ids", undefined);
 const urlsFile = option(args, "urls", undefined);
 const postFile = option(args, "post", undefined);
 const outFile = option(args, "out", undefined);
+const unreachedFile = option(args, "unreached", undefined);
 const limit = Number(option(args, "limit", "0"));
 const concurrency = Number(option(args, "concurrency", "6"));
 const HOST_DEADLINE_MS = Number(option(args, "host-deadline", "900")) * 1000;
@@ -189,28 +192,20 @@ async function fetchOnce(url) {
 
 /**
  * Robots for the URL's origin, or why it may not be fetched. Requests to one host (robots.txt and
- * http/https alike) are spaced by its delay: the next slot is claimed before sleeping, so two
- * workers whose links redirect to one host never fetch together.
+ * http/https alike) and to one server are spaced (lib/server-pace.mjs), wherever a link redirects.
  */
-const nextSlot = new Map();
-function claimSlot(host, delayMs) {
-  const slot = Math.max(Date.now(), nextSlot.get(host) ?? 0);
-  nextSlot.set(host, slot + delayMs);
-  return slot - Date.now();
-}
+const pace = serverPace({ minDelayMs: MIN_DELAY_MS });
 async function politeTurn(url) {
   const { origin, hostname } = new URL(url);
   if (!robotsByOrigin.has(origin)) {
     // robots.txt is a request to the host too: it takes a slot.
-    const wait = claimSlot(hostname, MIN_DELAY_MS);
-    if (wait > 0) await sleep(wait);
+    await pace.turn(hostname);
   }
   const robots = await robotsFor(origin);
   if (robots.unreachable) return { stop: "no_answer" };
   if (robots.wall) return { stop: "wall" };
   if (!allowed(robots, url) || robots.delayMs > MAX_CRAWL_DELAY_MS) return { stop: "robots" };
-  const wait = claimSlot(hostname, Math.max(robots.delayMs, MIN_DELAY_MS));
-  if (wait > 0) await sleep(wait);
+  await pace.turn(hostname, robots.delayMs);
   return {};
 }
 
@@ -259,13 +254,21 @@ async function check(url) {
   return { ...base, finalUrl: at }; // too many redirects: no judgement
 }
 
-// ── Sweep: hosts in parallel, one host's links one at a time ────────────────────────────────
-const byHost = new Map();
+// ── Sweep: servers in parallel, one server's links one at a time ─────────────────────────────
+// Fifty names are looked up at a time: a round has a thousand.
+const byServer = new Map();
+const names = [...new Set(todo.map((url) => new URL(url).hostname))];
+for (let i = 0; i < names.length; i += 50)
+  await Promise.all(names.slice(i, i + 50).map((name) => pace.serverOf(name)));
 for (const url of todo) {
-  const host = new URL(url).hostname;
-  byHost.set(host, [...(byHost.get(host) ?? []), url]);
+  const server = await pace.serverOf(new URL(url).hostname);
+  const group = byServer.get(server) ?? [];
+  if (group.length === 0) byServer.set(server, group);
+  group.push(url);
 }
-const hosts = [...byHost.values()];
+const servers = [...byServer.values()];
+/** Links that got no turn before their server's time was up (--unreached FILE). */
+const unreached = [];
 const buffer = [];
 const totals = {
   live: 0,
@@ -306,9 +309,9 @@ function flush(all = false) {
 }
 
 await Promise.all(
-  Array.from({ length: Math.min(concurrency, hosts.length) }, async () => {
-    while (hosts.length > 0) {
-      const group = hosts.shift();
+  Array.from({ length: Math.min(concurrency, servers.length) }, async () => {
+    while (servers.length > 0) {
+      const group = servers.shift();
       const deadline = Date.now() + HOST_DEADLINE_MS;
       for (const [i, url] of group.entries()) {
         if (url.length > 2000) {
@@ -316,7 +319,8 @@ await Promise.all(
           continue;
         }
         if (Date.now() > deadline) {
-          totals.notReached += group.length - i; // left unchecked: still held
+          unreached.push(...group.slice(i)); // left unchecked: still held
+          totals.notReached += group.length - i;
           break;
         }
         const seen = await check(url);
@@ -352,6 +356,7 @@ if (postFile) for (const a of JSON.parse(readFileSync(postFile, "utf8"))) keep(a
 flush(true);
 await postChain;
 heartbeat.stop();
+if (unreachedFile) writeFileSync(unreachedFile, JSON.stringify(unreached));
 if (outFile) writeFileSync(outFile, JSON.stringify(answers, null, 1));
 const reasons = {};
 for (const a of answers)

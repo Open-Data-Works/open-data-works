@@ -145,7 +145,7 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
     expect(waiting.stderr).toContain("meetings-load.mjs has been running");
     expect(posts).toEqual([]);
     await endRunMarker(markers().db, otherRun, new Date());
-    writeFileSync(join(dir, "work/state.json"), '{"pending":[],"asked":[]}');
+    writeFileSync(join(dir, "work/state.json"), '{"pending":[]}');
     expect((await start([])).code).toBe(0);
     expect(recorded()).toEqual([link(14)]);
     expect(readdirSync(join(dir, "work"))).toContain("round-1.json.recorded");

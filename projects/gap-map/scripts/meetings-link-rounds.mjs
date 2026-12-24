@@ -161,7 +161,7 @@ const run = (script, childArgs) =>
 let beside = args.includes("--beside-agenda-load");
 const stateFile = join(work, "state.json");
 if (!existsSync(stateFile))
-  write(stateFile, { pending: JSON.parse(readFileSync(urlsFile, "utf8")), asked: [] });
+  write(stateFile, { pending: JSON.parse(readFileSync(urlsFile, "utf8")) });
 const leaveOutFile = option(args, "leave-out", undefined);
 const leaveOut = new Set(
   leaveOutFile ? JSON.parse(readFileSync(leaveOutFile, "utf8")).map(siteHostOf) : [],
@@ -215,19 +215,24 @@ while (going) {
   write(takeFile, take);
   const { code } = await run("meetings-link-sweep.mjs", [
     ...["--urls", takeFile, "--dry-run", "--out", `${file}.part`],
-    ...["--concurrency", String(concurrency), "--host-deadline", String(HOST_DEADLINE_S)],
+    ...[
+      "--unreached",
+      `${file}.unreached`,
+      "--concurrency",
+      String(concurrency),
+      "--host-deadline",
+      String(HOST_DEADLINE_S),
+    ],
   ]);
   if (!existsSync(`${file}.part`)) {
     if (Date.now() < STOP) process.exitCode = code || 1;
     break;
   }
   if (code !== 0) process.exitCode = 1; // a refusal not written down: the sweep said which
-  // A link that got no turn (its host's time was up, or it refused us) is asked once more, no more.
-  const answered = new Set(read(`${file}.part`).map((a) => a.url));
-  const asked = new Set(state.asked);
-  const again = take.filter((u) => !answered.has(u) && !asked.has(u));
+  // A link that got no turn waits for another round; one whose site refused us does not.
+  const none = read(`${file}.part`).length === 0;
+  write(stateFile, { pending: [...rest, ...read(`${file}.unreached`)] });
   renameSync(`${file}.part`, file);
-  write(stateFile, { pending: [...rest, ...again], asked: [...asked, ...again] });
-  going = await record();
+  going = (await record()) && !(none && read(`${file}.unreached`).length > 0);
 }
 log(`done; ${read(stateFile).pending.length} links left`);
