@@ -74,7 +74,12 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
       if (req.url === "/robots.txt") res.statusCode = 404;
       else if (req.url === "/refused") res.statusCode = 403;
       else if (req.url === "/none") res.statusCode = 500;
-      else res.setHeader("content-type", "application/pdf");
+      else if (req.url === "/challenge.pdf") {
+        res.setHeader("content-type", "text/html");
+        res.setHeader("cf-mitigated", "challenge");
+        res.end("<title>One moment</title>");
+        return;
+      } else res.setHeader("content-type", "application/pdf");
       res.end();
     });
     await new Promise<void>((r) => server.listen(0, "0.0.0.0", r));
@@ -136,6 +141,27 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
     expect(left()).toEqual([link(13)]);
     expect(asked.filter((a) => a.startsWith("127.0.0.13"))).toEqual([]);
     expect(await other("another.mjs")).toMatchObject({ held: true });
+  });
+
+  it("keeps the proof of each refusal: marker, size, WAF header and page", async () => {
+    const r = await start([link(20, "/challenge.pdf"), link(21, "/refused"), link(22)]);
+    expect(r.code, r.stderr).toBe(0);
+    const proof = readFileSync(join(dir, "work/refusals.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .sort((a, b) => String(a.url).localeCompare(String(b.url)));
+    expect(proof).toMatchObject([
+      {
+        url: link(20, "/challenge.pdf"),
+        http_status: 200,
+        waf_action: "challenge",
+        marker: "waf challenge",
+        chars: 25,
+        body: "<title>One moment</title>",
+      },
+      { url: link(21, "/refused"), http_status: 403, waf_action: null, marker: "status 403" },
+    ]);
   });
 
   it("waits for another run's marker to record, and resumes a round that was not recorded", async () => {

@@ -975,6 +975,7 @@ export type {
 export {
   nextLinkRound,
   nothingNew,
+  refusalMarker,
   LINK_RECHECK_AGE_DAYS,
   MAX_EXTRACTION_LINK_IDS,
   extractionLinks,
