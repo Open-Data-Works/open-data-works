@@ -227,7 +227,7 @@ Sources: [AJC Sail](https://www.ajc.com/business/2026/04/coweta-votes-to-turn-th
   the 2026-12-03 re-run (ids and decisions only; agenda titles stay out of git).
 - `evidence.csv`: 157 verified items (state, government, gov_id, class, item, date, official link, source file, quote). Input to the combined file.
 - Raw hits (`hits.jsonl`, ~5,100 rows) are not committed: they quote residents' public comments. Quotes in `evidence.csv` are trimmed to the official text, and residents' names and addresses are removed.
-- `sweep.mjs`: the search. `verify.py`: re-fetch and confirm. `digest.py`, `cat.py`: grouping and filters.
+- Kept as a record, not to be run again: `sweep.mjs`: the search. `verify.py`: re-fetch and confirm. `digest.py`, `cat.py`: grouping and filters.
 
 ## Follow-up: deals named only by the company (2026-12-02)
 

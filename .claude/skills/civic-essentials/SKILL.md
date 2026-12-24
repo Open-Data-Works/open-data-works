@@ -61,6 +61,8 @@ re-derives `government_essentials`:
   count), or the page's own title/headings name the category, or ≥ 3 body mentions, or the
   address names it and the page mentions it once. Site navigation, header and footer are
   stripped first, so a menu entry never confirms a page.
+  Dated agendas or minutes in a page's drop-down lists count too (`listedMeetingDocuments`, three or more;
+  Schoharie County NY's document pages for its towns, 2026-12-24).
 - **rejected** — 404/410, a soft 404, or readable content with no sign of the category. A
   vendor's "nothing here" answer is a soft 404 even on a portal address (`VENDOR_EMPTY_SHELLS`,
   `essentials-verify.ts`): Legistar answers 200 "Invalid parameters!" on every path of a
@@ -276,7 +278,7 @@ confirmed before 2026-12-02, `budget-guards-2026-12`), strict (ops 28, elections
 confirmed before 2026-12-16, `strict-guards-2026-12`), with News Flash listings (ops 31,
 `newsflash-2026-12`) drained before strict. A cohort row on a host that blocks the Worker
 (CivicClerk, Legistar: `WORKER_BLOCKED_HOST_RE`) is logged `skipped_worker_blocked` and never
-sent to the cron; recheck those with `essentials-verify.mjs` from a session. A location already requeued under the cohort's
+sent to the cron, nor to a session: a refusal is final for every reader (`core/src/site-refusals.ts`). A location already requeued under the cohort's
 reason, by hand or by the cron, is not listed again; an address verification refuses is logged
 `skipped_refused` under the same reason and left alone. A cohort found empty is not read again for
 `COHORT_RECHECK_HOURS` (24; flow `essentials_requeue_cohort`): each read costs the whole category. It logs `essentials auto-requeue tick`
@@ -351,6 +353,12 @@ of tries: the site then holds no crawl reading, like any walled site (research r
 search results). `essentials-recrawl-scope` lists only sites never requested for their current
 website, so re-running it after a batch never re-sends (and re-supersedes) finished sites. The re-crawl records its own guesses and absences like any
 crawl; earlier locations keep their verdicts (a URL already proposed is not proposed twice).
+
+**Links are read from the page's `<base href>`** (`pageBaseUrl`, `core/src/html.ts`, 2026-12-24). Until
+then the crawler read them from the page's own folder, so on sites that declare a base (Revize) every
+link of a page below the root was a 404 (`/townships/evart/new_residents/…`). Sites to crawl again: those
+with a rejected `.php` location found on a page below the root. Never resolve a page's links with
+`new URL(href, pageUrl)`.
 
 A fix SQL cannot see needs its list built another way. For the page-size cut (`compactHtml`,
 Nov 2026: a page over `MAX_PAGE_CHARS` used to lose every link behind a huge inline `<head>`), the
@@ -1366,8 +1374,13 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    after its name screen): never retry it another way. It is one `flow_runs` row, flow
    `platform_refusal`, subject the platform; no source gets a failure, a hold or a mark for it, and
    their pages keep their honest last-read date. A client's own refusal is recorded only once the
-   platform has answered another client after it. A 401 or 403 on a vendor host's robots.txt is a
-   refusal too; for Legistar and AgendaCenter it is still read as "no rules" (but `agenda-items-load.mjs` leaves such
+   platform has answered another client after it. **Legistar** is one host for all its clients
+   (`core/src/client-refusals.ts`): a client that answers 401 or 403 is written down at once and left
+   alone by every reader for 30 days, and 5 different clients in one run, any 429 or a refused
+   robots.txt close the host to every reader for 24 hours. The queues leave them out, and each loader
+   reads `GET /admin/meetings/client-refusals` first (no api key: Legistar is not asked). A refusal
+   found in the log later: `POST /admin/meetings/client-refusal` with its time in `at`. A 401 or 403 on a vendor host's robots.txt is a
+   refusal too; for AgendaCenter it is still read as "no rules" (but `agenda-items-load.mjs` leaves such
    an AgendaCenter site alone: `robots_refused`), and each run prints how
    robots.txt answered per platform and names the hosts that refused it but served the page. A meeting that keeps failing, or
    that CivicClerk keeps listing with no agenda (`no_agenda`) or not at all (`not_listed`; both logged with status `no_agenda`, not as failures), is

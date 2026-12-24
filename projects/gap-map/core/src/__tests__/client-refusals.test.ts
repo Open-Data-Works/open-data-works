@@ -1,0 +1,249 @@
+// One Legistar client that refuses us is left alone by every reader for 30 days, and the vendor's own
+// refusal closes the host for a day. A new queue of Legistar work belongs in QUEUES.
+import { describe, expect, it } from "vitest";
+import { listAgendaMeetings, listPendingRollcalls } from "../agenda-items.js";
+import {
+  CLIENT_REFUSAL_FLOW,
+  CLIENT_REFUSAL_STATUSES,
+  loadClientRefusals,
+  parseClientRefusal,
+  recordClientRefusal,
+  releaseClients,
+} from "../client-refusals.js";
+import { listDueMeetingSources } from "../meetings-reload.js";
+import { listMeetingSources } from "../meetings.js";
+import { legistarRosterClients } from "../official-terms.js";
+import {
+  CLIENTS_TO_STOP,
+  REFUSALS_TO_STOP_KNOWN,
+  REFUSALS_TO_STOP_NEW,
+  RefusalStop,
+  parsePlatformRefusal,
+  recordPlatformRefusal,
+} from "../platform-refusal.js";
+import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+
+const NOW = new Date("2026-12-24T12:00:00Z");
+const HOUR = 3_600_000;
+const later = (hours: number) => new Date(NOW.getTime() + hours * HOUR);
+const script = "x.mjs";
+
+/** Two Legistar clients and a CivicClerk one, each with a meeting and a vote still to read. */
+async function clients() {
+  const { db, sqlite } = await migratedD1();
+  seedGovernments(sqlite, [{ id: "1", name: "TOWN OF X", state: "NY", county: "ALBANY" }]);
+  sqlite.exec(`
+    INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
+      VALUES (900, 'x', 'x', 'x', 'x', 1, 'x');
+    INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+      VALUES (10, '1', 'https://x.example/', 'directory', '2026-10-01', 'accepted');
+    INSERT OR REPLACE INTO government_websites (government_id, website_url, status, candidate_id, updated_at)
+      VALUES ('1', 'https://x.example/', 'found', 10, '2026-10-08')`);
+  const add = (id: number, platform: string, tenant: string) =>
+    sqlite.exec(`
+      INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+          host_kind, method, found_at, verdict)
+        VALUES (${id}, '1', 10, 'meetings', 'https://${tenant}.example/', 'vendor', 'strong_label', '2026-10-14', 'confirmed');
+      INSERT INTO meeting_sources (id, government_id, website_candidate_id, essential_location_id, platform, tenant, portal_url, status, created_at)
+        VALUES (${id}, '1', 10, ${id}, '${platform}', '${tenant}', 'https://${tenant}.example/', 'active', 'x');
+      INSERT INTO meetings (id, meeting_source_id, government_id, platform, vendor_event_id, meeting_date, snapshot_id, first_seen_at, updated_at)
+        VALUES (${id}, ${id}, '1', '${platform}', '${id}', '2026-12-01', 900, 'x', 'x');
+      INSERT INTO agenda_items (meeting_id, government_id, platform, vendor_item_id, title, outcome, snapshot_id, first_seen_at, updated_at)
+        VALUES (${id}, '1', '${platform}', 'i${id}', 'An item', 'passed', 900, 'x', 'x')`);
+  add(1, "legistar", "ShutTown");
+  add(2, "legistar", "good");
+  add(3, "civicclerk", "clerk");
+  return { db, sqlite };
+}
+type Db = Awaited<ReturnType<typeof clients>>["db"];
+const refuse = (db: Db, client: string, at: string | null = null) =>
+  recordClientRefusal(db, { platform: "legistar", client, reason: "wall_403", script, at }, NOW);
+const vendorStop = async (db: Db, passed_on: string[] = []) => {
+  const input = parsePlatformRefusal({
+    platform: "legistar",
+    script,
+    refusals: ["good", "b", "c"].map((tenant) => ({ tenant, reason: "wall_403" })),
+    passed_on,
+  });
+  if ("error" in input) throw new Error(input.error);
+  await recordPlatformRefusal(db, input, NOW);
+  await releaseClients(db, input, NOW);
+};
+
+/** Each hands a loader work at Legistar clients: the clients it lists. */
+const QUEUES: Record<string, (db: Db, now: Date) => Promise<string[]>> = {
+  listMeetingSources: async (db, now) =>
+    (await listMeetingSources(db, { now })).map((s) => s.tenant),
+  listDueMeetingSources: async (db, now) =>
+    (await listDueMeetingSources(db, { now })).map((s) => s.tenant),
+  legistarRosterClients: async (db, now) =>
+    (await legistarRosterClients(db, { openAt: now })).map((c) => c.client),
+  listAgendaMeetings: async (db, now) =>
+    (
+      await listAgendaMeetings(db, {
+        ...{ now, platform: null, state: null, since: "2026-11-01", until: "2026-12-20" },
+        ...{ pendingOnly: false, afterId: 0, limit: 50 },
+      })
+    ).map((m) => m.tenant),
+  listPendingRollcalls: async (db, now) =>
+    (
+      await listPendingRollcalls(
+        db,
+        { state: null, since: null, until: null, afterId: 0, limit: 50 },
+        now,
+      )
+    ).map((r) => r.tenant),
+};
+
+describe.each(Object.entries(QUEUES))("%s", (_, queue) => {
+  it("leaves out a client that refused us, for 30 days", async () => {
+    const { db } = await clients();
+    expect(await queue(db, NOW)).toEqual(expect.arrayContaining(["ShutTown", "good"]));
+    await refuse(db, "shuttown");
+    const open = await queue(db, later(29 * 24));
+    expect(open).toContain("good");
+    expect(open).not.toContain("ShutTown");
+    expect(await queue(db, later(31 * 24))).toContain("ShutTown");
+  });
+  it("lists no Legistar client for a day after the vendor refused, and the others all the time", async () => {
+    const { db } = await clients();
+    const others = (await queue(db, NOW)).filter((t) => t === "clerk");
+    await vendorStop(db);
+    expect(await queue(db, later(23))).toEqual(others);
+    expect(await queue(db, later(25))).toContain("good");
+  });
+});
+
+describe("the stored state", () => {
+  it("names the closed clients and the closed host, with their ends", async () => {
+    const { db } = await clients();
+    await refuse(db, "ShutTown", later(-48).toISOString());
+    expect(await loadClientRefusals(db, NOW)).toEqual({
+      closed: [],
+      clients: [{ platform: "legistar", client: "shuttown", until: later(28 * 24).toISOString() }],
+    });
+    await vendorStop(db);
+    expect((await loadClientRefusals(db, NOW)).closed).toEqual([
+      { platform: "legistar", until: later(24).toISOString() },
+    ]);
+  });
+
+  it("does not keep a client closed for the vendor's refusal, only for its own", async () => {
+    const { db, sqlite } = await clients();
+    await refuse(db, "good");
+    await refuse(db, "ShutTown");
+    await vendorStop(db, ["good"]);
+    const { clients: closed } = await loadClientRefusals(db, NOW);
+    expect(closed.map((c) => c.client)).toEqual(["shuttown"]);
+    expect(await QUEUES["listMeetingSources"]!(db, later(25))).toContain("good");
+    const statuses = sqlite
+      .prepare("SELECT DISTINCT status FROM flow_runs WHERE flow = ? ORDER BY status")
+      .all(CLIENT_REFUSAL_FLOW);
+    expect(statuses.map((r) => r["status"])).toEqual([...CLIENT_REFUSAL_STATUSES]);
+  });
+
+  it("takes a client's refusal on a shared host only", () => {
+    const body = { platform: "legistar", client: "a", reason: "wall_403", script };
+    expect(parseClientRefusal(body, NOW)).toEqual({ ...body, at: null });
+    const at = later(-1).toISOString();
+    expect(parseClientRefusal({ ...body, at }, NOW)).toEqual({ ...body, at });
+    for (const bad of [
+      null,
+      { ...body, platform: "civicclerk" },
+      { ...body, client: "a/b" },
+      { ...body, reason: "http_500" },
+      { ...body, script: "" },
+      { ...body, at: later(1).toISOString() },
+      { ...body, at: "soon" },
+    ])
+      expect(parseClientRefusal(bad, NOW)).toHaveProperty("error");
+  });
+});
+
+describe("a run on a shared host", () => {
+  const run = () => {
+    const wrote: string[] = [];
+    const s = new RefusalStop({
+      onClient: (_, client, reason) => Promise.resolve(void wrote.push(`${client} ${reason}`)),
+      onStop: () => Promise.resolve(void wrote.push("stop")),
+    });
+    return { s, wrote };
+  };
+
+  it("writes a client down at its first refusal and asks it nothing more", async () => {
+    const { s, wrote } = run();
+    s.note("legistar", "Shut", "wall_403");
+    await s.settle();
+    s.note("legistar", "good", null);
+    s.note("legistar", "shut", "wall_403");
+    await s.settle();
+    expect(wrote).toEqual(["Shut wall_403"]);
+    expect([s.refused("legistar", "SHUT"), s.refused("legistar", "good")]).toEqual([true, false]);
+    expect(s.stopped("legistar")).toBe(false);
+  });
+
+  it("stops at the fifth client of the run, answers between them or not", async () => {
+    const { s, wrote } = run();
+    for (let i = 1; i <= CLIENTS_TO_STOP; i++) {
+      expect(s.stopped("legistar")).toBe(false);
+      s.note("legistar", `c${i}`, "wall_403", REFUSALS_TO_STOP_KNOWN);
+      if (i < CLIENTS_TO_STOP) s.note("legistar", "good", null);
+    }
+    await s.settle();
+    expect(s.stopped("legistar")).toBe(true);
+    expect(wrote.at(-1)).toBe("stop");
+    // Each refused between answers: their own refusals, so they stay closed.
+    expect(s.passedOn("legistar")).toEqual([]);
+  });
+
+  it.each(["wall_429", "robots_wall_403"])("stops at one %s, closing no client", async (reason) => {
+    const { s, wrote } = run();
+    s.note("legistar", "a", reason);
+    await s.settle();
+    expect(s.stopped("legistar")).toBe(true);
+    expect(wrote).toEqual(["stop"]);
+  });
+
+  it("names the clients that only passed on the vendor's refusal", () => {
+    const { s } = run();
+    for (const c of ["a", "b", "c"]) s.note("legistar", c, "wall_403");
+    expect(s.stopped("legistar")).toBe(true);
+    expect(s.passedOn("legistar")).toEqual(["a", "b", "c"]);
+  });
+
+  it("does not call a client nobody has read yet one that only passed it on", () => {
+    const { s } = run();
+    for (const c of ["a", "b", "c", "d", "e"])
+      s.note("legistar", c, "wall_401", REFUSALS_TO_STOP_NEW);
+    expect(s.stopped("legistar")).toBe(true);
+    expect(s.passedOn("legistar")).toEqual([]);
+  });
+
+  it("writes nothing down for a challenge page: it is not the client that answered", async () => {
+    const { s, wrote } = run();
+    s.note("legistar", "a", "wall_200");
+    await s.settle();
+    expect(wrote).toEqual([]);
+    // This run asks it nothing more all the same.
+    expect(s.refused("legistar", "a")).toBe(true);
+  });
+
+  it("says who was left alone, for the daily reports", () => {
+    const { s } = run();
+    s.leave("legistar", "a");
+    s.leave("legistar", "b");
+    expect(s.leftAlone()).toEqual(["legistar (2 clients)"]);
+    s.leave("legistar");
+    expect(s.leftAlone()).toEqual(["legistar"]);
+  });
+
+  it("asks nobody who refused an earlier run", () => {
+    const { s } = run();
+    s.leave("legistar", "Shut");
+    expect(s.refused("legistar", "shut")).toBe(true);
+    s.leave("legistar");
+    expect(s.stopped("legistar")).toBe(true);
+    // Not this run's stop: nothing to record at its end.
+    expect(s.platforms()).toEqual([]);
+  });
+});

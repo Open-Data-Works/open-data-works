@@ -11,6 +11,7 @@
 //   storeRosterAnswer   — one raw answer page into R2 + source_snapshots (no shaping).
 //   shapeLegistarTerms  — official_terms from the client's latest stored pages only (no request
 //                         to Legistar). Dates exactly as stated; an end date is never inferred.
+import { clientOpenSql } from "./client-refusals.js";
 import { normalizeOfficialName, isNotAPerson } from "./officials.js";
 import { sha256Hex } from "./sources.js";
 import {
@@ -242,14 +243,19 @@ export function parseRosterAnswerPost(body: unknown): RosterAnswerInput {
   };
 }
 
-/** The Legistar clients the meetings index reads, with the governments each one serves. */
+/**
+ * The Legistar clients the meetings index reads, with the governments each one serves. `openAt`: only
+ * those that may be asked then (client-refusals.ts).
+ */
 export async function legistarRosterClients(
   db: D1Database,
+  opts: { openAt?: Date } = {},
 ): Promise<{ client: string; governmentIds: string[] }[]> {
   const { results } = await db
     .prepare(
-      `SELECT tenant, group_concat(DISTINCT government_id) govs FROM meeting_sources
-       WHERE platform = 'legistar' GROUP BY tenant ORDER BY tenant`,
+      `SELECT tenant, group_concat(DISTINCT government_id) govs FROM meeting_sources ms
+       WHERE platform = 'legistar' ${opts.openAt ? `AND ${clientOpenSql("ms", opts.openAt)}` : ""}
+       GROUP BY tenant ORDER BY tenant`,
     )
     .all<{ tenant: string; govs: string }>();
   return results.map((r) => ({ client: r.tenant, governmentIds: r.govs.split(",").sort() }));

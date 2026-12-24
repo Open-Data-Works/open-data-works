@@ -17,6 +17,8 @@ import {
   WASTEWATER_MAX_BYTES,
   WASTEWATER_SOURCE,
 } from "./epa-wastewater.js";
+import { LIBRARY_MAX_BYTES, LIBRARY_SOURCE } from "./libraries.js";
+import { TURNOUT_MAX_BYTES, TURNOUT_SOURCE } from "./voter-turnout.js";
 import { GRANTS_MAX_BYTES, GRANTS_SOURCE } from "./federal-grants.js";
 import { NBI_MAX_BYTES, NBI_SOURCE } from "./nbi.js";
 import { sha256Hex } from "./sources.js";
@@ -89,6 +91,8 @@ export const DATASET_ARCHIVE_SOURCES = {
   [EPA_SDWA_SOURCE]: { maxBytes: EPA_SDWA_MAX_BYTES },
   [NBI_SOURCE]: { maxBytes: NBI_MAX_BYTES },
   [GRANTS_SOURCE]: { maxBytes: GRANTS_MAX_BYTES },
+  [TURNOUT_SOURCE]: { maxBytes: TURNOUT_MAX_BYTES },
+  [LIBRARY_SOURCE]: { maxBytes: LIBRARY_MAX_BYTES },
   [WASTEWATER_SOURCE]: { maxBytes: WASTEWATER_MAX_BYTES },
   [WASTEWATER_BUILT_SOURCE]: { maxBytes: WASTEWATER_BUILT_MAX_BYTES },
 } as const;

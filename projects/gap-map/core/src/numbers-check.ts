@@ -13,6 +13,8 @@ import { NBI_MERGED_GOVERNMENTS } from "./nbi.js";
 import { readNumbers, type NumberCard, type NumberDataset, type NumberPlace } from "./numbers.js";
 import type { BundledFiles, Cell, Row } from "./profile-section.js";
 import { displayName } from "./public-site.js";
+import { libraryFacts, plainName } from "./libraries.js";
+import { TURNOUT_CITY_BOARDS } from "./voter-turnout.js";
 
 export const NUMBERS_CHECK_BAR = 0.95;
 /** A record needs this many judged values in all, and this many for each dataset it covers. */
@@ -108,6 +110,20 @@ const firstPlant = (label: string, question: string): NumberAsk => ({
   kind: "i_of_n",
   shown: detail(label),
 });
+const TURNOUT_ASKS = [
+  num("People who voted", "How many people cast a ballot that was counted, November 5, 2024"),
+  num("Registered voters", "How many people were registered and eligible to vote, in total"),
+];
+const LIBRARY_ASKS: NumberAsk[] = [
+  {
+    value: "Library",
+    question:
+      "The library this government runs: its name exactly as in the file. Answer missing if the file has none that is clearly its own",
+    kind: "text",
+    shown: detail("Library"),
+  },
+  num("Visits", "Library visits in the year"),
+];
 const SEWAGE_ASKS = [
   num("Sewage plants", "How many active sewage plant permits this government holds"),
   num(
@@ -349,6 +365,143 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "EPA's SDWA download (SDWIS). The violations file repeats a violation once per enforcement action: count distinct violation ids.",
       "Five years: the compliance period began in the five years that end with the file's quarter (SUBMISSIONYEARQUARTER). Health-based: IS_HEALTH_BASED_IND is Y. Still open: status Unaddressed or Addressed.",
       "Lead: the newest 90th percentile result (PB90) by sampling end date, in mg/L.",
+    ],
+  },
+  turnout: {
+    frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') area,
+        json_extract(j.value, '$[1]') inactive
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    // Only counts the card shows: a held or missing one has nothing to compare.
+    frameInput: ({ turnout }) =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(turnout?.governments ?? {})
+            .filter(
+              ([id, t]) =>
+                !turnout?.held[id] && typeof t[0] === "number" && typeof t[1] === "number",
+            )
+            .map(([id, t]) => [
+              id,
+              [
+                id in TURNOUT_CITY_BOARDS ? "board" : t[5].length > 1 ? "parts" : "one",
+                typeof t[3] === "number" ? 1 : 0,
+              ],
+            ]),
+        ),
+      ),
+    context: [],
+    strata: [
+      { id: "county", when: "gov_type = 'county' AND area = 'one'", n: 20, asks: TURNOUT_ASKS },
+      { id: "city", when: "gov_type = 'municipal' AND area = 'one'", n: 24, asks: TURNOUT_ASKS },
+      { id: "town", when: "gov_type = 'township' AND area = 'one'", n: 30, asks: TURNOUT_ASKS },
+      {
+        id: "inactive",
+        when: "inactive = 1 AND area = 'one'",
+        n: 14,
+        asks: [num("Of those, inactive", "How many registered voters were inactive")],
+      },
+      { id: "own election board", when: "area = 'board'", n: 8, asks: TURNOUT_ASKS },
+      { id: "rows added up", when: "area = 'parts'", n: 8, asks: TURNOUT_ASKS },
+      {
+        id: "merged city and county",
+        when: `government_id IN (${Object.keys(NBI_MERGED_GOVERNMENTS)
+          .map((x) => `'${x}'`)
+          .join(", ")})`,
+        n: 6,
+        asks: TURNOUT_ASKS,
+      },
+    ],
+    rules: [
+      "Use the EAC's 2024 Election Administration and Voting Survey file: one row per election jurisdiction. A1a is all registered and eligible voters, A1b active, A1c inactive, F1a all voters whose ballot was counted. The codebook names every column.",
+      "Find the government's own row by its name, state and county. FIPSCode is ten digits when padded with zeros on the left: state, county, then town. It can be wrong, so the name decides.",
+      "Most states report by county. Connecticut, Maine, Massachusetts, New Hampshire, Rhode Island, Vermont and Wisconsin report by city and town. Wisconsin names each row with its kind and county: the Town of X is not the Village of X.",
+      "A city merged with its county takes the county's row. Some cities have a row of their own beside their county's (Chicago, Rockford): use the city's row for the city and the county's row for the county, and add nothing.",
+      "A city split into wards has one row per ward: add them up. New York City is the sum of its five counties.",
+      "Copy the counts as they are, also when they look odd.",
+    ],
+  },
+  libraries: {
+    frame: `SELECT j.key government_id, g.gov_type, g.name, json_extract(j.value, '$[0]') own_name,
+        json_extract(j.value, '$[1]') lent, json_extract(j.value, '$[2]') spent, json_extract(j.value, '$[3]') local,
+        json_extract(j.value, '$[4]') libraries
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    // Only libraries that reported their visits: a missing number has nothing to compare.
+    frameInput: ({ libraries }) =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.keys(libraries?.governments ?? {}).flatMap((id) => {
+            const f = libraryFacts(libraries!, id)!;
+            const has = (n: "lent" | "spent" | "local"): 0 | 1 =>
+              typeof f.numbers[n] === "number" ? 1 : 0;
+            return typeof f.numbers.visits === "number"
+              ? [
+                  [
+                    id,
+                    [
+                      plainName(f.names[0]!),
+                      has("lent"),
+                      has("spent"),
+                      has("local"),
+                      f.names.length,
+                    ],
+                  ],
+                ]
+              : [];
+          }),
+        ),
+      ),
+    context: [],
+    strata: [
+      { id: "county", when: "gov_type = 'county' AND libraries = 1", n: 14, asks: LIBRARY_ASKS },
+      { id: "city", when: "gov_type = 'municipal' AND libraries = 1", n: 16, asks: LIBRARY_ASKS },
+      { id: "town", when: "gov_type = 'township' AND libraries = 1", n: 16, asks: LIBRARY_ASKS },
+      {
+        id: "not named for its place",
+        when: "libraries = 1 AND instr(own_name, upper(substr(name, instr(name, ' OF ') + 4))) = 0",
+        n: 14,
+        asks: LIBRARY_ASKS,
+      },
+      {
+        id: "lent",
+        when: "lent = 1 AND libraries = 1",
+        n: 10,
+        asks: [
+          num("Books and other physical items lent", "Physical items lent in the year (PHYSCIR)"),
+        ],
+      },
+      {
+        id: "spent",
+        when: "spent = 1 AND libraries = 1",
+        n: 10,
+        asks: [num("Spent to run it", "Total operating spending, in dollars (TOTOPEXP)")],
+      },
+      {
+        id: "local money",
+        when: "local = 1 AND libraries = 1",
+        n: 10,
+        asks: [
+          num(
+            "Income from local government",
+            "Operating revenue from local government, in dollars (LOCGVT)",
+          ),
+        ],
+      },
+      {
+        id: "several added up",
+        when: "libraries > 1",
+        n: 4,
+        asks: [
+          num("Visits", "Visits in the year to all the libraries this government runs, added up"),
+        ],
+      },
+    ],
+    rules: [
+      "Use the FY 2024 Public Libraries Survey, the file of library systems (PLS_FY24_AE_pud24i.csv): one row per library system. The guide names every column.",
+      "Find the library that this government itself runs. C_LEGBAS is the legal basis: CI is a city, town or township, CO a county. Any other basis (a district, a school district, a nonprofit, several governments) is not this government's own.",
+      "LSAGEOID says whom a library serves, not who runs it, and can be another town's code. Look at the library's name, its city (CITY), its county (CNTY) and the legal basis together.",
+      "A township and a city can share a name in one county. Say missing when you cannot tell whose library it is.",
+      "A flag column (F_...) that starts with R or E means the library reported the number. Any other flag means the survey's authors filled it in: then answer missing.",
+      "Copy the numbers as they are, also when they look odd.",
     ],
   },
   sewage: {

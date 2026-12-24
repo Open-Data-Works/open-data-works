@@ -12,6 +12,7 @@
  * so no migration; its (flow, subject_id, id) index serves "the latest check of these URLs".
  * @module
  */
+import { isRefusalStatus } from "./site-refusals.js";
 import {
   classifyDocText,
   latestDocTexts,
@@ -222,7 +223,7 @@ export function classifyLinkCheck(r: LinkResponse): {
 } {
   if (r.robotsBlocked) return { status: "unknown", reason: "blocked_robots" };
   if (r.httpStatus === null) return { status: "unknown", reason: "no_answer" };
-  if (r.wall || [401, 403, 429].includes(r.httpStatus) || isChallenge(r)) {
+  if (r.wall || isRefusalStatus(r.httpStatus) || isChallenge(r)) {
     return { status: "unknown", reason: "blocked_waf" };
   }
   if (r.httpStatus === 404) return { status: "dead", reason: "not_found" };

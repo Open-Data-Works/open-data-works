@@ -16,6 +16,11 @@ by-hand privacy and safety pass, not the reviewer's judgment.
 | `email`  | an address that is not `contact@opendataworks.org`, `exports@mail.opendataworks.org`, on `example.*`, `.test`, `.invalid`, `users.noreply.github.com`, or a redaction placeholder (`name.removed@`, `someone@`) | use an `example.*` address                                    |
 | `name`   | in a test, fixture or data file (`__tests__/`, `fixtures/`, `data/`, `*.test.*`, `.csv`, `.tsv`, `.jsonl`, `.sql`), a quoted string or cell that core's private-name screen (`screenTitle`) flags               | use a synthetic name, or mask the real one                    |
 
+For `name`, the gate reads the text between any two quotes on a line, so a quote before it cannot
+hide a name, and every cell of a CSV or TSV row. Unquoted cells in `docs/research/` are left to the
+next check, which reads them against its reviewed list. It works line by line: a string that starts
+on one line and ends on another is not read.
+
 Output names the rule, file and line, never the matched text, so a leaked value is not copied into
 the CI log.
 
@@ -65,20 +70,32 @@ while its quotes name places and firms the screen takes for people ("Ann Arbor")
   (`topic-pages.mjs --check`), so a hand edit gets no exception;
 - the topic and name are in `scripts/topic-names-reviewed.json`: a hash and what it is (place,
   agency, company, statute, or ordinary words such as "Large Scale"). A person is never entered.
+  An official named right beside their own public office ("Jane Roe, Planning & Zoning Director")
+  needs no entry: core's `officeHolders` finds them, the rule the tracker build masks by.
 
 An email, phone number or street address there fails as `contact` and has no exception. After
 reading each new name, add it with
 `node scripts/topic-names.mjs --add "<topic>|<name>|<kind>"`; without `--add` it prints the names
 not reviewed yet.
 
-## The turnout data
+## Reviewed texts
 
-`projects/gap-map/workers/api/src/data/voter-turnout.json` is generated JSON too. It holds the federal
-election survey's own row names, and the screen takes a few places for people. A flagged text in
-**that one file** passes only when it is, letter for letter, in
-`scripts/turnout-places-reviewed.json` (`scripts/pr-gate-turnout.mjs`). Each entry says why it is a
-place. A person is never entered. Anything else flagged there still stops the push, and secrets, ids
-and emails have no exception.
+Some files hold public names the screen takes for private people, and cannot carry `pr-gate: allow`.
+`scripts/names-reviewed.json` lists, for each such file, the exact texts we read, with a kind and why
+(`scripts/pr-gate-reviewed.mjs`). A text passes in **the file it was reviewed for** and nowhere else:
+
+| File                                                        | What the texts may be                           |
+| ----------------------------------------------------------- | ----------------------------------------------- |
+| `voter-turnout.json` (the federal survey's row names)       | a place                                         |
+| `libraries.json` (library names, some named after a person) | a library                                       |
+| `essentials-verify-pilot.json` (text of government pages)   | an official, a place, an agency, ordinary words |
+
+- A text passes as a whole string only. An entry marked `inside` may stand in a longer string: the
+  gate takes it out and screens the rest again, so an official passes beside the office and in no
+  other sentence.
+- A private person is never entered. There is no kind for one. Mask the name in the file instead.
+- Anything else flagged still stops the push. Secrets, ids and emails have no exception.
+- To add a file, add it with its kinds to `REVIEWED_FILES`. The topic file has its own rule, above.
 
 ## Before a push
 

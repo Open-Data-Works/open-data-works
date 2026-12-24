@@ -193,6 +193,35 @@ describe("checkPage", () => {
     expect(checkPage(page({ category: "budget_finance" })).verdict).toBe("rejected");
   });
 
+  it("counts dated agendas and minutes listed in a drop-down", () => {
+    const filler = "Town public documents, grouped by calendar year and by category. ".repeat(4);
+    const list = (options: string[]) =>
+      `<title>County Public Documents System</title><p>${filler} Board Minutes</p><select>${options
+        .map((o) => `<option value="1">${o}</option>`)
+        .join("")}</select>`;
+    const url = "https://documents.county.gov/TownOfUnion/index.xhtml";
+    const verdict = (options: string[]) => checkPage(page({ url, body: list(options) }));
+    expect(
+      verdict(["October 2016 Minutes", "Sept 10, 2026 Mtg Agenda", "8/20/26 Board Minutes"]),
+    ).toEqual({ verdict: "confirmed", reason: "body_match" });
+    const none = { verdict: "rejected", reason: "no_category_content" };
+    // A filter's choices carry no date, one board's minutes are not the town's, a repeat is one.
+    expect(verdict(["Agendas", "Minutes", "Board Minutes", "Agendas and Minutes"])).toEqual(none);
+    expect(verdict(["2024", "2025", "2026"].map((y) => `Planning Board Minutes ${y}`))).toEqual(
+      none,
+    );
+    expect(verdict(["May 2026 Minutes", "May 2026 Minutes", "May 2026 Minutes"])).toEqual(none);
+    // Only meetings: the same page is not the budget.
+    const budget = checkPage(
+      page({
+        category: "budget_finance",
+        url,
+        body: list(["May 2026 Minutes", "June 2026 Minutes", "July 2026 Minutes"]),
+      }),
+    );
+    expect(budget.verdict).toBe("rejected");
+  });
+
   it("confirms by body mentions, or by address plus a mention", () => {
     const filler = "Residents may find information here about the township. ".repeat(6);
     const body = (text: string) => `<title>Documents</title><h1>Documents</h1><p>${text}</p>`;
@@ -1688,7 +1717,6 @@ describe("requeueLocations", () => {
     const blocked = (id: number) => rep(id, { access: "blocked_waf", status: 403, body: "" });
 
     it.each([
-      ["a 403 wall", (id: number) => blocked(id)],
       ["no answer", (id: number) => rep(id, { access: "no_answer", status: 0, body: "" })],
       ["a server error", (id: number) => rep(id, { status: 503, body: "" })],
     ])(
@@ -1719,6 +1747,15 @@ describe("requeueLocations", () => {
         expect((await verifyQueue(w.db)).map((l) => l.location_id)).not.toContain(w.meetings);
       },
     );
+
+    it("keeps it published through a 403 wall, and asks no second time", async () => {
+      const w = await rechecking();
+      const sum = await recordVerifications(w.db, mockBucket().bucket, [blocked(w.meetings)], "c");
+      expect(sum).toMatchObject({ unreadable: 0, rejected: 0 });
+      expect(w.state()).toMatchObject({ verdict: "confirmed", verified_at: w.verifiedAt });
+      expect(w.statuses().slice(1)).toEqual([RECHECK_RETRY_STATUS, RECHECK_KEPT_STATUS]);
+      expect((await verifyQueue(w.db)).map((l) => l.location_id)).not.toContain(w.meetings);
+    });
 
     it("rejects it on a readable page that fails the check", async () => {
       const w = await rechecking();
@@ -1763,11 +1800,12 @@ describe("requeueLocations", () => {
 
     it("counts attempts from the latest requeue only", async () => {
       const w = await rechecking();
+      const silent = (id: number) => rep(id, { access: "no_answer", status: 0, body: "" });
       for (let i = 0; i < MAX_VERIFY_TRIES; i++)
-        await recordVerifications(w.db, mockBucket().bucket, [blocked(w.meetings)], "cron");
+        await recordVerifications(w.db, mockBucket().bucket, [silent(w.meetings)], "cron");
       expect(w.state().verified_at).toBe(w.verifiedAt);
       await requeueLocations(w.db, [w.meetings], "recheck-2");
-      await recordVerifications(w.db, mockBucket().bucket, [blocked(w.meetings)], "cron");
+      await recordVerifications(w.db, mockBucket().bucket, [silent(w.meetings)], "cron");
       expect(w.state()).toMatchObject({ verdict: "confirmed", verified_at: null });
     });
 

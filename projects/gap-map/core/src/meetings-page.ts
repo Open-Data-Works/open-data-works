@@ -17,6 +17,7 @@
 import { recordFlowRun } from "./flow-runs.js";
 import { PAGE_TITLE_MAX } from "./removed-names.js";
 import { withSiteTakedowns } from "./takedowns.js";
+import { pageBaseUrl } from "./html.js";
 import {
   EARLIEST_SANE_MEETING_DATE,
   bodyName,
@@ -959,36 +960,6 @@ interface DocLink {
  * Meetings a self-hosted page lists. Pure: the caller stores the rows. `pageUrl` resolves
  * relative links; `now` bounds sane dates (EARLIEST_SANE_MEETING_DATE .. latestSaneMeetingDate).
  */
-/**
- * The URL a stored page's relative links resolve against: its own `<base href>`, else where the
- * fetch ended (verification's `final_url`, after redirects), else the location's URL.
- */
-export function pageBaseUrl(
-  html: string,
-  finalUrl: string | null | undefined,
-  url: string,
-): string {
-  const fetched = (() => {
-    try {
-      const u = new URL(finalUrl ?? "");
-      return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : url;
-    } catch {
-      return url;
-    }
-  })();
-  const tag = /<base\s[^>]{0,500}>/i.exec(html.slice(0, 50_000))?.[0];
-  const href = tag ? attr(tag, "href") : null;
-  if (href) {
-    try {
-      const u = new URL(href.trim(), fetched);
-      if (u.protocol === "https:" || u.protocol === "http:") return u.toString();
-    } catch {
-      // fall through
-    }
-  }
-  return fetched;
-}
-
 export function extractPageMeetings(
   html: string,
   pageUrl: string,

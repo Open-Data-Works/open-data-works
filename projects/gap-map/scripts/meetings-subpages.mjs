@@ -29,6 +29,8 @@ import {
   siteOfUrl,
 } from "../core/dist/index.js";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
+import { refusingSites } from "./lib/refusing-sites.mjs";
+import { serviceOf } from "./lib/stop-list.mjs";
 import { createPoliteFetcher } from "./lib/polite-fetch.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
 
@@ -83,11 +85,21 @@ const done = new Set(
 const todo = pages.filter((p) => !done.has(p.government_id)).slice(0, limit);
 process.stdout.write(`${pages.length} pages, ${done.size} read before, ${todo.length} to read\n`);
 
-const { politeFetch } = createPoliteFetcher({ minDelayMs: 2_000, maxBytes: MAX_PAGE_BYTES });
+const { politeFetch } = createPoliteFetcher({
+  minDelayMs: 2_000,
+  maxBytes: MAX_PAGE_BYTES,
+  stopOnRefusal: true,
+  serviceOf,
+  refusedBefore: await refusingSites(args, {
+    governmentIds: todo.map((p) => p.government_id),
+    urls: todo.map((p) => p.url),
+  }),
+});
 const now = new Date();
 const post = args.includes("--post");
 const api = post ? adminClient(args, { timeoutMs: API_TIMEOUT_MS }) : null;
-const refused = (outcome) => /^(wall|robots)/.test(outcome) || outcome === "http_429";
+const refused = (outcome) =>
+  /^(wall|robots)/.test(outcome) || ["http_429", "host_stopped"].includes(outcome);
 
 async function read(url) {
   const a = await politeFetch(url).catch(() => ({ outcome: "no_answer" }));

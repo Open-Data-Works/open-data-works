@@ -17,6 +17,7 @@ export {
   sameOrigin,
   matchVendor,
   compactHtml,
+  pageBaseUrl,
 } from "./html.js";
 export type { PatternRule, OutboundLink, VendorMatch } from "./html.js";
 
@@ -108,6 +109,7 @@ export {
   fetchPage,
   fetchCandidate,
   verifyWebsiteCandidates,
+  markRefusedWorker,
   repairConfirmedDates,
   requeueCandidates,
   rejectCandidates,
@@ -1252,6 +1254,7 @@ export {
   tagAgendaItem,
 } from "./agenda-items.js";
 export * from "./platform-refusal.js";
+export * from "./client-refusals.js";
 export * from "./agenda-reread.js";
 export * from "./meetings-reload.js";
 export * from "./run-marker.js";
@@ -2093,6 +2096,28 @@ export type {
   UpcomingSummary,
 } from "./public-site.js";
 export { NUMBER_BASIS, NUMBER_DATASETS, NUMBER_DRAFTS } from "./numbers.js";
+// Voter registration and turnout (scripts/load-turnout.mjs).
+export {
+  TURNOUT_COLUMNS,
+  TURNOUT_EARLIER_COLUMNS,
+  TURNOUT_ELECTION,
+  TURNOUT_FILES,
+  TURNOUT_SOURCE,
+  buildTurnout,
+  parseEarlierRow,
+  parseTurnoutRow,
+} from "./voter-turnout.js";
+export type { TurnoutBundle } from "./voter-turnout.js";
+// Public libraries (scripts/load-libraries.mjs).
+export {
+  LIBRARY_COLUMNS,
+  LIBRARY_FILE,
+  LIBRARY_SOURCE,
+  LIBRARY_YEAR,
+  buildLibraries,
+  parseLibraryRow,
+} from "./libraries.js";
+export type { LibraryBundle } from "./libraries.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,
@@ -2288,6 +2313,7 @@ export {
   NAME_SCREEN_VERSION,
   TITLE_UNDER_REVIEW,
   nameKeys,
+  officeHolders,
   officialNameKeys,
   publicTitleSql,
   screenItemTitle,
@@ -2555,3 +2581,13 @@ export type {
   WastewaterMatch,
   WastewaterMatchReason,
 } from "./epa-wastewater.js";
+export {
+  MAX_REFUSING_GOVERNMENTS,
+  SHARED_API_HOST,
+  backfillSiteRefusals,
+  noteSiteAnswer,
+  isRefusalStatus,
+  isWorkerBlocked,
+  loadSiteAnswers,
+  siteHostOf,
+} from "./site-refusals.js";

@@ -34,7 +34,13 @@ import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { markStopping, onStopSignal } from "./lib/proxy-relaunch.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
-import { endRefusals, refusalOf, robotsRefusal, pageServed } from "./lib/platform-refusal.mjs";
+import {
+  endRefusals,
+  pageServed,
+  refusalOf,
+  robotsRefusal,
+  startRefusals,
+} from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
@@ -50,7 +56,6 @@ import { askRobots, followRedirects, redirectOf } from "./lib/redirects.mjs";
 import {
   MAX_MEETING_RESPONSE_BYTES,
   MAX_ROLLCALLS_PAGE,
-  RefusalStop,
   legistarVotesUrl,
   parseLegistarVotes,
 } from "../core/dist/index.js";
@@ -148,7 +153,7 @@ async function fetchRaw(url, accept) {
   }
 }
 
-const refusals = new RefusalStop();
+const refusals = await startRefusals(args);
 
 /** {page} or {failure, robotsRefused?, fatal?}. Fatal: the pass stops (robots, crawl-delay). */
 async function politeFetch(url) {
@@ -243,7 +248,6 @@ const totals = {
 };
 const summary = [];
 let noAnswerStreak = 0;
-const refusedClients = new Set();
 
 async function recordFailure(item, url, failure) {
   totals.failures[failure] = (totals.failures[failure] ?? 0) + 1;
@@ -267,8 +271,8 @@ async function readItem(item) {
     totals.skipped++;
     return;
   }
-  // This client refused: its other items wait for the next run.
-  if (refusedClients.has(item.tenant)) {
+  // This client refused, now or in an earlier run: its items wait.
+  if (refusals.stopped("legistar") || refusals.refused("legistar", item.tenant)) {
     totals.left++;
     return;
   }
@@ -278,7 +282,6 @@ async function readItem(item) {
   refusals.note("legistar", item.tenant, r.page ? null : (refused ?? r.failure));
   if (refused) {
     noAnswerStreak = 0;
-    refusedClients.add(item.tenant);
     refusals.hold(
       "legistar",
       item.tenant,

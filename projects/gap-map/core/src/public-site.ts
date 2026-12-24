@@ -11,6 +11,7 @@
 import { websiteCheckText } from "./website-check.js";
 import { buildZip, type ZipEntry } from "./zip.js";
 import { STATE_NAMES } from "./website-assess.js";
+import { displayName } from "./display-name.js";
 import { numberStatements, readNumbers, type NumberPlace, type NumbersBlock } from "./numbers.js";
 import {
   day,
@@ -211,14 +212,7 @@ export function matchScore(query: string, name: string): number | null {
   return best <= budget ? 4 + best : null;
 }
 
-/** "BIRMINGHAM CITY" → "Birmingham City"; a name that already has lower case is left alone. */
-export function displayName(name: string): string {
-  if (/[a-z]/.test(name)) return name;
-  return name
-    .toLowerCase()
-    .replace(/(^|[\s'-])([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase())
-    .replace(/(?<=\S) Of /g, " of ");
-}
+export { displayName };
 
 interface SearchRow {
   id: string;
@@ -904,6 +898,8 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "sewage_plants", word: "sewage plants" },
   { section: "drinking_water", word: "water" },
   { section: "opioid_payments", word: "opioid payments" },
+  { section: "voter_turnout", word: "voting" },
+  { section: "public_libraries", word: "libraries" },
 ];
 
 /**
@@ -1517,6 +1513,90 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       { name: "date", description: "Round date (YYYY-MM-DD), when known." },
       { name: "kind", description: "Kind of amount (projected amounts are left out)." },
       { name: "amount_usd", description: "Amount, dollars." },
+    ],
+  },
+  {
+    id: "voter_turnout",
+    title: "Voters and turnout",
+    columns: [
+      { name: "election_date", description: "The federal general election (YYYY-MM-DD)." },
+      {
+        name: "reported_for",
+        description:
+          "The rows of the survey the counts come from, by the survey's own names. Most states report by county, seven by city and town.",
+      },
+      {
+        name: "voted",
+        description:
+          "People who cast a ballot that was counted. Empty when not reported, or when the file's count does not fit the place; never zero.",
+      },
+      {
+        name: "registered",
+        description:
+          "People registered and eligible to vote in that election, active and inactive. Empty as for voted.",
+      },
+      { name: "registered_active", description: "Of those, active voters." },
+      {
+        name: "registered_inactive",
+        description: "Of those, inactive: eligible, but the address must be confirmed.",
+      },
+      {
+        name: "registered_other",
+        description: "Of those, in another category the state uses, such as pending.",
+      },
+    ],
+  },
+  {
+    id: "public_libraries",
+    title: "Public libraries",
+    columns: [
+      {
+        name: "library",
+        description:
+          "The library's name in the survey; several are joined by a semicolon and added up.",
+      },
+      { name: "period_start", description: "First day of the reporting year (YYYY-MM-DD)." },
+      { name: "period_end", description: "Last day of the reporting year (YYYY-MM-DD)." },
+      { name: "main_libraries", description: "Central libraries. Empty when not reported." },
+      { name: "branches", description: "Branch libraries." },
+      { name: "bookmobiles", description: "Bookmobiles." },
+      {
+        name: "visits",
+        description: "Visits in the year. Empty when the library did not report it; never zero.",
+      },
+      {
+        name: "visits_estimated",
+        description:
+          "yes when the library estimated its visits from typical weeks, no when it counted them.",
+      },
+      {
+        name: "physical_items_lent",
+        description:
+          "Books and other physical items lent, renewals included. Empty when not reported.",
+      },
+      {
+        name: "digital_items_lent",
+        description: "E-books and other digital items lent. Empty when not reported.",
+      },
+      { name: "card_holders", description: "Registered users. Empty when not reported." },
+      {
+        name: "hours_open",
+        description:
+          "Hours open to the public in the year, all buildings added up. Empty when not reported.",
+      },
+      {
+        name: "operating_spending_usd",
+        description: "Spending to run the library, dollars. Empty when not reported.",
+      },
+      {
+        name: "local_government_revenue_usd",
+        description: "Income from local government, dollars. Empty when not reported.",
+      },
+      {
+        name: "service_area_population",
+        description:
+          "People in the library's legal service area, by the state library agency. It can differ from this government's population. Empty when several libraries are added up, because they can serve the same people.",
+      },
     ],
   },
 ];
