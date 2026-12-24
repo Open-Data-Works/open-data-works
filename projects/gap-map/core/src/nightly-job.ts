@@ -68,6 +68,7 @@ import {
   V1_TABLES,
   V1ExportError,
   isV1SqlTable,
+  refuseOwnPageMasks,
   shapeMeetingPageRows,
   v1CsvHeader,
   v1CsvLines,
@@ -194,6 +195,7 @@ export const defaultReads: NightlyReads = {
       });
       const decided = await withPublishDecisions(db, items);
       const rows = shapeMeetingPageRows(decided, c.state);
+      refuseOwnPageMasks(items, rows);
       const last = items.at(-1)?.id;
       const more = items.length === EXTRACTIONS_PAGE;
       if (more && !(last !== undefined && last > c.after))

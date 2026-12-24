@@ -49,6 +49,7 @@ import {
   V1_TABLES,
   V1ExportError,
   estimateCsvBytes,
+  refuseOwnPageMasks,
   shapeMeetingPageRows,
   v1CsvHeader,
   v1CsvLines,
@@ -132,6 +133,7 @@ async function walk(table, cursor, onRows) {
       );
       const items = page.items ?? [];
       const rows = shapeMeetingPageRows(items, state);
+      refuseOwnPageMasks(items, rows);
       const last = items.at(-1)?.id;
       const more = items.length === EXTRACTIONS_PAGE;
       if (more && !(last > after)) throw new V1ExportError(`${state}: page cursor did not advance`);
