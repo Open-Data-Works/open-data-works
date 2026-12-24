@@ -752,7 +752,7 @@ document text; local-government copyright varies by state.
      for the marker. Any other run that holds it is waited for: `meetings-load.mjs`, or a run that
      starts the agenda load itself (`agenda-reread.mjs`, `meetings-discover.mjs`) and gives the
      marker its own name.
-3. **Dry run first** (no admin key, nothing written but the run marker when there is a key): `--sources sources.tsv --out DIR` with lines
+3. **Dry run first** (no admin key, except for Legistar and AgendaCenter; nothing written but the run marker and refusals when there is a key): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
 4. **Depth (migration 0021, ADR 0026).** Each load also writes `meeting_details` (meeting type,
@@ -1232,7 +1232,7 @@ chief's go-ahead and a hand check per the rule.
    starting new meetings in time and prints `stopped ... resume with the same --not-read-since`,
    and `--after-id N` starts past a meeting id (a `progress ... last N` line). It does not
    start beside the roll-call pass (**Run marker**): one client on webapi.legistar.com at a time.
-2. **Dry run first** (no admin key, nothing written): `--tenants tenants.tsv --out DIR` with lines
+2. **Dry run first** (no admin key, except for Legistar and AgendaCenter; nothing written but refusals): `--tenants tenants.tsv --out DIR` with lines
    `platform<TAB>tenant`; meetings come from each tenant's own listing (`--per-tenant`, most recent
    with an agenda); read `DIR/summary.json`.
 3. **What is kept** (`parseAgendaItems`): only items the platform numbers (`isItemNumber`: "2.13",
@@ -1378,11 +1378,14 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    (`core/src/client-refusals.ts`): a client that answers 401 or 403 is written down at once and left
    alone by every reader for 30 days, and 5 different clients in one run, any 429 or a refused
    robots.txt close the host to every reader for 24 hours. The queues leave them out, and each loader
-   reads `GET /admin/meetings/client-refusals` first (no api key: Legistar is not asked). A refusal
-   found in the log later: `POST /admin/meetings/client-refusal` with its time in `at`. A 401 or 403 on a vendor host's robots.txt is a
-   refusal too; for AgendaCenter it is still read as "no rules" (but `agenda-items-load.mjs` leaves such
-   an AgendaCenter site alone: `robots_refused`), and each run prints how
-   robots.txt answered per platform and names the hosts that refused it but served the page. A meeting that keeps failing, or
+   reads `GET /admin/meetings/client-refusals` first. **AgendaCenter** clients are read on their own
+   websites, so each site speaks for itself (chief, 2026-12-24): any 401, 403, 429 or challenge, on a
+   page or on robots.txt, closes that site's AgendaCenter for 30 days in the same way, and never the
+   platform (refusals in a row, as above, still end the run, and those sites are released: that is the
+   vendor or our address). Without the api key neither platform is asked, dry runs included. Hand
+   checks (`check-fetch`, `check-harness`) and `packet-minutes.mjs` keep both rules, for `/AgendaCenter` pages only. A refusal
+   found in the log later: `POST /admin/meetings/client-refusal` with its time in `at`. A 401 or 403
+   on a robots.txt is a refusal on every platform, and each run prints how robots.txt answered. A meeting that keeps failing, or
    that CivicClerk keeps listing with no agenda (`no_agenda`) or not at all (`not_listed`; both logged with status `no_agenda`, not as failures), is
    asked for again after 1, 2, 4, 8, then 16 days (`--backoff`). `--count` lists what is due and
    asks no platform. The rules are in `core/src/agenda-reread.ts`.

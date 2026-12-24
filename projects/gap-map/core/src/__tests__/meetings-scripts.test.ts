@@ -13,7 +13,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { endRunMarker, holdRunMarker } from "../run-marker.js";
 import { runNode, scriptRig } from "./script-run.js";
 
-const { TREE, SCRIPTS, answersRunMarker, markers, refusals } = scriptRig();
+const { TREE, SCRIPTS, answersRunMarker, markers, refusals, keyed } = scriptRig();
 
 describe("meetings-load.mjs dry run: AgendaCenter over http", { timeout: 30_000 }, () => {
   const fixture = readFileSync(
@@ -78,6 +78,7 @@ describe("meetings-load.mjs dry run: AgendaCenter over http", { timeout: 30_000 
     const r = await runNode(
       [join(SCRIPTS, "meetings-load.mjs"), "--sources", join(dir, "sources.tsv"), "--out", out],
       dir,
+      keyed(),
     );
     expect(r.code, r.stderr).toBe(0);
     const { totals, summary } = JSON.parse(readFileSync(join(out, "summary.json"), "utf8")) as {
@@ -155,6 +156,7 @@ describe(
       const r = await runNode(
         [join(SCRIPTS, "meetings-load.mjs"), "--sources", join(dir, "sources.tsv"), "--out", out],
         dir,
+        keyed(),
       );
       expect(r.code, r.stderr).toBe(0);
       const { summary } = JSON.parse(readFileSync(join(out, "summary.json"), "utf8")) as {
@@ -270,6 +272,7 @@ describe(
           "3",
         ],
         dir,
+        keyed(),
       );
       expect(r.code, r.stderr).toBe(0);
       expect(r.stderr).toContain("sources 6 on 3 hosts, 3 at a time");
@@ -879,7 +882,7 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
     );
   });
 
-  describe("other readers of Legistar's shared host", () => {
+  describe("other readers", () => {
     const script = (name: string, args: string[], refusing: string) =>
       runNode([join(SCRIPTS, name), ...args], TREE, {
         ...process.env,
@@ -928,6 +931,40 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
       expect(outcomes(r.stdout)).toEqual(["host_stopped", "wall_403"]);
       expect(readFileSync(log, "utf8")).not.toContain("/shut/");
       expect(refusals.sent).toEqual([]);
+      expect(posted).toEqual([]);
+    });
+
+    it("a hand check minds AgendaCenter sites: who refused before, and a new refusal", async () => {
+      refusals.clients = [
+        { platform: "agendacenter", client: "shut.example", until: "2027-01-22" },
+      ];
+      const args = ["--out", join(TREE, "check"), "--stops", join(TREE, "stops-5")];
+      const pages = ["https://www.shut.example", "https://private.example", "https://no.example"];
+      const r = await script(
+        "check-fetch.mjs",
+        [...args, ...pages.map((o) => `${o}/AgendaCenter/ViewFile/Agenda/_1`), `${pages[0]}/clerk`],
+        "no",
+      );
+      // Its other pages are not its AgendaCenter.
+      expect(outcomes(r.stdout)).toEqual(["host_stopped", "host_stopped", "wall_403", "fetched"]);
+      expect(refusals.sent).toMatchObject([
+        { platform: "agendacenter", client: "https://private.example", reason: "robots_wall_403" },
+        { platform: "agendacenter", client: "https://no.example", reason: "wall_403" },
+      ]);
+    });
+
+    it("a hand check never takes scattered refusals of AgendaCenter sites for the platform's", async () => {
+      const args = ["--out", join(TREE, "check"), "--stops", join(TREE, "stops-6")];
+      const sites = ["r1", "ok1", "r2", "ok2", "r3", "ok3", "r4"];
+      const r = await script(
+        "check-fetch.mjs",
+        [...args, ...sites.map((c) => `https://${c}.example/AgendaCenter/ViewFile/Agenda/_1`)],
+        "r1,r2,r3,r4",
+      );
+      expect(outcomes(r.stdout), r.stderr).toEqual(
+        sites.map((c) => (c.startsWith("r") ? "wall_403" : "fetched")),
+      );
+      expect(refusals.sent).toHaveLength(4);
       expect(posted).toEqual([]);
     });
 
@@ -1042,22 +1079,42 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
     ).toEqual([]);
   });
 
-  it("asks nothing of a vendor's host whose robots.txt is a 403; an AgendaCenter is read and named", async () => {
+  it("asks nothing of a vendor's host whose robots.txt is a 403; nor of an AgendaCenter site's", async () => {
     due = [
       source(1, "private"),
       source(2, "fine", { lastComplete: "2026-12-11" }),
       source(3, "https://private.example.gov", { platform: "agendacenter" }),
+      source(4, "https://open.example.gov", { platform: "agendacenter" }),
     ];
     const r = await reload();
     const asked = readFileSync(log, "utf8").trim().split("\n");
     expect(asked.filter((l) => l.includes("//private.api"))).toHaveLength(1);
-    expect(posted.filter((p) => p.body.failure)).toMatchObject([
-      { body: { meeting_source_id: 1, failure: "wall_403" } },
+    expect(
+      posted
+        .filter((p) => p.body.failure === "wall_403")
+        .map((p) => p.body.meeting_source_id)
+        .sort(),
+    ).toEqual([1, 3]);
+    // Asked for its robots.txt only, and written down at once.
+    expect(asked.filter((l) => l.includes("//private.example.gov"))).toHaveLength(1);
+    expect(refusals.sent, r.stderr).toEqual([
+      ...[{ platform: "agendacenter", client: "https://private.example.gov" }].map((c) => ({
+        ...{ ...c, reason: "robots_wall_403", script: "meetings-load.mjs" },
+      })),
     ]);
-    expect(asked.filter((l) => l.includes("//private.example.gov")).length).toBeGreaterThan(1);
-    expect(r.stdout).toContain(
-      "robots.txt refused, page served (1): https://private.example.gov 403",
+  });
+
+  it("asks no AgendaCenter site that refused before, www or not", async () => {
+    refusals.clients = [
+      { platform: "agendacenter", client: "shut.example.gov", until: "2027-01-01" },
+    ];
+    due = ["https://www.shut.example.gov", "https://open.example.gov"].map((t, i) =>
+      source(i + 1, t, { platform: "agendacenter" }),
     );
+    const r = await reload();
+    const asked = readFileSync(log, "utf8");
+    expect(asked, r.stderr).toContain("open.example.gov");
+    expect(asked).not.toContain("shut.example.gov");
   });
 
   it("records one city's own refusal once another city answers", async () => {

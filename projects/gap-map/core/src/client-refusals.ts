@@ -6,6 +6,11 @@
  * the vendor speaking: the run stops (RefusalStop) and nobody asks the host for VENDOR_REFUSAL_HOURS.
  * (The chief's decision, 2026-12-24, after two clients were asked again within hours.)
  *
+ * AgendaCenter's clients are read on their own websites, so each speaks for itself alone: a 401, 403,
+ * 429 or a challenge page, for a page or for robots.txt, closes that site for CLIENT_REFUSAL_DAYS,
+ * and never the platform. (The chief's decision, 2026-12-24, after a county's site was asked again
+ * 35 minutes after its 403.)
+ *
  * The state is in flow_runs, so it holds across runs, sessions and addresses. The queues leave closed
  * clients out (clientOpenSql); the loaders also read it before their first request
  * (loadClientRefusals), for work that comes from a file or an older list.
@@ -13,10 +18,12 @@
  */
 import { recordFlowRun } from "./flow-runs.js";
 import {
+  OWN_SITE_PLATFORM as OWN_SITE,
   PLATFORM_REFUSAL_FLOW,
   SHARED_API_PLATFORM as SHARED,
+  clientKey,
   isClientRefusal,
-  isSharedApiPlatform,
+  remembersRefusals,
 } from "./platform-refusal.js";
 import type { PlatformRefusalInput } from "./platform-refusal.js";
 
@@ -36,21 +43,30 @@ const clientsSince = (now: Date) =>
 const vendorSince = (now: Date) =>
   new Date(now.getTime() - VENDOR_REFUSAL_HOURS * HOUR).toISOString();
 
-const subjectOf = (platform: string, client: string) => `${platform}:${client.toLowerCase()}`;
+const subjectOf = (platform: string, client: string) =>
+  `${platform}:${clientKey(platform, client)}`;
+
+/** SQL: clientKey of meeting source `ms` (an AgendaCenter tenant is `https://<host>`). */
+const clientKeySql = (ms: string) => {
+  const site = `replace(lower(${ms}.tenant), 'http://', 'https://')`;
+  return `CASE WHEN ${ms}.platform <> '${OWN_SITE}' THEN lower(${ms}.tenant)
+    WHEN ${site} LIKE 'https://www.%' THEN substr(${site}, 13) ELSE substr(${site}, 9) END`;
+};
 
 /**
- * SQL: may the client of meeting source `ms` be asked now? True for a platform whose clients have
- * hosts of their own.
+ * SQL: may the client of meeting source `ms` be asked now? True for a platform whose refusals are not
+ * remembered.
  */
 export function clientOpenSql(ms: string, now: Date): string {
   // Neither inner query names `ms`, so each runs once however many rows are looked at.
-  return `(${ms}.platform <> '${SHARED}' OR (
+  return `((${ms}.platform <> '${SHARED}' OR
     NOT EXISTS (SELECT 1 FROM flow_runs v WHERE v.flow = '${PLATFORM_REFUSAL_FLOW}'
-      AND v.subject_id = '${SHARED}' AND v.ran_at > '${vendorSince(now)}')
-    AND '${SHARED}:' || lower(${ms}.tenant) NOT IN (
+      AND v.subject_id = '${SHARED}' AND v.ran_at > '${vendorSince(now)}'))
+    AND (${ms}.platform NOT IN ('${SHARED}', '${OWN_SITE}') OR
+      ${ms}.platform || ':' || ${clientKeySql(ms)} NOT IN (
       SELECT r.subject_id FROM flow_runs r WHERE r.id IN (
         SELECT MAX(n.id) FROM flow_runs n WHERE n.flow = '${CLIENT_REFUSAL_FLOW}'
-          AND n.subject_id > '${SHARED}:' AND n.subject_id < '${SHARED};'
+          AND n.subject_id IS NOT NULL
           AND n.ran_at > '${clientsSince(now)}' GROUP BY n.subject_id)
         AND r.status = 'refused')))`;
 }
@@ -62,7 +78,7 @@ export interface ClientRefusals {
   clients: { platform: string; client: string; until: string }[];
 }
 
-/** Who may not be asked now, on the platforms with one host for all clients. */
+/** Who may not be asked now, on the platforms whose refusals are remembered. */
 export async function loadClientRefusals(db: D1Database, now: Date): Promise<ClientRefusals> {
   const vendor = await db
     .prepare(
@@ -73,7 +89,7 @@ export async function loadClientRefusals(db: D1Database, now: Date): Promise<Cli
   const { results } = await db
     .prepare(
       `SELECT subject_id, status, ran_at FROM flow_runs
-       WHERE flow = ?1 AND subject_id > '${SHARED}:' AND subject_id < '${SHARED};' AND ran_at > ?2
+       WHERE flow = ?1 AND subject_id LIKE '%:%' AND ran_at > ?2
        ORDER BY id`,
     )
     .bind(CLIENT_REFUSAL_FLOW, clientsSince(now))
@@ -92,8 +108,8 @@ export async function loadClientRefusals(db: D1Database, now: Date): Promise<Cli
     clients: [...last.values()]
       .filter((r) => r.status === "refused")
       .map((r) => ({
-        platform: SHARED,
-        client: r.subject_id.slice(SHARED.length + 1),
+        platform: r.subject_id.slice(0, r.subject_id.indexOf(":")),
+        client: r.subject_id.slice(r.subject_id.indexOf(":") + 1),
         until: until(r.ran_at, CLIENT_REFUSAL_DAYS * 24),
       })),
   };
@@ -102,7 +118,7 @@ export async function loadClientRefusals(db: D1Database, now: Date): Promise<Cli
 export interface ClientRefusalInput {
   platform: string;
   client: string;
-  /** `wall_401` or `wall_403`. */
+  /** `wall_403`; for a website of its own also `wall_429`, `robots_wall_403`, ... */
   reason: string;
   script: string;
   /** When it happened, when that is not now. */
@@ -114,13 +130,16 @@ export function parseClientRefusal(
   body: unknown,
   now: Date,
 ): ClientRefusalInput | { error: string } {
-  const { platform, client, reason, script, at } = (body ?? {}) as Record<string, unknown>;
-  if (typeof platform !== "string" || !isSharedApiPlatform(platform))
-    return { error: "platform must be one with a single host for all its clients" };
+  const { platform, client: named, reason, script, at } = (body ?? {}) as Record<string, unknown>;
+  if (typeof platform !== "string" || !remembersRefusals(platform))
+    return { error: `platform must be ${SHARED} or ${OWN_SITE}` };
+  // A website may be given by its address.
+  const client =
+    platform === OWN_SITE && typeof named === "string" ? clientKey(platform, named) : named;
   if (typeof client !== "string" || !/^[\w.-]{1,100}$/.test(client))
-    return { error: "client must be the client's name in the path" };
-  if (typeof reason !== "string" || !isClientRefusal(reason))
-    return { error: "reason must be wall_401 or wall_403" };
+    return { error: "client must be the client's name in the path, or its website" };
+  if (typeof reason !== "string" || !isClientRefusal(platform, reason))
+    return { error: "reason must be wall_401 or wall_403, or any wall of a client's own website" };
   if (typeof script !== "string" || !/^[\w.-]{1,60}$/.test(script))
     return { error: "script must be the script's file name" };
   if (at !== undefined) {
@@ -153,7 +172,7 @@ export async function releaseClients(
   input: PlatformRefusalInput,
   now: Date,
 ): Promise<void> {
-  if (!isSharedApiPlatform(input.platform)) return;
+  if (!remembersRefusals(input.platform)) return;
   for (const client of input.passedOn)
     await recordFlowRun(db, {
       flow: CLIENT_REFUSAL_FLOW,

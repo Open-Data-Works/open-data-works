@@ -7,21 +7,28 @@ import { adminClient, hasAdmin } from "./admin.mjs";
 import { withRetry } from "./retry.mjs";
 import { isRobotsText, isWall, robotsAnswer } from "./polite.mjs";
 import {
+  OWN_SITE_PLATFORM,
   RefusalStop,
   SHARED_API_PLATFORM,
   isRefusal,
-  isSharedApiPlatform,
   isStrictPlatform,
+  remembersRefusals,
   strictRobotsFailure,
+  urlMatchesTenant,
 } from "../../core/dist/index.js";
 
 const REREAD_STATE_MS = 5 * 60_000;
 
 const script = () => basename(process.argv[1]);
 
+const REMEMBERED = `${SHARED_API_PLATFORM} and ${OWN_SITE_PLATFORM}`;
+function leaveRemembered(refusals) {
+  for (const p of [SHARED_API_PLATFORM, OWN_SITE_PLATFORM]) refusals.leave(p);
+}
+
 /**
- * The run's RefusalStop. On a host shared by many clients (core client-refusals.ts) it starts with
- * who refused an earlier run, ours or another session's, and writes each new refusal down at once,
+ * The run's RefusalStop. Where refusals are remembered (core client-refusals.ts) it starts with who
+ * refused an earlier run, ours or another session's, and writes each new refusal down at once,
  * so it holds even when this run is killed. In a dry run too: it asks the platform all the same.
  * Without a key for our api nobody can say who refused, and that platform is not asked.
  */
@@ -55,9 +62,9 @@ export async function startRefusals(args) {
       }),
   });
   if (!admin) {
-    refusals.leave(SHARED_API_PLATFORM);
+    leaveRemembered(refusals);
     process.stderr.write(
-      `${SHARED_API_PLATFORM} is not asked: without GAPMAP_API_URL and ADMIN_SECRET nobody can say which clients refused us\n`,
+      `${REMEMBERED} are not asked: without GAPMAP_API_URL and ADMIN_SECRET nobody can say which clients refused us\n`,
     );
     return refusals;
   }
@@ -99,8 +106,8 @@ export async function endRefusals(refusals, api, outDir) {
     process.stdout.write(
       `PROBLEM ${p} refused us (${list.map((r) => `${r.tenant} ${r.reason}`).join(", ")}): not asked again in this run; recorded for the platform, not for its sources\n`,
     );
-    // A shared host's stop was recorded when it happened (startRefusals).
-    if (isSharedApiPlatform(p)) continue;
+    // Recorded when it happened (startRefusals).
+    if (remembersRefusals(p)) continue;
     try {
       await api?.("POST", "/admin/meetings/platform-refusal", {
         platform: p,
@@ -117,39 +124,56 @@ export async function endRefusals(refusals, api, outDir) {
 
 const SHARED_API_HOST = "webapi.legistar.com";
 
+/** The client an address belongs to, where refusals are remembered: {platform, client}, or null. */
+function clientAt(url) {
+  const { hostname, origin, pathname } = new URL(url);
+  // /v1/<client>/…
+  if (hostname === SHARED_API_HOST)
+    return { platform: SHARED_API_PLATFORM, client: pathname.split("/")[2]?.toLowerCase() ?? "" };
+  // A website's AgendaCenter pages; its other pages are another reader's (essentials).
+  return urlMatchesTenant(OWN_SITE_PLATFORM, origin, url)
+    ? { platform: OWN_SITE_PLATFORM, client: origin }
+    : null;
+}
+
 /**
- * For createPoliteFetcher in a hand check: who may not be asked on the shared host, and where a
- * refusal there is written down. Our api is asked when an address or a redirect first leads there.
+ * For createPoliteFetcher in a hand check: who may not be asked, and where a refusal is written down.
+ * Our api is asked when an address or a redirect first leads to such a client (clientAt).
  */
 export function clientRefusals(args) {
   let started = null;
   const start = () =>
     (started ??= startRefusals(args).catch((err) => {
       process.exitCode = 1;
-      process.stderr.write(`${SHARED_API_HOST} is not asked: ${err.message}\n`);
+      process.stderr.write(`${REMEMBERED} are not asked: ${err.message}\n`);
       const none = new RefusalStop();
-      none.leave(SHARED_API_PLATFORM);
+      leaveRemembered(none);
       return none;
     }));
-  /** /v1/<client>/… */
-  const clientOf = (pathname) => pathname.split("/")[2]?.toLowerCase() ?? "";
   return {
     async closed(url) {
-      const { hostname, pathname } = new URL(url);
-      if (hostname !== SHARED_API_HOST) return false;
+      const at = clientAt(url);
+      if (!at) return false;
       const refusals = await start();
-      return (
-        refusals.stopped(SHARED_API_PLATFORM) ||
-        refusals.refused(SHARED_API_PLATFORM, clientOf(pathname))
-      );
+      return refusals.stopped(at.platform) || refusals.refused(at.platform, at.client);
     },
-    async met(url, status) {
-      const { hostname, pathname } = new URL(url);
-      if (hostname !== SHARED_API_HOST) return;
+    /**
+     * A website answered, so the refusals before it were their sites' own. On the shared host a hand
+     * check never looked at that: there every refusal counts.
+     */
+    async answered(url) {
+      const at = clientAt(url);
+      if (at?.platform !== OWN_SITE_PLATFORM) return;
+      (await start()).note(at.platform, at.client, null);
+    },
+    /** `url` was wanted, and it or its robots.txt answered with a refusal. */
+    async met(url, status, robots = false) {
+      const at = clientAt(url);
+      if (!at) return;
       const refusals = await start();
-      if (pathname === "/robots.txt")
-        refusals.note(SHARED_API_PLATFORM, "robots.txt", `robots_wall_${status}`);
-      else refusals.note(SHARED_API_PLATFORM, clientOf(pathname), `wall_${status}`);
+      // A shared host's robots.txt is the vendor's, not the client's.
+      const client = robots && at.platform === SHARED_API_PLATFORM ? "robots.txt" : at.client;
+      refusals.note(at.platform, client, `${robots ? "robots_" : ""}wall_${status}`);
       await refusals.settle();
     },
   };
@@ -159,13 +183,8 @@ export function clientRefusals(args) {
 export const refusalOf = (platform, r) =>
   r.robotsRefused ?? (isRefusal(platform, r.failure) ? r.failure : null);
 
-/**
- * AgendaCenter's loaders look at a 401, 403 or bot wall in place of robots.txt themselves
- * (`robots_refused`): it is one city's own site.
- */
-const ROBOTS_WALL_IS_NO_RULES = new Set(["agendacenter"]);
 const MAX_ROBOTS_BODY = 5_000;
-/** Each host's last robots.txt answer in this run: {platform, origin, status, walled, served, body}. */
+/** Each host's last robots.txt answer in this run: {platform, origin, status, walled, body}. */
 const robotsSeen = new Map();
 
 /**
@@ -176,7 +195,7 @@ const robotsSeen = new Map();
 export function robotsRefusal(platform, page, origin) {
   const walled = [401, 403, 429].includes(page.status) || robotsAnswer(page) === "wall";
   robotsSeen.set(origin, {
-    ...{ platform, origin, status: page.status, walled, served: false },
+    ...{ platform, origin, status: page.status, walled },
     body: page.body.slice(0, MAX_ROBOTS_BODY),
   });
   const strict = strictRobotsFailure(platform, {
@@ -191,17 +210,10 @@ export function robotsRefusal(platform, page, origin) {
       robotsRefused: strict.startsWith("wall_") ? `robots_${strict}` : strict,
     };
   if (isStrictPlatform(platform) || !walled) return null;
-  if (page.status !== 429 && ROBOTS_WALL_IS_NO_RULES.has(platform)) return null;
   return {
     failure: page.status === 429 ? "no_answer" : `wall_${page.status}`,
     robotsRefused: `robots_wall_${page.status}`,
   };
-}
-
-/** The host served a page after its robots.txt was read. */
-export function pageServed(origin) {
-  const seen = robotsSeen.get(origin);
-  if (seen) seen.served = true;
 }
 
 /** Says how the hosts' robots.txt answered, and keeps every answer in a file beside the run's output. */
@@ -225,9 +237,4 @@ function reportRobots(outDir) {
     kept = `not kept: ${err.message}`;
   }
   process.stdout.write(`robots.txt answers ${JSON.stringify(counts)}, ${kept}\n`);
-  const open = all.filter((r) => r.walled && r.served);
-  if (open.length > 0)
-    process.stdout.write(
-      `robots.txt refused, page served (${open.length}): ${open.map((r) => `${r.origin} ${r.status}`).join(", ")}\n`,
-    );
 }

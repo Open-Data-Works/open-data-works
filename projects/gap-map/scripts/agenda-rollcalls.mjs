@@ -34,13 +34,7 @@ import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { markStopping, onStopSignal } from "./lib/proxy-relaunch.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
-import {
-  endRefusals,
-  pageServed,
-  refusalOf,
-  robotsRefusal,
-  startRefusals,
-} from "./lib/platform-refusal.mjs";
+import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
@@ -197,7 +191,6 @@ async function askOnce(url) {
   const bad = statusFailure(page.status, { stopOn5xx });
   if (bad) return bad;
   if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
-  pageServed(origin);
   return { page };
 }
 

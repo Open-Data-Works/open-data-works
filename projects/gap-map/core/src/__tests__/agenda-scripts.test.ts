@@ -244,19 +244,22 @@ describe(
   },
 );
 
-describe("agenda-items-load.mjs: an AgendaCenter site that refuses its robots.txt", () => {
+describe("agenda-items-load.mjs: an AgendaCenter site that refuses us", () => {
   it.each([
-    [403, "Forbidden", 1],
-    [200, "<html><title>Just a moment...</title>challenge-platform</html>", 1],
-    [404, "<html>Not found</html>", 3],
+    [403, "Forbidden", 200, 1],
+    [200, "<html><title>Just a moment...</title>challenge-platform</html>", 200, 1],
+    [404, "<html>Not found</html>", 404, 3],
+    // The page refuses: its second meeting is not asked for (piercecountywa.gov, 2026-12-24).
+    [404, "<html>Not found</html>", 403, 2],
+    [404, "<html>Not found</html>", 429, 2],
   ])(
-    "robots.txt answers %i: %s",
-    async (status, answer, requests) => {
+    "robots.txt answers %i: %s; an agenda answers %i",
+    async (status, answer, page, requests) => {
       const seen: string[] = [];
       const posted: { failure?: string }[] = [];
       const site = createServer((req, res) => {
         seen.push(req.url!);
-        res.writeHead(req.url === "/robots.txt" ? status : 404, { "content-type": "text/html" });
+        res.writeHead(req.url === "/robots.txt" ? status : page, { "content-type": "text/html" });
         res.end(req.url === "/robots.txt" ? answer : "");
       });
       await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
@@ -294,9 +297,22 @@ describe("agenda-items-load.mjs: an AgendaCenter site that refuses its robots.tx
         );
         // Its robots.txt is asked for once, and none of its agendas when it was refused.
         expect(seen, r.stderr).toHaveLength(requests);
-        const failure = requests === 1 ? "robots_refused" : "http_404";
-        expect(posted.map((p) => p.failure)).toEqual([failure, failure]);
-        expect(r.stdout).toContain(`"${failure}":2`);
+        // Written down for the site at once; its meetings stay due, with no failure of their own.
+        expect(posted.map((p) => p.failure)).toEqual(page === 404 ? ["http_404", "http_404"] : []);
+        expect(refusals.sent).toEqual(
+          page === 404
+            ? []
+            : [
+                {
+                  ...{ platform: "agendacenter", client: origin },
+                  ...{
+                    reason: requests === 1 ? `robots_wall_${status}` : `wall_${page}`,
+                    script: "agenda-items-load.mjs",
+                  },
+                },
+              ],
+        );
+        if (page !== 404) expect(r.stdout).toContain('"left":2');
         // One site's answer: the platform is not stopped for the others.
         expect(r.stdout).not.toContain("PROBLEM");
         expect(r.code, r.stderr).toBe(0);
@@ -309,6 +325,58 @@ describe("agenda-items-load.mjs: an AgendaCenter site that refuses its robots.tx
     },
     60_000,
   );
+});
+
+describe("agenda-items-load.mjs: a run told to stop", () => {
+  it("reads no further meeting, says its totals and gives the marker back", async () => {
+    let kill = (_: NodeJS.Signals) => {};
+    const seen: string[] = [];
+    const site = createServer((req, res) => {
+      seen.push(req.url!);
+      if (seen.length === 2) kill("SIGTERM");
+      setTimeout(() => {
+        res.statusCode = 404;
+        res.end();
+      }, 300);
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    const tenant = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+    let ended = 0;
+    const api = createServer((req, res) => {
+      if (req.url === "/admin/run-marker/end") ended++;
+      if (answersRunMarker(req, res)) return;
+      req.resume();
+      const items = [1, 2, 3].map((id) => ({
+        ...{ meetingId: id, governmentId: "1", platform: "agendacenter", tenant },
+        ...{ vendorEventId: String(id), meetingDate: "2026-12-01", itemsLoadedAt: null },
+        agendaUrl: `${tenant}/AgendaCenter/${id}`,
+      }));
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify(req.method === "POST" ? {} : { items, next_after_id: null }));
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    try {
+      const r = await runNode(
+        [
+          join(SCRIPTS, "agenda-items-load.mjs"),
+          ...["--api", `http://127.0.0.1:${(api.address() as AddressInfo).port}`],
+          ...["--platform", "agendacenter"],
+        ],
+        TREE,
+        { ADMIN_SECRET: "test" },
+        (k) => (kill = k),
+      );
+      expect(seen).toEqual(["/robots.txt", "/AgendaCenter/1"]);
+      expect(r.stdout, r.stderr).toMatch(/^done \{.*"meetings":1,.*"left":2,/m);
+      expect(r.code).toBe(130);
+      expect(ended).toBe(1);
+    } finally {
+      for (const s of [site, api]) {
+        s.closeAllConnections();
+        s.close();
+      }
+    }
+  }, 60_000);
 });
 
 describe("agenda-items-load.mjs resume options (matcher-v2)", { timeout: 30_000 }, () => {

@@ -72,13 +72,7 @@ import {
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
-import {
-  endRefusals,
-  pageServed,
-  refusalOf,
-  robotsRefusal,
-  startRefusals,
-} from "./lib/platform-refusal.mjs";
+import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import { allowed, isWall, parseRobots, sleep, MIN_DELAY_MS, USER_AGENT } from "./lib/polite.mjs";
@@ -302,7 +296,6 @@ async function politeAsk(url, accept, platform, { stays, offSite }) {
     if (page.redirect) return { page };
     if (isWall(page)) return { failure: `wall_${page.status}` };
     if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
-    if (page.status === 200) pageServed(origin);
     return { page };
   };
   return followRedirects(meetingFetchRequest(platform, url), ask, { stays, offSite });
