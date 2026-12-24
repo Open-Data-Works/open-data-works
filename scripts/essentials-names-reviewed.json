@@ -1,0 +1,279 @@
+{
+  "about": "Texts in one saved fixture that the name screen takes for people, and that we read: places, agencies, page wording, and officials beside their office. The exact text only. Never a private person. docs/pr-gate.md.",
+  "entries": [
+    {
+      "text": "Steve Lampton District 1 Supervisor",
+      "kind": "official",
+      "why": "Lamar County, Mississippi: county supervisor."
+    },
+    {
+      "text": "Warren Byrd District 2 Supervisor",
+      "kind": "official",
+      "why": "Lamar County, Mississippi: county supervisor."
+    },
+    {
+      "text": "Terry Bass District 3 Supervisor",
+      "kind": "official",
+      "why": "Lamar County, Mississippi: county supervisor."
+    },
+    {
+      "text": "Joseph Waits County Administrator",
+      "kind": "official",
+      "why": "Lamar County, Mississippi: county administrator."
+    },
+    {
+      "text": "Steve Lampton",
+      "alone": true,
+      "kind": "official",
+      "why": "Lamar County, Mississippi: heading of the Board of Supervisors page."
+    },
+    {
+      "text": "Warren Byrd",
+      "alone": true,
+      "kind": "official",
+      "why": "Lamar County, Mississippi: heading of the Board of Supervisors page."
+    },
+    {
+      "text": "Terry Bass",
+      "alone": true,
+      "kind": "official",
+      "why": "Lamar County, Mississippi: heading of the Board of Supervisors page."
+    },
+    {
+      "text": "Joseph Waits",
+      "alone": true,
+      "kind": "official",
+      "why": "Lamar County, Mississippi: heading of the Board of Supervisors page."
+    },
+    {
+      "text": "District 5 &#8211; Shirley Haddox Phone",
+      "kind": "official",
+      "why": "Lamar County, Mississippi: elected election commissioner."
+    },
+    {
+      "text": "Chief Deputy Clerk - Mindy Williamson Deputy Clerks - Kellie Messerly & Sarah Cottle Records Technician & Deputy Clerk",
+      "kind": "official",
+      "why": "Bear Lake County, Idaho: deputy county clerks."
+    },
+    {
+      "text": "David P. O&#039;Mary Mayor",
+      "kind": "official",
+      "why": "Jasper, Alabama: mayor."
+    },
+    {
+      "text": "Kellie Barnes Accounts Payable Clerk",
+      "kind": "official",
+      "why": "Jasper, Alabama: city accounts payable clerk."
+    },
+    {
+      "text": "qualified for Mayor: Josh Gates and Greg Farris",
+      "kind": "official",
+      "why": "Jasper, Alabama: candidates for mayor and council in the city's own election notice."
+    },
+    {
+      "text": "qualified for District 1 Councilmember: Jenny Brown Short and Matt Bradshaw",
+      "kind": "official",
+      "why": "Jasper, Alabama: candidates for mayor and council in the city's own election notice."
+    },
+    {
+      "text": "qualified for District 4 Councilmember: Jennifer W. Smith and Patrick Banks",
+      "kind": "official",
+      "why": "Jasper, Alabama: candidates for mayor and council in the city's own election notice."
+    },
+    {
+      "text": "District 3 Councilmember – Sam Watts District 5 Councilmember – Willie Moore, III",
+      "kind": "official",
+      "why": "Jasper, Alabama: candidates for mayor and council in the city's own election notice."
+    },
+    {
+      "text": "District 2, Post 2 &#8203;Matthew Garthright",
+      "kind": "official",
+      "why": "Warrenton, Georgia: city council member."
+    },
+    {
+      "text": "Jonathan E. Burlingame 401-450-4453 name.removed@glocesterri.gov Stephanie L. Calise",
+      "kind": "official",
+      "why": "Glocester, Rhode Island: town council member."
+    },
+    {
+      "text": "Dennis Begin, Building/Zoning Official",
+      "kind": "official",
+      "why": "Glocester, Rhode Island: building official."
+    },
+    {
+      "text": "Alternates: Kim Gilhool",
+      "kind": "official",
+      "why": "Fenwick, Connecticut: borough commission and board members."
+    },
+    {
+      "text": "Zoning Board Of Appeals Martha Staniford",
+      "kind": "official",
+      "why": "Fenwick, Connecticut: borough commission and board members."
+    },
+    {
+      "text": "BOARD OF WARDEN AND BURGESSESNEWTON C. BRAINARD, WARDEN Fenwick Legal Notices Posted",
+      "kind": "official",
+      "why": "Fenwick, Connecticut: the borough's warden, signing a notice."
+    },
+    {
+      "text": "FOIA OFFICERS: Catherine Veller – name.removed@palatinetownship-il.gov Anna Chychula",
+      "kind": "official",
+      "why": "Palatine Township, Illinois: public records officers."
+    },
+    {
+      "text": "Heather M. Gonyaw, Town Treas urer",
+      "kind": "official",
+      "why": "Waterford, Vermont: town treasurer."
+    },
+    {
+      "text": "Patricia Fife Registrar",
+      "kind": "official",
+      "why": "Canaan, Connecticut: registrar of voters."
+    },
+    {
+      "text": "Stanley MacMillan, Jr., Fire Marshal",
+      "kind": "official",
+      "why": "Canaan, Connecticut: fire marshal."
+    },
+    {
+      "text": "Roger Kwiatkowski Co-Chairman",
+      "kind": "official",
+      "why": "Troy Township, Ohio: zoning commission co-chair."
+    },
+    {
+      "text": "Jane Grudowski Fiscal Officer",
+      "kind": "official",
+      "why": "Troy Township, Ohio: fiscal officer."
+    },
+    {
+      "text": "Betty Hardwick",
+      "kind": "place",
+      "why": "A mental health center in Abilene, Texas; the second is the page's own misspelling."
+    },
+    {
+      "text": "Betty Hardwcik",
+      "kind": "place",
+      "why": "A mental health center in Abilene, Texas; the second is the page's own misspelling."
+    },
+    {
+      "text": "Waverly, OH",
+      "kind": "place",
+      "why": "Waverly, Ohio."
+    },
+    {
+      "text": "Update to Waverly Residents",
+      "kind": "place",
+      "why": "Waverly, Ohio."
+    },
+    {
+      "text": "Dear Waterford Residents",
+      "kind": "place",
+      "why": "Waterford, Vermont."
+    },
+    {
+      "text": "Town of Dresden, Maine",
+      "kind": "place",
+      "why": "Dresden, Maine."
+    },
+    {
+      "text": "Dresden voter",
+      "kind": "place",
+      "why": "Dresden, Maine."
+    },
+    {
+      "text": "Registering to vote Dresden residents",
+      "kind": "place",
+      "why": "Dresden, Maine."
+    },
+    {
+      "text": "Glocester Town Hall",
+      "kind": "place",
+      "why": "Glocester, Rhode Island."
+    },
+    {
+      "text": "Voter Registrations for Glocester residents",
+      "kind": "place",
+      "why": "Glocester, Rhode Island."
+    },
+    {
+      "text": "U.S. Route 23",
+      "kind": "place",
+      "why": "A road."
+    },
+    {
+      "text": "U.S. Postal Service",
+      "kind": "agency",
+      "why": "A federal agency or a law's name."
+    },
+    {
+      "text": "U.S. Geological Survey Marker",
+      "kind": "agency",
+      "why": "A federal agency or a law's name."
+    },
+    {
+      "text": "Miss. Code Ann.",
+      "kind": "agency",
+      "why": "A federal agency or a law's name."
+    },
+    {
+      "text": "The R.I. Access to Public Records Act",
+      "kind": "agency",
+      "why": "A federal agency or a law's name."
+    },
+    {
+      "text": "P.O. Box",
+      "kind": "ordinary words",
+      "why": "Page wording, no name."
+    },
+    {
+      "text": "P.O. Drawer 159",
+      "kind": "ordinary words",
+      "why": "Page wording, no name."
+    },
+    {
+      "text": "waters of the U.S. Designed",
+      "kind": "ordinary words",
+      "why": "Page wording, no name."
+    },
+    {
+      "text": "Request for Voter Registration Applications",
+      "kind": "ordinary words",
+      "why": "Page wording, no name."
+    },
+    {
+      "text": "Directory Employment F.A.Q.s",
+      "kind": "ordinary words",
+      "why": "Page wording, no name."
+    },
+    {
+      "text": "Education F.A.Q.s",
+      "kind": "ordinary words",
+      "why": "Page wording, no name."
+    },
+    {
+      "text": "Amber Alert - Amber Alert Redirection",
+      "kind": "ordinary words",
+      "why": "Page wording, no name."
+    },
+    {
+      "text": "TAX APPLICATION for PEDDLERS",
+      "kind": "ordinary words",
+      "why": "Page wording, no name."
+    },
+    {
+      "text": "MS Word Format",
+      "kind": "ordinary words",
+      "why": "Page wording, no name."
+    },
+    {
+      "text": "B. Unless you are seeking",
+      "kind": "ordinary words",
+      "why": "Page wording, no name."
+    },
+    {
+      "text": "C. All Public Records Request Forms",
+      "kind": "ordinary words",
+      "why": "Page wording, no name."
+    }
+  ]
+}

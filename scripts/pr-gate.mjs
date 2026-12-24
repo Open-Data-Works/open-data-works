@@ -18,6 +18,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { reviewedKeys, topicWaiver, TOPICS_FILE } from "./pr-gate-topics.mjs";
+import { essentialsWaiver, reviewedTexts } from "./pr-gate-essentials.mjs";
 import { reviewedPlaces, turnoutWaiver } from "./pr-gate-turnout.mjs";
 
 export const ALLOW_MARKER = "pr-gate: allow";
@@ -149,10 +150,11 @@ export function addedLines(diff) {
  * Scans added lines. `screen(text)` is core's screenTitle (injected so tests need no build);
  * it returns {flagged, masked}. `topics` (pr-gate-topics.mjs) adds the generated topic file's two
  * rules: `waives` excuses a reviewed name there, `contact` finds a contact detail, never excused.
- * `isPlace` (pr-gate-turnout.mjs) excuses a reviewed place name in the generated turnout file.
+ * `isReviewed` excuses a reviewed text in the turnout file (pr-gate-turnout.mjs) or in the saved
+ * essentials pages (pr-gate-essentials.mjs).
  * Returns findings [{rule, file, line}], never the matched text.
  */
-export function scanAdded(added, screen, topics = null, isPlace = () => false) {
+export function scanAdded(added, screen, topics = null, isReviewed = () => false) {
   const findings = [];
   for (const { file, line, text } of added) {
     if (SKIP_FILE.test(file)) continue;
@@ -167,7 +169,7 @@ export function scanAdded(added, screen, topics = null, isPlace = () => false) {
     if (!allowed && NAME_FILE.test(file)) {
       const unexcused = nameCandidates(text, file).some((string) => {
         const { flagged, masked } = screen(string);
-        return flagged && !topics?.waives({ file, line, string, masked }) && !isPlace({ file, string }); // prettier-ignore
+        return flagged && !topics?.waives({ file, line, string, masked }) && !isReviewed({ file, string }); // prettier-ignore
       });
       if (unexcused) hit("name");
     }
@@ -223,15 +225,17 @@ function main() {
         },
       );
       const added = addedLines(diff);
-      const places = reviewedPlaces(
-        JSON.parse(readFileSync(new URL("turnout-places-reviewed.json", import.meta.url), "utf8")),
-      );
+      const list = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8"));
+      const waivers = [
+        turnoutWaiver(reviewedPlaces(list("turnout-places-reviewed.json"))),
+        essentialsWaiver(reviewedTexts(list("essentials-names-reviewed.json")), screenTitle),
+      ];
       const contact = (s) => (/^https?:\S+$/.test(s) ? null : contactDetail(s));
       const findings = scanAdded(
         added,
         (s) => screenTitle(s),
         topicRules(added, contact, (s) => screenTitle(s, officeHolders(s)).masked),
-        turnoutWaiver(places),
+        (at) => waivers.some((waives) => waives(at)),
       );
       for (const f of findings) process.stdout.write(`${f.rule}\t${f.file}:${f.line}\n`);
       process.stdout.write(
