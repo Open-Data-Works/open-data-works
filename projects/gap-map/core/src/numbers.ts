@@ -1688,6 +1688,7 @@ const transit: NumberDataset = {
     const cautions = [
       "A trip is one boarding, so a ride with one change counts as two.",
       "This is what the agency reported to the federal government. It can carry people outside this place, so do not divide these numbers by the population.",
+      "Only this government's own agency is counted. Others, such as a regional authority, may run transit here too.",
       `The year is the fiscal year used in the report, which ended in ${file.year}.`,
       "Cost is the cost of running the service, without buying vehicles or building.",
       f.reports > 1

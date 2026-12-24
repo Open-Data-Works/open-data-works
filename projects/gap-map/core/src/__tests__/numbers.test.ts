@@ -859,7 +859,9 @@ describe("public transit", () => {
     expect(card!.citation).toContain(
       "City of Elm, dba: Elm Rides (Elm, Ohio) reported 1,234,567 transit trips for 2025. Source: ",
     );
-    expect(card!.cautions).toHaveLength(4);
+    expect(card!.cautions).toHaveLength(5);
+    // New York City files its ferry only: the subway is an authority's.
+    expect(card!.cautions.join(" ")).toContain("Others, such as a regional authority, may run");
     expect(section.rows[0]).toMatchObject({ trips_2023: 1_100_000, questionable: null });
   });
 
