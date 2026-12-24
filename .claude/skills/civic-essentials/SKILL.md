@@ -1469,13 +1469,14 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    asks no platform. The rules are in `core/src/agenda-reread.ts`.
    **Catch-up**: the window ends 42 days back, so the past meetings of a government listed for the
    first time were never read (12,433 on CivicClerk at 175 governments on 2026-12-24, listed after
-   the first load of early December). When the daily load ends well, the same command now gives up to
-   `CATCH_UP_MAX_MINUTES` (30) to `agenda-items-load.mjs --catch-up --platform civicclerk`: meetings
-   since 2026-01-01, older than the window, with an agenda link and never asked about, the biggest
-   governments first. For a large backlog run that command itself with `--max-minutes`, then
-   `agenda-name-screen.mjs --apply`; repeating it goes on where it stopped. All CivicClerk cities are asked as one server
-   (one request every 2 s), and the first refusal or the first "database is overloaded" ends it
-   (exit 1). Legistar and eScribe have the same gap (3,656 and 633) but are not in the daily command.
+   the first load of early December). When the daily load ends well, the same command now gives up
+   to `CATCH_UP_MAX_MINUTES` (30) to `agenda-items-load.mjs --catch-up`, first `--platform escribe`,
+   then `--platform civicclerk`: meetings since 2026-01-01, older than the window, with an agenda
+   link and never asked about, the biggest governments first. For a large backlog run it by itself
+   with `--max-minutes`; repeating it goes on where it stopped. All of a platform's cities are asked
+   as one server (one request every 2 s), and the first refusal or the first "database is
+   overloaded" ends it (exit 1). Legistar has the same gap (3,656 meetings) and is left out: it
+   refused us on 2026-12-23 (chief).
    The same scheduled session then runs `agenda-crosscheck.mjs` (item 10 below): a re-read makes a
    meeting's verdict stale, and nothing else compares new meetings with their agendas. None ran from
    2026-12-06 to 2026-12-23 and 5,334 meetings were waiting. Its last line is a report too.

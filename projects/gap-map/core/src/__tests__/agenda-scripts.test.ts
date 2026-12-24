@@ -594,16 +594,18 @@ describe(
               };
             if (url.searchParams.get("never_asked") === "1")
               return {
-                items: older.map(({ client, date, population }, i) => ({
-                  meetingId: 100 + i + 1,
-                  governmentId: client,
-                  platform: "civicclerk",
-                  tenant: client,
-                  vendorEventId: String(i + 1),
-                  meetingDate: date,
-                  itemsLoadedAt: null,
-                  population,
-                })),
+                items: (url.searchParams.get("platform") === "civicclerk" ? older : []).map(
+                  ({ client, date, population }, i) => ({
+                    meetingId: 100 + i + 1,
+                    governmentId: client,
+                    platform: "civicclerk",
+                    tenant: client,
+                    vendorEventId: String(i + 1),
+                    meetingDate: date,
+                    itemsLoadedAt: null,
+                    population,
+                  }),
+                ),
                 next_after_id: null,
               };
             if (url.pathname.endsWith("/meetings"))
@@ -916,7 +918,11 @@ describe(
         const daily = () => runNode([join(SCRIPTS, "agenda-reread.mjs")], TREE, env());
         const r = await daily();
         expect(r.code, r.stderr).toBe(0);
-        expect(lastLine(r.stdout)).toMatch(/\| catch-up: 4 older read, 8 items, 0 left \| screen/);
+        expect(lastLine(r.stdout)).toMatch(
+          /\| civicclerk catch-up: 4 read, 8 items, 0 left \| screen/,
+        );
+        const lists = asked.filter((x) => x.includes("never_asked"));
+        expect(lists.map((x) => /platform=(\w+)/.exec(x)![1])).toEqual(["escribe", "civicclerk"]);
         posted.length = 0;
         asked.length = 0;
         clients = ["escribe:a", "escribe:b", "escribe:c"];

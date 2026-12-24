@@ -117,21 +117,24 @@ describe("rereadReport", () => {
 
   it("says what the catch-up read, and why it stopped", () => {
     const c = { ...loader, due: 500, meetings: 90, meetingsFailed: 0, left: 410, items: 700 };
+    const report = (over: Partial<LoaderTotals>) =>
+      rereadReport({
+        ...run,
+        catchUp: { escribe: { ...c, due: 0 }, civicclerk: { ...c, ...over } },
+      });
     // Its old meetings are no ageing backlog.
-    const fine = rereadReport({ ...run, catchUp: { ...c, oldestLeft: "2026-01-05" } });
+    const fine = report({ oldestLeft: "2026-01-05" });
     expect(fine.problem).toBe(false);
-    expect(fine.line).toContain("| catch-up: 89 older read, 700 items, 410 left |");
-    const none = rereadReport({ ...run, catchUp: { ...c, due: 0 } });
-    expect(none.line).not.toContain("catch-up");
-    for (const [over, why] of [
-      [{ refusedBy: ["civicclerk"] }, /civicclerk refused us in the catch-up/],
-      [{ databaseBusy: true }, /the database was busy; stopped the catch-up/],
-      [{ meetingsFailed: 30 }, /30 of 90 catch-up reads failed/],
-    ] as const)
-      expect(rereadReport({ ...run, catchUp: { ...c, ...over } as LoaderTotals }).line).toMatch(
-        why,
-      );
-    expect(rereadReport({ ...run, catchUp: null }).line).toMatch(/catch-up ended without/);
+    expect(fine.line).toContain("| civicclerk catch-up: 89 read, 700 items, 410 left |");
+    expect(fine.line).not.toContain("escribe");
+    expect(report({ refusedBy: ["civicclerk"] }).line).toMatch(
+      /refused in the civicclerk catch-up/,
+    );
+    expect(report({ databaseBusy: true }).line).toMatch(/database was busy; stopped the civic/);
+    expect(report({ meetingsFailed: 30 }).line).toMatch(/30 of 90 reads failed in the civicclerk/);
+    expect(rereadReport({ ...run, catchUp: { escribe: null } }).line).toMatch(
+      /escribe catch-up ended without a summary/,
+    );
   });
 
   it("a few failures on a small day are no problem", () => {
