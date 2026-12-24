@@ -16,6 +16,7 @@
  * for what a backtracking regex did to a crawler).
  * @module
  */
+import { clientOpenSql } from "./client-refusals.js";
 import { PACKET_MINUTES_KIND } from "./packet-minutes-kind.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
@@ -2209,6 +2210,7 @@ export async function listMeetingSources(
     state?: string | null;
     limit?: number;
     offset?: number;
+    now?: Date;
   } = {},
 ): Promise<MeetingSourceRow[]> {
   const limit = Math.min(Math.max(opts.limit ?? 100, 1), MAX_MEETING_SOURCES_PAGE);
@@ -2226,6 +2228,7 @@ export async function listMeetingSources(
          ON el.id = ms.essential_location_id AND el.verdict = 'confirmed'
        WHERE ms.status <> 'shared' AND (?1 IS NULL OR ms.platform = ?1)
          AND (?2 IS NULL OR g.state = ?2)
+         AND ${clientOpenSql("ms", opts.now ?? new Date())}
        ORDER BY COALESCE(ms.last_fetched_at, ''), ms.id
        LIMIT ?3 OFFSET ?4`,
     )

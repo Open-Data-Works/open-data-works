@@ -392,7 +392,7 @@ describe("parseAgendaPdfLines: rules", () => {
 
   it("a list that does not start at its first value is no outline", () => {
     const r = parseAgendaPdfLines([
-      L(700, 72, "C. Jenkins - Ph (865) 435-7722"),
+      L(700, 72, "C. Voss - Ph (865) 555-0100"), // pr-gate: allow (invented name)
       L(686, 72, "I. Call to order"),
       L(672, 72, "II. Roll call"),
     ]);

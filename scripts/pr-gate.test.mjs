@@ -2,7 +2,7 @@
 // Every sample is built at runtime so this file itself never trips the gate or a secret scanner.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   addedLines,
   hasCloudflareId,
@@ -11,7 +11,7 @@ import {
   scanAdded,
 } from "./pr-gate.mjs";
 import { reviewedKeys, topicNameKey, topicWaiver, TOPICS_FILE } from "./pr-gate-topics.mjs";
-import { reviewedPlaces, turnoutWaiver, TURNOUT_FILE } from "./pr-gate-turnout.mjs";
+import { REVIEWED_FILES, reviewedTexts, reviewedWaiver } from "./pr-gate-reviewed.mjs";
 
 // A stand-in for core's screenTitle: flags a title naming "Gerald Voss". // pr-gate: allow synthetic
 const screen = (s) => ({ flagged: /Gerald Voss/.test(s) });
@@ -91,6 +91,40 @@ test("names: only in test, fixture and data files, and only in quoted strings or
   assert.deepEqual(rules("core/src/__tests__/a.test.ts", 'it("approves the minutes", () => {'), []);
   assert.deepEqual(nameCandidates("const x = a + b;"), []);
   assert.deepEqual(nameCandidates('x("one"); y("two words here")'), ["two words here"]);
+});
+
+test("no quote before a name hides it: short and empty strings, apostrophes, escapes", () => {
+  const n = "Appeal of Gerald Voss"; // pr-gate: allow synthetic
+  for (const line of [
+    `{"1": "${n}"}`,
+    `{ id: "a", key: "", title: "${n}" },`,
+    `["x", 'y', '${n}']`,
+    `it's '${n}'`,
+    `"it's", "${n}"`,
+    `'say "${n}" now'`,
+    `x = "a \\"b\\" c"; y = "${n}";`,
+    "f('a', `" + n + "`)",
+  ])
+    assert.deepEqual(rules("core/src/__tests__/a.test.ts", line), ["name"], line);
+  assert.deepEqual(rules("data/a.sql", `INSERT INTO t VALUES (1, 'O''Hare', '${n}');`), ["name"]);
+  assert.ok(
+    nameCandidates("VALUES ('The O''Hare lease')", "a.sql").includes("The O\u2019Hare lease"),
+  );
+});
+
+test("a CSV row is read cell by cell, whatever else the row holds", () => {
+  const n = "Appeal of Gerald Voss"; // pr-gate: allow synthetic
+  for (const row of [
+    `1,${n},https://example.com/a?b=1`,
+    `1,no:2;yes:3,${n}`,
+    `1,"a ""b"" c",${n}`,
+    `1,"The ""big"" plan, ${n}"`,
+    `${n},1\r`,
+  ])
+    assert.deepEqual(rules("data/rows.csv", row), ["name"], row);
+  assert.deepEqual(rules("data/rows.tsv", `1\ta;b\t${n}`), ["name"]);
+  assert.ok(nameCandidates('1,"The ""big"" plan, now"', "a.csv").includes('The "big" plan, now'));
+  assert.deepEqual(nameCandidates('1,,x,"",three', "a.csv"), []);
 });
 
 test("the allow marker skips one line, and lockfiles are not read", () => {
@@ -193,35 +227,73 @@ test("topic file: an entry says what it is, and never a person", () => {
   assert.equal(reviewedKeys(list).size, list.entries.length);
 });
 
-// ── the generated turnout file (pr-gate-turnout.mjs) ────────────────────────────────────────
-const placeList = (text, more = {}) => ({ entries: [{ text, kind: "place", why: "a town", ...more }] }); // prettier-ignore
-const PLACE = "TOWN OF Gerald Voss"; // pr-gate: allow synthetic
-function turnoutScan(name, { file = TURNOUT_FILE, more = "" } = {}) {
-  const isPlace = turnoutWaiver(reviewedPlaces(placeList(PLACE)));
-  const row = `"100001":[2,3,["${name}"]],${more}`;
-  return scanAdded([{ file, line: 1, text: row }], screen, null, isPlace).map((f) => f.rule);
-}
+// ── reviewed texts (pr-gate-reviewed.mjs) ───────────────────────────────────────────────────
+const [TURNOUT_FILE, LIBRARIES_FILE, ESSENTIALS_FILE] = Object.keys(REVIEWED_FILES);
+const N = "Gerald Voss"; // pr-gate: allow synthetic
+const listOf = (file, entry) => reviewedTexts({ files: { [file]: [{ why: "read", ...entry }] } });
+/** The rules a line breaks when `entry` was reviewed for `file` and the line is in `at`. */
+const reviewedScan = (line, file, entry, at = file) =>
+  scanAdded([{ file: at, line: 1, text: line }], screen, null, reviewedWaiver(listOf(file, entry), screen)).map((f) => f.rule); // prettier-ignore
 
-test("turnout file: a reviewed place passes, letter for letter and in that file only", () => {
-  assert.deepEqual(turnoutScan(PLACE), []);
-  assert.deepEqual(turnoutScan(`${PLACE} JR`), ["name"]);
-  assert.deepEqual(turnoutScan(PLACE.slice(8)), ["name"]);
-  assert.deepEqual(turnoutScan(PLACE, { file: "projects/x/src/data/other.json" }), ["name"]);
+const PLACE = `TOWN OF ${N}`;
+const placeScan = (name, more = "", at = TURNOUT_FILE) =>
+  reviewedScan(`"100001":[2,3,["${name}"]],${more}`, TURNOUT_FILE, { text: PLACE, kind: "place" }, at); // prettier-ignore
+
+test("reviewed: a text passes letter for letter, and in its own file only", () => {
+  assert.deepEqual(placeScan(PLACE), []);
+  assert.deepEqual(placeScan(`${PLACE} JR`), ["name"]);
+  assert.deepEqual(placeScan(PLACE.slice(8)), ["name"]);
+  for (const at of ["projects/x/src/data/other.json", LIBRARIES_FILE, ESSENTIALS_FILE])
+    assert.deepEqual(placeScan(PLACE, "", at), ["name"]);
 });
 
-test("turnout file: anything else flagged still fails, also beside a reviewed place", () => {
-  assert.deepEqual(turnoutScan("CALL Gerald Voss"), ["name"]); // pr-gate: allow synthetic
-  assert.deepEqual(turnoutScan(PLACE, { more: '"100002":["Gerald Voss"]' }), ["name"]); // pr-gate: allow synthetic
-  assert.deepEqual(turnoutScan(PLACE, { more: `"100002":["a@${"city"}.gov"]` }), ["email"]);
-  assert.deepEqual(turnoutScan(PLACE, { more: `"100002":["${"ab12".repeat(8)}"]` }), ["cf_id"]);
+test("reviewed: anything else flagged still fails, also beside a reviewed text", () => {
+  assert.deepEqual(placeScan(`CALL ${N}`), ["name"]);
+  assert.deepEqual(placeScan(PLACE, `"100002":["${N}"]`), ["name"]);
+  assert.deepEqual(placeScan(PLACE, `"100002":["a@${"city"}.gov"]`), ["email"]);
+  assert.deepEqual(placeScan(PLACE, `"100002":["${"ab12".repeat(8)}"]`), ["cf_id"]);
 });
 
-test("turnout file: every entry is a place and says why; the list holds the two read so far", () => {
-  assert.throws(() => reviewedPlaces(placeList(PLACE, { why: " " })), /why it is one/);
-  assert.throws(() => reviewedPlaces(placeList(PLACE, { kind: "person" })), /is a place/);
-  const list = JSON.parse(readFileSync(new URL("./turnout-places-reviewed.json", import.meta.url), "utf8")); // prettier-ignore
+const officialScan = (text, more = { inside: true }) =>
+  reviewedScan(`{"text":"${text}"}`, ESSENTIALS_FILE, { text: `${N}, Town Clerk`, kind: "official", ...more }); // prettier-ignore
+
+test("reviewed: an official passes inside a sentence, beside the office only", () => {
+  assert.deepEqual(officialScan(`Call ${N}, Town Clerk today`), []);
+  assert.deepEqual(officialScan(`Call ${N} today`), ["name"]);
+  assert.deepEqual(officialScan(`${N}, Town Clerk. Applicant: ${N}`), ["name"]);
+});
+
+test("reviewed: without the mark, a text passes only as the whole string", () => {
+  assert.deepEqual(officialScan(`${N}, Town Clerk`, {}), []);
+  assert.deepEqual(officialScan(`Call ${N}, Town Clerk today`, {}), ["name"]);
+  assert.deepEqual(officialScan(`Call ${N}, Town Clerk today`, { inside: "no" }), ["name"]);
+});
+
+test("reviewed: an entry says what it is and why, of a kind its file allows, never a person", () => {
+  const bad = (file, more) => () => listOf(file, { text: "X", kind: "place", ...more });
+  assert.throws(bad(TURNOUT_FILE, { why: " " }), /and why/);
+  assert.throws(bad(TURNOUT_FILE, { text: "" }), /has a text/);
+  assert.throws(bad(TURNOUT_FILE, { kind: "official" }), /a kind \(place\)/);
+  assert.throws(bad(LIBRARIES_FILE, {}), /a kind \(library\)/);
+  assert.throws(bad("projects/x/src/data/other.json", {}), /may have a list/);
+  assert.throws(bad("toString", {}), /may have a list/);
+  for (const kinds of Object.values(REVIEWED_FILES))
+    assert.ok(!kinds.some((k) => /person|private|resident/.test(k)));
+});
+
+test("reviewed: every listed text is still in its file", () => {
+  const list = JSON.parse(readFileSync(new URL("./names-reviewed.json", import.meta.url), "utf8")); // prettier-ignore
+  reviewedTexts(list);
   assert.deepEqual(
-    [...reviewedPlaces(list)],
+    list.files[TURNOUT_FILE].map((e) => e.text),
     ["REED PLT", "TOWN OF ERIN PRAIRIE - ST. CROIX COUNTY"], // pr-gate: allow two places
   );
+  for (const e of list.files[LIBRARIES_FILE]) assert.match(e.why, /survey id [A-Z]{2}\d{4}/);
+  for (const [file, entries] of Object.entries(list.files)) {
+    const path = new URL(`../${file}`, import.meta.url);
+    if (!existsSync(path)) continue; // reviewed before the file's own pull request
+    const saved = readFileSync(path, "utf8");
+    for (const e of entries)
+      assert.ok(saved.includes(JSON.stringify(e.text).slice(1, -1)), `not in ${file}: ${e.text}`);
+  }
 });

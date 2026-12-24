@@ -7,14 +7,15 @@
  * Etiquette (never relaxed): every page is read through `PoliteGetter`, which asks each host's
  * robots.txt first, on every redirect too, and keeps its Crawl-delay (at least 2 s) between
  * requests to one site. One location per host per tick. A page robots.txt closes, there or where it
- * redirects to, is `blocked_robots`; a bot wall is `blocked_waf` and never worked around.
+ * redirects to, is `blocked_robots`; a bot wall is `blocked_waf` and never worked around. A page of
+ * a site that refused us before gets that answer without a request.
  *
  * What the job does not do: render a page in a browser. A budget page a guard would reject on its
  * HTML (`needsRenderedCheck`) is left pending and logged `render_held` once; the cron's queue then
  * skips it (`skipRenderHeld`) until the container script (which has a browser) judges it.
  * @module
  */
-import { isWall, type FetchedPage } from "./bot-wall.js";
+import { isWall, type FetchedPage as WallPage } from "./bot-wall.js";
 import { compactHtml } from "./html.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { isHomepageEcho } from "./page-features.js";
@@ -24,11 +25,14 @@ import {
   MAX_VERIFY_PAGE_CHARS,
   needsRenderedCheck,
   recordVerifications,
-  tenantProbeUrl,
   verifyQueue,
 } from "./essentials-verify.js";
 import type { VerifyQueueItem, VerifyReport } from "./essentials-verify.js";
+import { closedTo, loadSiteAnswers, type SiteRefusal } from "./site-refusals.js";
 import type { VendorCategory } from "./vendors.js";
+
+/** `notAsked`: the site behind it refused one of our readers before; the status is that answer's. */
+type FetchedPage = WallPage & { notAsked?: SiteRefusal };
 
 export const ESSENTIALS_VERIFY_VIA = "cron";
 /** The flow_runs status of a budget page left for the container script's browser. */
@@ -84,6 +88,8 @@ export interface VerifyJobSummary {
   blockedByRobots: number;
   /** Not fetched: robots.txt answered with a server error. Counted in `noAnswer` too. */
   robotsUnreachable: number;
+  /** Not fetched: the site refused one of our readers before (site-refusals.ts). */
+  notAsked: number;
 }
 
 /** The body as text, at most MAX_READ_BYTES of it (the rest is not downloaded). */
@@ -125,7 +131,9 @@ export async function verifyEssentialsBatch(
   bucket: R2Bucket,
   opts: VerifyJobOptions,
 ): Promise<VerifyJobSummary> {
+  let closed: ReturnType<typeof closedTo> = () => null;
   const getter = new PoliteGetter(opts.fetchImpl ?? fetch, {
+    closed: (url) => closed(url),
     ...(opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots }),
     ...(opts.clock ? { clock: opts.clock } : {}),
   });
@@ -140,25 +148,42 @@ export async function verifyEssentialsBatch(
     unreadable: 0,
     blockedByRobots: 0,
     robotsUnreachable: 0,
+    notAsked: 0,
   };
   if (opts.limit <= 0) return summary;
 
   const queue = await verifyQueue(db, {
     limit: Math.min(opts.limit * QUEUE_OVERFETCH, 200),
     skipRenderHeld: true,
+    reader: "worker",
+    ...(opts.now ? { now: opts.now() } : {}),
   });
   summary.queued = queue.length;
   // One location per host: the next tick, a minute on, keeps the host's delay.
   const seen = new Set<string>();
   const batch: VerifyQueueItem[] = [];
+  const refused: VerifyQueueItem[] = [];
   for (const loc of queue) {
+    if (loc.refused) {
+      if (refused.length < opts.limit) refused.push(loc);
+      continue;
+    }
+    if (batch.length === opts.limit) continue;
     const host = hostOf(loc.url)?.replace(/^www\./, "") ?? null;
     if (host === null || seen.has(host)) continue;
     seen.add(host);
     batch.push(loc);
-    if (batch.length >= opts.limit) break;
   }
-  if (batch.length === 0) return summary;
+  if (batch.length === 0 && refused.length === 0) return summary;
+  if (batch.length > 0)
+    closed = closedTo(
+      await loadSiteAnswers(
+        db,
+        batch.map((l) => l.government_id),
+      ),
+      "worker",
+      opts.now?.() ?? new Date(),
+    );
 
   /** One page, by the rules of its robots.txt; null when nothing answered. */
   const get = async (
@@ -187,7 +212,13 @@ export async function verifyEssentialsBatch(
         (!body || /cloudflare/i.test(body.slice(0, 2000)))
       )
         return null;
-      return { status: res.status, finalUrl: got.url, contentType, body };
+      return {
+        status: res.status,
+        finalUrl: got.url,
+        contentType,
+        body,
+        ...(got.notAsked ? { notAsked: got.notAsked } : {}),
+      };
     } catch {
       return null;
     }
@@ -200,26 +231,6 @@ export async function verifyEssentialsBatch(
       robotsAllows(robots.policy, url) &&
       robots.policy.delayMs <= MAX_IN_TICK_WAIT_MS
     );
-  };
-
-  /** `tenant_found` for a vendor whose page is one shell for every tenant (CivicClerk). */
-  const tenantAnswers = new Map<string, Promise<{ tenantFound?: boolean }>>();
-  const tenantFound = (url: string): Promise<{ tenantFound?: boolean }> => {
-    const probe = tenantProbeUrl(url);
-    if (probe === null) return Promise.resolve({});
-    let answer = tenantAnswers.get(probe);
-    if (!answer) {
-      answer = (async () => {
-        if (!(await quick(probe).catch(() => false))) return {};
-        const api = await get(probe);
-        if (!api || "refused" in api) return {};
-        if (api.status === 404) return { tenantFound: false };
-        if (api.status === 200) return { tenantFound: true };
-        return {};
-      })();
-      tenantAnswers.set(probe, answer);
-    }
-    return answer;
   };
 
   const homepages = new Map<string, ReturnType<typeof get>>();
@@ -284,11 +295,14 @@ export async function verifyEssentialsBatch(
       summary.blockedByRobots++;
       return miss(loc, "blocked_robots", 0, page.blockedUrl);
     }
-    if (isWall(page)) return miss(loc, "blocked_waf", page.status);
-    const extra: { tenantFound?: boolean; homeEcho?: boolean } =
+    if (isWall(page))
+      return {
+        ...miss(loc, "blocked_waf", page.status, page.finalUrl),
+        ...(page.notAsked ? { notAsked: true as const } : {}),
+      };
+    const extra: { homeEcho?: boolean } =
       page.status === 200
         ? {
-            ...(await tenantFound(loc.url)),
             ...(Date.now() - started < LATE_MS ? await homeEcho(loc, page) : {}),
           }
         : {};
@@ -312,7 +326,6 @@ export async function verifyEssentialsBatch(
         status: report.status,
         contentType: report.contentType ?? undefined,
         body: report.body.slice(0, MAX_VERIFY_PAGE_CHARS),
-        tenantFound: extra.tenantFound,
         homeEcho: extra.homeEcho,
       })
     )
@@ -383,6 +396,9 @@ export async function verifyEssentialsBatch(
     summary.outage = true;
     return summary;
   }
+  // Pages of a site that refused us: the same answer, without asking again.
+  for (const loc of refused) reports.push({ ...miss(loc, "blocked_waf", 403), notAsked: true });
+  summary.notAsked = refused.length;
   if (reports.length === 0) return summary;
   const done = await recordVerifications(db, bucket, reports, ESSENTIALS_VERIFY_VIA, opts.now);
   summary.checked = done.checked;

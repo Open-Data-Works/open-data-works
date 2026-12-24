@@ -12,6 +12,7 @@ const ROOT_SCRIPTS = resolve(__dirname, "../../../../../scripts");
 const ONLY_NAMED = new Set([
   "address-probe.test.ts: probe-addresses.mjs", // a value in a stored record
   "platform-refusal.test.ts: meetings-load.mjs", // a value in a stored record
+  "topic-file-gate.test.ts: ../../../scripts/pr-gate.mjs", // only its command line loads core, not scanAdded
   "meetings-discover.test.ts: meetings-discover.mjs", // reads its source as text
   "meetings-rediscover.test.ts: meetings-rediscover.mjs", // reads its source as text
 ]);
@@ -60,8 +61,12 @@ function problem(source: string, test = ""): string | null {
 }
 
 describe("core's tests never load core/dist", () => {
-  // Itself, and the test that reads every script's source as text and runs none.
-  const readers = ["script-dist-guard.test.ts", "scripts-robots.test.ts"];
+  // Itself, and the tests that read every script's source as text and run none.
+  const readers = [
+    "script-dist-guard.test.ts",
+    "scripts-refusals.test.ts",
+    "scripts-robots.test.ts",
+  ];
   const tests = readdirSync(__dirname).filter((f) => f.endsWith(".ts") && !readers.includes(f));
   it("finds none", () => {
     expect(tests.length).toBeGreaterThan(100);

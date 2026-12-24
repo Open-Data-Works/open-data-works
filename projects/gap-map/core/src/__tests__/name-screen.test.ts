@@ -175,11 +175,11 @@ describe("screenTitle names-v2: applicants, letter writers, payroll lines (inven
       `Add the following to the payroll as part-time Deputies at $15.00 per hour: ${NAME_MASK}, effective February 05, 2026, and ${NAME_MASK}, effective March 1, 2026.`,
     ],
     [
-      "Z-33-2026 4156 East Division Street (Applicant: Stocker Phillip ET AL Map Trust and Stocker Jane ET AL Map Trust)",
-      `Z-33-2026 4156 East Division Street (Applicant: ${NAME_MASK} ET AL Map Trust and ${NAME_MASK} ET AL Map Trust)`,
+      "Z-33-2026 12 East Elm Street (Applicant: Frayne Quillon ET AL Map Trust and Frayne Zina ET AL Map Trust)", // pr-gate: allow (invented name)
+      `Z-33-2026 12 East Elm Street (Applicant: ${NAME_MASK} ET AL Map Trust and ${NAME_MASK} ET AL Map Trust)`,
     ],
     [
-      "Variance/Neisen - Section 12, Webster Township",
+      "Variance/Frayne - Section 12, Webster Township", // pr-gate: allow (invented name)
       `Variance/${NAME_MASK} - Section 12, Webster Township`,
     ],
     [
@@ -187,11 +187,11 @@ describe("screenTitle names-v2: applicants, letter writers, payroll lines (inven
       `${NAME_MASK}, Special Use Permit - 6 Virgil for Vaping in N-3C zone (Hrg 12/1/26)`,
     ],
     [
-      "Anzalone, J - Special Use Permit - 462 Niagara for Open Air Market",
+      "Frayne, Q - Special Use Permit - 462 Niagara for Open Air Market", // pr-gate: allow (invented name)
       `${NAME_MASK} - Special Use Permit - 462 Niagara for Open Air Market`,
     ],
     [
-      "R Keith, Special Use Permit - 299 Jefferson for Cannabis Establishment",
+      "R Frayne, Special Use Permit - 299 Jefferson for Cannabis Establishment", // pr-gate: allow (invented name)
       `${NAME_MASK}, Special Use Permit - 299 Jefferson for Cannabis Establishment`,
     ],
     [

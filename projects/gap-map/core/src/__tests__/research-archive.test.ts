@@ -24,6 +24,10 @@ import {
 import { EPA_SDWA_MAX_BYTES, EPA_SDWA_SOURCE } from "../epa-water.js";
 import { WASTEWATER_BUILT_SOURCE, WASTEWATER_SOURCE } from "../epa-wastewater.js";
 import { GRANTS_SOURCE } from "../federal-grants.js";
+import { ELECTRIC_SOURCE } from "../city-electric.js";
+import { HUD_SOURCE } from "../hud-allocations.js";
+import { LIBRARY_SOURCE } from "../libraries.js";
+import { TURNOUT_SOURCE } from "../voter-turnout.js";
 import { NBI_SOURCE } from "../nbi.js";
 import { sha256Hex } from "../sources.js";
 import { migratedD1 } from "./sqlite-d1.js";
@@ -144,6 +148,16 @@ async function upload(
   }
   return { begin, stored: await completeArchiveUpload(db, bucket, ref, parts) };
 }
+
+describe("archive keys", () => {
+  it("takes back the key of every registered data file, digits in the name included", () => {
+    for (const source of Object.keys(DATASET_ARCHIVE_SOURCES)) {
+      const key = `sources/${source}/2026-12-24/a.zip`;
+      expect(parseArchiveRef(key, "u1").key).toBe(key);
+    }
+    expect(() => parseArchiveRef("sources/other_9/2026-12-24/a.zip", "u1")).toThrow(/key must be/);
+  });
+});
 
 describe("research archive", () => {
   it("knows its topics and their sources (completeness)", () => {
@@ -480,6 +494,10 @@ describe("bulk dataset sources (epa_sdwa)", () => {
       EPA_SDWA_SOURCE,
       NBI_SOURCE,
       GRANTS_SOURCE,
+      TURNOUT_SOURCE,
+      LIBRARY_SOURCE,
+      HUD_SOURCE,
+      ELECTRIC_SOURCE,
       WASTEWATER_SOURCE,
       WASTEWATER_BUILT_SOURCE,
     ]);

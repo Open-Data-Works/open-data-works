@@ -1,0 +1,1012 @@
+[
+  {
+    "n": 1,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "106736",
+    "value": "HUD community grants set aside",
+    "shown": "$1,253,429",
+    "read": "1253429",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "175853",
+    "value": "HUD community grants set aside",
+    "shown": "$4,345,705",
+    "read": "4345705.37",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "173715",
+    "value": "HUD community grants set aside",
+    "shown": "$4,003,728",
+    "read": "4003727.62",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "167382",
+    "value": "HUD community grants set aside",
+    "shown": "$731,022",
+    "read": "731022",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "109044",
+    "value": "HUD community grants set aside",
+    "shown": "$2,478,478",
+    "read": "2478477.53",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "124221",
+    "value": "HUD community grants set aside",
+    "shown": "$3,388,886",
+    "read": "3388886.35",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "194486",
+    "value": "HUD community grants set aside",
+    "shown": "$5,970,203",
+    "read": "5970202.77",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "161111",
+    "value": "HUD community grants set aside",
+    "shown": "$13,907,035",
+    "read": "13907035.27",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "163433",
+    "value": "HUD community grants set aside",
+    "shown": "$874,561",
+    "read": "874561",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "160533",
+    "value": "HUD community grants set aside",
+    "shown": "$2,038,303",
+    "read": "2038303.07",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "161755",
+    "value": "HUD community grants set aside",
+    "shown": "$8,914,447",
+    "read": "8914446.87",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "136093",
+    "value": "HUD community grants set aside",
+    "shown": "$2,166,490",
+    "read": "2166490.46",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "171091",
+    "value": "HUD community grants set aside",
+    "shown": "$1,299,406",
+    "read": "1299406.02",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "grants",
+    "stratum": "HUD county",
+    "government_id": "135072",
+    "value": "HUD community grants set aside",
+    "shown": "$4,734,260",
+    "read": "4734259.52",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "164540",
+    "value": "HUD community grants set aside",
+    "shown": "$949,641",
+    "read": "949641",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "186634",
+    "value": "HUD community grants set aside",
+    "shown": "$18,543,271",
+    "read": "18543271.42",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "134866",
+    "value": "HUD community grants set aside",
+    "shown": "$197,354",
+    "read": "197354",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "161667",
+    "value": "HUD community grants set aside",
+    "shown": "$953,411",
+    "read": "953411",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "161657",
+    "value": "HUD community grants set aside",
+    "shown": "$514,897",
+    "read": "514897",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "123120",
+    "value": "HUD community grants set aside",
+    "shown": "$773,327",
+    "read": "773327.14",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "205455",
+    "value": "HUD community grants set aside",
+    "shown": "$2,197,793",
+    "read": "2197792.67",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "204747",
+    "value": "HUD community grants set aside",
+    "shown": "$477,190",
+    "read": "477190",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "213288",
+    "value": "HUD community grants set aside",
+    "shown": "$302,724",
+    "read": "302724",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "106064",
+    "value": "HUD community grants set aside",
+    "shown": "$1,037,462",
+    "read": "1037462",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "106061",
+    "value": "HUD community grants set aside",
+    "shown": "$5,465,523",
+    "read": "5465523.34",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "208308",
+    "value": "HUD community grants set aside",
+    "shown": "$556,354",
+    "read": "556354",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "123152",
+    "value": "HUD community grants set aside",
+    "shown": "$348,866",
+    "read": "348866",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "161220",
+    "value": "HUD community grants set aside",
+    "shown": "$1,342,429",
+    "read": "1342428.81",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "106079",
+    "value": "HUD community grants set aside",
+    "shown": "$5,968,546",
+    "read": "5968546.26",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "211686",
+    "value": "HUD community grants set aside",
+    "shown": "$391,424",
+    "read": "391424",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "166756",
+    "value": "HUD community grants set aside",
+    "shown": "$97,837",
+    "read": "97837",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "grants",
+    "stratum": "HUD city",
+    "government_id": "124891",
+    "value": "HUD community grants set aside",
+    "shown": "$303,599",
+    "read": "303599",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "170271",
+    "value": "HUD community grants set aside",
+    "shown": "$333,552",
+    "read": "333552",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "170317",
+    "value": "HUD community grants set aside",
+    "shown": "$245,326",
+    "read": "245326",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "106600",
+    "value": "HUD community grants set aside",
+    "shown": "$370,645",
+    "read": "370645",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "161457",
+    "value": "HUD community grants set aside",
+    "shown": "$751,441",
+    "read": "751441",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "186570",
+    "value": "HUD community grants set aside",
+    "shown": "$371,090",
+    "read": "371090",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "202217",
+    "value": "HUD community grants set aside",
+    "shown": "$540,551",
+    "read": "540551",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "184021",
+    "value": "HUD community grants set aside",
+    "shown": "$415,011",
+    "read": "415011",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "106522",
+    "value": "HUD community grants set aside",
+    "shown": "$577,145",
+    "read": "577145",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "161466",
+    "value": "HUD community grants set aside",
+    "shown": "$544,906",
+    "read": "544906",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "166534",
+    "value": "HUD community grants set aside",
+    "shown": "$1,385,951",
+    "read": "1385951",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "130903",
+    "value": "HUD community grants set aside",
+    "shown": "$385,141",
+    "read": "385141",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "174278",
+    "value": "HUD community grants set aside",
+    "shown": "$647,924",
+    "read": "647924",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "174200",
+    "value": "HUD community grants set aside",
+    "shown": "$704,473",
+    "read": "704473",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "167249",
+    "value": "HUD community grants set aside",
+    "shown": "$245,163",
+    "read": "245163",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "109708",
+    "value": "HUD community grants set aside",
+    "shown": "$2,405,290",
+    "read": "2405289.65",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "grants",
+    "stratum": "HUD town",
+    "government_id": "171024",
+    "value": "HUD community grants set aside",
+    "shown": "$797,082",
+    "read": "797082",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "dataset": "grants",
+    "stratum": "HUD and no total",
+    "government_id": "209626",
+    "value": "HUD community grants set aside",
+    "shown": "$361,354",
+    "read": "361354",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "grants",
+    "stratum": "HUD and no total",
+    "government_id": "124909",
+    "value": "HUD community grants set aside",
+    "shown": "$194,713",
+    "read": "194713",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "dataset": "grants",
+    "stratum": "HUD and no total",
+    "government_id": "137234",
+    "value": "HUD community grants set aside",
+    "shown": "$626,430",
+    "read": "626430",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "grants",
+    "stratum": "HUD and no total",
+    "government_id": "161257",
+    "value": "HUD community grants set aside",
+    "shown": "$685,579",
+    "read": "685579",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "grants",
+    "stratum": "HUD and no total",
+    "government_id": "175759",
+    "value": "HUD community grants set aside",
+    "shown": "$336,465",
+    "read": "336465",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "grants",
+    "stratum": "HUD block grant",
+    "government_id": "164540",
+    "value": "HUD CDBG",
+    "shown": "$949,641",
+    "read": "949641",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "grants",
+    "stratum": "HUD block grant",
+    "government_id": "186634",
+    "value": "HUD CDBG",
+    "shown": "$13,163,904",
+    "read": "13163904",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "grants",
+    "stratum": "HUD block grant",
+    "government_id": "134866",
+    "value": "HUD CDBG",
+    "shown": "$197,354",
+    "read": "197354",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "grants",
+    "stratum": "HUD block grant",
+    "government_id": "161667",
+    "value": "HUD CDBG",
+    "shown": "$953,411",
+    "read": "953411",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "grants",
+    "stratum": "HUD block grant",
+    "government_id": "161657",
+    "value": "HUD CDBG",
+    "shown": "$514,897",
+    "read": "514897",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "grants",
+    "stratum": "HUD block grant",
+    "government_id": "123120",
+    "value": "HUD CDBG",
+    "shown": "$542,776",
+    "read": "542776",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "grants",
+    "stratum": "HUD block grant",
+    "government_id": "106736",
+    "value": "HUD CDBG",
+    "shown": "$1,253,429",
+    "read": "1253429",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "grants",
+    "stratum": "HUD block grant",
+    "government_id": "175853",
+    "value": "HUD CDBG",
+    "shown": "$3,147,821",
+    "read": "3147821",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "grants",
+    "stratum": "HUD housing",
+    "government_id": "186634",
+    "value": "HUD HOME",
+    "shown": "$3,162,437",
+    "read": "3162437.42",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "grants",
+    "stratum": "HUD housing",
+    "government_id": "123120",
+    "value": "HUD HOME",
+    "shown": "$230,551",
+    "read": "230551.14",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "grants",
+    "stratum": "HUD housing",
+    "government_id": "175853",
+    "value": "HUD HOME",
+    "shown": "$920,141",
+    "read": "920141.37",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "grants",
+    "stratum": "HUD housing",
+    "government_id": "173715",
+    "value": "HUD HOME",
+    "shown": "$504,474",
+    "read": "504473.62",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "grants",
+    "stratum": "HUD housing",
+    "government_id": "109044",
+    "value": "HUD HOME",
+    "shown": "$1,344,796",
+    "read": "1344795.53",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "grants",
+    "stratum": "HUD housing",
+    "government_id": "205455",
+    "value": "HUD HOME",
+    "shown": "$548,802",
+    "read": "548801.67",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "grants",
+    "stratum": "HUD housing",
+    "government_id": "124221",
+    "value": "HUD HOME",
+    "shown": "$930,109",
+    "read": "930109.35",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "grants",
+    "stratum": "HUD housing",
+    "government_id": "106061",
+    "value": "HUD HOME",
+    "shown": "$1,461,823",
+    "read": "1461823.34",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "109044",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "124221",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "161111",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "212199",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "135072",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "208850",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "171199",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "106725",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "177048",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 79,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "133222",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 80,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "194928",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 81,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "136508",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 82,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "176788",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 83,
+    "dataset": "grants",
+    "stratum": "HUD group",
+    "government_id": "123083",
+    "value": "HUD HOME money is",
+    "shown": "group",
+    "read": "group",
+    "verdict": "correct"
+  },
+  {
+    "n": 84,
+    "dataset": "grants",
+    "stratum": "HUD no group",
+    "government_id": "186634",
+    "value": "HUD HOME money is",
+    "shown": "own",
+    "read": "own",
+    "verdict": "correct"
+  },
+  {
+    "n": 85,
+    "dataset": "grants",
+    "stratum": "HUD no group",
+    "government_id": "123120",
+    "value": "HUD HOME money is",
+    "shown": "own",
+    "read": "own",
+    "verdict": "correct"
+  },
+  {
+    "n": 86,
+    "dataset": "grants",
+    "stratum": "HUD no group",
+    "government_id": "175853",
+    "value": "HUD HOME money is",
+    "shown": "own",
+    "read": "own",
+    "verdict": "correct"
+  },
+  {
+    "n": 87,
+    "dataset": "grants",
+    "stratum": "HUD no group",
+    "government_id": "173715",
+    "value": "HUD HOME money is",
+    "shown": "own",
+    "read": "own",
+    "verdict": "correct"
+  },
+  {
+    "n": 88,
+    "dataset": "grants",
+    "stratum": "HUD no group",
+    "government_id": "205455",
+    "value": "HUD HOME money is",
+    "shown": "own",
+    "read": "own",
+    "verdict": "correct"
+  },
+  {
+    "n": 89,
+    "dataset": "grants",
+    "stratum": "HUD no group",
+    "government_id": "106061",
+    "value": "HUD HOME money is",
+    "shown": "own",
+    "read": "own",
+    "verdict": "correct"
+  },
+  {
+    "n": 90,
+    "dataset": "grants",
+    "stratum": "HUD no group",
+    "government_id": "161220",
+    "value": "HUD HOME money is",
+    "shown": "own",
+    "read": "own",
+    "verdict": "correct"
+  },
+  {
+    "n": 91,
+    "dataset": "grants",
+    "stratum": "HUD no group",
+    "government_id": "194486",
+    "value": "HUD HOME money is",
+    "shown": "own",
+    "read": "own",
+    "verdict": "correct"
+  },
+  {
+    "n": 92,
+    "dataset": "grants",
+    "stratum": "HUD no group",
+    "government_id": "106079",
+    "value": "HUD HOME money is",
+    "shown": "own",
+    "read": "own",
+    "verdict": "correct"
+  },
+  {
+    "n": 93,
+    "dataset": "grants",
+    "stratum": "HUD no group",
+    "government_id": "166076",
+    "value": "HUD HOME money is",
+    "shown": "own",
+    "read": "own",
+    "verdict": "correct"
+  },
+  {
+    "n": 94,
+    "dataset": "grants",
+    "stratum": "HUD homelessness and AIDS",
+    "government_id": "186634",
+    "value": "HUD ESG",
+    "shown": "$1,151,672",
+    "read": "1151672",
+    "verdict": "correct"
+  },
+  {
+    "n": 95,
+    "dataset": "grants",
+    "stratum": "HUD homelessness and AIDS",
+    "government_id": "161111",
+    "value": "HUD HOPWA",
+    "shown": "$6,759,328",
+    "read": "6759328",
+    "verdict": "correct"
+  },
+  {
+    "n": 96,
+    "dataset": "grants",
+    "stratum": "HUD homelessness and AIDS",
+    "government_id": "202751",
+    "value": "HUD ESG",
+    "shown": "$185,999",
+    "read": "185999",
+    "verdict": "correct"
+  },
+  {
+    "n": 97,
+    "dataset": "grants",
+    "stratum": "HUD homelessness and AIDS",
+    "government_id": "101942",
+    "value": "HUD HOPWA",
+    "shown": "$3,260,738",
+    "read": "3260738",
+    "verdict": "correct"
+  },
+  {
+    "n": 98,
+    "dataset": "grants",
+    "stratum": "HUD homelessness and AIDS",
+    "government_id": "161441",
+    "value": "HUD ESG",
+    "shown": "$305,536",
+    "read": "305536",
+    "verdict": "correct"
+  },
+  {
+    "n": 99,
+    "dataset": "grants",
+    "stratum": "HUD homelessness and AIDS",
+    "government_id": "194178",
+    "value": "HUD HOPWA",
+    "shown": "$2,182,351",
+    "read": "2182351",
+    "verdict": "correct"
+  },
+  {
+    "n": 100,
+    "dataset": "grants",
+    "stratum": "HUD homelessness and AIDS",
+    "government_id": "170146",
+    "value": "HUD ESG",
+    "shown": "$209,197",
+    "read": "209197",
+    "verdict": "correct"
+  },
+  {
+    "n": 101,
+    "dataset": "grants",
+    "stratum": "HUD homelessness and AIDS",
+    "government_id": "194678",
+    "value": "HUD HOPWA",
+    "shown": "$14,653,794",
+    "read": "14653794",
+    "verdict": "correct"
+  }
+]
