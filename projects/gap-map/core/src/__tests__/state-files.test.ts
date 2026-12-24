@@ -89,6 +89,7 @@ describe("which government a state file means", () => {
     gov("PA", "CITY OF OIL CITY", "municipal", "VENANGO", "121", "5"),
     gov("CA", "CITY OF TWIN", "municipal", "ONE", "001", "6"),
     gov("CA", "TOWN OF TWIN", "municipal", "TWO", "003", "7"),
+    gov("TX", "CITY OF COLORADO CITY", "municipal", "UPSHUR", "459", "16120"),
   ];
   // Gladewater, listed in Gregg County, also reaches into Upshur County.
   const m = new StateFileMatcher(govs, new Set(["4845929672"]));
@@ -141,6 +142,8 @@ describe("which government a state file means", () => {
     expect(id(place("TX", "MUNICIPAL", "Hill Country Village", "Gregg"))).toBe(
       "VILLAGE OF HILL COUNTRY",
     );
+    expect(id(place("TX", "MUNICIPAL", "Colorado", "Upshur"))).toBe("CITY OF COLORADO CITY");
+    expect(id(place("TX", "MUNICIPAL", "Colorado", "Gregg"))).toBe("other_county");
     expect(id(place("PA", "CITY", "OIL", "Venango"))).toBe("CITY OF OIL CITY");
   });
 
@@ -229,7 +232,13 @@ describe("each state's tax file", () => {
         ],
         [
           "Village",
-          nySheet("Village Levy", ["010400000000", "Village of Green", "Alder", 0, 0, 0]),
+          nySheet(
+            "Village Levy",
+            ["010400000000", "Village of Green", "Alder", 0, 0, 0],
+            // Its full value is missing, not its levy (West Hampton Dunes, 2022).
+            ["010400000001", "Village of Dune", "Alder", 1_835_113, null, null],
+            ["010400000002", "Village of Blank", "Alder", 0, null, null],
+          ),
         ],
       ]),
     );
@@ -238,6 +247,7 @@ describe("each state's tax file", () => {
       ["CITY", "New York", "New York City", 2026, 9_000_000_000, 25.1],
       ["TOWN", "Green", "Alder", 2026, 1000, 0.123457],
       ["VILLAGE", "Green", "Alder", 2026, 0, 0],
+      ["VILLAGE", "Dune", "Alder", 2026, 1_835_113, null],
     ]);
     expect(() => parseNyTax(new Map())).toThrow(/no sheet "County"/);
   });
@@ -274,6 +284,36 @@ describe("each state's tax file", () => {
         rate: 0.25,
       },
     ]);
+  });
+  it("Texas: leaves out a county's year whose total counts one part twice", () => {
+    const head = [
+      "COUNTY NAME",
+      "TAXING UNIT ID",
+      "VOTER-APPROVAL RATE",
+      "GF M&O TAX RATE",
+      "GF I&S TAX RATE",
+      "GF TOTAL RATE",
+      "R&B TOTAL RATE",
+      "FMFC TOTAL RATE",
+      "TOTAL COUNTY TAX RATE",
+      "CALCULATED LEVY",
+    ];
+    const row = (name: string, ...rates: (number | null)[]) => [name, "001-000-00", ...rates, 100];
+    const rows = parseTxCountyTax(
+      [
+        head,
+        row("Whole rate in the general fund", 0.4607, 0.302, 0.11, 0.412, 0.024, 0.388, 0.824),
+        row("Repeated in FMFC", 0.4177, 0.2996, 0, 0.2996, 0.1, 0.2996, 0.6992),
+        row("Repeated as debt", 0.6868, 0.68675, 0.68675, 1.3735, null, null, 1.3735),
+        // High, but no part is a repeat: shown.
+        row("High", 0.3, 0.3, 0.2, 0.5, 0.1, null, 0.6),
+        // Two equal parts under the voter rate: a real rate.
+        row("Equal parts", 0.6, 0.25, 0, 0.25, 0, 0.25, 0.5),
+        row("No voter rate", null, 0.25, 0.25, 0.5, 0, 0, 0.5),
+      ],
+      2025,
+    );
+    expect(rows.map((r) => r.name)).toEqual(["High", "Equal parts", "No voter rate"]);
   });
   it("Texas: a starred row with nothing in it was not reported, and is not $0", () => {
     const head = ["CAD NAME", "COUNTY NAME", "TAXING UNIT ID", "TOTAL COUNTY TAX RATE", "LEVY"];
@@ -322,15 +362,20 @@ describe("each state's tax file", () => {
       ["2019", "Elm", "33.95", ""],
       ["2021", "Elm", "", "0.026"],
       ["2027", "Elm - Lake District", "", "1.5"],
+      ["2018", "Elm, Town of", "24.17", ""],
+      ["2027", "Elm Fire District", "", "2.5"],
     ]);
     expect(rows.map((r) => [r.name, r.year, r.rate])).toEqual([
       ["Elm", 2027, 10.125],
       ["Elm", 2019, 33.95],
-      ["Elm - Lake District", 2027, 1.5],
+      ["Elm", 2018, 24.17],
+      ["Elm Fire District", 2027, 2.5],
     ]);
     const m = new StateFileMatcher([gov("CT", "TOWN OF ELM", "township", "X", "001")], new Set());
     const { governments, report } = taxEntries("CT", rows, m);
-    expect(Object.values(governments)).toEqual([["CT", [2027, null, 10.125], [2019, null, 33.95]]]);
+    expect(Object.values(governments)).toEqual([
+      ["CT", [2027, null, 10.125], [2019, null, 33.95], [2018, null, 24.17]],
+    ]);
     expect(report.unmatched.none).toHaveLength(1);
   });
 
@@ -463,6 +508,11 @@ describe("the file that keeps every column", () => {
     expect(at("MN", "TownSum", { "TOWNSHIP NAME": "ELM TOWN OF", COUNTY: "ALDER" })?.name).toBe(
       "ELM",
     );
+    expect(
+      at("NY", "Delinquent List", { "Entity Name": "Village of Elm", "County Desc": "Alder" }),
+    ).toEqual({ state: "NY", kind: "VILLAGE", name: "Elm", county: "Alder" });
+    expect(at("CT", "csv", { municipality: "Elm, Town of" })?.name).toBe("Elm");
+    expect(at("CT", "csv", { municipality: "Elm - Long Point Association" })).toBeNull();
     for (const [sheet, row] of [
       ["SchoolSum", { "SCHOOL DISTRICT NAME": "ELM" }],
       ["TownSum", { "TOWNSHIP NAME": "UNORG 1" }],
@@ -541,6 +591,26 @@ describe("property tax card", () => {
     expect(details(r)).toContain("Rate compared with 2026: No change");
   });
 
+  it("says when school tax is in the figure, where the file says so", () => {
+    const files = {
+      property_tax: { ...taxBundle, governments: { "194805": taxBundle.governments.ny! } },
+    };
+    const city = card("property_tax", "194805", "NY", "municipal", files).card!.cautions.join(" ");
+    expect(city).toContain("includes the tax for the city's schools");
+    expect(city).not.toContain("can also include schools");
+    const town = card("property_tax", "ct", "CT").card!.cautions.join(" ");
+    expect(town).toContain("also pays for its schools");
+    expect(town).not.toContain("can also include schools");
+    expect(card("property_tax", "ny", "NY").card!.cautions.join(" ")).toContain(
+      "can also include schools",
+    );
+  });
+
+  it("calls a rate very different sooner than a total", () => {
+    expect(taxJumped([2026, 150, 1.45], [2025, 100, 1])).toBe(true);
+    expect(taxJumped([2026, 150, 1.35], [2025, 100, 1])).toBe(false);
+  });
+
   it("rounds a half up, as the state's own figure rounds", () => {
     const lines = details(card("property_tax", "half", "TX"));
     expect(lines).toContain("Rate per $100 of taxable value: $0.7775");
@@ -562,7 +632,9 @@ describe("property tax card", () => {
   });
 
   it("says when the newest year is missing, and shows a zero as the file's zero", () => {
-    expect(card("property_tax", "late", "NY").card!.cautions[0]).toContain("no 2026 line");
+    expect(card("property_tax", "late", "NY").card!.cautions[0]).toContain(
+      "no 2026 figure we can use",
+    );
     const zero = card("property_tax", "zero", "NY");
     expect(zero.card!.headline).toBe("$0 in property tax");
     expect(details(zero)).toContain("2025: under $0.01");

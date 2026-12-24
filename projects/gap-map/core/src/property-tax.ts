@@ -35,6 +35,10 @@ export interface TaxState {
   notes: readonly string[];
   /** Said only for a township (a town in New York). */
   town_note?: string;
+  /** What else is on a tax bill, where the usual sentence (numbers.ts) is wrong. */
+  bill?: string;
+  /** The same for one government, by Census id. */
+  bills?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -53,6 +57,10 @@ export const TAX_STATES = {
     ],
     town_note:
       "The total includes the town's fire protection and other town districts, but not separate fire districts. People in a village also pay the village's tax.",
+    bills: {
+      // New York City. The Comptroller's own note above the city table, every year.
+      "194805": "This total includes the tax for the city's schools.",
+    },
   },
   TX: {
     publisher: "Texas Comptroller",
@@ -61,7 +69,8 @@ export const TAX_STATES = {
     year: "tax_year",
     notes: [
       "The Comptroller marks these as working figures, so they may still change.",
-      "The total is the rate times the taxable value, as the Comptroller works it out.",
+      "The Comptroller works out the total from the rate and the taxable value.",
+      "We leave out a county's year when the file counts one part of its rate twice.",
     ],
   },
   IA: {
@@ -78,8 +87,8 @@ export const TAX_STATES = {
     year: "fiscal_year",
     notes: [
       "This is the rate on land, buildings and business property. Cars can have a different rate.",
-      "Some areas also pay a district rate on top.",
     ],
+    bill: "In Connecticut a town's tax also pays for its schools, and there is no county tax. Some areas pay a district rate on top.",
   },
   MN: {
     publisher: "Minnesota Department of Revenue",
@@ -131,7 +140,8 @@ function nyName(text: string): { kind: StateFileKind; name: string } | null {
 }
 const NY_RATE = "Full Value Tax Rate (Levy per $1,000 Full Value)";
 
-/** New York State Comptroller, one workbook per calendar year. A late filer has blanks: left out. */
+/** New York State Comptroller, one workbook per calendar year. A late filer has blanks: left out.
+ * A village can have a levy without a rate, when its full value is missing: the levy is kept. */
 export function parseNyTax(sheets: ReadonlyMap<string, SheetValues>): TaxRow[] {
   return NY_SHEETS.flatMap(({ sheet, kind, levy }) => {
     const all = sheets.get(sheet);
@@ -146,7 +156,7 @@ export function parseNyTax(sheets: ReadonlyMap<string, SheetValues>): TaxRow[] {
       // The name is the column after the code, headed "Company Name" or "Entity Name" by year.
       const m = nyName(cellText(r[t.at("Municipal Code") + 1]));
       const [tax, rate] = [cellNumber(r[t.at(levy)]), rateOf(r[t.at(NY_RATE)])];
-      if (!m || rate === null) return [];
+      if (!m || (rate === null && !tax)) return [];
       const { name } = m;
       const county = kind === "COUNTY" ? name : cellText(r[t.at("County")]);
       return [{ state: "NY", kind, name, county, year, levy: dollarsOf(tax), rate }];
@@ -173,6 +183,29 @@ const txYear = (rows: SheetValues, year: number): void => {
 const notReported = (name: string, rate: number, levy: number | null): boolean =>
   name.endsWith("*") && rate === 0 && !levy;
 
+/**
+ * Whether a county's row counts one part of its rate twice, so its total is far too high. The parts
+ * are the general fund, road and bridge, and FMFC (farm-to-market and flood control). Three slips are
+ * in the files: the general fund column holds the whole rate and the other parts are added again (Fort
+ * Bend, 2024 and 2025), FMFC repeats the general fund (Van Zandt, 2025), or the general fund's
+ * debt part repeats its operations part (Jeff Davis, 2025). Only when the total is also far above
+ * the highest rate the county could set without a vote. Left out, never corrected.
+ */
+function countsTwice(cell: (...names: string[]) => number, total: number): boolean {
+  const voter = cell("VOTER-APPROVAL RATE", "VOTER-APPROVAL TAX RATE");
+  const general = cell("GF TOTAL RATE", "GENERAL FUND TOTAL RATE");
+  const roads = cell("R&B TOTAL RATE", "ROAD & BRIDGE FUND TOTAL TAX RATE");
+  const fmfc = cell("FMFC TOTAL RATE");
+  const operations = cell("GF M&O TAX RATE", "GENERAL FUND M&O TAX RATE");
+  const debt = cell("GF I&S TAX RATE", "GENERAL FUND I&S TAX RATE");
+  const same = (a: number, b: number) => a > 0 && Math.abs(a - b) < 1e-6;
+  return (
+    voter > 0 &&
+    total > 1.35 * voter &&
+    (same(fmfc, general) || (fmfc > 0 && same(fmfc + roads, general)) || same(operations, debt))
+  );
+}
+
 const txCountyName = (text: string): string => text.replace(/ county$/i, "");
 const txCityName = (text: string): string => text.replace(/^(?:city|town|village) of /i, "");
 
@@ -189,6 +222,9 @@ export function parseTxCountyTax(rows: SheetValues, year: number): TaxRow[] {
     // The star can sit in a neighboring column: "Culberson" in one, "Culberson *" in the next.
     const starred = r.map(cellText).find((v) => v.endsWith("*")) ?? name;
     if (!name || rate === null || notReported(starred, rate, levy)) return [];
+    const cell = (...names: string[]) =>
+      names.map((n) => cellNumber(r[t.at(n)])).find((n) => n !== null) ?? 0;
+    if (countsTwice(cell, rate)) return [];
     return [{ state: "TX", kind: "COUNTY", name, county: name, year, levy, rate }];
   });
 }
@@ -243,16 +279,19 @@ export function parseIaTax(rows: SheetValues): TaxRow[] {
   });
 }
 
+/** The town of a row; empty for a district, which carries its town's name before a dash. */
+const ctName = (text: string): string => (/ - /.test(text) ? "" : text.replace(/, town of$/i, ""));
+
 /**
  * Connecticut mill rates, every fiscal year in one CSV. Districts sit beside the towns under names
  * such as "Greenwich - Belle Haven Tax District" or "Enfield Fire District #1". A row is the town's
- * only when its name is exactly a town's, which the matcher decides. Early years give one rate for
- * all property.
+ * only when its name is exactly a town's, which the matcher decides, or "Groton, Town of" (2016 to
+ * 2020). Early years give one rate for all property.
  */
 export function parseCtTax(rows: SheetValues): TaxRow[] {
   const t = tableAt(rows, ["fiscal_year", "municipality", "mill_rate", "mill_rate_real_personal"]);
   return t.rows.flatMap((r): TaxRow[] => {
-    const name = cellText(r[t.at("municipality")]);
+    const name = ctName(cellText(r[t.at("municipality")]));
     const year = cellNumber(r[t.at("fiscal_year")]);
     const rate = rateOf(r[t.at("mill_rate_real_personal")]) ?? rateOf(r[t.at("mill_rate")]);
     // Below 1 a rate was written as a share: Stamford's 0.026 of 2021, between years of 26.
@@ -336,7 +375,13 @@ export function taxRowPlace(
 ): StateFilePlace | null {
   if (state === "NY") {
     const m = nyName(get("Company Name") || get("Entity Name"));
-    return m && { state, ...m, county: m.kind === "COUNTY" ? m.name : get("County") };
+    return (
+      m && {
+        state,
+        ...m,
+        county: m.kind === "COUNTY" ? m.name : get("County") || get("County Desc"),
+      }
+    );
   }
   if (state === "TX") {
     const city = txCityName(get("TAXING UNIT NAME"));
@@ -354,7 +399,7 @@ export function taxRowPlace(
     if (!s || name === null) return null;
     return { state, kind: s.kind, name, county: s.kind === "COUNTY" ? name : get("COUNTY") };
   }
-  const name = get(state === "IA" ? "city_name" : "municipality");
+  const name = state === "IA" ? get("city_name") : ctName(get("municipality"));
   return name ? { state, kind: state === "IA" ? "MUNICIPAL" : "TOWN", name, county: null } : null;
 }
 
@@ -421,16 +466,18 @@ export const placeOf = ({ state, kind, name, county }: StateFilePlace): StateFil
   county,
 });
 
+/** How many times the year before is "very different": dollars grow with property values, rates less. */
+const JUMP = { 1: 2, 2: 1.4 } as const;
 /**
- * Whether a year is more than twice, or less than half, the year before, or goes to or from zero:
- * a real change or a slip in the file. Nothing here can tell which, so the card says so and shows
+ * Whether a year is very different from the year before (more than twice the dollars or 1.4 times
+ * the rate, or as much less), or goes to or from zero: a real change or a slip in the file. Nothing here can tell which, so the card says so and shows
  * both.
  */
 export function taxJumped(now: TaxPoint, before: TaxPoint | null | undefined): boolean {
   if (before?.[0] !== now[0] - 1) return false;
   return ([1, 2] as const).some((i) => {
     const [a, b] = [now[i], before[i]];
-    return a !== null && b !== null && a !== b && (a > 2 * b || a < b / 2);
+    return a !== null && b !== null && a !== b && (a > JUMP[i] * b || a < b / JUMP[i]);
   });
 }
 

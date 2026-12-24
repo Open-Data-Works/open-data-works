@@ -137,7 +137,9 @@ export class StateFileMatcher {
     // "City" can be part of a name or the kind of place, and the two lists disagree: the file's
     // Redwood City is Census's CITY OF REDWOOD, and the file's "OIL CITY" is CITY OF OIL CITY. Only
     // tried when the name as written is nobody's, and only for the very same word.
-    if (!all.length && place.kind !== "MUNICIPAL") all = this.named(place, name + place.kind);
+    // Texas and Iowa name no kind, and their "Colorado" is Census's CITY OF COLORADO CITY.
+    if (!all.length)
+      all = this.named(place, name + (place.kind === "MUNICIPAL" ? "CITY" : place.kind));
     if (!all.length) {
       const m = /^(.+)(CITY|VILLAGE)$/.exec(name);
       if (m) all = this.named(place, m[1]!).filter((e) => e.kind === m[2]);

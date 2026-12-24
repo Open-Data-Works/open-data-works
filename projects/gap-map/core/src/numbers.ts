@@ -1942,11 +1942,15 @@ const propertyTax: NumberDataset = {
         : [];
     };
     const cautions = [
-      missing_year !== null ? `The state's file has no ${missing_year} line for this place.` : null,
+      missing_year !== null
+        ? `The state's file has no ${missing_year} figure we can use for this place. This is the newest one we have.`
+        : null,
       jumps.length
         ? `${jumps.length === 1 ? `The figure for ${jumps[0]} is` : `The figures for ${jumps.join(", ")} are`} very different from the year before. We show each as the state's file gives it. The government can say what changed.`
         : null,
-      "This is only this government's part. A property tax bill can also include schools, the county, a city or town, and special districts.",
+      st.bills?.[place.id] ??
+        st.bill ??
+        "This is only this government's part. A property tax bill can also include schools, the county, a city or town, and special districts.",
       st.rate
         ? "A lower rate does not by itself mean a lower tax, because property values change too. Each state counts value its own way, so do not compare this rate with one in another state."
         : null,

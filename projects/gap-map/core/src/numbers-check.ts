@@ -673,6 +673,7 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "Use the state's own file: the New York Comptroller's workbook of the year, the Texas Comptroller's city or county workbook, Iowa's city levy rates, Connecticut's mill rates, Minnesota's certified levies.",
       "New York: the total levy column of the government's own sheet, and the full value tax rate. A town's total holds its fire protection and dependent districts, not separate fire districts.",
       "Texas: a city in several counties has one row for each in DETAIL; its total is its row in SUMMARY. Iowa: the Total City Levy line, not the farm land one. Connecticut: the town's own row, real and personal property, not a district's row.",
+      "Texas counties: skip a year whose total counts one part of the rate twice, and use the year before it. The signs: the total is over 1.35 times the voter-approval rate, and the FMFC rate (alone, or with road and bridge) equals the general fund rate, or the general fund's M&O and I&S rates are equal.",
       "Two places can share a name in one state. Use the kind and the county the question gives; the file's county can be another one that a city reaches into.",
     ],
   },

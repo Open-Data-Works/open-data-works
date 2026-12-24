@@ -262,7 +262,7 @@ const txCounties = (year) =>
   );
 
 /** Writes a raw file's every row and column, each row with the government it is about. */
-function writeRows(f, joins) {
+function writeRows(f, joins, matcher) {
   const { rowsSource, isHeader, headerStack, rowPlace } = KINDS[kind];
   const counties = f.state === "TX" ? txCounties(f.year) : new Map();
   const tables = new Map(
@@ -283,7 +283,9 @@ function writeRows(f, joins) {
   const lines = [];
   for (const line of stateFileRowLines(about, tables, (name, get) => {
     const place = rowPlace(f.state, name, get, counties);
-    const id = (place && joins.get(stateFilePlaceKey(place))?.id) ?? null;
+    // A place with no figure to show (a late filer) still has a government.
+    const m = place && (joins.get(stateFilePlaceKey(place)) ?? matcher.match(place));
+    const id = m?.id ?? null;
     if (id) matched++;
     return id;
   })) {
@@ -390,7 +392,7 @@ if (mode === "build") {
     );
     for (const [reason, list] of Object.entries(report.unmatched))
       out(`  ${list.length} ${reason}: ${STATE_FILE_UNMATCHED[reason]}`);
-    for (const f of files(state)) writeRows(f, joined);
+    for (const f of files(state)) writeRows(f, joined, matcher);
   }
   // One government per line, so a yearly refresh reads as a diff of the governments that changed.
   const lines = Object.entries(held.governments).map(([id, g]) => `"${id}":${JSON.stringify(g)}`);
