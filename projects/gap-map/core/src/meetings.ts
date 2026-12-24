@@ -70,7 +70,7 @@ export const MEETING_PLATFORM_VENDOR: Record<MeetingPlatform, string> = {
  * (vendors.ts), so its pages are still judged by their content. Take a platform off this list, and
  * add its fingerprint, only with a passing check in docs/audits and the chief's go-ahead.
  */
-export const UNCHECKED_MEETING_PLATFORMS: readonly MeetingPlatform[] = ["iqm2"];
+export const UNCHECKED_MEETING_PLATFORMS: readonly MeetingPlatform[] = [];
 
 /** What a platform's listing is served as (the loader's Accept, the stored file's extension). */
 export function meetingListingFormat(platform: MeetingPlatform): "html" | "json" {
