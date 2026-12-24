@@ -11,9 +11,9 @@ describe("removeNames", () => {
       ["Jo Vexstrasse", "Jo Vexstra&szlig;e"],
       ["Bjørn Vexar", "Bjorn Vexar"],
       ["Łuk Vexar", "Luk Vexar"],
-      ["Ann Vexfield", "Ann Vex\ufb01eld"],
-      ["Ann Vex-Frayne", "Ann Vex−Frayne"],
-      ["Ann Vexar", "Ann\u00a0\u200b\n Vexar"],
+      ["Ann Vexfield", "Ann Vex\ufb01eld"], // pr-gate: allow (invented name)
+      ["Ann Vex-Frayne", "Ann Vex−Frayne"], // pr-gate: allow (invented name)
+      ["Ann Vexar", "Ann\u00a0\u200b\n Vexar"], // pr-gate: allow (invented name)
     ] as const)
       expect(removeNames(`Permit, ${page}, lot 2`, [name], M)).toBe(`Permit, ${M}, lot 2`);
   });
@@ -21,6 +21,7 @@ describe("removeNames", () => {
   it("leaves the text around a name, and a longer word, as they are", () => {
     const text = "Ñandú “Café” – Annex Lee, Ann Leeds; Ann Lee’s, Ann Lee."; // pr-gate: allow (invented names)
     expect(removeNames(text, ["Ann Lee"], M)).toBe(
+      // pr-gate: allow (invented name)
       `Ñandú “Café” – Annex Lee, Ann Leeds; ${M}’s, ${M}.`,
     );
     expect(removeNames(text, ["", "\u200b", "$&", "("], M)).toBe(text);
