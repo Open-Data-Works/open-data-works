@@ -263,9 +263,14 @@ async function update() {
   const q = query();
   history.replaceState(null, "", q ? `/explore?${q}` : "/explore");
   const mine = ++seq;
+  // What the file holds does not change the count: left out, so the answer comes from the cache.
+  const counted = new URLSearchParams(q);
+  counted.delete("sections");
+  counted.delete("format");
+  const cq = counted.toString();
   let data;
   try {
-    data = await api(`/v1/explore/count${q ? `?${q}` : ""}`);
+    data = await api(`/v1/explore/count${cq ? `?${cq}` : ""}`);
   } catch (err) {
     if (mine !== seq) return;
     countEl.textContent =

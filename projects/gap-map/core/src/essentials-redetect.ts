@@ -25,6 +25,7 @@ import {
 } from "./essentials-crawl.js";
 import type { CrawledPage, FoundHit } from "./essentials-crawl.js";
 import { DETECT_METHODS, ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
+import { samePageKey } from "./essentials-link-evidence.js";
 import { recordFlowRun } from "./flow-runs.js";
 import type { VendorCategory } from "./vendors.js";
 
@@ -89,28 +90,6 @@ export interface RedetectResult {
   /** In a dry run, what would be proposed (nothing is written). */
   proposals?: RedetectProposal[];
   next: string | null;
-}
-
-/** Same page for our purpose: host without www, path without a trailing slash, query. */
-export function samePageKey(url: string): string {
-  try {
-    const u = new URL(url);
-    return (
-      u.hostname.toLowerCase().replace(/^www\./, "") +
-      decodeURIComponentSafe(u.pathname).replace(/\/+$/, "").toLowerCase() +
-      u.search
-    );
-  } catch {
-    return url.toLowerCase();
-  }
-}
-
-function decodeURIComponentSafe(s: string): string {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
-  }
 }
 
 /**

@@ -18,7 +18,8 @@
 // sites are read side by side, one queue per site; every Legistar, CivicClerk and eScribe source
 // stays in one queue per platform, as each is one vendor's service (core meetingLoadQueue). Each queue's sources run one after another (core runHostQueues, largest queue first), so
 // a host never gets two requests from us at once and its robots rules and Crawl-delay hold as
-// before. Each response is still posted to the api on its own, one page per request.
+// before; a server with many sites gets one request every 2 seconds for all of them
+// (lib/agendacenter-pace.mjs). Each response is still posted to the api on its own, one page per request.
 //
 // --refresh first turns new meetings locations (layer 2) into sources. --since defaults to 12
 // months ago (Legistar, CivicClerk and eScribe; AgendaCenter's page shows each board's latest year).
@@ -59,7 +60,7 @@
 // Etiquette, never relaxed: our real User-Agent; robots.txt honoured per host (our group, else
 // `*`; Crawl-delay, at least 2 s between requests to one host); a wall (401/403/429 or a challenge
 // page) is recorded as a fetch failure and never worked around; at most MAX_PAGES pages a source.
-// An AgendaCenter site whose https gives no answer is read once over http (agendaCenterHttpUrl);
+// An AgendaCenter or iQM2 site whose https gives no answer is read once over http (plainHttpUrl);
 // TLS checks are never relaxed, and no cookie or credential is ever sent.
 import {
   appendFileSync,
@@ -74,15 +75,19 @@ import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
 import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
+import { agendaCenterPace } from "./lib/agendacenter-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import { allowed, isWall, parseRobots, sleep, MIN_DELAY_MS, USER_AGENT } from "./lib/polite.mjs";
 import {
   maxPlatformDelayMs,
+  vendorPace,
   platformDelayMs,
   REFUSALS_TO_STOP,
   REFUSALS_TO_STOP_KNOWN,
   REFUSALS_TO_STOP_NEW,
-  agendaCenterHttpUrl,
+  isOtherHostsCertificate,
+  plainHttpUrl,
   reloadOrder,
   meetingFetchRequest,
   meetingSweepBody,
@@ -193,21 +198,36 @@ await (dryRun ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
 // ── Polite fetching ────────────────────────────────────────────────────────────────────────
 
 const robotsByHost = new Map();
-/** By site (siteOf): http, https and www. are one server, asked at one pace. */
+/** What one pace is kept for: a site (http, https and www. alike), or all of a vendor's (core vendorPace). */
+const paceKey = (url) => vendorPace(url)?.key ?? siteOf(url);
+/** By paceKey. */
 const lastHitByHost = new Map();
 /** The longest delay a site's robots.txt asked for: kept before its other robots.txt files too. */
 const delayBySite = new Map();
-/** Waits until `delayMs` after the site's last request; books the time first, so none share it. */
+/** Many AgendaCenter sites, and a vendor's cities, share a server. */
+const pace = agendaCenterPace({
+  minDelayMs: MIN_DELAY_MS,
+  share: await shareServers(args),
+});
+/**
+ * Waits until `delayMs` after the site's last request, and MIN_DELAY_MS after its server's; books the
+ * time first, so none share it.
+ */
 async function turn(url, delayMs = MIN_DELAY_MS) {
-  const site = siteOf(url);
+  const site = paceKey(url);
   const now = Date.now();
   const at = Math.max(
     now,
-    (lastHitByHost.get(site) ?? 0) + Math.max(delayMs, delayBySite.get(site) ?? 0),
+    (lastHitByHost.get(site) ?? 0) +
+      Math.max(delayMs, delayBySite.get(site) ?? 0, vendorPace(url)?.delayMs ?? 0),
   );
   lastHitByHost.set(site, at);
   if (at > now) await sleep(at - now);
+  await pace.turn(new URL(url).hostname);
 }
+
+/** Origins that showed another host's certificate. */
+const otherHosts = new Set();
 
 /**
  * Raw response (up to MAX_MEETING_RESPONSE_BYTES), or null when there was no answer at all. A GET,
@@ -239,7 +259,8 @@ async function fetchRaw(url, accept, post) {
       TIMEOUT_MS + 5_000,
       "fetch",
     );
-  } catch {
+  } catch (err) {
+    if (isOtherHostsCertificate(err)) otherHosts.add(new URL(url).origin);
     return null;
   }
 }
@@ -256,7 +277,7 @@ async function robotsFor(origin, platform) {
     // After a refused robots.txt it is asked for again: no sooner than any other request.
     const r = await askRobots(origin, (at) => fetchRaw(at, "text/plain,*/*;q=0.5"), turn);
     if (!r) return null; // not cached: the next source on this host asks again
-    lastHitByHost.set(siteOf(origin), Date.now());
+    lastHitByHost.set(paceKey(origin), Date.now());
     const refused = robotsRefusal(platform, r, origin);
     if (refused) return refused;
     if (r.status >= 500) {
@@ -269,7 +290,7 @@ async function robotsFor(origin, platform) {
       const delayMs = platformDelayMs(platform, robots.delayMs);
       robotsByHost.set(origin, { ...robots, delayMs });
       if (delayMs <= maxPlatformDelayMs(platform))
-        delayBySite.set(siteOf(origin), Math.max(delayMs, delayBySite.get(siteOf(origin)) ?? 0));
+        delayBySite.set(paceKey(origin), Math.max(delayMs, delayBySite.get(paceKey(origin)) ?? 0));
     }
   }
   return robotsByHost.get(origin);
@@ -291,7 +312,7 @@ async function politeAsk(url, accept, platform, { stays, offSite }) {
     if (!allowed(robots, req.url)) return { failure: "robots" };
     await turn(req.url, robots.delayMs);
     const page = await fetchRaw(req.url, accept, req.method === "POST" ? req : undefined);
-    lastHitByHost.set(siteOf(origin), Date.now());
+    lastHitByHost.set(paceKey(origin), Date.now());
     if (!page) return { failure: "no_answer" };
     if (page.redirect) return { page };
     if (isWall(page)) return { failure: `wall_${page.status}` };
@@ -452,11 +473,11 @@ async function loadSource(source) {
       return;
     }
     let result = await politeGet(url, accept, source);
-    // An AgendaCenter site whose https gave no answer at all (broken handshake, expired cert) is
-    // read over plain http, once, and stored under that URL (core agendaCenterHttpUrl).
+    // An AgendaCenter or iQM2 site whose https gave no answer at all (broken handshake, expired
+    // cert) is read over plain http, once, and stored under that URL (core plainHttpUrl).
     const httpUrl = result.robotsRefused
       ? null
-      : agendaCenterHttpUrl(source.platform, url, result.failure);
+      : plainHttpUrl(source.platform, url, result.failure, otherHosts.has(new URL(url).origin));
     if (httpUrl) {
       totals.httpFallbacks++;
       url = httpUrl;

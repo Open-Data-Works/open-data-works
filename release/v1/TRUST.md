@@ -2,9 +2,9 @@
      the directory coverage in release/v1/manifest-v1.json. Do not edit the numbers by hand;
      change the benchmark file or re-export, and regenerate. -->
 
-# How much to trust Open Data Works v1 (DRAFT)
+# How much to trust Open Data Works v1
 
-DRAFT, unpublished. Every accuracy number below comes from a seeded random sample of stored rows, each
+Every accuracy number below comes from a seeded random sample of stored rows, each
 compared with an official source (the government's page, the posted document, or the
 platform's own record); each check's method below says which. Accuracy is correct / judged
 (rows that could not be judged are left out and counted separately), with a 95% Wilson score
@@ -26,9 +26,12 @@ interval. Each row shows its bar (95%; 97% for websites); a result needs at leas
 | Website directory | Civic essential: Ordinances & code (odw-governments ordinances_code_url), re-check on 2026-12-20 data | The location serves the category for this government | 86 / 113 | 76.1% | 67.5–83.0 | 37 | 95% | **below the bar** | [2026-12-20](../../docs/benchmarks/directory-essentials-ordinances-code-recheck-2026-12-20.json) |
 | Website directory | Civic essential: Permits & licenses (odw-governments permits_licensing_url), re-check on 2026-12-20 data | The location serves the category for this government | 54 / 78 | 69.2% | 58.3–78.4 | 2 | 95% | **below the bar** | [2026-12-20](../../docs/benchmarks/directory-essentials-permits-licensing-recheck-2026-12-20.json) |
 | Website directory | Civic essential: Public records (odw-governments public_records_url), re-check on 2026-12-20 data | The location serves the category for this government | 60 / 76 | 78.9% | 68.5–86.6 | 4 | 95% | **below the bar** | [2026-12-20](../../docs/benchmarks/directory-essentials-public-records-recheck-2026-12-20.json) |
+| Website directory | Civic essential: links newly confirmed by the 2026-12-24 re-crawl, all seven categories | The location serves the category for this government | 48 / 59 | 81.4% | 69.6–89.3 | 1 | 95% | **below the bar** | [2026-12-24](../../docs/benchmarks/directory-essentials-recrawl-2026-12-24.json) |
+| Website directory | Civic essential: links from the 2026-12-24 re-crawl, after the narrow-page rules, all seven categories | The location serves the category for this government | 49 / 60 | 81.7% | 70.1–89.4 | 3 | 95% | **below the bar** | [2026-12-24](../../docs/benchmarks/directory-essentials-recrawl-fresh-2026-12-24.json) |
 | Website directory | Not yet found (website_status none_found), re-check on 2026-12-14 data | No qualifying official website exists (a miss is a site the directory has not found yet) | 96 / 98 | 98.0% | 92.9–99.4 | 2 | 97% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/directory-none-found-recheck-2026-12-14.json) |
 | Website directory | Official website (odw-governments website_url), re-check on 2026-12-22 data after the wrong-website cleanup (PRs #99, #100, #101) | The URL is the government's official website | 252 / 261 | 96.6% | 93.6–98.2 | 39 | 97% | **below the bar** | [2026-12-22](../../docs/benchmarks/directory-websites-found-recheck-2026-12-22.json) |
 | Meetings | Meeting sources first loaded on 2026-12-21, all four platforms pooled: whose portal it is | The meetings portal belongs to this government | 90 / 90 | 100.0% | 95.9–100 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-22](../../docs/benchmarks/meeting-sources-new-2026-12-22.json) |
+| Meetings | Platform meetings, iQM2 (before its first load) | Right government, date, time, body, links and cancelled flag | 72 / 75 | 96.0% | 88.9–98.6 | 5 | 95% | point passes, lower bound below the bar | [2026-12-24](../../docs/benchmarks/meetings-iqm2-2026-12-24.json) |
 | Meetings | Platform meetings, Municode Meetings (before its first load) | Right government, date, time, body, links and cancelled flag | 65 / 68 | 95.6% | 87.8–98.5 | 0 | 95% | point passes, lower bound below the bar | [2026-12-23](../../docs/benchmarks/meetings-municode-2026-12-23.json) |
 | Meetings | Meetings of the sources first loaded on 2026-12-21, all four platforms pooled (odw-meetings) | Date, body, links open the right document, and it is a real meeting | 86 / 89 | 96.6% | 90.6–98.8 | 1 | 95% | point passes, lower bound below the bar | [2026-12-22](../../docs/benchmarks/meetings-new-sources-2026-12-22.json) |
 | Meetings | Meetings read one step below governments' own meetings pages (a page per year or board), extractor page-v18, 23 states | Government, meeting date and kind of document right | 75 / 76 | 98.7% | 92.9–99.8 | 4 | 95% | point passes, lower bound below the bar | [2026-12-23](../../docs/benchmarks/meetings-own-website-subpages-2026-12-23.json) |
@@ -42,11 +45,16 @@ interval. Each row shows its bar (95%; 97% for websites); a result needs at leas
 
 ## Not checked yet
 
-Every v1 dataset has at least one hand check above.
+Every v1 dataset has at least one check above.
 - **CivicClerk agenda items whose meeting does not match its agenda as a whole**: the CivicClerk
   item and vote checks above were drawn from meetings that match. The files now hold the others
   too, each with an `agenda_check` label; a first check of 160 of them asked only whether they
   are on the printed agenda (156 are).
+- **AgendaCenter agenda items** (`agenda_check` is `read_from_pdf`): read from agenda PDFs by our
+  own rules, and not in the table above. In a blind check of 2026-12-23,
+  99 of 100 items were right and 48 of 50 agendas missed no item of business
+  ([check](../../docs/audits/agendacenter-rules-2026-12-23/README.md)). The agenda may list more than we could read.
+  Of the first 456 agendas we read, we found 4 that were a list of the meeting's files, not its agenda. We now refuse such lists.
 - **Fields no check has covered**: agenda item section headings on the vendor-platform check,
   CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403
   to our crawler), meeting `title` and `meeting_type`, `matter_*`, `item_type` and `topic`.
@@ -307,6 +315,20 @@ Every v1 dataset has at least one hand check above.
 - Source of these numbers: docs/audits/accuracy-recheck-2026-12-20/README.md ([directory-essentials-public-records-recheck-2026-12-20.json](../../docs/benchmarks/directory-essentials-public-records-recheck-2026-12-20.json))
 - Notes: Strict reading (ruling odw-essentials-standard-strict): borderline pages are counted against; 9 of the failures were marked borderline (if counted right: 69/76). Failures by kind: no_documents 4; narrow 3; single_item 3; off_topic 2; state_portal 1; wrong_government 1; dead_404 1; other 1 (uncertain 1 included). Not judged 4: robots 3; unreadable_page 1. Readers: two blind readers agreed on 76 of 80; 12 rows (every disagreement and every row either reader failed as empty, placeholder, single item, off topic or other) were read a third time with the page as a browser rendered it, and the third reading stands. Replayed offline on the fetched bytes, the verifier on this branch rejects 2 of the 16 failing rows (404s included) and 0 of the 60 correct ones; the rest it still confirms. On 2026-12-20, 8,825 of the 8,825 published locations in this category carried a verdict given before 2026-12-16, so most were never judged under the newest guards.
 
+### Website directory: Civic essential: links newly confirmed by the 2026-12-24 re-crawl, all seven categories
+
+- Sample `essentials-recrawl-seed20261224`: 60 rows drawn, 59 judged, 48 correct (2026-12-24).
+- Method: Seeded draw (key lcg1, seed 20261224) from the 314 links the automatic check confirmed after 539 websites on template sites were crawled again. Each page fetched once with the project user agent, robots.txt obeyed, walls recorded and never worked around; one drawn page sat on a host that had already refused us and was replaced by the next in seed order. Two readers (AI assistants on different models, blind to each other and to the automatic verdict) judged every page under the strict rules; they differed on 6: 3 only between wrong and uncertain, and a third reading settled the other 3. Unreadable rows are not judged; wrong and uncertain count against.
+- Source of these numbers: docs/benchmarks/directory-essentials-recrawl-2026-12-24.md ([directory-essentials-recrawl-2026-12-24.json](../../docs/benchmarks/directory-essentials-recrawl-2026-12-24.json))
+- Notes: This measures only the links that one re-crawl added, not all published links. Strict reading: borderline pages are counted against (1 of the 11 failures, a page about special use permits). Failures: one kind of permit only 4; one topic's ordinance only 2; empty page 1; committee page without documents 1; one meeting of another body 1; one part of the category only 2 (voting machines, police records). 14 links the automatic check had rejected were mixed in as controls and are not counted: both readers turned down 10, and they split on or doubted the other 4. Ten of the 11 failures were rejected the same day; the borderline one stands.
+
+### Website directory: Civic essential: links from the 2026-12-24 re-crawl, after the narrow-page rules, all seven categories
+
+- Sample `essentials-recrawl-fresh-seed1012990539`: 63 rows drawn, 60 judged, 49 correct (2026-12-24).
+- Method: Seeded draw (key lcg1, seed 1012990539) from the 255 of 306 confirmed re-crawl links that no reader had seen before, extended in seed order until 60 were judged. Pages read from the copies stored at verification; four PDFs were fetched again, politely, to read their text. Readers were AI assistants on two models, blind to the automatic verdict and to each other: two read the first 60, and two more read the PDFs, the extension and the two pages in dispute. Unreadable rows are not judged; wrong, uncertain and evenly split rows count against.
+- Source of these numbers: docs/benchmarks/directory-essentials-recrawl-2026-12-24.md ([directory-essentials-recrawl-fresh-2026-12-24.json](../../docs/benchmarks/directory-essentials-recrawl-fresh-2026-12-24.json))
+- Notes: Drawn after four rules against narrow pages went live, from links not used to write them. Not better than the 48 of 59 before the rules: they remove a few kinds of wrong page, and what is left is mixed. 7 clearly wrong: single item 2, minor board 2, one kind of permit 1, no documents 1, empty page 1. 4 borderline, counted against; on 2 of them the readings split evenly, and counting both as right would give 51 of 60. 12 links the automatic check had rejected were mixed in as controls and are not counted: both readers turned down 8 and both accepted 4.
+
 ### Website directory: Not yet found (website_status none_found), re-check on 2026-12-14 data
 
 - Sample `accuracy-recheck-2026-12-seed20261214`: 100 rows drawn, 98 judged, 96 correct (2026-12-14).
@@ -382,6 +404,13 @@ Every v1 dataset has at least one hand check above.
 - Method: Seeded draw from the active meeting sources of the platform whose first meeting was first seen since 2026-12-21T08:00:00Z: key ((meeting_sources.id*48271 + 20261222) mod 2147483647) * ((meeting_sources.id*16807 + 20261223) mod 2147483647) mod 2147483647, ordered by key then id, first 90 (GET /admin/check-sample). Drawn per platform, the first rows of each in key order: agendacenter 36, civicclerk 28, legistar 20, escribe 6; the platforms' shares of the sample are not their shares of the data. Each source fetched once with projects/gap-map/scripts/check-harness.mjs fetch (check-fetch.mjs etiquette: project user agent, robots.txt obeyed, >= 2 s per host; walls recorded, never worked around). Every row was judged by two readers blind to each other, with a third reading of 1. Unreadable rows are not judged; wrong and uncertain count against.
 - Source of these numbers: docs/audits/new-meetings-check-2026-12-22/README.md ([meeting-sources-new-2026-12-22.json](../../docs/benchmarks/meeting-sources-new-2026-12-22.json))
 - Notes: Readers agreed on 90 of 90 rows they read. Both readers were uncertain about one of the 90 (source 19494). The session that built and ran the check settled it as correct with a page they did not have: the government's own agendas page, which links the portal. Without that the score is 89/90 and its lower bound (94.0%) is below the bar. The readers were two different models. For 26 of the 90 (Legistar, eScribe) robots.txt or a wall kept us from the newest agenda. The draw ran as one query equal to the route's SQL, because the route was not deployed yet. A separate scan of all 630 new sources, not part of this score, found 1 portal of another government and 3 that mix several; none was drawn.
+
+### Meetings: Platform meetings, iQM2 (before its first load)
+
+- Sample `iqm2-meetings-check-2026-12-24`: 80 rows drawn, 75 judged, 72 correct (2026-12-24).
+- Method: Five meetings from each of 16 places, a seeded random draw from a dry read of the listings; one place gave no answer, so its five were not judged. Two readers, blind to each other and on different models, compared each stored record with the start of the agenda and minutes it links, or with the meeting's own page when it links none. Wrong and unsettled count against accuracy.
+- Source of these numbers: docs/audits/iqm2-meetings-check-2026-12-24/README.md ([meetings-iqm2-2026-12-24.json](../../docs/benchmarks/meetings-iqm2-2026-12-24.json))
+- Notes: The interval reaches down to about 89%. This is the second check: the first, on 2026-12-23, did not pass (63 of 69); a fault in our reader was fixed and new meetings were drawn. Two meetings have no time in our record although their documents give one; a missing time is not counted as wrong. Counted as wrong it would be 70 of 75 (93.3%). For 18 meetings the only evidence was the platform's own page.
 
 ### Meetings: Platform meetings, Municode Meetings (before its first load)
 

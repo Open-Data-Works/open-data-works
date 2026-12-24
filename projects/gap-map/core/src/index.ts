@@ -403,6 +403,7 @@ export {
   parseRequeue,
   requeueLocations,
   MAX_VERIFY_PAGE_CHARS,
+  MAX_WALL_BODY_CHARS,
   MAX_VERIFY_QUEUE,
   MAX_VERIFY_REPORTS,
   MAX_VERIFY_TRIES,
@@ -498,6 +499,7 @@ export {
   vendorTenant,
 } from "./other-government.js";
 export type { GovName, OtherGovernmentInput, OtherGovernmentSignal } from "./other-government.js";
+export { isSiteRefusal, isWall, robotsAnswer } from "./bot-wall.js";
 export { REFUSED_URL_KINDS, isLoginPage, refusedUrl } from "./refused-urls.js";
 export type { RefusedUrlKind } from "./refused-urls.js";
 export {
@@ -508,8 +510,9 @@ export {
   REDETECT_STATUSES,
   nextBestHit,
   redetectRejected,
-  samePageKey,
 } from "./essentials-redetect.js";
+export { samePageKey } from "./essentials-link-evidence.js";
+export { ownerPortalLocations } from "./essentials-owner-portal.js";
 export type { RedetectProposal, RedetectResult, RedetectStatus } from "./essentials-redetect.js";
 export {
   MAX_BLOCKED_LIST,
@@ -638,6 +641,8 @@ export {
 export {
   V1_PAGE_MAX,
   V1_SAMPLE_ROWS,
+  V1_ITEM_ATTACHMENTS,
+  V1_MEETING_DOCUMENTS,
   V1_MEETINGS,
   V1_MEETING_PAGES,
   V1_AGENDA_ITEMS,
@@ -655,6 +660,7 @@ export {
   v1PageSql,
   v1CountSql,
   shapeV1Row,
+  refuseOwnPageMasks,
   shapeMeetingPageRows,
   v1CsvHeader,
   v1CsvLines,
@@ -666,6 +672,8 @@ export {
   accuracyBenchmarksOf,
   renderTrustPage,
   v1ExportPage,
+  v1ParquetColumns,
+  v1ParquetMismatch,
   v1ExportCount,
 } from "./release-v1.js";
 export {
@@ -693,6 +701,7 @@ export type {
   V1Page,
   V1Count,
 } from "./release-v1.js";
+export { renderStoredColumns } from "./data-dictionary.js";
 export type {
   NotFoundBlindCheck,
   ReleaseCounts,
@@ -721,7 +730,8 @@ export type { LookupAnswer } from "./meetings-lookup.js";
 export {
   LEGISTAR_PAGE_SIZE,
   MAX_LISTING_PAGES,
-  agendaCenterHttpUrl,
+  isOtherHostsCertificate,
+  plainHttpUrl,
   bareHost,
   nextListingUrl,
   MAX_MEETING_RESPONSE_BYTES,
@@ -966,6 +976,10 @@ export type {
 } from "./meetings-checks.js";
 
 export {
+  nextLinkRound,
+  oneOfEachSiteFirst,
+  nothingNew,
+  refusalMarker,
   LINK_RECHECK_AGE_DAYS,
   MAX_EXTRACTION_LINK_IDS,
   extractionLinks,
@@ -1052,7 +1066,12 @@ export type {
   LatestDocText,
 } from "./meetings-doc-text.js";
 
-export { MAX_STORED_PAGE_LIST, listStoredPages, readStoredPage } from "./stored-pages.js";
+export {
+  MAX_STORED_PAGE_LIST,
+  listStoredPages,
+  readStoredLocation,
+  readStoredPage,
+} from "./stored-pages.js";
 export type { StoredPage } from "./stored-pages.js";
 export { MAX_VENDOR_ORIGIN_LIST, vendorOriginWebsites } from "./vendor-origins.js";
 export type { VendorOriginCandidate, VendorOriginWebsite } from "./vendor-origins.js";
@@ -1257,6 +1276,7 @@ export * from "./client-refusals.js";
 export * from "./agenda-reread.js";
 export * from "./meetings-reload.js";
 export * from "./run-marker.js";
+export * from "./server-use.js";
 export * from "./external-weekly.js";
 export {
   CIVICCLERK_VOTE_LISTS,
@@ -1387,9 +1407,6 @@ export {
   RECEIPT_KINDS,
   RECEIPT_ID_RE,
   RECEIPT_LIST_LIMIT,
-  STATUS_MONTHS,
-  STATUS_CHECK_SAMPLES,
-  STATUS_STATE_LIMIT,
   receiptPath,
   snapshotPath,
   getSnapshot,
@@ -1401,10 +1418,7 @@ export {
   searchRecordOf,
   SEARCH_STEP_MAX_URLS,
   SEARCH_FILE_MAX_BYTES,
-  trustStatus,
   wilson,
-  groupHandChecks,
-  parseCheckSample,
 } from "./trust.js";
 export type {
   ReceiptKind,
@@ -1419,13 +1433,6 @@ export type {
   SearchReceipt,
   SearchRecord,
   SearchRecordStep,
-  StatusDataset,
-  StatusStateRow,
-  StatusHandCheck,
-  TrustStatus,
-  HandCheckGroups,
-  EarlierHandCheck,
-  CheckSample,
 } from "./trust.js";
 
 export {
@@ -1683,6 +1690,104 @@ export type {
   GrantTotals,
   GrantUnmatchedReason,
 } from "./federal-grants.js";
+export { STATE_FILE_ROWS_BUILD, stateFileRowLines, stateFileTable } from "./state-file-rows.js";
+// Property tax from states' own files (scripts/load-state-files.mjs).
+export {
+  STATE_FILE_UNMATCHED,
+  StateFileMatcher,
+  joinStateFile,
+  looksLikeStateFile,
+  stateFilePlaceKey,
+} from "./state-file-match.js";
+export type {
+  SheetValues,
+  StateFileGovernment,
+  StateFileKind,
+  StateFileMatch,
+  StateFilePlace,
+  StateFileProvenance,
+  StateFileUnmatched,
+} from "./state-file-match.js";
+export {
+  PROPERTY_TAX_ROWS_SOURCE,
+  PROPERTY_TAX_SOURCE,
+  TAX_STATES,
+  isTaxHeader,
+  isTaxState,
+  parseCtTax,
+  parseIaTax,
+  parseMnTax,
+  parseNyTax,
+  parseTxCityTax,
+  parseTxCountyTax,
+  taxEntries,
+  taxFacts,
+  taxHeaderStack,
+  taxRowPlace,
+  txCountyNumbers,
+} from "./property-tax.js";
+export type {
+  PropertyTaxBundle,
+  StateFileReport,
+  TaxFacts,
+  TaxPoint,
+  TaxRow,
+  TaxStateCode,
+} from "./property-tax.js";
+// Local pensions from states' own files (the same script).
+export {
+  PENSIONS_ROWS_SOURCE,
+  PENSIONS_SOURCE,
+  PENSION_STATES,
+  isPensionHeader,
+  isPensionState,
+  parseCaPensions,
+  parseCtPensions,
+  parsePaPensions,
+  pensionEntries,
+  pensionFacts,
+  pensionNearMisses,
+  pensionRowPlace,
+} from "./pensions.js";
+export type {
+  PensionBundle,
+  PensionFacts,
+  PensionPlan,
+  PensionRow,
+  PensionStateCode,
+  PensionYear,
+} from "./pensions.js";
+// How local pension money is invested (scripts/load-census-pensions.mjs).
+export {
+  CENSUS_PENSIONS,
+  CENSUS_PENSIONS_MAX_BYTES,
+  CENSUS_PENSIONS_ROWS_BUILD,
+  CENSUS_PENSIONS_ROWS_SOURCE,
+  CENSUS_PENSIONS_SOURCE,
+  INVESTMENT_ITEMS,
+  governmentWords,
+  investmentFacts,
+  investmentYear,
+  mergedYears,
+  planKind,
+  planWords,
+  withoutEmptyLines,
+  isFullCount,
+  namedOwner,
+  otherOwner,
+  planListRow,
+  reportedValue,
+  surveyPlans,
+} from "./census-pensions.js";
+export type {
+  CensusPensionBundle,
+  InvestmentFacts,
+  InvestmentPlan,
+  InvestmentTotal,
+  InvestmentYear,
+  PensionItem,
+  SurveyPlan,
+} from "./census-pensions.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,
@@ -2235,7 +2340,6 @@ export {
   EVENT_TYPE_NAMES,
   EXPORT_KINDS,
   FRUSTRATION_SIGNALS,
-  NIGHTLY_FLOW,
   REDACTED,
   REPORT_FLOW,
   REPORT_STATUSES,
@@ -2305,9 +2409,11 @@ export type { ScreenMode } from "./screen-mode.js";
 export { publicTextSql } from "./public-title.js";
 export {
   MAX_TAKEDOWN_WORDS,
+  SITE_TAKEDOWN_FLOW,
   TAKEDOWN_FLOW,
   TAKEDOWN_MASK,
   TakedownInputError,
+  withSiteTakedowns,
   addTakedown,
   liftTakedown,
   listTakedowns,
@@ -2319,10 +2425,11 @@ export {
   parseTakedownRecord,
   recordKeysTakenDown,
   removeWords,
+  takedownName,
   takedownsToCheck,
   withTakedownsSql,
 } from "./takedowns.js";
-export type { TakedownRecordKind, TakedownTarget } from "./takedowns.js";
+export type { TakedownCheck, TakedownRecordKind, TakedownTarget } from "./takedowns.js";
 export {
   ACCEPTED_NAME_SCREENS,
   ADDRESS_MASK,
@@ -2575,6 +2682,8 @@ export {
 export type { OfficialTermState, StoredOfficial } from "./officials-public.js";
 export { REREAD_REASON, rereadWork } from "./meetings-reread.js";
 export type { RereadWork } from "./meetings-reread.js";
+export { PLACEHOLDER_TIMES } from "./meeting-time.js";
+export { PAGE_BODY_CHECK, publicPageBody, publicPageTitle } from "./page-meeting-names.js";
 export { readStoredFile, storedFileReader, storedFileState } from "./stored-files.js";
 export type { FileCache, StoredFile, StoredFilePin, StoredFileState } from "./stored-files.js";
 export {
@@ -2611,14 +2720,35 @@ export {
   SHARED_API_HOST,
   SITE_REFUSAL_STATUSES,
   type SiteNote,
+  type MisreadRefusal,
   type UnnotedHost,
   MAX_NOTED_HOSTS,
   MAX_NOTES_PER_HOST,
   noteUnnotedHosts,
   unnotedRefusingHosts,
   noteSiteAnswer,
+  keepRefusalPage,
+  correctMisreadRefusal,
+  MAX_REFUSAL_PAGE_CHARS,
   isRefusalStatus,
+  REFUSAL_RETRY_DAYS,
   isWorkerBlocked,
   loadSiteAnswers,
   siteHostOf,
+  type SiteRefusal,
 } from "./site-refusals.js";
+export {
+  MAX_SERVER_HOSTS,
+  UNKNOWN_SERVER,
+  serverKey,
+  serversOf,
+  tickServers,
+} from "./server-lookup.js";
+export type { ServerLookup, TickServers } from "./server-lookup.js";
+export {
+  COVERAGE_COUNT_UTC,
+  COVERAGE_KEY,
+  refreshCoverage,
+  storedCoverage,
+  type StoredCoverage,
+} from "./stored-coverage.js";

@@ -26,6 +26,7 @@ import { packZip } from "../nightly-pack.js";
 import { OUTCOME_READING_VERSION } from "../agenda-outcome.js";
 import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "../census-finance.js";
 import { V1_DIRECTORY, V1_TABLES, v1ExportPage } from "../release-v1.js";
+import { REFUSED_WORKER } from "../site-refusals.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { unzipSync } from "fflate";
 
@@ -48,8 +49,13 @@ function files(content = "a"): NightlyFileInfo[] {
 const fp = (n = 1): NightlyFingerprint => ({
   directory: { governments: { rows: n, latest: "2026-12-01" } },
   meetings: { meetings: { rows: n, latest: null } },
+  links: { meeting_documents: { rows: n, latest: null } },
   finance: { src_census_finance: { rows: n, latest: 2 } },
   officials: { officials: { rows: n, latest: "2026-12-03" } },
+  jobs: {},
+  permits: {},
+  water: {},
+  opioid: {},
 });
 
 describe("nightly packs and file names", () => {
@@ -113,7 +119,7 @@ describe("manifest", () => {
 describe("change check and upload skip", () => {
   it("lists changed packs, all when there was no last build", () => {
     expect(changedPacks(fp(1), fp(1))).toEqual([]);
-    expect(changedPacks(null, fp(1))).toEqual(["directory", "meetings", "finance", "officials"]);
+    expect(changedPacks(null, fp(1))).toEqual(NIGHTLY_PACKS.map((p) => p.id));
     const next = fp(1);
     next.finance = { src_census_finance: { rows: 2, latest: 2 } };
     expect(changedPacks(fp(1), next)).toEqual(["finance"]);
@@ -168,6 +174,18 @@ describe("fingerprint reads the real schema", () => {
     expect(f.meetings["meetings"]).toEqual({ rows: 0, latest: null });
     expect(f.finance["src_census_finance"]?.rows).toBe(0);
   });
+  it("a mark on a website's check rebuilds the directory files", async () => {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [{ id: "1", name: "City of One", state: "TX", status: "found" }]);
+    sqlite.exec(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict,
+        reasons, http_status)
+      VALUES (11, '1', 'https://one.example/', 'manual', 'x', 'accepted', '["name_match"]', 200);
+      UPDATE government_websites SET candidate_id = 11`);
+    const before = await nightlyFingerprint(db);
+    const mark = JSON.stringify(["name_match", REFUSED_WORKER]);
+    sqlite.exec(`UPDATE website_candidates SET reasons = '${mark}'`);
+    expect(changedPacks(before, await nightlyFingerprint(db))).toEqual(["directory"]);
+  });
   it("taking an official's name down rebuilds the officials and meetings files", async () => {
     const { db, sqlite } = await migratedD1();
     seedGovernments(sqlite, [{ id: "1", name: "City of One", state: "TX", status: "found" }]);
@@ -182,7 +200,10 @@ describe("fingerprint reads the real schema", () => {
 describe("fingerprint keeps within D1's 10-second allowance", () => {
   const OVERLOADED =
     "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.";
-  const sources = NIGHTLY_PACKS.flatMap((p) => NIGHTLY_FINGERPRINT_SOURCES[p.id]).length;
+  // A source two packs name is scanned once.
+  const sources = new Set(
+    NIGHTLY_PACKS.flatMap((p) => NIGHTLY_FINGERPRINT_SOURCES[p.id].map((s) => s.sql)),
+  ).size;
   /** A clock that `tookMs` per query moves on; `fail(n)` is what the nth query throws, if any. */
   function paced(tookMs: number, fail: (n: number) => Error | null = () => null) {
     let clock = 0;
@@ -207,6 +228,15 @@ describe("fingerprint keeps within D1's 10-second allowance", () => {
       });
     return { read, waits, queries: () => queries };
   }
+
+  it("a failed check of a pack that fails alone counts as a change and stops nothing", async () => {
+    // The last query is one of the last pack's.
+    const p = paced(5, (n) => (n === sources ? new Error("no such table: x") : null));
+    const f = await p.read();
+    expect(Object.keys(f.opioid)).toEqual(["check_failed"]);
+    expect(f.opioid["check_failed"]?.latest).toContain("no such table");
+    expect(Object.keys(f.finance).length).toBeGreaterThan(1);
+  });
 
   it("rests after each scan in proportion to what it took, up to a cap", async () => {
     const short = paced(300);

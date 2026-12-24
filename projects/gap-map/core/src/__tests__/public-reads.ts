@@ -54,9 +54,15 @@ export const PUBLIC_READS: Record<string, Read> = {
   exportedFiles: {
     run: (db) =>
       Promise.all(
-        (["meetings", "agenda_items", "agenda_item_votes"] as const).map((t) =>
-          v1ExportPage(db, t, 0, 100),
-        ),
+        (
+          [
+            "meetings",
+            "agenda_items",
+            "agenda_item_votes",
+            "meeting_documents",
+            "agenda_item_attachments",
+          ] as const
+        ).map((t) => v1ExportPage(db, t, 0, 100)),
       ),
     shows: SHOWN,
   },
@@ -136,6 +142,12 @@ export async function publicTextDb(): Promise<Db> {
       shown,
       screen,
       id,
+    );
+    run(
+      `INSERT INTO agenda_item_attachments (agenda_item_id, vendor_attachment_id, label, url, snapshot_id, updated_at)
+         VALUES (?, 'f', ?, 'https://m.example/f', 2, 'x')`,
+      id,
+      `Letter from ${PERSON}`,
     );
     for (const [n, vote] of ["yes", "yes", "no"].entries())
       run(

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const core = vi.hoisted(() => ({
@@ -15,15 +18,20 @@ vi.mock("@gap-map/core", async (orig) => ({
 
 import { EXPLORE_INSTANT_MAX } from "@gap-map/core";
 import app, { app as honoApp, type Env } from "../index.js";
+import { resetSharedAnswers } from "../shared-answers.js";
 import { resetPublicLimits } from "../middleware/public-limit.js";
 import { redactEmails } from "../index.js";
-import { EXPLORE_DOWNLOAD_PER_MINUTE, EXPLORE_REQUEST_PER_MINUTE } from "../routes/explore.js";
+import {
+  EXPLORE_COUNT_PER_MINUTE,
+  EXPLORE_DOWNLOAD_PER_MINUTE,
+  EXPLORE_REQUEST_PER_MINUTE,
+} from "../routes/explore.js";
 
 const mailer = { send: vi.fn() };
 const bucket = {} as R2Bucket;
 const base = { GAPMAP_DB: {} as D1Database, SOURCES: {} as R2Bucket } satisfies Env;
 const full: Env = { ...base, EXPORTS: bucket, EMAIL: mailer };
-const get = (path: string, env: Env = base, ip = "1.1.1.1") =>
+const get = async (path: string, env: Env = base, ip = "1.1.1.1"): Promise<Response> =>
   honoApp.request(path, { headers: { "cf-connecting-ip": ip } }, env);
 const post = (body: unknown, env: Env = full, ip = "1.1.1.1") =>
   honoApp.request(
@@ -37,6 +45,7 @@ const post = (body: unknown, env: Env = full, ip = "1.1.1.1") =>
   );
 
 beforeEach(() => {
+  resetSharedAnswers();
   resetPublicLimits();
   vi.resetAllMocks();
 });
@@ -77,10 +86,38 @@ describe("GET /v1/explore/options and /count", () => {
     expect(core.countMatches).not.toHaveBeenCalled();
   });
 
+  it("counts once for 100 parallel requests, whatever the order, sections or format", async () => {
+    core.countMatches.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      return 7;
+    });
+    const same = ["state=AL,CO", "state=CO,AL", "state=AL,CO&format=json&sections=website"];
+    const all = await Promise.all(
+      Array.from({ length: 100 }, (_, i) =>
+        get(`/v1/explore/count?${same[i % 3]}`, base, `9.9.9.${i}`),
+      ),
+    );
+    for (const res of all) expect((await res.json<{ count: number }>()).count).toBe(7);
+    expect(core.countMatches).toHaveBeenCalledTimes(1);
+    expect(all[0]!.headers.get("cache-control")).toContain("s-maxage=300");
+    await get("/v1/explore/count?state=AL");
+    expect(core.countMatches).toHaveBeenCalledTimes(2);
+  });
+
+  it("has the same limit in wrangler.toml", () => {
+    const toml = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "../../wrangler.toml"),
+      "utf8",
+    );
+    const limit = /name = "EXPLORE_LIMITER"[^[]*\[ratelimits\.simple\]\s*limit = (\d+)/.exec(toml);
+    expect(Number(limit?.[1])).toBe(EXPLORE_COUNT_PER_MINUTE);
+  });
+
   it("is rate limited", async () => {
     core.countMatches.mockResolvedValue(1);
     let last = 200;
-    for (let i = 0; i < 121; i++) last = (await get("/v1/explore/count", base, "8.8.8.8")).status;
+    for (let i = 0; i <= EXPLORE_COUNT_PER_MINUTE; i++)
+      last = (await get("/v1/explore/count", base, "8.8.8.8")).status;
     expect(last).toBe(429);
   });
 });

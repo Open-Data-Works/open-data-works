@@ -120,6 +120,7 @@ async function rawGet(url, accept, host) {
 /** At most this many redirects are followed for robots.txt (RFC 9309 §2.3.1.2: at least five). */
 const MAX_ROBOTS_REDIRECTS = 5;
 
+/** Null when the file is kept on a site that refused us before: that is not asked. */
 async function robotsFor(origin, host) {
   const h = hosts.get(host);
   if (h?.robots) return h.robots;
@@ -127,12 +128,13 @@ async function robotsFor(origin, host) {
   let r;
   for (let hop = 0; ; hop++) {
     r = await rawGet(url, "text/plain,*/*;q=0.5", new URL(url).host);
-    if (r.status === 429) metRefusal(url);
+    if (r.status === 429) metRefusal(url, r);
     if (r.status === 429 || r.status >= 500) throw new Stop(`${url} answered ${r.status}`);
     if (r.status < 300 || r.status >= 400 || !r.location) break;
     // A redirected robots.txt is still this host's file (RFC 9309): followed, spaced per host.
     if (hop >= MAX_ROBOTS_REDIRECTS) throw new Stop(`${origin}/robots.txt redirects too often`);
     url = new URL(r.location, url).toString();
+    if (refusedBefore(url)) return null;
   }
   if (!hosts.has(host)) hosts.set(host, { robots: null, lastHit: 0 });
   // Only a 200 text file has rules; any other answer means none (RFC 9309 "unavailable").
@@ -147,12 +149,13 @@ async function fetchPage(url) {
   const u = new URL(url);
   if (refusedBefore(url)) return { failure: "refused_before" };
   const robots = await robotsFor(u.origin, u.host);
+  if (!robots) return { failure: "refused_before" };
   if (robots.delayMs > MAX_CRAWL_DELAY_MS)
     return { failure: `robots crawl-delay ${robots.delayMs}` };
   if (!allowed(robots, url)) return { failure: "robots" };
   const page = await rawGet(url, "text/html,application/xhtml+xml,*/*;q=0.8", u.host);
   if (page.status === 0) return { failure: `no_answer: ${page.error}` };
-  if (isWall(page)) metRefusal(url);
+  if (isWall(page)) metRefusal(url, page);
   if (page.status === 429 || page.status >= 500) throw new Stop(`${url} answered ${page.status}`);
   // A bot wall is never worked around: that site's page is skipped, the run goes on.
   if (isWall(page)) return { failure: `wall_${page.status}` };

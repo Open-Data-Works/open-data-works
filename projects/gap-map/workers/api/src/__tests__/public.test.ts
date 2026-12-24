@@ -5,7 +5,6 @@ const core = vi.hoisted(() => ({
   governmentProfile: vi.fn(),
   governmentMeetings: vi.fn(),
   exportGovernment: vi.fn(),
-  publicCoverage: vi.fn(),
   publishedTitles: vi.fn(),
 }));
 vi.mock("@gap-map/core", async (orig) => ({
@@ -15,19 +14,15 @@ vi.mock("@gap-map/core", async (orig) => ({
 
 import { app, type Env } from "../index.js";
 import { resetPublicLimits } from "../middleware/public-limit.js";
-import {
-  COVERAGE_CACHE_MS,
-  EXPORT_PER_MINUTE,
-  SEARCH_PER_MINUTE,
-  publicRouteDocs,
-  resetCoverageCache,
-} from "../routes/public.js";
+import { EXPORT_PER_MINUTE, SEARCH_PER_MINUTE, publicRouteDocs } from "../routes/public.js";
+import { SHARED_ANSWER_MS, SHARED_WAIT_MS, resetSharedAnswers } from "../shared-answers.js";
 
 const env = { GAPMAP_DB: {} as D1Database, SOURCES: {} as R2Bucket } satisfies Env;
-const get = (path: string, ip = "1.1.1.1") =>
+const get = async (path: string, ip = "1.1.1.1"): Promise<Response> =>
   app.request(path, { headers: { "cf-connecting-ip": ip } }, env);
 
 beforeEach(() => {
+  resetSharedAnswers();
   resetPublicLimits();
   vi.resetAllMocks();
 });
@@ -88,6 +83,9 @@ describe("GET /v1/governments/:id", () => {
       libraries: expect.objectContaining({ source: "imls_pls" }) as unknown,
       hud: expect.objectContaining({ source: "hud_cpd_formula" }) as unknown,
       electric: expect.objectContaining({ source: "eia_861" }) as unknown,
+      property_tax: expect.objectContaining({ source: "state_property_tax" }) as unknown,
+      pensions: expect.objectContaining({ source: "state_pensions" }) as unknown,
+      census_pensions: expect.objectContaining({ source: "census_aspp" }) as unknown,
     });
     expect(res.headers.get("cache-control")).toContain("max-age=300");
   });
@@ -133,6 +131,9 @@ describe("GET /v1/governments/:id/export", () => {
       libraries: expect.objectContaining({ source: "imls_pls" }) as unknown,
       hud: expect.objectContaining({ source: "hud_cpd_formula" }) as unknown,
       electric: expect.objectContaining({ source: "eia_861" }) as unknown,
+      property_tax: expect.objectContaining({ source: "state_property_tax" }) as unknown,
+      pensions: expect.objectContaining({ source: "state_pensions" }) as unknown,
+      census_pensions: expect.objectContaining({ source: "census_aspp" }) as unknown,
     });
     expect(res.headers.get("content-disposition")).toBe(
       'attachment; filename="city-of-daphne-al.zip"',
@@ -159,43 +160,108 @@ describe("public routes are read-only", () => {
 });
 
 describe("GET /v1/coverage", () => {
+  const value = {
+    as_of: "2026-12-24T05:43:00.000Z",
+    total: 38736,
+    items: [{ key: "website", label: "with a website", count: 25520 }],
+  };
+  /** Any use of the database is a failure: a page view must never start the counts. */
+  const noDb = new Proxy({} as D1Database, {
+    get: (_, use) => {
+      throw new Error(`GET /v1/coverage used the database (${String(use)})`);
+    },
+  });
+  const ask = async (read: () => Promise<unknown>, ip = "1.1.1.1"): Promise<Response> =>
+    app.request(
+      "/v1/coverage",
+      { headers: { "cf-connecting-ip": ip } },
+      { ...env, GAPMAP_DB: noDb, EXPORTS: { get: read } as unknown as R2Bucket },
+    );
+  const object = (v: unknown) => ({ json: () => Promise.resolve(v) });
+
+  it("returns the stored counts with their date: 100 first requests, one read, no database", async () => {
+    const read = vi.fn(() => Promise.resolve(object(value)));
+    const all = await Promise.all(Array.from({ length: 100 }, (_, i) => ask(read, `9.9.9.${i}`)));
+    for (const res of all) {
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual(value);
+    }
+    expect(all[0]!.headers.get("cache-control")).toContain("max-age=900");
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("says not counted yet without a count, and asks again next time", async () => {
+    for (const read of [
+      () => Promise.resolve(null),
+      () => Promise.resolve(object({ total: "many" })),
+      () => Promise.reject(new Error("R2 down")),
+    ]) {
+      const res = await ask(read);
+      expect(res.status).toBe(503);
+      expect(await res.text()).toContain("Not counted yet");
+    }
+    expect((await app.request("/v1/coverage", {}, { ...env, GAPMAP_DB: noDb })).status).toBe(503);
+    expect((await ask(() => Promise.resolve(object(value)))).status).toBe(200);
+  });
+});
+
+describe("GET /v1/search, shared answers", () => {
   afterEach(() => vi.useRealTimers());
+  const search = (q: string, i = 0) => get(`/v1/search?q=${encodeURIComponent(q)}`, `9.9.9.${i}`);
 
-  it("returns the counts, cached in memory", async () => {
-    resetCoverageCache();
-    const value = {
-      total: 38736,
-      items: [{ key: "website", label: "with a website", count: 25520 }],
-    };
-    core.publicCoverage.mockResolvedValue(value);
-    const res = await get("/v1/coverage");
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(value);
-    expect(res.headers.get("cache-control")).toContain("max-age=900");
-    await get("/v1/coverage");
-    expect(core.publicCoverage).toHaveBeenCalledTimes(1); // second call served from memory
+  it("answers 100 parallel first requests with one database read", async () => {
+    let answer = (_: unknown[]) => {};
+    core.searchGovernments.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const asked = Array.from({ length: 100 }, (_, i) => search(i % 2 ? "Daphne" : "daphne", i));
+    await vi.waitFor(() => expect(core.searchGovernments).toHaveBeenCalled());
+    answer([{ id: "1" }]);
+    const bodies = await Promise.all(asked.map(async (r) => (await r).json<{ query: string }>()));
+    expect(core.searchGovernments).toHaveBeenCalledTimes(1);
+    // Each keeps its own spelling.
+    expect(bodies[0]).toEqual({ query: "daphne", results: [{ id: "1" }] });
+    expect(bodies[1]).toEqual({ query: "Daphne", results: [{ id: "1" }] });
+    expect((await search("daphne")).headers.get("cache-control")).toContain("s-maxage=300");
   });
 
-  it("counts again once the cache is an hour old, not before", async () => {
-    vi.useFakeTimers({ now: Date.parse("2026-12-22T00:00:00Z"), toFake: ["Date"] });
-    resetCoverageCache();
-    core.publicCoverage.mockImplementation(async () => ({ total: 1, items: [] }));
-    await get("/v1/coverage");
-    vi.setSystemTime(Date.now() + COVERAGE_CACHE_MS);
-    await get("/v1/coverage");
-    expect(core.publicCoverage).toHaveBeenCalledTimes(1);
+  it("reads again after five minutes, for another name, and after a failure", async () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-24T00:00:00Z"), toFake: ["Date"] });
+    core.searchGovernments.mockResolvedValue([]);
+    await search("daphne");
+    vi.setSystemTime(Date.now() + SHARED_ANSWER_MS - 1);
+    await search("daphne");
+    expect(core.searchGovernments).toHaveBeenCalledTimes(1);
     vi.setSystemTime(Date.now() + 1);
-    await get("/v1/coverage");
-    expect(core.publicCoverage).toHaveBeenCalledTimes(2);
-    expect(COVERAGE_CACHE_MS).toBe(60 * 60 * 1000);
+    await search("daphne");
+    expect(core.searchGovernments).toHaveBeenCalledTimes(2);
+    core.searchGovernments.mockRejectedValue(new Error("D1 DB is overloaded"));
+    const failed = await Promise.all([search("mobile", 1), search("mobile", 2)]);
+    for (const res of failed) expect(res.status).toBe(503);
+    expect(core.searchGovernments).toHaveBeenCalledTimes(3); // shared, not repeated
+    core.searchGovernments.mockResolvedValue([]);
+    expect((await search("mobile")).status).toBe(200);
   });
 
-  it("does not keep a failed count", async () => {
-    resetCoverageCache();
-    core.publicCoverage.mockRejectedValueOnce(new Error("D1 overloaded"));
-    expect((await get("/v1/coverage")).status).toBe(503); // overloaded
-    core.publicCoverage.mockResolvedValue({ total: 2, items: [] });
-    expect(await (await get("/v1/coverage")).json()).toEqual({ total: 2, items: [] });
+  it("shares a slow read to its end: a busy database is not asked twice", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    core.searchGovernments.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 55_000));
+      return [];
+    });
+    const asked = Array.from({ length: 20 }, (_, i) => search("daphne", i));
+    await vi.advanceTimersByTimeAsync(55_000);
+    for (const r of asked) expect((await r).status).toBe(200);
+    expect(core.searchGovernments).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up on a read that never settles, and starts one new read, not one each", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    core.searchGovernments.mockImplementationOnce(() => new Promise(() => {}));
+    core.searchGovernments.mockResolvedValue([]);
+    void search("daphne");
+    const others = Array.from({ length: 20 }, (_, i) => search("daphne", i + 1));
+    await vi.advanceTimersByTimeAsync(SHARED_WAIT_MS);
+    for (const r of others) expect((await r).status).toBe(200);
+    expect(core.searchGovernments).toHaveBeenCalledTimes(2);
   });
 });
 

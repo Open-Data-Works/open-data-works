@@ -2114,7 +2114,7 @@ describe("listCrosscheckMeetings", () => {
     sqlite.prepare(`DELETE FROM flow_runs`).all();
     await recordAgendaCrosscheckFailure(db, { meetingId: 1, url: AGENDA_URL, reason: "robots" });
     expect(await ids()).toEqual([]);
-    // Eight days later the failure, recorded at the real time, is retried.
+    // Eight days later the failure is retried.
     expect(
       (await listCrosscheckMeetings(db, q, new Date(Date.now() + 8 * 86_400_000))).map(
         (m) => m.meetingId,

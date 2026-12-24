@@ -552,8 +552,10 @@ its sentence there. Never add a cookie, an IP, a user agent or a full URL to an 
   verified Email Routing destination through the restricted `REPORT_EMAIL` binding. No events, no email.
   Every attempt is a `flow_runs` row, flow `analytics_report`, subject = the day: `sent`, `quiet`,
   `not_configured` (no destination wired), or `failed` (logged `error_kind: analytics_report`).
-  The report also quotes the latest `flow_runs` row of flow `nightly_files` (the nightly file job)
-  from the last 36 hours, when the job records one.
+- **Nightly public files:** the report says how today's build went, read from the bucket
+  (`nightlyResult`). `NOT FINISHED` (with the last error), `NOT BUILT TODAY` or packs not rebuilt send the
+  email even on a day with no events, and log `error_kind: nightly_result`. A build that cannot read the
+  list of removed names waits and asks again every minute, for up to 20 hours; it publishes nothing before.
 - **Removed names:** the same daily run checks every name removed on request (`takedownsToCheck`). One
   that may show again is listed in the email, by meeting id only, even on a day with no events, and
   logged as `error_kind: takedown_check`. What to do: `nightly-export` skill.
@@ -620,9 +622,9 @@ Plain HTML pages served by the api worker (`workers/api/src/routes/trust.ts`, qu
   `docs/research/<pilot>/evidence.csv`, rebuild core and run
   `node projects/gap-map/scripts/trust-evidence.mjs`; the api test "pilot-evidence.json matches
   the CSVs" fails until you do. Never edit `pilot-evidence.json` by hand.
-- **Numbers are never typed in.** The status page reads D1 (cached 15 minutes per isolate) and the
-  bundled evidence. Hand checks appear only when stored in `meeting_checks`; to show agenda-item or
-  vote checks, store them as data first.
+- **Numbers are never typed in.** The status page shows the counts the nightly build stored in its manifest
+  (`nightlyCounts`) and the bundled evidence. It never reads D1 (a test fails if it does): it used to
+  count whole tables on each open (outage of 2026-12-24). A new count goes into the nightly build.
 
 ## Admin keys
 

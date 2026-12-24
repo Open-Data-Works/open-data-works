@@ -7,7 +7,7 @@
 // (the default: unset) requires the admin key, and with no admin key configured they are 404.
 // Merging therefore publishes nothing; the principal decides when to set TRUST_PAGES = "public".
 //
-//   GET /status                          counts, coverage over time, hand checks, last update
+//   GET /status                          the public files' counts, from the nightly manifest: no D1
 //   GET /receipts/meeting/:id            one meeting row
 //   GET /receipts/agenda-item/:id        one agenda item
 //   GET /receipts/vote/:id               one recorded vote
@@ -37,11 +37,8 @@ import {
   SEARCH_FILE_MAX_BYTES,
   answerSplit,
   headlineText,
-  laterLayerText,
   searchReceipt,
   searchRecordOf,
-  groupHandChecks,
-  parseCheckSample,
   pilotQuotesByAgendaItem,
   getSnapshot,
   getSnapshots,
@@ -50,7 +47,6 @@ import {
   receiptPath,
   SCREEN_MODE,
   snapshotPath,
-  trustStatus,
   voteReceipt,
   type PilotEvidence,
   type PilotQuote,
@@ -58,11 +54,10 @@ import {
   type ReceiptGovernment,
   type ReceiptMeeting,
   type ResearchTopic,
-  type StatusHandCheck,
   type StoredSnapshot,
-  type TrustStatus,
   PACKET_MINUTES_CHECK,
 } from "@gap-map/core";
+import { nightlyCounts } from "@gap-map/core/nightly-job";
 import { createLogger } from "@open-data-works/logger";
 import type { Env } from "../index.js";
 import { adminAuth, keyHashes } from "../middleware/admin-auth.js";
@@ -80,9 +75,6 @@ export const REPORT_PROBLEM_URL: string | null = null;
 
 /** Where the trackers' READMEs and the data card live (the repo's main branch). */
 export const DOCS_BASE_URL = "https://github.com/Open-Data-Works/open-data-works/blob/main/";
-
-/** How long one status read is reused in an isolate (it reads ~2M rows). */
-export const STATUS_CACHE_MS = 15 * 60 * 1000;
 
 // The pilots' rows (1.1 MB) load on first use, not at isolate start: cron and /admin never pay.
 let pilotRows: Promise<PilotEvidence[]> | null = null;
@@ -104,12 +96,6 @@ async function pilotQuotes(itemId: number): Promise<PilotQuote[]> {
   if (SCREEN_MODE === "full") return []; // the platform's own words show as published
   quotesByItem ??= loadPilotRows().then(pilotQuotesByAgendaItem);
   return (await quotesByItem).get(itemId) ?? [];
-}
-
-let statusCache: { at: number; value: TrustStatus } | null = null;
-/** Tests only: forget the cached status. */
-export function resetTrustStatusCache(): void {
-  statusCache = null;
 }
 
 /** Open to all when TRUST_PAGES = "public"; else the admin key; else (no keys listed) 404. */
@@ -184,7 +170,7 @@ function page(title: string, body: Html): Html {
           ${body}
           <footer>
             Open Data Works. Every value on this page is read from our database or our published
-            evidence files when the page loads; nothing is typed in by hand.
+            files when the page loads; nothing is typed in by hand.
             <a href="/status">Status of all datasets</a>.
           </footer>
         </main>
@@ -210,25 +196,6 @@ function phrased(code: string | null, table?: Record<string, string>): Html {
   return html`${parts.map(
     (p, i) => html`${i ? "; " : ""}${p.phrase} <small class="code">${p.code}</small>`,
   )}`;
-}
-
-/** A hand-check sample's name as a reader would say it: "Meeting pages, page-v8, IL OH PA TX". */
-function sampleLabel(h: StatusHandCheck): string {
-  const what = h.target === "meeting_pages" ? "Meeting pages" : "Meetings";
-  const p = parseCheckSample(h.sample);
-  return p ? `${what}, page-v${p.version}, ${p.states.join(" ")}` : what;
-}
-
-function handCheckLine(h: StatusHandCheck): Html {
-  return html`<b>${pct(h.correct, h.n)}</b> correct of ${fmt(h.n)}
-    checked${h.ci ? html` <small>(range ${h.ci.low}–${h.ci.high}%)</small>` : ""}<br />
-    <small
-      >${sampleLabel(h)},
-      ${day(h.lastAt)}${h.unclear || h.dead
-        ? html`, ${fmt(h.unclear)} unclear, ${fmt(h.dead)} dead link`
-        : ""}
-      · <code>${h.sample}</code></small
-    >`;
 }
 
 function reportProblem(kind: string, id: string | number): Html {
@@ -367,13 +334,13 @@ trust.get("/receipts/meeting/:id", async (c) => {
             ? r.handChecks.map(
                 (h) =>
                   html`<li>
-                    By hand:
+                    Sample check:
                     <b class="${h.verdict === "correct" ? "ok" : "bad"}">${h.verdict}</b> on
                     ${day(h.checkedAt)} (sample ${h.sample}) against
                     ${link(h.checkedUrl)}${h.note ? html` <small>${h.note}</small>` : ""}
                   </li>`,
               )
-            : html`<li>By hand: not in a hand-check sample.</li>`}
+            : html`<li>Sample check: this meeting is not in a sample we checked.</li>`}
         </ul>
         ${reportProblem("meeting", m.id)}`,
     ),
@@ -473,7 +440,11 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
         </dl>
         ${meetingFacts(m, g)}
         <h2>Our stored copy</h2>
-        <p>The platform's answer we read this item from, kept byte for byte:</p>
+        <p>
+          ${i.platform === "agendacenter"
+            ? "Our reading of the agenda PDF linked below, kept byte for byte. We do not keep the PDF: the sha256 and size are the reading's."
+            : "The platform's answer we read this item from, kept byte for byte:"}
+        </p>
         ${storedCopy(r.snapshot, c.env)}
         <h2>How it was checked</h2>
         <ul>
@@ -509,7 +480,7 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
             Publishing gate today:
             ${r.publishable ? html`<b class="ok">passes</b>` : html`<b class="bad">held back</b>`}.
           </li>
-          <li>By hand: no hand check of this item is stored in our database.</li>
+          <li>Sample check: none of this item is stored in our database.</li>
         </ul>
         ${reportProblem("agenda item", i.id)}`,
     ),
@@ -689,7 +660,7 @@ trust.get("/receipts/vote/:id", async (c) => {
         <h2>How it was checked</h2>
         <ul>
           <li>Machine: read from the platform's roll call; last updated ${day(v.updatedAt)}.</li>
-          <li>By hand: no hand check of this vote is stored in our database.</li>
+          <li>Sample check: none of this vote is stored in our database.</li>
         </ul>
         ${reportProblem("vote", v.id)}`,
     ),
@@ -765,7 +736,7 @@ trust.get("/receipts/evidence/:rowId", async (c) => {
           </li>
           ${r.liveCheck ? html`<li>Machine: ${phrased(r.liveCheck, LIVE_CHECK_PHRASES)}.</li>` : ""}
           <li>
-            By hand: the pilot's hand checks are described in its README; they are not stored per
+            Sample check: the pilot's checks are described in its README; they are not stored per
             row.
           </li>
         </ul>
@@ -886,88 +857,66 @@ export function pilotSummaries(rows: PilotEvidence[]): PilotSummary[] {
   });
 }
 
-const DATASET_LABELS: Record<string, { label: string; doc: string }> = {
-  websites: { label: "Official websites", doc: "docs/data-card.md" },
-  meetings: { label: "Public meetings", doc: "docs/adr/0026-meetings-index-depth-trial.md" },
-  agenda_items: { label: "Agenda items", doc: "docs/data-card.md" },
-  votes: { label: "Recorded votes", doc: "docs/data-card.md" },
-};
-
+/**
+ * Never a read of D1: on 2026-12-24 this page counted whole tables on each open, and the database
+ * was too busy for every page for most of a minute. The nightly build counts once a day.
+ */
 trust.get("/status", async (c) => {
-  const now = Date.now();
-  if (!statusCache || now - statusCache.at > STATUS_CACHE_MS) {
-    statusCache = { at: now, value: await trustStatus(c.env.GAPMAP_DB, new Date(now)) };
-  }
-  const s = statusCache.value;
+  const counts = c.env.EXPORTS
+    ? await nightlyCounts(c.env.EXPORTS).catch((err: unknown) => {
+        log.error("status: the nightly manifest is unreadable", {
+          error: err,
+          error_kind: "stored_file",
+        });
+        return null;
+      })
+    : null;
   const pilots = pilotSummaries(await loadPilotRows());
-  const groups = groupHandChecks(s.handChecks);
-  // Running totals counted back from today's totals, so rows older than the window still count.
-  let cumMeetings = s.datasets.find((d) => d.key === "meetings")?.rows ?? 0;
-  let cumItems = s.datasets.find((d) => d.key === "agenda_items")?.rows ?? 0;
-  const months = [...s.months]
-    .reverse()
-    .map((m) => {
-      const row = { ...m, cumMeetings, cumItems };
-      cumMeetings -= m.meetings;
-      cumItems -= m.agendaItems;
-      return row;
-    })
-    .reverse();
-  const cc = s.crosscheck;
-  const ccJudged = cc.match + cc.mismatch;
-  const dir = answerSplit(s.directory.governments);
+  const dir = counts?.answers ? answerSplit(counts.answers.governments) : null;
   return c.html(
     page(
       "Status",
       html`<p class="kicker">Status</p>
-        <h1>What Open Data Works holds today</h1>
-        <p class="muted">
-          Counted ${s.generatedAt.replace("T", " ").slice(0, 16)} UTC. Newest stored source file:
-          ${s.lastSnapshotAt ?? "none"}. The directory's base is all ${fmt(dir.base)}
-          general-purpose governments in the Census of Governments, including
-          ${fmt(dir.counts.dissolved)} since dissolved or merged; later layers are measured against
-          the ${fmt(dir.counts.website)} with a website. The per-state table counts the
-          ${fmt(s.totals.governments)} active governments.
-        </p>
+        <h1>What Open Data Works publishes</h1>
+        ${counts
+          ? html`<p class="muted">
+                Rows in the public files, counted by the nightly build of ${counts.date} (UTC).
+              </p>
+              <div class="table">
+                <table>
+                  <tr>
+                    <th>Files</th>
+                    <th>Table</th>
+                    <th>Rows</th>
+                    <th>Govts</th>
+                  </tr>
+                  ${counts.tables.map(
+                    (t) =>
+                      html`<tr>
+                        <td>
+                          ${t.label}${t.filesFrom
+                            ? html` <small>(files of ${t.filesFrom})</small>`
+                            : ""}
+                        </td>
+                        <td><code>${t.table}</code></td>
+                        <td>${fmt(t.rows)}</td>
+                        <td>${fmt(t.governments)}</td>
+                      </tr>`,
+                  )}
+                </table>
+              </div>`
+          : html`<p>Not counted yet.</p>`}
 
         <h2>Website directory</h2>
-        <p><b>${headlineText(dir)}</b></p>
-        <p class="muted">
-          By population: ${headlineText(answerSplit(s.directory.population), "people")} Base: every
-          government in the Census of Governments; it never shrinks. Still to answer:
-          ${fmt(dir.counts.not_searched)} governments not yet searched with the standard search.
-          Dissolved or merged since the Census: ${fmt(dir.counts.dissolved)}, counted on the base
-          but neither answered nor open.
-        </p>
-
-        <h2>Datasets</h2>
-        <div class="cards">
-          ${s.datasets.map((d) => {
-            const meta = DATASET_LABELS[d.key] ?? { label: d.key, doc: "docs/data-card.md" };
-            return html`<div class="card">
-              <small>${meta.label}</small><b>${fmt(d.rows)}</b>
-              ${d.governmentsWithWebsite !== null
-                ? html`<small
-                      >${laterLayerText(
-                        "Found",
-                        d.governmentsWithWebsite,
-                        dir.counts.website,
-                        dir.base,
-                      )}</small
-                    ><br />`
-                : html`<small
-                      >${fmt(dir.counts.website)} governments with a website
-                      (${pct(dir.counts.website, dir.base)} of all ${fmt(dir.base)})</small
-                    ><br />`}
-              ${d.key === "agenda_items" && d.publishable !== null
-                ? html`<small>${fmt(d.publishable)} pass the publishing gate</small><br />`
-                : ""}
-              <small
-                >Updated ${day(d.updatedAt)} · ${link(DOCS_BASE_URL + meta.doc, "data card")}</small
-              >
-            </div>`;
-          })}
-        </div>
+        ${counts?.answers && dir
+          ? html`<p><b>${headlineText(dir)}</b></p>
+              <p class="muted">
+                By population: ${headlineText(answerSplit(counts.answers.population), "people")}
+                Base: every government in the Census of Governments; it never shrinks. Still to
+                answer: ${fmt(dir.counts.not_searched)} governments not yet searched with the
+                standard search.
+              </p>`
+          : html`<p>Not counted yet.</p>`}
 
         <h2>Topic trackers</h2>
         <p class="muted">
@@ -1001,54 +950,10 @@ trust.get("/status", async (c) => {
 
         <h2>Measured accuracy</h2>
         <p>
-          Hand checks: a person opened the official page for each sampled row and compared it with
-          ours. The latest check of each dataset comes first.
-        </p>
-        <p class="muted">
-          Range: the true rate is very likely between these two numbers (a 95% Wilson interval).
-        </p>
-        ${s.handChecks.length
-          ? html`<ul class="checks">
-                ${groups.current.map((h) => html`<li>${handCheckLine(h)}</li>`)}
-              </ul>
-              ${groups.earlier.length
-                ? html`<details>
-                    <summary>Earlier checks (${groups.earlier.length})</summary>
-                    <ul class="checks">
-                      ${groups.earlier.map(
-                        (e) =>
-                          html`<li>
-                            ${e.dropAudit
-                              ? html`<small
-                                    ><b>Check of rows a newer version removed.</b> Here “wrong”
-                                    means the removal was right; this is not an accuracy
-                                    rate.</small
-                                  ><br />`
-                              : e.replacedBy
-                                ? html`<small
-                                      ><b>Replaced by</b> ${sampleLabel(
-                                        groups.current.find((c) => c.sample === e.replacedBy) ??
-                                          e.check,
-                                      )}.</small
-                                    ><br />`
-                                : ""}
-                            ${handCheckLine(e.check)}
-                          </li>`,
-                      )}
-                    </ul>
-                  </details>`
-                : ""}`
-          : html`<p class="muted">No hand checks are stored yet.</p>`}
-        <p class="muted">
-          Agenda items and votes: hand checks so far are written up in the trackers' notes, not
-          stored in the database, so this page does not show them.
-        </p>
-        <p>
-          Machine check, CivicClerk agenda items against the agenda PDF: ${fmt(cc.match)} of
-          ${fmt(ccJudged)} meetings match (${pct(cc.match, ccJudged)}); ${fmt(cc.template)} more are
-          the platform's unedited agenda template, held and not counted as a mismatch;
-          ${fmt(cc.unreadable)} unreadable, ${fmt(cc.stale)} need a fresh check,
-          ${fmt(cc.unchecked)} not yet checked.
+          ${link(
+            "https://opendataworks.org/accuracy",
+            "Our accuracy checks, with their sample sizes",
+          )}.
         </p>
         <p>Topic trackers, how each quote was confirmed (machine checks, every row):</p>
         <ul class="checks">
@@ -1069,55 +974,7 @@ trust.get("/status", async (c) => {
                 </ul>
               </li>`,
           )}
-        </ul>
-
-        <h2>Growth</h2>
-        <p class="muted">
-          Rows first collected each month, and the running total at the month's end (months with no
-          new rows are left out).
-        </p>
-        <div class="table">
-          <table>
-            <tr>
-              <th>Month</th>
-              <th>Meetings</th>
-              <th>Agenda items</th>
-            </tr>
-            ${months.map(
-              (m) =>
-                html`<tr>
-                  <td>${m.month}</td>
-                  <td>${fmt(m.cumMeetings)} <small>+${fmt(m.meetings)}</small></td>
-                  <td>${fmt(m.cumItems)} <small>+${fmt(m.agendaItems)}</small></td>
-                </tr>`,
-            )}
-          </table>
-        </div>
-
-        <h2>By state</h2>
-        <div class="table">
-          <table>
-            <tr>
-              <th>State</th>
-              <th>Govts</th>
-              <th>Websites</th>
-              <th>Meetings</th>
-              <th>Items</th>
-              <th>Votes</th>
-            </tr>
-            ${s.states.map(
-              (r) =>
-                html`<tr>
-                  <td>${r.state}</td>
-                  <td>${fmt(r.governments)}</td>
-                  <td>${pct(r.websites, r.governments)}</td>
-                  <td>${fmt(r.meetings)}</td>
-                  <td>${fmt(r.agendaItems)}</td>
-                  <td>${fmt(r.votes)}</td>
-                </tr>`,
-            )}
-          </table>
-        </div>`,
+        </ul>`,
     ),
   );
 });

@@ -3,6 +3,7 @@ import { RENDER_HELD_STATUS, verifyEssentialsBatch } from "../essentials-verify-
 import { isWall, robotsAnswer } from "../bot-wall.js";
 import { USER_AGENT } from "../polite-get.js";
 import { verifyQueue } from "../essentials-verify.js";
+import { readStoredLocation } from "../stored-pages.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 const AGENDAS = `<html><head><title>Agendas &amp; Minutes | Union Township</title></head><body>
@@ -116,6 +117,23 @@ describe("verifyEssentialsBatch", () => {
     expect(run.method).toBe("cron");
   });
 
+  it("writes down a vendor's refusal of a town's robots.txt for the vendor, not the town", async () => {
+    const { db, sqlite, ids } = await seed(["union.gov"]);
+    sqlite.exec("UPDATE essential_locations SET verdict = 'confirmed', verified_at = NULL");
+    const { fetchImpl, calls } = fakeFetch({
+      "https://union.gov/robots.txt": {
+        status: 302,
+        headers: { location: "https://cms.vendor.com/union/robots.txt" },
+      },
+      "https://cms.vendor.com/union/robots.txt": { status: 403 },
+    });
+    await verifyEssentialsBatch(db, mockBucket().bucket, { limit: 5, fetchImpl, ...noWait });
+    expect(calls).toHaveLength(2);
+    expect(verdict(sqlite, ids[0]!)).toBe("confirmed");
+    const noted = sqlite.prepare("SELECT subject_id FROM flow_runs WHERE flow = 'site_refusal'");
+    expect(noted.all()).toEqual([{ subject_id: "cms.vendor.com" }]);
+  });
+
   it("checks one location per host per tick and leaves the rest pending", async () => {
     const { db, sqlite, ids, more } = await seed(
       ["union.gov", "sharon.gov"],
@@ -138,6 +156,28 @@ describe("verifyEssentialsBatch", () => {
     // The next tick takes it.
     await verifyEssentialsBatch(db, mockBucket().bucket, { limit: 10, fetchImpl, ...noWait });
     expect(verdict(sqlite, more[0]!)).toBe("confirmed");
+  });
+
+  it("leaves a page whose server another run is asking in the queue, and takes the next one", async () => {
+    const { db, sqlite, ids } = await seed(["busy.gov", "free.gov", "moved.gov"]);
+    const { fetchImpl, calls } = fakeFetch({
+      "https://free.gov/agendas": { body: AGENDAS },
+      "https://moved.gov/agendas": { status: 301, headers: { location: "https://busy.gov/x" } },
+    });
+    const out = await verifyEssentialsBatch(db, mockBucket().bucket, {
+      limit: 2,
+      fetchImpl,
+      ...noWait,
+      serverOf: (host) => Promise.resolve(host),
+      busyServer: (server) => server === "busy.gov",
+    });
+    expect(out).toMatchObject({ checked: 1, confirmed: 1, serverBusy: 2, noAnswer: 0 });
+    expect(calls.map((c) => new URL(c.url).hostname)).not.toContain("busy.gov");
+    expect(ids.map((id) => verdict(sqlite, id))).toEqual(["pending", "confirmed", "pending"]);
+    const attempts = sqlite
+      .prepare(`SELECT status FROM flow_runs WHERE status = 'no_answer'`)
+      .all();
+    expect(attempts).toEqual([]);
   });
 
   it("respects the batch limit and a limit of 0", async () => {
@@ -170,9 +210,32 @@ describe("verifyEssentialsBatch", () => {
     const { fetchImpl, calls } = fakeFetch({
       "https://union.gov/agendas": { status: 403, body: "<title>Access Denied</title>" },
     });
-    await verifyEssentialsBatch(db, mockBucket().bucket, { limit: 5, fetchImpl, ...noWait });
+    const { bucket, puts } = mockBucket();
+    await verifyEssentialsBatch(db, bucket, { limit: 5, fetchImpl, ...noWait });
     expect(verdict(sqlite, ids[0]!)).toBe("unreadable");
     expect(calls.filter((c) => c.url === "https://union.gov/agendas")).toHaveLength(1);
+    // The refusal itself is kept, to be able to prove it.
+    expect(puts).toEqual([expect.stringMatching(/\.wall\.html$/)]);
+  });
+
+  it("keeps what a wall served for robots.txt, and says that it was not the page", async () => {
+    const { db, ids } = await seed(["union.gov"]);
+    const challenge = "<title>Just a moment...</title>";
+    const { fetchImpl, calls } = fakeFetch({
+      "https://union.gov/robots.txt": { status: 503, body: challenge },
+    });
+    const kept = new Map<string, string>();
+    const bucket = {
+      put: (key: string, body: string) => Promise.resolve(kept.set(key, body)),
+      get: (key: string) => Promise.resolve({ text: () => Promise.resolve(kept.get(key)) }),
+    } as unknown as R2Bucket;
+    await verifyEssentialsBatch(db, bucket, { limit: 5, fetchImpl, ...noWait });
+    expect(calls.map((c) => c.url)).toEqual(["https://union.gov/robots.txt"]);
+    expect(await readStoredLocation(db, bucket, ids[0]!)).toMatchObject({
+      verdict: "unreadable",
+      page: null,
+      blocked: { served_for: "robots.txt", http_status: 503, page: challenge },
+    });
   });
 
   it("logs no answer as an attempt: pending until the third", async () => {
@@ -519,6 +582,21 @@ describe("polite fetch helpers", () => {
     expect(isWall({ status: 403, body: "" })).toBe(true);
     expect(isWall({ status: 200, body: "<title>Just a moment...</title>" })).toBe(true);
     expect(isWall({ status: 200, body: "<title>One moment, please...</title>" })).toBe(true);
+    // A firewall's error page, served with 200 (eplweb.charlestoncounty.gov, 2026-10-27).
+    const said = "This page can't be displayed. Contact support for additional information.";
+    expect(
+      isWall({ status: 200, body: `<title>Error</title>${said}<br/>The incident ID is: N/A.` }),
+    ).toBe(true);
+    expect(isWall({ status: 200, body: `<title>Help</title><p>${said}</p>` })).toBe(false);
+    const crafted = `<script src=//www.google.com/recaptcha/api.js `.repeat(180);
+    const started = performance.now();
+    expect(isWall({ status: 200, body: crafted })).toBe(true);
+    expect(performance.now() - started).toBeLessThan(50);
+    // A small log-in page that loads Google's script is no wall; one that shows a captcha is.
+    const loads = `<script src="https://www.google.com/recaptcha/api.js?render=explicit" async defer></script>`;
+    const home = `<title>Welcome to the City of Union!</title>${loads}<div id="login"></div>`;
+    expect(isWall({ status: 200, body: home })).toBe(false);
+    expect(isWall({ status: 200, body: `${home}<div class="g-recaptcha"></div>` })).toBe(true);
     expect(
       isWall({ status: 200, body: `<p>${"x".repeat(20_000)}</p><div class="captcha"></div>` }),
     ).toBe(false);

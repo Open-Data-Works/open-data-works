@@ -1,5 +1,6 @@
 import { isNightlyDate, isNightlyFileName, publishedTopics } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
+import { edgeCached } from "./edge-cache.js";
 import { FACTS_PATH, serveFacts } from "./facts.js";
 import { FINDINGS_PATH, renderFindingsPage } from "./findings-page.js";
 import { TOPICS_FILE, TOPICS_PATH, addTopicsToSitemap, serveTopics } from "./topics-page.js";
@@ -170,7 +171,7 @@ export async function serveDataFile(request: Request, env: Env, url: URL): Promi
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     // /findings is rendered from the checked-in registry (core/src/findings.ts), not a static file.
     if (url.pathname === FINDINGS_PATH || url.pathname === `${FINDINGS_PATH}/`) {
@@ -195,7 +196,7 @@ export default {
         env.ASSETS.fetch(request)
       );
     if (url.pathname === SITEMAP_PATH) return serveSitemap(request, env);
-    // The home page's rotating facts: findings from the registry plus live coverage counts.
+    // The home page's rotating facts: findings from the registry plus the day's coverage counts.
     if (url.pathname === FACTS_PATH)
       return serveFacts(request, env.API_SVC, (err) =>
         log.error("coverage for facts failed", { error: err, error_kind: "service_binding" }),
@@ -237,7 +238,12 @@ export default {
         },
       );
     }
-    return forward(request, env);
+    return edgeCached(
+      request,
+      () => forward(request, env),
+      ctx,
+      (err) => log.warn("edge cache failed", { error: err, error_kind: "edge_cache" }),
+    );
   },
 } satisfies ExportedHandler<Env>;
 

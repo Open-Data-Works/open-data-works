@@ -20,7 +20,11 @@ import {
   permitKind,
 } from "./essentials-detect.js";
 import type { EssentialVerdict } from "./essentials-crawl.js";
+import type { LinkEvidence } from "./essentials-link-evidence.js";
+import { storedLinkTo } from "./essentials-link-evidence.js";
+import { ownerPortal } from "./essentials-owner-portal.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { slowSiteDelayMs } from "./platform-refusal.js";
 import {
   QUEUE_PAGE,
   type SiteAnswers,
@@ -128,12 +132,17 @@ export const VERIFY_REASONS = [
   "meetings_one_board",
   // The county's own meetings, on the county's site, credited to a town (countyMeetingsPage).
   "meetings_county_page",
+  // The portal of the government whose site holds the town's page, from that site's menu (ownerPortal).
+  "site_owner_portal",
   // Confirmed by body mentions alone: the page's title and headings name another subject.
   "body_match_only",
   // An office's narrow records (police, court, vital, land) rather than the request process.
   "records_narrow",
   // "Coming soon", "under construction", "no records found": a placeholder, not the category.
   "placeholder_page",
+  // One topic's ordinance (noise, fireworks, marihuana), not the government's ordinances or code
+  // (blind read of 2026-12-24). See namesOneTopicOrdinance.
+  "ordinances_one_topic",
 ] as const;
 export type VerifyReason = (typeof VERIFY_REASONS)[number];
 
@@ -145,6 +154,8 @@ export interface VerifyOutcome {
 /** 25 reports × 300 KB keeps one request well inside Worker memory. */
 export const MAX_VERIFY_REPORTS = 25;
 export const MAX_VERIFY_PAGE_CHARS = 300_000;
+/** Longest page kept of one a check called a block: a challenge page is a few KB. */
+export const MAX_WALL_BODY_CHARS = 64_000;
 export const MAX_VERIFY_QUEUE = 200;
 /** Fetch attempts that got no answer before a location is given up on (unreadable). */
 export const MAX_VERIFY_TRIES = 3;
@@ -217,7 +228,7 @@ function countMatches(re: RegExp, text: string): number {
 }
 
 export interface VerifyPage {
-  /** Nobody asked for it: the site refused us before, so it is evidence of nothing today. */
+  /** Nobody asked for it: the site refused us before, so the answer says nothing of the page. */
   notAsked?: true | undefined;
   category: VendorCategory;
   /** The proposed location. */
@@ -313,18 +324,17 @@ function documentLabelConfirms(page: VerifyPage): boolean {
  * A code, records or meetings vendor that walls our honest User-Agent (Municode, ecode360 and
  * AmLegal answer 403) says nothing about the government. When the government's own website links to
  * a portal that names it (its subdomain, path or id), that published link is the evidence; the wall
- * is recorded in the reason and nothing is worked around. A 404 still rejects.
+ * is recorded in the reason and nothing is worked around. The same when the vendor refused us before
+ * and nobody asked it now. Who records it finds the stored page with the link first (storedLinkTo).
+ * A 404 still rejects.
  */
 function vendorWallConfirms(page: VerifyPage): boolean {
-  if (
-    page.notAsked === true ||
-    page.ownSiteLink !== true ||
-    vendorStanding(page.category, page.url) !== "portal"
-  )
+  if (page.ownSiteLink !== true || vendorStanding(page.category, page.url) !== "portal")
     return false;
-  // Sent on to an address robots.txt closes: still that vendor's portal, or no evidence at all.
+  // Sent on to an address that robots.txt closes, or whose site refused us before: still that
+  // vendor's portal, or no evidence at all.
   if (
-    page.access === "blocked_robots" &&
+    (page.access === "blocked_robots" || page.notAsked === true) &&
     page.finalUrl !== undefined &&
     vendorStanding(page.category, page.finalUrl) !== "portal"
   )
@@ -374,6 +384,13 @@ export const VENDOR_EMPTY_SHELLS: readonly {
   // and on a self-hosted CitizenAccess path.
   { vendor: "accela", host: /(^|\.)accela\.com$/i, body: ACCELA_DEMO_RE },
   { vendor: "accela", host: /./, landed: /\/citizenaccess(\/|$)/i, body: ACCELA_DEMO_RE },
+  // Citizenserve answers 200 with a one-line "Not Enabled" page for a part of the portal the
+  // government has not switched on (two governments' stored pages of 2026-10-27, both confirmed).
+  {
+    vendor: "citizenserve",
+    host: /(^|\.)citizenserve\.com$/i,
+    body: /<title>\s*PORTAL NOT ENABLED\s*<\/title>/i,
+  },
 ];
 
 /**
@@ -546,6 +563,7 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
   )
     outcome = { verdict: "confirmed", reason: "body_match" };
   if (outcome.verdict !== "confirmed") return outcome;
+  if (EMPTY_BUILDER_RE.test(page.body)) return { verdict: "rejected", reason: "placeholder_page" };
   if (page.category === "permits_licensing") return permitsGuard(features, page.label) ?? outcome;
   if (page.category === "notices_news")
     return (
@@ -598,6 +616,14 @@ const MEETING_DOCUMENT_HREF_RE =
   /<a\b[^>]*\bhref\s*=\s*["']?[^"'\s>]*(\.(pdf|docx?)(\?|#|["'\s>])|documentcenter\/view|archive\.aspx\?adid|weblink\/|docview\.aspx|drive\.google\.com|granicus|legistar|civicclerk|boarddocs|novusagenda|swagit|escribemeetings|agendacenter|youtube\.com|youtu\.be)/i;
 const PLACEHOLDER_RE =
   /\b(under construction|coming soon|this page (is )?(currently )?(being|under) (updated|built|developed|construction)|page (is )?being (updated|built)|no (ordinances?|elections?|results|records|documents?|information|items?|meetings?) (found|available|to (display|show)|at this time|posted|yet))\b/i;
+/**
+ * A Revize page nobody has filled: the template prints "No pagebuilder data." as the page's main block
+ * (Isle of Wight County VA's news release page, 2026-12-24). A full page can carry the same words in
+ * another block (Decatur AL's finance page), so only the main one counts; menu and footer links
+ * beside it say nothing. On the 7 stored pages with the words: 4 empty, 3 full, told apart.
+ */
+const EMPTY_BUILDER_RE =
+  /<div class="post-content[^"]{0,200}">\s{0,200}(<!--[^>]{0,200}-->\s{0,200})?<span class="rz-builder-info rz-builder-empty-data">/;
 const PLACEHOLDER_WINDOW = 800;
 const PLACEHOLDER_MAX_TEXT = 2500;
 /** Public-records request process named outright: it keeps an office page. */
@@ -605,6 +631,68 @@ const RECORDS_GENERAL_RE =
   /\b(public records?|open records?|records? requests?|foia|foil|freedom of (information|access)|right[- ]to[- ]know|opra|open government|sunshine|data practices)\b/i;
 const RECORDS_NARROW_RE =
   /\b(police|sheriff'?s?|fire|court|clerk of (the )?court|probate|vital|birth|death|marriage|land|property|deed|recorder|register of deeds|assessor|tax|arrest|jail|inmate|accident|crash|incident|medical|student|personnel|inspection)\b.{0,30}\brecords?\b|\brecords? (division|unit|bureau)\b/i;
+
+/**
+ * One topic's ordinance: "Noise Ordinance", "Marihuana Ordinances & Resolution", "Ordinance
+ * Regulating Dogs", "Fire Codes and Ordinances". Zoning, land use and subdivision are not topics here:
+ * a zoning ordinance is a body of law of its own and still counts. No word for a kind of place may
+ * stand between the topic and the ordinance ("Big Water Town Ordinances", "Fence Village Code").
+ */
+const ORDINANCE_TOPIC =
+  "(?:mari[hj]uana|cannabis|cannabinoids?|dogs?|leash|animals?|livestock|chickens?|noise|burn(?:ing)?|fires?|fireworks?|signs?|(?:short[- ]term |vacation )?rentals?|fences?|weeds?|grass|nuisances?|sewers?|water|storm ?water|sidewalks?|skate ?boards?|junk|blight|flood ?plains?|flood|parking|snow(?: removal| plow| parking)?|snowplow|golf carts?|atvs?|utvs?|snowmobiles?|trash|garbage|solar|wind(?: energy)?|trees?|curfew|tobacco|vaping|smoking|panhandling|camping|solicit(?:ation|ors?|ing)|peddlers?|open containers?|alcohol)";
+/** Places named with a topic's word: Lone Tree, Big Water, Wind Gap, Grass Lake, Snow Hill. */
+const TOPIC = `(?<!\\b(?:lone|big|blue|sweet|white|clear|still|cold|red|green|black|deep|twin|three) )\\b${ORDINANCE_TOPIC}\\b(?! (?:gap|lake|hill|creek|river|springs?|valley|city|falls|island|point|mound|grove|beach|harbor|ridge)\\b)`;
+const ORDINANCE_WORD = "(?:ordinances?|by-?laws?|local laws?|codes?)";
+const PLACE_WORD =
+  "(?:cit(?:y|ies)|towns?|villages?|townships?|boroughs?|count(?:y|ies)|municipal)";
+const ONE_TOPIC_ORDINANCE_RE = new RegExp(
+  `${TOPIC}(?:(?!\\b${PLACE_WORD}\\b)[^|.]){0,30}?\\b${ORDINANCE_WORD}\\b` +
+    `|\\bordinances?\\s*(?:[-–—:]|regulating|on|for|concerning|prohibiting)\\s*(?:the |use of )?${TOPIC}`,
+  "i",
+);
+const TOPIC_RE = new RegExp(TOPIC, "gi");
+const ORDINANCE_WORD_RE = new RegExp(`\\b${ORDINANCE_WORD}\\b|\\bcharter\\b`, "i");
+/** More than one topic's law, whatever topic it names too. */
+const ORDINANCE_WHOLE_RE =
+  /\b(zoning|subdivision|land (use|development)|charter|code of|codified|other ordinances|building,? (?:and |& ?)?\w+|(city|town|village|township|borough|county|municipal|general) (codes?|ordinances?|by-?laws?))\b/i;
+
+/** The topics a title or heading names, one spelling each ("snow removal" and "snow" are one). */
+function ordinanceTopics(text: string): string[] {
+  return [...text.matchAll(TOPIC_RE)].map((m) =>
+    m[0]
+      .toLowerCase()
+      .replace("marihuana", "marijuana")
+      .replace("storm water", "stormwater")
+      .replace(/^(snow|flood|wind|solicit|burn|vap|smok).*$/, "$1")
+      .replace(/^.* rentals?$/, "rental")
+      .replace(/s$/, ""),
+  );
+}
+
+/** Whether a title or heading names one topic's ordinance and not the ordinances as a whole. */
+function isTopicOrdinance(text: string): boolean {
+  return !ORDINANCE_WHOLE_RE.test(text) && ONE_TOPIC_ORDINANCE_RE.test(text);
+}
+
+/**
+ * Whether a page's own title or first heading names one topic's ordinance and nothing on the page
+ * names the government's ordinances as a whole. Kept: any other part of the title or any heading that
+ * speaks of ordinances without a topic, and titles or headings that name two topics ("Dog, Noise and
+ * Blight Ordinances", or "Noise Ordinance" over sections "Dogs" and "Fireworks"): a list.
+ */
+export function namesOneTopicOrdinance(f: Pick<PageFeatures, "title" | "headings">): boolean {
+  const titleParts = decodeDashes(f.title).split(/\s[|–—»:-]\s/);
+  const headings = f.headings.map(decodeDashes);
+  if (![titleParts[0] ?? "", headings[0] ?? ""].some(isTopicOrdinance)) return false;
+  const topics = new Set<string>();
+  for (const s of [...titleParts, ...headings]) {
+    // A sentence set as a heading ("This ordinance takes effect ...") names no list.
+    if (s.length > 60 && !isTopicOrdinance(s)) continue;
+    if (ORDINANCE_WORD_RE.test(s) && !isTopicOrdinance(s)) return false;
+    for (const topic of ordinanceTopics(s)) topics.add(topic);
+  }
+  return topics.size === 1;
+}
 
 /**
  * What the content check misses for elections, meetings, ordinances and records (2026-12-14
@@ -620,6 +708,7 @@ const RECORDS_NARROW_RE =
  *   characters naming no agenda, minutes, packet or video, linking no document or portal).
  * - ordinances and records: `body_match_only` (confirmed by mentions alone: no category word in the
  *   title or headings, in the address or in the link's label); records also `records_narrow`.
+ * - ordinances: `ordinances_one_topic` (`namesOneTopicOrdinance`).
  * - elections, meetings, ordinances, records: `placeholder_page` (a short page saying it is
  *   under construction, coming soon or holds nothing).
  */
@@ -687,6 +776,8 @@ export function categoryGuard(
   }
   if (category === "ordinances_code" || category === "public_records") {
     const rule = CATEGORY_RULES[category];
+    if (category === "ordinances_code" && namesOneTopicOrdinance(f))
+      return { verdict: "rejected", reason: "ordinances_one_topic" };
     if (
       category === "public_records" &&
       RECORDS_NARROW_RE.test(subjectText) &&
@@ -879,6 +970,18 @@ function samePage(a: string, b: string): boolean {
 }
 
 /**
+ * A budget committee's own folder ("/boards_commissions/service_budget_committee/"): every page in it
+ * has "budget" in its address, its forms and minutes too, so what a page there is about is read from the
+ * rest of the address. A file there is read by its whole address ("budget_committee/fy2026.pdf"). Null when the page is not a committee's.
+ */
+function committeeFolder(baseUrl: string): string | null {
+  const path = pathnameOf(baseUrl).replace(/\/[^/]*\.[a-z]{2,5}$/i, "/");
+  const last = path.split("/").filter(Boolean).pop() ?? "";
+  if (!/committee/i.test(last)) return null;
+  return path.endsWith("/") ? path : `${path}/`;
+}
+
+/**
  * How many links on a page lead to a budget or financial document, or to the page that lists them:
  * the link's text or address names a budget, an audit, an annual or financial report or
  * statement, or a fiscal year. The 2026-12 ruling: a finance, treasurer or auditor office page is
@@ -904,6 +1007,7 @@ export function budgetDocumentLinks(
     // The site-wide menu in the header and the footer link "Budget" from every page; a
     // department's own sub-pages sit in <nav> or <aside> beside the content (CivicPlus) and count.
     .replace(/<(header|footer)\b[\s\S]*?<\/\1>/gi, " ");
+  const folder = committeeFolder(baseUrl);
   const links = extractOutboundLinksWithText(content, baseUrl).filter(({ url, text }) => {
     let u: URL;
     try {
@@ -914,7 +1018,12 @@ export function budgetDocumentLinks(
     if (!/^https?:$/.test(u.protocol) || SHARE_HOST_RE.test(u.hostname)) return false;
     if (samePage(url, baseUrl)) return false;
     if (documentsOnly && !isDocumentAddress(u)) return false;
-    let path = u.pathname + u.search;
+    // The site editor's sign-in link carries this page's own address, "budget" and all.
+    if (folder !== null && u.search.toLowerCase().includes(folder)) return false;
+    let path =
+      folder !== null && !isDocumentAddress(u) && u.pathname.toLowerCase().startsWith(folder)
+        ? u.pathname.slice(folder.length) + u.search
+        : u.pathname + u.search;
     try {
       path = decodeURIComponent(path);
     } catch {
@@ -1167,6 +1276,13 @@ export interface VerifyReport {
   finalUrl: string;
   contentType: string | null;
   body: string;
+  /**
+   * What a site we call blocked answered, to be able to prove the block later. Kept in R2 and named
+   * in the log row only (`wall_r2_key`): never the location's evidence, which says a page was read.
+   */
+  wallBody?: string | undefined;
+  /** `wallBody` was served for robots.txt, with this status: the page itself was not asked for. */
+  wallRobotsStatus?: number | undefined;
   /** See VerifyPage.tenantFound; null or absent when not probed. */
   tenantFound?: boolean | null | undefined;
   /** See VerifyPage.homeEcho; null or absent when not compared. */
@@ -1207,6 +1323,12 @@ export function parseVerifyReports(body: unknown): ParseResult {
     const echo = r["home_echo"] ?? null;
     if (echo !== null && typeof echo !== "boolean")
       return { ok: false, error: `reports[${i}].home_echo must be a boolean` };
+    const wall = r["wall_body"] ?? null;
+    if (wall !== null && (typeof wall !== "string" || access !== "blocked_waf" || !asked))
+      return { ok: false, error: `reports[${i}].wall_body is the page of a site that refused us` };
+    const robotsStatus = r["wall_robots_status"] ?? null;
+    if (robotsStatus !== null && (!Number.isInteger(robotsStatus) || wall === null))
+      return { ok: false, error: `reports[${i}].wall_robots_status goes with wall_body, a number` };
     const rendered = r["rendered_body"] ?? null;
     if (rendered !== null && typeof rendered !== "string")
       return { ok: false, error: `reports[${i}].rendered_body must be a string` };
@@ -1231,6 +1353,8 @@ export function parseVerifyReports(body: unknown): ParseResult {
       finalUrl,
       contentType: type,
       body: text.slice(0, MAX_VERIFY_PAGE_CHARS),
+      ...(wall === null ? {} : { wallBody: wall }),
+      ...(robotsStatus === null ? {} : { wallRobotsStatus: robotsStatus as number }),
       tenantFound: tenant,
       homeEcho: echo,
       renderedBody: rendered === null ? null : rendered.slice(0, MAX_VERIFY_PAGE_CHARS),
@@ -1454,13 +1578,22 @@ export async function recordVerifications(
       continue;
     }
     const refused = r.access === "blocked_waf" || (r.access === "ok" && isRefusalStatus(r.status));
+    // A page that cannot be kept stops the run as before, once the refusal is written down.
+    let lost: { error: unknown } | null = null;
+    const wallKey = await keepWallPage(bucket, loc, r, via).catch((error: unknown) => {
+      lost = { error };
+      return null;
+    });
     if (!r.notAsked && (refused || (r.access === "ok" && r.status < 500)))
       await noteSiteAnswer(db, {
         url: r.finalUrl || loc.url,
         reader: via === "cron" ? "worker" : "outside",
         refused,
         at: r.fetchedAt,
+        status: r.wallRobotsStatus ?? r.status,
+        wallKey,
       });
+    if (lost !== null) throw (lost as { error: unknown }).error;
     let outcome = checkPage({
       notAsked: r.notAsked,
       category: loc.category as VendorCategory,
@@ -1483,20 +1616,34 @@ export async function recordVerifications(
       r.renderedBody && loc.category === "budget_finance"
         ? budgetDocumentLinks(r.renderedBody, r.finalUrl || loc.url, { documentsOnly: true })
         : null;
+    // A recheck that met the wall learned nothing new: the earlier check stands (recheckWaits).
+    if (recheck && outcome.reason === "vendor_page_blocked")
+      outcome = { verdict: "unreadable", reason: walledReason(r.access) };
     // A page that passed but is another government's is held for a person (heldLocations).
     const held =
       outcome.verdict === "confirmed" ? await otherGovernmentHold(db, loc, r, indexes) : null;
     if (held !== null) outcome = { verdict: "unreadable", reason: "other_government" };
     else if (outcome.verdict === "confirmed" && (await countyMeetings(db, loc, r)))
       outcome = { verdict: "rejected", reason: "meetings_county_page" };
+    const owners = outcome.verdict === "confirmed" ? await ownerPortal(db, bucket, loc) : null;
+    if (owners !== null) outcome = { verdict: "rejected", reason: "site_owner_portal" };
+    let link: LinkEvidence | null = null;
+    if (outcome.reason === "vendor_page_blocked") {
+      link = await storedLinkTo(db, bucket, loc.id);
+      if (link === null) outcome = { verdict: "unreadable", reason: walledReason(r.access) };
+    }
     if (recheck && (await recheckWaits(db, loc, outcome))) {
-      await recheckAttempt(db, loc, via, outcome.reason, r.status, summary, now, r);
+      await recheckAttempt(db, loc, via, outcome.reason, r.status, summary, now, {
+        ...r,
+        wallKey,
+      });
       continue;
     }
     let key: string | null = null;
     // An address carrying an email or a token is not kept, not even in the evidence's metadata
     // (the proposed one, or where a sign-in redirect ended: `?login_hint=<email>`).
-    if (r.body && !isPrivateUrl(loc.url) && !isPrivateUrl(r.finalUrl)) {
+    // Nor is a wall's page: `evidence_r2_key` is the location's own page (unopenedSql).
+    if (r.body && link === null && !isPrivateUrl(loc.url) && !isPrivateUrl(r.finalUrl)) {
       key = await verifyKey(loc, r.fetchedAt, r.body);
       await bucket.put(key, r.body, {
         httpMetadata: { contentType: "text/html; charset=utf-8" },
@@ -1536,7 +1683,7 @@ export async function recordVerifications(
         `UPDATE essential_locations SET verdict = ?, verified_at = ?, evidence_r2_key = ?
          WHERE id = ? AND ${awaitingVerificationSql("essential_locations")}`,
       )
-      .bind(outcome.verdict, r.fetchedAt, key, loc.id)
+      .bind(outcome.verdict, link?.readAt ?? r.fetchedAt, key, loc.id)
       .run();
     await refreshEssentials(db, loc.government_id, loc.website_candidate_id, at);
     await recordFlowRun(db, {
@@ -1551,7 +1698,9 @@ export async function recordVerifications(
         reason: outcome.reason,
         http_status: r.status,
         ...asked(r),
+        ...wallLog(r, wallKey),
         ...elsewhere(loc, r.finalUrl),
+        ...linkedFrom(link),
         ...(typeof r.tenantFound === "boolean" ? { tenant_found: r.tenantFound } : {}),
         ...(typeof r.homeEcho === "boolean" ? { home_echo: r.homeEcho } : {}),
         ...(rendered !== null ? { rendered_documents: rendered } : {}),
@@ -1560,6 +1709,7 @@ export async function recordVerifications(
           ? { closed_url: isPrivateUrl(r.finalUrl) ? "private" : r.finalUrl }
           : {}),
         ...(held !== null ? { other_government: held } : {}),
+        ...(owners !== null ? { site_owner: owners } : {}),
       },
     });
     summary.checked++;
@@ -1616,7 +1766,9 @@ async function recheckAttempt(
   httpStatus: number,
   summary: EssentialsVerifySummary,
   now: () => Date,
-  report: Partial<Pick<VerifyReport, "notAsked" | "finalUrl">> = {},
+  report: Partial<Pick<VerifyReport, "notAsked" | "finalUrl" | "wallRobotsStatus">> & {
+    wallKey?: string | null;
+  } = {},
 ): Promise<void> {
   const prior = await db
     .prepare(
@@ -1646,6 +1798,7 @@ async function recheckAttempt(
     http_status: httpStatus,
     attempt,
     ...asked(report),
+    ...wallLog(report, report.wallKey ?? null),
     ...elsewhere(loc, report.finalUrl),
   };
   await recordFlowRun(db, {
@@ -1686,6 +1839,12 @@ async function recheckAttempt(
 /** The log's mark on a page settled by the site's earlier refusal: no request was made. */
 const asked = (r: Pick<VerifyReport, "notAsked">): { asked?: false } =>
   r.notAsked ? { asked: false } : {};
+/** What a location's unopened page was before its link was looked for. */
+const walledReason = (access: VerifyAccess): "blocked_robots" | "blocked" =>
+  access === "blocked_robots" ? "blocked_robots" : "blocked";
+/** The log's pointer to the stored page of the government's website that has the link. */
+const linkedFrom = (link: LinkEvidence | null): { link_page?: LinkEvidence } =>
+  link ? { link_page: link } : {};
 /** Where the answer came from, when a redirect led to another site: that one gave it. */
 const elsewhere = (loc: PendingRow, finalUrl: string | undefined): { final_url?: string } =>
   finalUrl && siteHostOf(finalUrl) !== siteHostOf(loc.url) && !isPrivateUrl(finalUrl)
@@ -1695,6 +1854,39 @@ const elsewhere = (loc: PendingRow, finalUrl: string | undefined): { final_url?:
 /** Where the rendered copy of a verified page is kept: beside the raw page's key. */
 export function renderedKey(rawKey: string): string {
   return rawKey.replace(/\.html$/, "-rendered.html");
+}
+
+/** What the log row says of a block: the kept page, and robots.txt's status when that was refused. */
+const wallLog = (r: Pick<VerifyReport, "wallRobotsStatus">, key: string | null) => ({
+  ...(key === null ? {} : { wall_r2_key: key }),
+  ...(r.wallRobotsStatus === undefined ? {} : { wall_robots_status: r.wallRobotsStatus }),
+});
+
+/** Keeps the page a check called a block, apart from any page read; its key, or null for none. */
+async function keepWallPage(
+  bucket: R2Bucket,
+  loc: PendingRow,
+  r: VerifyReport,
+  via: string,
+): Promise<string | null> {
+  if (r.access !== "blocked_waf" || r.notAsked || !r.wallBody) return null;
+  if (isPrivateUrl(loc.url) || isPrivateUrl(r.finalUrl)) return null;
+  const body = r.wallBody.slice(0, MAX_WALL_BODY_CHARS);
+  const key = (await verifyKey(loc, r.fetchedAt, body)).replace(/\.html$/, ".wall.html");
+  await bucket.put(key, body, {
+    httpMetadata: { contentType: "text/html; charset=utf-8" },
+    customMetadata: {
+      government_id: loc.government_id,
+      location_id: String(loc.id),
+      url: loc.url,
+      final_url: r.finalUrl,
+      http_status: String(r.wallRobotsStatus ?? r.status),
+      ...(r.wallRobotsStatus === undefined ? {} : { served_for: "robots.txt" }),
+      fetched_at: r.fetchedAt,
+      via,
+    },
+  });
+  return key;
 }
 
 async function verifyKey(loc: PendingRow, fetchedAt: string, body: string): Promise<string> {
@@ -1731,6 +1923,9 @@ export interface VerifyQueueItem {
  *
  * `reader` is who will ask. A session (the default) never gets a page of a site or a vendor that
  * refused us; the cron gets them marked `refused` and settles them without asking.
+ *
+ * Pages on a server that asks for a longer Crawl-delay than a pass can wait go only to a session that
+ * asks for them (`slowSites`), and it gets nothing else: anyone else would call them unreadable.
  */
 export async function verifyQueue(
   db: D1Database,
@@ -1741,6 +1936,8 @@ export async function verifyQueue(
     /** Leave out budget pages the cron held for the browser (`render_held`, last 7 days): it cannot judge them. */
     skipRenderHeld?: boolean;
     reader?: SiteReader;
+    /** Only the pages of a vendor that asks for a long Crawl-delay (slowSiteDelayMs); else none. */
+    slowSites?: boolean;
     now?: Date;
   } = {},
 ): Promise<VerifyQueueItem[]> {
@@ -1791,6 +1988,7 @@ export async function verifyQueue(
     for (const r of results) {
       if (out.length === limit) break;
       if (refusedUrl(r.url) !== null) continue;
+      if ((slowSiteDelayMs(r.url) !== null) !== (opts.slowSites ?? false)) continue;
       const refused = isWorkerBlocked(r.url) || answers.refusal(r.url, reader, now) !== null;
       if (!refused) out.push(r);
       else if (reader === "worker") out.push({ ...r, refused: true });
@@ -2046,18 +2244,21 @@ export async function rejectLocations(
   return { rejected, skipped: locationIds.length - rejected };
 }
 
-export const MAX_REJUDGE_LOCATIONS = 200;
+/** Each one may read every stored page of a crawl. */
+export const MAX_REJUDGE_LOCATIONS = 50;
 
 /**
- * One-time rejudge for locations stuck `unreadable` behind a vendor's wall before the rule in
- * `checkPage` (vendor_page_blocked) existed: the government's own site links to a portal that names it
- * and the vendor walled us. No re-fetch is needed (the stored reason says it was a wall); each is
- * confirmed with the same reason a fresh verification would give, and logged. Paged by `afterId`
- * (the ones that do not qualify stay unreadable and must not be offered again).
+ * Rejudge for locations left `unreadable` behind a vendor's wall before the rule in `checkPage`
+ * (vendor_page_blocked) covered them: the government's own site links to a portal that names it and
+ * the vendor walled us, then or on an earlier visit. No re-fetch is needed (the stored reason says it
+ * was a wall); each whose stored page has the link is confirmed with the same reason a fresh
+ * verification would give, and logged. Paged by `afterId`
+ * (the ones that do not qualify stay unreadable and must not be offered again). `dryRun` only counts.
  */
 export async function rejudgeWalledVendorLocations(
   db: D1Database,
-  opts: { afterId?: number; limit?: number; reason: string },
+  bucket: R2Bucket,
+  opts: { afterId?: number; limit?: number; reason: string; dryRun?: boolean },
   now: () => Date = () => new Date(),
 ): Promise<{ confirmed: number; skipped: number; next: number | null }> {
   const limit = Math.min(Math.max(opts.limit ?? MAX_REJUDGE_LOCATIONS, 1), MAX_REJUDGE_LOCATIONS);
@@ -2070,12 +2271,16 @@ export async function rejudgeWalledVendorLocations(
          AND w.status = 'found' AND w.candidate_id = l.website_candidate_id
        JOIN governments g ON g.id = l.government_id
        WHERE l.id > ? AND l.verdict = 'unreadable' AND l.method = 'vendor_link'
+         -- Its last check: a page we could read since is no walled one.
          AND EXISTS (SELECT 1 FROM flow_runs f
-                     WHERE f.flow = ? AND f.subject_id = l.government_id AND f.status = 'unreadable'
-                       AND json_extract(f.detail, '$.location_id') = l.id
+                     WHERE f.id = (SELECT MAX(v.id) FROM flow_runs v
+                                   WHERE v.flow = ? AND v.subject_id = l.government_id
+                                     AND json_extract(v.detail, '$.location_id') = l.id)
+                       AND f.status = 'unreadable'
                        AND json_extract(f.detail, '$.reason') IN ('blocked', 'blocked_robots')
                        -- Closed where a redirect led, not at the vendor's own address (checkPage).
-                       AND json_extract(f.detail, '$.closed_url') IS NULL)
+                       AND json_extract(f.detail, '$.closed_url') IS NULL
+                       AND json_extract(f.detail, '$.final_url') IS NULL)
        ORDER BY l.id LIMIT ?`,
     )
     .bind(opts.afterId ?? 0, ESSENTIALS_VERIFY_FLOW, limit)
@@ -2114,13 +2319,18 @@ export async function rejudgeWalledVendorLocations(
       }) !== null
     )
       continue;
+    if (await ownerPortal(db, bucket, { ...loc, method: "vendor_link" })) continue;
+    const link = await storedLinkTo(db, bucket, loc.id);
+    if (link === null) continue;
+    confirmed++;
+    if (opts.dryRun) continue;
     const at = now().toISOString();
     await db
       .prepare(
         `UPDATE essential_locations SET verdict = 'confirmed', verified_at = ?, evidence_r2_key = NULL
          WHERE id = ? AND verdict = 'unreadable'`,
       )
-      .bind(at, loc.id)
+      .bind(link.readAt, loc.id)
       .run();
     await refreshEssentials(db, loc.government_id, loc.website_candidate_id, at);
     await recordFlowRun(db, {
@@ -2134,9 +2344,10 @@ export async function rejudgeWalledVendorLocations(
         category: loc.category,
         reason: "vendor_page_blocked",
         was: "unreadable",
+        asked: false,
+        ...linkedFrom(link),
       },
     });
-    confirmed++;
   }
   const last = results[results.length - 1];
   return {

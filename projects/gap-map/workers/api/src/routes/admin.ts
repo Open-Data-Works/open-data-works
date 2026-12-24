@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { nightlyStatus, runNightlyStep } from "@gap-map/core/nightly-job";
+import { RemoveBuildsError, removeNightlyBuilds } from "@gap-map/core/nightly-remove";
 import {
   isSourceId,
   SOURCES,
@@ -18,6 +19,11 @@ import {
   noteUnnotedHosts,
   unnotedRefusingHosts,
   noteSiteAnswer,
+  keepRefusalPage,
+  isRefusalStatus,
+  correctMisreadRefusal,
+  MAX_REFUSAL_PAGE_CHARS,
+  type MisreadRefusal,
   siteHostOf,
   markRefusedWorker,
   MAX_REFUSING_GOVERNMENTS,
@@ -33,6 +39,7 @@ import {
   addTakedown,
   liftTakedown,
   listTakedowns,
+  takedownName,
   addRecordTakedown,
   liftRecordTakedown,
   listRecordTakedowns,
@@ -88,6 +95,10 @@ import {
   listStoredPages,
   readStoredPage,
   vendorOriginWebsites,
+  MAX_SERVER_HOSTS,
+  serversOf,
+  busyServers,
+  tickServers,
   RELEASE_PAGE_MAX,
   releaseExportPage,
   V1_PAGE_MAX,
@@ -106,6 +117,7 @@ import { adminAuth } from "../middleware/admin-auth.js";
 import agendaItemsRoute from "./agenda-items.js";
 import { adminReportsRoute } from "./reports.js";
 import runMarkerRoute from "./run-marker.js";
+import serverUseRoute from "./server-use.js";
 import aiReadRoute from "./ai-read.js";
 import whisperTestRoute from "./whisper-test.js";
 import censusBpsRoute from "./census-bps.js";
@@ -143,6 +155,7 @@ admin.route("/check-sample", checkSampleRoute);
 admin.route("/numbers-check", numbersCheckRoute);
 admin.route("/reports", adminReportsRoute);
 admin.route("/run-marker", runMarkerRoute);
+admin.route("/server-use", serverUseRoute);
 
 /** Parses a JSON object body; anything else (bad JSON, arrays, primitives) becomes {}. */
 async function readJson(req: Request): Promise<Record<string, unknown>> {
@@ -310,6 +323,8 @@ admin.post("/websites/verify", async (c) => {
   }
   const summary = await verifyWebsiteCandidates(c.env.GAPMAP_DB, c.env.SOURCES, {
     limit: Math.min(limit, MAX_VERIFY_BATCH),
+    serverOf: tickServers().serverOf,
+    busyServer: await busyServers(c.env.GAPMAP_DB),
     ...(candidateIds ? { candidateIds } : {}),
   });
   log.info("website verify (admin)", { ...summary, count: summary.checked });
@@ -336,6 +351,25 @@ admin.post("/websites/refusal-marks", async (c) => {
   const rows = await markRefusedWorker(c.env.GAPMAP_DB, apply);
   log.info("refused websites marked (admin)", { apply, count: rows.length });
   return c.json({ applied: apply, count: rows.length, rows });
+});
+
+// POST /admin/sites/servers {hosts} — which server each host is on, as the Worker sees it, and how long
+// the look-ups took (core serversOf). Asks DNS only, never a site; no database, writes nothing.
+const HOST_NAME = /^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+admin.post("/sites/servers", async (c) => {
+  const { hosts } = await readJson(c.req.raw);
+  if (
+    !Array.isArray(hosts) ||
+    hosts.length === 0 ||
+    hosts.length > MAX_SERVER_HOSTS ||
+    !hosts.every((h): h is string => typeof h === "string" && HOST_NAME.test(h))
+  )
+    return c.json({ error: `hosts must be 1 to ${MAX_SERVER_HOSTS} host names` }, 400);
+  const started = Date.now();
+  const { servers, fromCache, failed, times } = await serversOf(hosts, { budgetMs: 5_000 });
+  const durationMs = Date.now() - started;
+  log.info("servers looked up (admin)", { count: servers.size, failed, fromCache, durationMs });
+  return c.json({ servers: Object.fromEntries(servers), fromCache, failed, durationMs, times });
 });
 
 // GET /admin/sites/unnoted-refusing — hosts that refused a reader before refusals were noted by host
@@ -400,20 +434,79 @@ admin.post("/sites/refusing", async (c) => {
   return c.json({ sites: answers.refusing("outside", new Date()) });
 });
 
-// POST /admin/sites/refused {url} — a script met a refusal at this address: its host is closed to
-// every reader of ours (core noteSiteAnswer). Sent by scripts/lib/refusing-sites.mjs.
+// POST /admin/sites/refused {url, status?, body?, challenge_header?} — a script met a refusal at this address: its host
+// is closed to every reader of ours (core noteSiteAnswer). A page that came with a status that is no
+// refusal by itself is kept, to be able to show it was one; `challenge_header`: a firewall's header
+// said so, whatever the page shows. Sent by scripts/lib/refusing-sites.mjs.
 admin.post("/sites/refused", async (c) => {
-  const { url } = await readJson(c.req.raw);
+  const { url, status, body, challenge_header: byHeader = false } = await readJson(c.req.raw);
   if (typeof url !== "string" || !/^https?:\/\//i.test(url) || siteHostOf(url) === null)
     return c.json({ error: "url must be the http(s) address that refused us" }, 400);
-  await noteSiteAnswer(c.env.GAPMAP_DB, {
-    url,
-    reader: "outside",
-    refused: true,
-    at: new Date().toISOString(),
-  });
+  if (status !== undefined && !isHttpStatus(status))
+    return c.json({ error: "status must be the HTTP status it answered with" }, 400);
+  if (body !== undefined && (typeof body !== "string" || body.length > MAX_REFUSAL_PAGE_CHARS))
+    return c.json({ error: `body must be a page of at most ${MAX_REFUSAL_PAGE_CHARS} chars` }, 400);
+  if (typeof byHeader !== "boolean")
+    return c.json({ error: "challenge_header must be true or false" }, 400);
+  const at = new Date().toISOString();
+  const wallKey =
+    !byHeader && status !== undefined && body !== undefined && !isRefusalStatus(status)
+      ? await keepRefusalPage(c.env.SOURCES, { url, status, at, body }).catch((error: unknown) => {
+          log.error("refused page not kept", { error, error_kind: "r2" });
+          return null; // the refusal itself is still written down
+        })
+      : null;
+  const answer = { url, reader: "outside", refused: true, at, status, wallKey, byHeader } as const;
+  await noteSiteAnswer(c.env.GAPMAP_DB, answer);
   return c.json({ recorded: true });
 });
+const isHttpStatus = (s: unknown): s is number =>
+  Number.isInteger(s) && (s as number) >= 100 && (s as number) <= 999; // some walls answer 999
+
+// POST /admin/sites/misread-refusal {host, reader, reason, page?: {url, status, at, body},
+// government_ids?, apply?} —
+// one refusal on record was our own misreading of a page the site served with status 200: notes that
+// the site answered then, with the page kept as proof (core correctMisreadRefusal). Never lifts a
+// 401, 403, 429 or 451, never deletes. A dry run unless `apply` is true.
+admin.post("/sites/misread-refusal", async (c) => {
+  const {
+    host,
+    reader,
+    reason,
+    page,
+    government_ids: ids = [],
+    apply = false,
+  } = await readJson(c.req.raw);
+  if (typeof host !== "string" || host === "" || siteHostOf(host) !== host)
+    return c.json({ error: "host must be one host, without www." }, 400);
+  if (reader !== "worker" && reader !== "outside")
+    return c.json({ error: "reader must be worker or outside: whose refusal it is" }, 400);
+  if (typeof reason !== "string" || !REQUEUE_REASON_RE.test(reason))
+    return c.json({ error: `reason must be a short slug matching ${REQUEUE_REASON_RE}` }, 400);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  if (page !== undefined && !isPageRead(page))
+    return c.json({ error: "page must be {url, status, at, body} as it was read" }, 400);
+  if (!Array.isArray(ids) || ids.length > 20 || !ids.every((id) => typeof id === "string"))
+    return c.json({ error: "government_ids must be 0..20 ids" }, 400);
+  const out = await correctMisreadRefusal(c.env.GAPMAP_DB, c.env.SOURCES, {
+    ...{ host, reader, reason, apply, governmentIds: ids },
+    ...(page === undefined ? {} : { page }),
+  });
+  if (!out.ok) return c.json({ error: out.error }, 409);
+  log.info("misread refusal (admin)", { host, reader, reason, applied: out.applied });
+  return c.json(out);
+});
+const isPageRead = (p: unknown): p is NonNullable<MisreadRefusal["page"]> => {
+  if (p === null || typeof p !== "object") return false;
+  const { url, status, at, body } = p as Record<string, unknown>;
+  return (
+    typeof url === "string" &&
+    isHttpStatus(status) &&
+    typeof at === "string" &&
+    !Number.isNaN(Date.parse(at)) &&
+    typeof body === "string"
+  );
+};
 
 // POST /admin/websites/requeue {candidate_ids, reason} — send accepted candidates back to be
 // checked again (a rule change, or evidence found to be bad): each goes to `pending`, the
@@ -747,6 +840,8 @@ admin.get("/export-v1/count", async (c) => {
 //   POST /admin/takedowns {item_id, words: ["Jane Roe"]}  remove the words from all that item's
 //                                                         meeting shows (or give meeting_id)
 //   POST /admin/takedowns {meeting_id, lift: true}        show the meeting as published again
+//   Own-website rows: extraction_id or government_id in place of item_id or meeting_id; the words
+//   go from all rows of that government's website.
 // A name in a built file (the sewage plants card): list the record, not the name.
 //   POST /admin/takedowns {kind: "permit", key: "WI0000001"}   mask that permit's plant and holder
 //   POST /admin/takedowns {kind, key, lift: true}              show it as published again
@@ -762,19 +857,18 @@ admin.post("/takedowns", async (c) => {
   const b: unknown = await c.req.json().catch(() => null);
   if (typeof b !== "object" || b === null || Array.isArray(b))
     return c.json({ error: "send a JSON object" }, 400);
-  const {
-    meeting_id: meetingId,
-    item_id: itemId,
-    words,
-    lift,
-    kind,
-    key,
-  } = b as Record<string, unknown>;
+  const { words, lift, kind, key, ...ids } = b as Record<string, unknown>;
+  const target = {
+    meetingId: ids["meeting_id"],
+    itemId: ids["item_id"],
+    extractionId: ids["extraction_id"],
+    governmentId: ids["government_id"],
+  };
   if (lift !== undefined && (lift !== true || words !== undefined))
     return c.json({ error: "send words, or lift: true, not both" }, 400);
   try {
     if (kind !== undefined || key !== undefined) {
-      if ([meetingId, itemId, words].some((x) => x !== undefined))
+      if ([...Object.values(target), words].some((x) => x !== undefined))
         return c.json({ error: "send kind and key alone, or a meeting with words" }, 400);
       const record = parseTakedownRecord(kind, key);
       if (lift) {
@@ -792,10 +886,10 @@ admin.post("/takedowns", async (c) => {
       return c.json({ ...out, other_permits: inFile?.other_permits ?? null });
     }
     const out = lift
-      ? await liftTakedown(c.env.GAPMAP_DB, { meetingId, itemId })
-      : await addTakedown(c.env.GAPMAP_DB, { meetingId, itemId, words });
+      ? await liftTakedown(c.env.GAPMAP_DB, target)
+      : await addTakedown(c.env.GAPMAP_DB, { ...target, words });
     log.info("takedown list changed", {
-      meeting_id: out.meeting_id,
+      place: takedownName(out),
       lifted: lift === true,
     });
     return c.json(out);
@@ -850,6 +944,30 @@ admin.post("/export-nightly/run", async (c) => {
     return c.json(out);
   } catch (err) {
     return nightlyFailure(c, "run", err);
+  }
+});
+
+// POST /admin/export-nightly/remove {dates: ["2026-12-16"]} — lists the public files of these older
+// builds with their sizes and changes nothing; with apply: true it deletes them and takes the dates
+// out of index.json (core/src/nightly-remove.ts). The published build is always refused.
+admin.post("/export-nightly/remove", async (c) => {
+  if (!c.env.EXPORTS) return c.json({ error: "the civic-exports bucket is not bound" }, 503);
+  const b: unknown = await c.req.json().catch(() => null);
+  if (typeof b !== "object" || b === null || Array.isArray(b))
+    return c.json({ error: "send a JSON object" }, 400);
+  const unknown = Object.keys(b).filter((k) => k !== "dates" && k !== "apply");
+  if (unknown.length > 0) return c.json({ error: `unknown field: ${unknown.join(", ")}` }, 400);
+  try {
+    const out = await removeNightlyBuilds(c.env.EXPORTS, b);
+    log.info("older public builds removed", {
+      applied: out.applied,
+      dates: out.builds.map((x) => x.date).join(", "),
+      count: out.builds.reduce((n, x) => n + x.files.length, 0),
+    });
+    return c.json(out);
+  } catch (err) {
+    if (err instanceof RemoveBuildsError) return c.json({ error: err.message }, 400);
+    return nightlyFailure(c, "remove", err);
   }
 });
 

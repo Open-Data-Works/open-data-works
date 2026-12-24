@@ -7,7 +7,7 @@
  */
 import { robotsAnswer } from "./bot-wall.js";
 import { robotsAllowsPath, type RobotsRule } from "./robots-match.js";
-import type { SiteRefusal } from "./site-refusals.js";
+import { REFUSAL_RETRY_DAYS, isRefusalStatus, type SiteRefusal } from "./site-refusals.js";
 
 /** Least time between the starts of two requests to one site. */
 export const MIN_DELAY_MS = 2_000;
@@ -136,23 +136,46 @@ type RobotsAnswer =
   | { kind: "unreachable"; status: number }
   /**
    * A bot wall (403, 429) or Cloudflare's own 52x answered: that is the site's answer to us, its
-   * pages included. Only the status is passed on: what was served for robots.txt is not the page.
+   * pages included. What was served for robots.txt is not the page: it is passed on apart (`said`).
    */
   | {
       kind: "site_answer";
       status: number;
       /** Where it answered from: a lapsed domain bounces robots.txt to another site too. */
       landed: string;
-    };
+      said: { status: number; body: string };
+    }
+  /**
+   * Its robots.txt is kept on a site that refused one of our readers: before, so not asked, or `now`,
+   * when it was. Its rules are not known, and it refused nobody itself.
+   */
+  | { kind: "closed"; url: string; refusal: SiteRefusal; now?: true };
 
 export type PoliteAnswer =
-  /** `byRobotsTxt`: the site answered so for its robots.txt; the page itself was not asked for. */
-  /** `notAsked`: this site, or the one a redirect led to, refused one of our readers before. */
-  | { res: Response; url: string; byRobotsTxt?: true; notAsked?: SiteRefusal }
+  /**
+   * `byRobotsTxt`: the site answered so for its robots.txt, `said` as it came; the page itself was
+   * not asked for.
+   */
+  /**
+   * `notAsked`: this site, the one a redirect led to, or the one its robots.txt is kept on refused
+   * one of our readers before.
+   */
+  | {
+      res: Response;
+      url: string;
+      byRobotsTxt?: true;
+      said?: { status: number; body: string };
+      notAsked?: SiteRefusal;
+      /** The other site that refused us its robots.txt just now, for the caller to write down. */
+      refusedNow?: string;
+    }
   /** `status`: what robots.txt answered, for `robots_unreachable`. */
   | { refused: RobotsRefusal; blockedUrl: string; status?: number };
 
-/** The run's time is up: the page was not asked for, and nothing is known about it. */
+/**
+ * The run's time is up, or another run is asking that server: the page was not asked for, and nothing
+ * is known about it.
+ */
 export class OutOfTimeError extends Error {}
 
 export interface PoliteOptions {
@@ -160,6 +183,21 @@ export interface PoliteOptions {
   clock?: () => number;
   /** No request starts later than this after the getter was made (OutOfTimeError). */
   budgetMs?: number;
+  /**
+   * For sites of one vendor's server that asks for this Crawl-delay (platform-refusal.ts): every
+   * request waits this long after the last one, whichever site it is for, and a robots.txt may ask
+   * for as much. Without it a Crawl-delay over MAX_CRAWL_DELAY_MS closes the site.
+   */
+  oneServerMs?: number;
+  /**
+   * The server a host is on (server-lookup.ts). With it a request also waits MIN_DELAY_MS after the
+   * last one to any site on that server; a site's own Crawl-delay stays the site's.
+   */
+  serverOf?: (host: string) => Promise<string>;
+  /** A server another run is asking now (server-use.ts): not asked, as when the time is up. */
+  busyServer?: (server: string) => boolean;
+  /** How many other runs ask a server: each request there waits as many times longer. */
+  runsOn?: (server: string) => number;
   /** When each site may next be asked; share one to keep the gap across runs in one process. */
   slots?: Map<string, number>;
   /** Whether a site may not be asked (site-refusals.ts closedTo): checked at every hop. */
@@ -172,6 +210,8 @@ export interface PoliteOptions {
  */
 export const siteSlots = new Map<string, number>();
 
+const SERVER_SLOT = "server ";
+
 /** What a request may carry besides our User-Agent and Accept. */
 export interface RequestExtras {
   method?: string;
@@ -181,6 +221,9 @@ export interface RequestExtras {
 
 export class PoliteGetter {
   private readonly robots = new Map<string, Promise<RobotsAnswer>>();
+  private readonly servers = new Map<string, Promise<string>>();
+  /** Sites that refused us a client's robots.txt in this run. */
+  private readonly refusedHere = new Map<string, SiteRefusal>();
   private readonly nextSlot: Map<string, number>;
   private readonly endsAt: number;
   private readonly sleep: (ms: number) => Promise<void>;
@@ -198,15 +241,40 @@ export class PoliteGetter {
     for (const [site, at] of this.nextSlot) if (at < this.clock()) this.nextSlot.delete(site);
   }
 
-  /** Waits for this site's turn; returns when that was. */
+  /** Waits for this site's turn, and its server's; returns when that was. */
   async turn(url: string, delayMs: number): Promise<number> {
-    const site = siteOf(url);
+    const site = this.paceKey(url);
+    // Looked up first: from here to the claim nothing may wait, or two callers get one turn.
+    const server = await this.serverKeyOf(url);
     const now = this.clock();
-    const at = Math.max(now, this.nextSlot.get(site) ?? 0);
+    const at = Math.max(now, this.nextSlot.get(site) ?? 0, this.nextSlot.get(server ?? "") ?? 0);
     if (at > this.endsAt) throw new OutOfTimeError(`no turn for ${site} within this run`);
-    this.nextSlot.set(site, at + delayMs);
+    this.nextSlot.set(site, at + Math.max(delayMs, this.opts.oneServerMs ?? 0));
+    if (server !== null) this.nextSlot.set(server, at + MIN_DELAY_MS * (1 + this.sharers(server)));
     if (at > now) await this.sleep(at - now);
     return at;
+  }
+
+  private sharers(slot: string): number {
+    return this.opts.runsOn?.(slot.slice(SERVER_SLOT.length)) ?? 0;
+  }
+
+  /** The slot of a site's server; looked up once a run, so a site does not change lanes in it. */
+  private async serverKeyOf(url: string): Promise<string | null> {
+    if (!this.opts.serverOf || this.opts.oneServerMs !== undefined) return null;
+    const host = new URL(url).hostname;
+    let server = this.servers.get(host);
+    if (!server) this.servers.set(host, (server = this.opts.serverOf(host)));
+    const key = await server;
+    if (this.opts.busyServer?.(key)) throw new OutOfTimeError(`another run is asking ${key}`);
+    return SERVER_SLOT + key;
+  }
+
+  private paceKey(url: string): string {
+    return this.opts.oneServerMs === undefined ? siteOf(url) : "one server";
+  }
+  private get maxDelayMs(): number {
+    return Math.max(MAX_CRAWL_DELAY_MS, this.opts.oneServerMs ?? 0);
   }
 
   private request(url: string, accept: string, signal: AbortSignal, init: RequestExtras = {}) {
@@ -232,15 +300,36 @@ export class PoliteGetter {
         return { kind: "policy", policy: readRobots("") };
       // RFC 9309 §2.3.1.2: after five hops the file may be taken as missing.
       if (hop === MAX_ROBOTS_REDIRECTS) return { kind: "policy", policy: readRobots("") };
+      // A vendor may keep its clients' files on its own host (www.x.gov/robots.txt leads to
+      // cms2.revize.com/...): when that host refused us, neither it nor the site is asked.
+      const refusal = this.opts.closed?.(next) ?? this.refusedHere.get(siteOf(next)) ?? null;
+      if (refusal) return { kind: "closed", url: next, refusal };
       passed.push(url);
       url = next;
     }
     const answer = await readAnswer(res, res.url || url);
+    if (
+      keptElsewhere(origin, url) &&
+      (isRefusalStatus(res.status) ||
+        (answer.kind === "site_answer" && isRefusalStatus(answer.status)))
+    ) {
+      const at = this.clock();
+      const refusal: SiteRefusal = {
+        reader: "worker",
+        at: new Date(at).toISOString(),
+        until: new Date(at + REFUSAL_RETRY_DAYS * 86_400_000).toISOString(),
+      };
+      this.refusedHere.set(siteOf(url), refusal);
+      return { kind: "closed", url, refusal, now: true };
+    }
+    // A vendor's server that is down (52x) says nothing of the site: only that no rules came.
+    if (keptElsewhere(origin, url) && answer.kind === "site_answer")
+      return { kind: "unreachable", status: answer.status };
     // The Crawl-delay it asks for counts from this request, not only from the next one.
     if (answer.kind === "policy") {
-      const delayMs = Math.min(answer.policy.delayMs, MAX_CRAWL_DELAY_MS);
-      const next = Math.max(this.nextSlot.get(siteOf(url)) ?? 0, askedAt + delayMs);
-      this.nextSlot.set(siteOf(url), next);
+      const delayMs = Math.min(answer.policy.delayMs, this.maxDelayMs);
+      const next = Math.max(this.nextSlot.get(this.paceKey(url)) ?? 0, askedAt + delayMs);
+      this.nextSlot.set(this.paceKey(url), next);
     }
     // http:// to https:// to www.: the same file, not asked for again under each address.
     for (const at of [...passed.slice(1), url]) {
@@ -286,6 +375,13 @@ export class PoliteGetter {
       const notAsked = this.opts.closed?.(url) ?? null;
       if (notAsked) return { res: new Response(null, { status: 403 }), url, notAsked };
       const robots = await this.robotsFor(new URL(url).origin);
+      if (robots.kind === "closed")
+        return {
+          res: new Response(null, { status: 403 }),
+          url,
+          notAsked: robots.refusal,
+          ...(robots.now ? { refusedNow: robots.url } : {}),
+        };
       if (robots.kind === "unreachable")
         return { refused: "robots_unreachable", blockedUrl: url, status: robots.status };
       if (robots.kind === "site_answer")
@@ -293,10 +389,11 @@ export class PoliteGetter {
           res: new Response(null, { status: robots.status }),
           url: landing(url, robots.landed),
           byRobotsTxt: true,
+          said: robots.said,
         };
       const { policy } = robots;
       if (!robotsAllows(policy, url)) return { refused: "disallowed", blockedUrl: url };
-      if (policy.delayMs > MAX_CRAWL_DELAY_MS) return { refused: "crawl_delay", blockedUrl: url };
+      if (policy.delayMs > this.maxDelayMs) return { refused: "crawl_delay", blockedUrl: url };
       await this.turn(url, policy.delayMs);
       const timeout = AbortSignal.timeout(opts.timeoutMs);
       const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
@@ -338,24 +435,33 @@ async function redirectTarget(res: Response, from: string): Promise<string | nul
 async function readAnswer(res: Response, landed: string): Promise<RobotsAnswer> {
   const body = await readChars(res, MAX_ROBOTS_CHARS);
   const { status } = res;
-  if (status >= 520 && status <= 530) return { kind: "site_answer", status, landed };
+  const answered = { landed, said: { status, body } };
+  if (status >= 520 && status <= 530) return { kind: "site_answer", status, ...answered };
   const said = robotsAnswer({
     status,
     finalUrl: landed,
     contentType: res.headers.get("content-type") ?? "",
     body,
   });
-  if (status === 429) return { kind: "site_answer", status, landed };
+  if (status === 429) return { kind: "site_answer", status, ...answered };
   // A missing file's 404 page, or a full page, may carry a bot vendor's script and be no wall.
   const missing = status === 404 || status === 410;
   if (said === "wall" && !missing && body.length < CHALLENGE_PAGE_CHARS)
-    return { kind: "site_answer", status: 403, landed };
+    return { kind: "site_answer", status: 403, ...answered };
   if (status >= 500) return { kind: "unreachable", status };
   return { kind: "policy", policy: readRobots(said === "file" ? body : "") };
 }
 
 /** www. and the bare name are one site. */
 const siteOf = (url: string): string => new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+
+/**
+ * A vendor's host keeps this client's robots.txt in a folder of the client's
+ * (cms2.revize.com/revize/town/robots.txt): the site itself is where it was. A domain that lapsed or
+ * moved leads to the other site's own /robots.txt.
+ */
+const keptElsewhere = (url: string, landed: string): boolean =>
+  siteOf(url) !== siteOf(landed) && new URL(landed).pathname !== "/robots.txt";
 
 /** The page's address when robots.txt's answer stands for it: its own, or the other site's. */
 function landing(url: string, landed: string): string {
@@ -386,6 +492,7 @@ export async function whyRefused(
   got: Extract<PoliteAnswer, { refused: RobotsRefusal }>,
 ): Promise<string> {
   const robots = await getter.robotsFor(new URL(got.blockedUrl).origin);
+  if (robots.kind === "closed") return `${robots.url} is on a site that refused us before`;
   const why =
     robots.kind !== "policy"
       ? `it answered ${robots.status}`

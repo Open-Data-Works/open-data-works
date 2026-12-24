@@ -93,6 +93,17 @@ describe("GET /admin/agenda-items/meetings", () => {
     expect(e.sql[0]!.text).toMatch(/superseded_at IS NULL/);
   });
 
+  it("passes never_asked", async () => {
+    const e = env();
+    const res = await app.request(
+      "/admin/agenda-items/meetings?since=2026-01-01&until=2026-11-11&platform=civicclerk&never_asked=1",
+      { headers: AUTH },
+      e.env,
+    );
+    expect(res.status).toBe(200);
+    expect(e.sql[0]!.text).toMatch(/agenda_url IS NOT NULL AND s\.status = .active./);
+  });
+
   it.each([
     "",
     "since=2026-10-01",
@@ -105,6 +116,7 @@ describe("GET /admin/agenda-items/meetings", () => {
     "since=2026-10-01&until=2026-12-31&parser=agenda-pdf/2026-12-23.2",
     "since=2026-10-01&until=2026-12-31&max_population=0",
     "since=2026-10-01&until=2026-12-31&without_items=yes",
+    "since=2026-10-01&until=2026-12-31&never_asked=yes",
   ])("refuses %s", async (q) => {
     const res = await app.request(
       `/admin/agenda-items/meetings?${q}`,

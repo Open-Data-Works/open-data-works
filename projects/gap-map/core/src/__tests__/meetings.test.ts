@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  agendaCenterHttpUrl,
+  isOtherHostsCertificate,
+  plainHttpUrl,
   MEETING_DATE_FLAGS,
   MEETING_LOAD_OUTCOMES,
   MEETING_PLATFORMS,
@@ -263,41 +264,55 @@ describe("urlMatchesTenant", () => {
   });
 });
 
-describe("agendaCenterHttpUrl", () => {
+describe("plainHttpUrl", () => {
   const https = "https://www.cityofgreenriver.com/AgendaCenter";
 
-  it("falls back to http only for AgendaCenter, only after no answer at all", () => {
-    expect(agendaCenterHttpUrl("agendacenter", https, "no_answer")).toBe(
+  it("falls back to http only after no answer at all", () => {
+    expect(plainHttpUrl("agendacenter", https, "no_answer")).toBe(
       "http://www.cityofgreenriver.com/AgendaCenter",
     );
     // The site answered: a 4xx, a wall, robots, a redirect away. Its answer stands.
     for (const failure of ["http_404", "http_403", "wall_403", "robots", "redirected_off_tenant"]) {
-      expect(agendaCenterHttpUrl("agendacenter", https, failure)).toBeNull();
+      expect(plainHttpUrl("agendacenter", https, failure)).toBeNull();
     }
-    expect(agendaCenterHttpUrl("agendacenter", https, undefined)).toBeNull();
+    expect(plainHttpUrl("agendacenter", https, undefined)).toBeNull();
   });
 
   it("never falls back for an API platform, an http URL already, or a URL with credentials", () => {
     const legistar = meetingListingUrl("legistar", "seattle", "2025-11-25");
-    expect(agendaCenterHttpUrl("legistar", legistar, "no_answer")).toBeNull();
+    expect(plainHttpUrl("legistar", legistar, "no_answer")).toBeNull();
     expect(
-      agendaCenterHttpUrl("civicclerk", "https://a.api.civicclerk.com/v1/Events", "no_answer"),
+      plainHttpUrl("civicclerk", "https://a.api.civicclerk.com/v1/Events", "no_answer"),
     ).toBeNull();
+    expect(plainHttpUrl("agendacenter", "http://x.gov/AgendaCenter", "no_answer")).toBeNull();
     expect(
-      agendaCenterHttpUrl("agendacenter", "http://x.gov/AgendaCenter", "no_answer"),
+      plainHttpUrl("agendacenter", "https://u:p@example.com/AgendaCenter", "no_answer"),
     ).toBeNull();
-    expect(
-      agendaCenterHttpUrl("agendacenter", "https://u:p@x.gov/AgendaCenter", "no_answer"),
-    ).toBeNull();
-    expect(agendaCenterHttpUrl("agendacenter", "not a url", "no_answer")).toBeNull();
+    expect(plainHttpUrl("agendacenter", "not a url", "no_answer")).toBeNull();
+  });
+
+  it("falls back for an iQM2 town, unless another host's certificate answered", () => {
+    const https = meetingListingUrl("iqm2", "sampletownny", "2025-12-03");
+    const http = plainHttpUrl("iqm2", https, "no_answer")!;
+    expect(http).toBe(https.replace("https:", "http:"));
+    expect(urlMatchesTenant("iqm2", "sampletownny", http)).toBe(true);
+    expect(urlMatchesTenant("iqm2", "othertown", http)).toBe(false);
+    for (const failure of ["http_403", "wall_403", "robots"])
+      expect(plainHttpUrl("iqm2", https, failure)).toBeNull();
+    expect(plainHttpUrl("iqm2", https, "no_answer", true)).toBeNull();
+    const failed = (code: string) =>
+      new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
+    expect(isOtherHostsCertificate(failed("ERR_TLS_CERT_ALTNAME_INVALID"))).toBe(true);
+    expect(isOtherHostsCertificate(failed("ECONNRESET"))).toBe(false);
+    expect(isOtherHostsCertificate(new Error("timeout"))).toBe(false);
+    // A town's own server often shows its hosting company's certificate.
+    expect(plainHttpUrl("agendacenter", "https://x.gov/AgendaCenter", "no_answer", true)).toBe(
+      "http://x.gov/AgendaCenter",
+    );
   });
 
   it("keeps the fallback URL on the source's tenant", () => {
-    const url = agendaCenterHttpUrl(
-      "agendacenter",
-      "https://poteettexas.gov/AgendaCenter",
-      "no_answer",
-    )!;
+    const url = plainHttpUrl("agendacenter", "https://poteettexas.gov/AgendaCenter", "no_answer")!;
     expect(urlMatchesTenant("agendacenter", "https://poteettexas.gov", url)).toBe(true);
   });
 });

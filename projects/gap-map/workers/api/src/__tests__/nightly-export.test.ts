@@ -125,6 +125,20 @@ describe("the nightly tick", () => {
   });
 });
 
+describe("the coverage tick", () => {
+  it("counts into the bucket and keeps the minute; a failure starves nothing", async () => {
+    core.runNightlyStep.mockResolvedValue({ status: "idle" });
+    const put = vi.fn(() => Promise.resolve(null));
+    const EXPORTS = { ...bucketWith(), put } as unknown as R2Bucket;
+    await scheduled(at("2026-12-24T12:03:00Z"), env({ EXPORTS }), ctx);
+    expect(put).toHaveBeenCalledWith("coverage.json", expect.any(String), expect.anything());
+    expect(core.verifyWebsiteCandidates).not.toHaveBeenCalled();
+    put.mockRejectedValue(new Error("r2 down"));
+    await scheduled(at("2026-12-24T12:08:00Z"), env({ EXPORTS }), ctx);
+    expect(core.verifyWebsiteCandidates).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("/admin/export-nightly", () => {
   const e = (noBucket = false) => ({
     ...env({}, noBucket),
@@ -178,6 +192,24 @@ describe("/admin/export-nightly", () => {
     const fp = await app.request("/admin/export-nightly/fingerprint", { headers: AUTH }, bad);
     expect(fp.status).toBe(500);
     expect(await fp.json()).toEqual({ error: "Error: D1 query timed out", step: "fingerprint" });
+  });
+
+  it("removes older builds only for the admin, and never on a request it cannot read", async () => {
+    const path = "/admin/export-nightly/remove";
+    const post = (body: string, headers = {}) => ({ method: "POST", headers, body });
+    expect((await app.request(path, post("{}"), e())).status).toBe(401);
+    for (const [body, why] of [
+      ["", "JSON object"],
+      ["[]", "JSON object"],
+      ['{"dates":["2026-12-16"],"aply":true}', "unknown field: aply"],
+      ['{"dates":["latest"],"apply":true}', "calendar date"],
+      ['{"dates":["2026-12-16"],"apply":true}', "latest.json names no build"],
+    ] as const) {
+      const res = await app.request(path, post(body, AUTH), e());
+      expect(res.status).toBe(400);
+      expect(await res.text()).toContain(why);
+    }
+    expect((await app.request(path, post("{}", AUTH), e(true))).status).toBe(503);
   });
 
   it("answers 503 when the bucket is not bound", async () => {

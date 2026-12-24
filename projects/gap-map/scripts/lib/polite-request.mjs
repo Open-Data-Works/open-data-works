@@ -22,23 +22,25 @@ export class RobotsRefused extends Error {
 }
 
 let tell = null;
-/** `fn(url)` hears of every refusal a script meets from now on (lib/refusing-sites.mjs). */
+/** `fn(url, {status, body})` hears of every refusal met from now on (lib/refusing-sites.mjs). */
 export function whenRefused(fn) {
   tell = fn;
 }
-export const metRefusal = (url) => tell?.(url);
+/** `page`: what came with it, `{status, body}`. A page with a status 200 is proof we may need. */
+export const metRefusal = (url, page = {}) => tell?.(url, page);
 
 /** The site refused one of our readers before (lib/refusing-sites.mjs): not asked. */
 export class SiteRefusedBefore extends Error {}
 
 /**
  * A `politeFetch` under our one name. `getter` is shared by callers that pace requests too.
- * `refusedBefore(url)` true rejects with SiteRefusedBefore and sends nothing.
+ * `refusedBefore(url)` true rejects with SiteRefusedBefore and sends nothing. `options`: the core
+ * PoliteGetter's own (oneServerMs).
  */
-export function politeFetcher({ refusedBefore = () => false } = {}) {
+export function politeFetcher({ refusedBefore = () => false, ...options } = {}) {
   const closed = (url) =>
     refusedBefore(url) ? { reader: "worker", at: new Date().toISOString(), until: null } : null;
-  const getter = new PoliteGetter(fetch, { closed });
+  const getter = new PoliteGetter(fetch, { ...options, closed });
 
   /**
    * `init`: method, body, headers as for fetch; `timeoutMs` bounds each request, not the waits.
@@ -54,10 +56,11 @@ export function politeFetcher({ refusedBefore = () => false } = {}) {
       headers: more,
       ...init,
     });
+    if ("refusedNow" in got) metRefusal(got.refusedNow);
     if ("notAsked" in got) throw new SiteRefusedBefore(`${got.url}: the site refused us before`);
     if (!("refused" in got)) {
       // The getter answers for a walled site without a request: its response has no address.
-      if (isRefusalStatus(got.res.status)) metRefusal(got.url);
+      if (isRefusalStatus(got.res.status)) metRefusal(got.url, { status: got.res.status });
       if (!got.res.url) Object.defineProperty(got.res, "url", { value: got.url });
       return got.res;
     }
@@ -70,6 +73,9 @@ export function politeFetcher({ refusedBefore = () => false } = {}) {
    */
   async function delayFor(url) {
     const robots = await getter.robotsFor(new URL(url).origin);
+    if (robots.kind === "closed" && robots.now) metRefusal(robots.url);
+    if (robots.kind === "closed")
+      throw new SiteRefusedBefore(`${robots.url}: the site refused us before`);
     if (robots.kind === "site_answer")
       throw new Error(`robots.txt of ${new URL(url).host} answered HTTP ${robots.status}`);
     const refused =

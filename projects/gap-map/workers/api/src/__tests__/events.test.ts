@@ -222,6 +222,7 @@ describe("analytics cron ticks", () => {
       null,
       new Date("2026-12-14T13:00:00Z"),
       ["wastewater: unreadable"], // this test has no R2
+      null,
     );
     expect(core.verifyWebsiteCandidates).not.toHaveBeenCalled();
   });

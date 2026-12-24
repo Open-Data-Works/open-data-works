@@ -34,9 +34,12 @@ import {
   requestRecrawl,
   requeueLocations,
   supersedeStaleEssentials,
+  readStoredLocation,
   recordCrawls,
   recordVerifications,
+  MAX_REJUDGE_LOCATIONS,
   rejudgeWalledVendorLocations,
+  ownerPortalLocations,
   rejectLocations,
   releaseHeldLocations,
   verifyQueue,
@@ -94,6 +97,7 @@ essentials.post("/crawls", async (c) => {
 
 // GET /admin/essentials/verify-queue?limit=100&state=OH&category=meetings — pending locations of
 // the websites lane A currently stands behind, most populous first (≤ MAX_VERIFY_QUEUE).
+// slow_sites=1: only the pages essentials-verify.mjs --slow-sites opens.
 essentials.get("/verify-queue", async (c) => {
   const state = c.req.query("state")?.toUpperCase() ?? null;
   if (state !== null && !STATE_RE.test(state))
@@ -104,6 +108,7 @@ essentials.get("/verify-queue", async (c) => {
   const limit = Number.parseInt(c.req.query("limit") ?? "100", 10) || 100;
   const items = await verifyQueue(c.env.GAPMAP_DB, {
     limit: Math.min(limit, MAX_VERIFY_QUEUE),
+    slowSites: c.req.query("slow_sites") === "1",
     state,
     category,
   });
@@ -139,6 +144,17 @@ essentials.post("/verify", async (c) => {
   );
   log.info("essentials verified", { via: parsed.via, ...summary, count: summary.checked });
   return c.json(summary);
+});
+
+// GET /admin/essentials/stored-pages/<location id> — one civic page as its last checks stored it:
+// the page its verdict rests on and the last page a check called a block (each cut to
+// MAX_VERIFY_PAGE_CHARS, null when none is kept). Reads only; page text is never logged.
+essentials.get("/stored-pages/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!/^\d{1,12}$/.test(id)) return c.json({ error: "id must be a location id" }, 400);
+  const found = await readStoredLocation(c.env.GAPMAP_DB, c.env.SOURCES, Number(id));
+  if (found === null) return c.json({ error: "no such location" }, 404);
+  return c.json(found);
 });
 
 // POST /admin/essentials/requeue {reason, location_ids} — send judged locations back to pending so
@@ -228,6 +244,15 @@ essentials.get("/held", async (c) => {
   return c.json(await heldLocations(c.env.GAPMAP_DB, { afterId, limit }));
 });
 
+// GET /admin/essentials/owner-portals?after=ID — read-only: confirmed links on a town's page that are
+// the portal of the government whose site holds it (core/src/essentials-owner-portal.ts), for
+// scripts/essentials-requeue.mjs --list-owner-portals. Repeat with after = next until next is null.
+essentials.get("/owner-portals", async (c) => {
+  const after = c.req.query("after") ?? "";
+  if (!/^\d*$/.test(after)) return c.json({ error: "after must be a government id" }, 400);
+  return c.json(await ownerPortalLocations(c.env.GAPMAP_DB, c.env.SOURCES, after));
+});
+
 // POST /admin/essentials/release {reason, location_ids} — a person read a held page and found it
 // the government's own: confirm it (logged as flow essentials_review, never held again).
 essentials.post("/release", async (c) => {
@@ -248,9 +273,9 @@ essentials.post("/release", async (c) => {
   return c.json(summary);
 });
 
-// POST /admin/essentials/rejudge-walled {reason, after_id?, limit?} — one-time: confirm the locations
+// POST /admin/essentials/rejudge-walled {reason, after_id?, limit?, dry_run?} — confirm the locations
 // stuck unreadable behind a code/records vendor's wall when the government's own site links to a portal
-// that names it (core/src/essentials-verify.ts). Paged: repeat with the returned `next` until null.
+// that names it, on a page our crawl stored (core/src/essentials-verify.ts). Paged: repeat with the returned `next` until null.
 essentials.post("/rejudge-walled", async (c) => {
   let body: unknown;
   try {
@@ -261,15 +286,16 @@ essentials.post("/rejudge-walled", async (c) => {
   const b = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
   const reason = b["reason"];
   const afterId = b["after_id"] ?? 0;
-  const limit = b["limit"] ?? 200;
+  const limit = b["limit"] ?? MAX_REJUDGE_LOCATIONS;
   if (typeof reason !== "string" || !/^[a-z0-9][a-z0-9_:.-]{0,79}$/.test(reason))
     return c.json({ error: "reason (short slug) is required" }, 400);
   if (!Number.isInteger(afterId) || !Number.isInteger(limit))
     return c.json({ error: "after_id and limit must be integers" }, 400);
-  const out = await rejudgeWalledVendorLocations(c.env.GAPMAP_DB, {
+  const out = await rejudgeWalledVendorLocations(c.env.GAPMAP_DB, c.env.SOURCES, {
     afterId: afterId as number,
     limit: limit as number,
     reason,
+    dryRun: b["dry_run"] === true,
   });
   log.info("essentials rejudged (walled vendors)", { reason, ...out, count: out.confirmed });
   return c.json(out);

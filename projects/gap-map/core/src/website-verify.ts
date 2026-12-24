@@ -198,6 +198,12 @@ export interface VerifyOptions {
   fetchImpl?: typeof fetch;
   /** Waits between two requests to one site; tests pass a no-op. */
   sleep?: (ms: number) => Promise<void>;
+  /** The server a host is on: its sites share one pace too (polite-get.ts). */
+  serverOf?: (host: string) => Promise<string>;
+  /** A server another run is asking: its candidates are given back, for a later run. */
+  busyServer?: (server: string) => boolean;
+  /** How many other runs ask a server (polite-get.ts). */
+  runsOn?: (server: string) => number;
   /** The polite getter's clock and budget, for tests. */
   polite?: Partial<PoliteOptions>;
   now?: () => Date;
@@ -239,7 +245,7 @@ export interface VerifySummary {
   noAnswer: number;
   /** Pages robots.txt did not let us read, never fetched: logged as `blocked_by_robots`. */
   blockedByRobots: number;
-  /** Rows given back unchecked because the run's time was up (RUN_BUDGET_MS). */
+  /** Rows given back unchecked: the run's time was up (RUN_BUDGET_MS), or their server in use. */
   outOfTime: number;
   /** Not asked: the site's last answer to one of our readers was a refusal (site-refusals.ts). */
   notAsked: number;
@@ -430,6 +436,7 @@ export async function fetchPage(getter: PoliteGetter, url: string): Promise<Fetc
       contentType: got.res.headers.get("content-type"),
       body: await readCapped(got.res),
       ...(got.notAsked ? { notAsked: got.notAsked } : {}),
+      ...(got.refusedNow ? { refusedNow: got.refusedNow } : {}),
     };
   } catch (err) {
     if (err instanceof OutOfTimeError) return { ...none, outOfTime: true };
@@ -652,7 +659,7 @@ export async function fetchCandidate(
     if (target && target !== page.finalUrl) {
       const hop = await fetchPage(getter, target);
       // The page only points on to one we may not read: nothing here says whose site it is.
-      if (hop.robots || hop.outOfTime) return hop;
+      if (hop.robots || hop.outOfTime || hop.notAsked) return hop;
       if (hop.status !== null && hop.status < 400)
         page = page.twinFor ? { ...hop, twinFor: page.twinFor } : hop;
     }
@@ -1417,6 +1424,9 @@ export async function verifyWebsiteCandidates(
   const getter = websiteGetter(fetchFn, {
     ...(opts.polite ??
       (opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots, budgetMs: RUN_BUDGET_MS })),
+    ...(opts.serverOf ? { serverOf: opts.serverOf } : {}),
+    ...(opts.busyServer ? { busyServer: opts.busyServer } : {}),
+    ...(opts.runsOn ? { runsOn: opts.runsOn } : {}),
     closed: (url) => closed(url),
   });
   const started = now();
@@ -2305,6 +2315,14 @@ async function writeResults(
         url: page.finalUrl,
         reader: r.via === "worker" ? "worker" : "outside",
         refused,
+        at: doneIso,
+        status: page.status,
+      });
+    if (page.refusedNow)
+      await noteSiteAnswer(db, {
+        url: page.refusedNow,
+        reader: "worker",
+        refused: true,
         at: doneIso,
       });
     const gov = govs.get(c.government_id);

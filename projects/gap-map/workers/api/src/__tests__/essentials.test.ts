@@ -188,6 +188,15 @@ describe("POST /admin/essentials/verify", () => {
   });
 });
 
+describe("GET /admin/essentials/stored-pages/:id", () => {
+  const path = "/admin/essentials/stored-pages/";
+  it("needs the admin key and a location id, and answers 404 for one it does not have", async () => {
+    expect((await app.request(`${path}7`, {}, env().env)).status).toBe(401);
+    expect((await app.request(`${path}x7`, { headers: AUTH }, env().env)).status).toBe(400);
+    expect((await app.request(`${path}7`, { headers: AUTH }, env().env)).status).toBe(404);
+  });
+});
+
 describe("POST /admin/essentials/requeue", () => {
   const post = (body: unknown, headers: Record<string, string> = AUTH) =>
     app.request(
@@ -292,6 +301,20 @@ describe("POST /admin/essentials/reject", () => {
     expect((await post({ reason: "Bad Reason", location_ids: [1] })).status).toBe(400);
     const res = await post({ reason: "audit_wrong", location_ids: [7] });
     expect(await res.json()).toEqual({ rejected: 0, skipped: 1 });
+  });
+});
+
+describe("GET /admin/essentials/owner-portals", () => {
+  it("lists read-only, paged, behind the admin key", async () => {
+    const get = (query: string, e = env(), headers: Record<string, string> = AUTH) =>
+      app.request(`/admin/essentials/owner-portals${query}`, { headers }, e.env);
+    expect((await get("", env(), {})).status).toBe(401);
+    expect((await get("?after=x'")).status).toBe(400);
+    const e = env();
+    const res = await get("?after=106742", e);
+    expect(await res.json()).toEqual({ locations: [], sites: 0, next: null });
+    expect(e.sql[0]!.text).toMatch(/^\s*SELECT/);
+    expect(e.sql[0]!.binds).toEqual(["106742"]);
   });
 });
 

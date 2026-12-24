@@ -19,6 +19,17 @@ import {
 } from "./epa-wastewater.js";
 import { ELECTRIC_MAX_BYTES, ELECTRIC_SOURCE } from "./city-electric.js";
 import { HUD_MAX_BYTES, HUD_SOURCE } from "./hud-allocations.js";
+import {
+  CENSUS_PENSIONS_MAX_BYTES,
+  CENSUS_PENSIONS_ROWS_SOURCE,
+  CENSUS_PENSIONS_SOURCE,
+} from "./census-pensions.js";
+import { PENSIONS_MAX_BYTES, PENSIONS_ROWS_SOURCE, PENSIONS_SOURCE } from "./pensions.js";
+import {
+  PROPERTY_TAX_MAX_BYTES,
+  PROPERTY_TAX_ROWS_SOURCE,
+  PROPERTY_TAX_SOURCE,
+} from "./property-tax.js";
 import { LIBRARY_MAX_BYTES, LIBRARY_SOURCE } from "./libraries.js";
 import { TURNOUT_MAX_BYTES, TURNOUT_SOURCE } from "./voter-turnout.js";
 import { GRANTS_MAX_BYTES, GRANTS_SOURCE } from "./federal-grants.js";
@@ -97,6 +108,12 @@ export const DATASET_ARCHIVE_SOURCES = {
   [LIBRARY_SOURCE]: { maxBytes: LIBRARY_MAX_BYTES },
   [HUD_SOURCE]: { maxBytes: HUD_MAX_BYTES },
   [ELECTRIC_SOURCE]: { maxBytes: ELECTRIC_MAX_BYTES },
+  [PROPERTY_TAX_SOURCE]: { maxBytes: PROPERTY_TAX_MAX_BYTES },
+  [PROPERTY_TAX_ROWS_SOURCE]: { maxBytes: PROPERTY_TAX_MAX_BYTES },
+  [PENSIONS_SOURCE]: { maxBytes: PENSIONS_MAX_BYTES },
+  [PENSIONS_ROWS_SOURCE]: { maxBytes: PENSIONS_MAX_BYTES },
+  [CENSUS_PENSIONS_SOURCE]: { maxBytes: CENSUS_PENSIONS_MAX_BYTES },
+  [CENSUS_PENSIONS_ROWS_SOURCE]: { maxBytes: CENSUS_PENSIONS_MAX_BYTES },
   [WASTEWATER_SOURCE]: { maxBytes: WASTEWATER_MAX_BYTES },
   [WASTEWATER_BUILT_SOURCE]: { maxBytes: WASTEWATER_BUILT_MAX_BYTES },
 } as const;
@@ -104,11 +121,13 @@ export type DatasetArchiveSource = keyof typeof DATASET_ARCHIVE_SOURCES;
 export type ArchiveSource = ResearchArchiveSource | DatasetArchiveSource;
 
 /**
- * Files we built from a raw one, which a page reads (stored-files.ts): each with the source it is
- * built from. An upload must name the raw snapshot and the build, and both are kept in its note.
+ * Files we built from a raw one: each with the source it is built from. An upload must name the raw snapshot and the build, and both are kept in its note.
  */
 const BUILT_FROM: Partial<Record<ArchiveSource, DatasetArchiveSource>> = {
   [WASTEWATER_BUILT_SOURCE]: WASTEWATER_SOURCE,
+  [PROPERTY_TAX_ROWS_SOURCE]: PROPERTY_TAX_SOURCE,
+  [PENSIONS_ROWS_SOURCE]: PENSIONS_SOURCE,
+  [CENSUS_PENSIONS_ROWS_SOURCE]: CENSUS_PENSIONS_SOURCE,
 };
 
 /** Every source the archive stores: research topics' and bulk datasets'. */

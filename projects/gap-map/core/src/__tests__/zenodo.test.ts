@@ -31,7 +31,17 @@ function manifest(content = "a", builtAt = "2026-12-14T04:50:00Z") {
   return buildNightlyManifest({
     builtAt,
     files,
-    fingerprint: { directory: {}, meetings: {}, finance: {}, officials: {} },
+    fingerprint: {
+      directory: {},
+      meetings: {},
+      finance: {},
+      officials: {},
+      links: {},
+      jobs: {},
+      permits: {},
+      water: {},
+      opioid: {},
+    },
   });
 }
 
@@ -79,6 +89,9 @@ describe("zenodo", () => {
       version: "2026-12-14",
       publication_date: "2026-12-14",
     });
+    expect(String(md["description"])).toContain(
+      "Every value traces to its source. The officials files",
+    );
     expect(String(md["description"])).toContain("CC0");
     expect(String(md["description"])).toContain("5 directory rows");
   });

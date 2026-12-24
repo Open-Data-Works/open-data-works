@@ -7,11 +7,21 @@
 // this module before it does anything.
 import "./proxy-relaunch.mjs";
 import { withDeadline } from "./retry.mjs";
-import { MAX_ROBOTS_REDIRECTS, redirectOf, siteOf } from "./redirects.mjs";
+import { MAX_ROBOTS_REDIRECTS, keptElsewhere, redirectOf, siteOf } from "./redirects.mjs";
 import { metRefusal, politeFetcher } from "./polite-request.mjs";
-import { USER_AGENT, compactHtml, readRobots, robotsAllows } from "../../core/dist/index.js";
+import { serverPace } from "./server-pace.mjs";
+import {
+  USER_AGENT,
+  compactHtml,
+  isRefusalStatus,
+  isWall,
+  readRobots,
+  robotsAllows,
+  robotsAnswer,
+} from "../../core/dist/index.js";
 
-export { USER_AGENT };
+// One rule for the Worker and the scripts: core/src/bot-wall.ts.
+export { USER_AGENT, isWall, robotsAnswer };
 let refuses = () => false;
 /** Sites not to ask, redirect targets too (lib/refusing-sites.mjs withoutRefusing sets it). */
 export function leaveAlone(predicate) {
@@ -27,6 +37,22 @@ export const MIN_DELAY_MS = 2_000;
  * dozen requests would take hours): the site is not crawled, recorded as blocked_robots.
  */
 export const MAX_CRAWL_DELAY_MS = 30_000;
+
+/**
+ * From now on every request, a robots.txt and a redirect too, waits for its server's turn as well
+ * as its site's: hundreds of small sites can share one server (lib/server-pace.mjs). For a script
+ * that reads many governments' own sites side by side. Returns the pace.
+ */
+export function paceByServer(options = {}) {
+  const pace = serverPace({ minDelayMs: MIN_DELAY_MS, ...options });
+  const siteTurn = getter.turn.bind(getter);
+  getter.turn = async (url, delayMs) => {
+    await siteTurn(url, delayMs);
+    await pace.turn(new URL(url).hostname, delayMs); // last: when the request really goes out
+    return Date.now();
+  };
+  return pace;
+}
 const MAX_BODY_CHARS = 300_000;
 const HTML_ACCEPT = "text/html,application/xhtml+xml,*/*;q=0.8";
 /** Read at most this much of a page before compacting it to MAX_BODY_CHARS (memory bound). */
@@ -34,44 +60,8 @@ const MAX_READ_CHARS = 5_000_000;
 
 /** The egress proxy's own error (not the site's): no answer, so nothing is reported. */
 const PROXY_ERROR_RE = /^upstream connect error or disconnect\/reset before headers/;
-/**
- * Bot walls seen in the pilot: Akamai, Cloudflare, Incapsula, SiteGround's 202 sgcaptcha. Since
- * Nov 2026 also Sucuri's JS redirect (a 307), Wordfence's "access limited" page (a 503), a
- * cookie-then-reload script and DDoSNull's "Verifying Your Browser" gate: before, these read as a
- * 5xx or 3xx home, so the crawl was `partial`, was retried, and stored the wall as the site's page.
- */
-const CHALLENGE_RE =
-  /<title>\s*(access denied|just a moment|one moment, please|attention required|request rejected|you are being redirected|your access to this site has been limited|verifying your browser)|errors\.edgesuite\.net|_incapsula_resource|cf-chl-|sgcaptcha|app\.ddosnull\.com|sucuri_cloudproxy_js|document\.cookie\s*=\s*["']humans_\d+=/i;
-/**
- * The bare word "captcha" is a wall only on a page too small to be a site: a challenge page is a
- * few KB. On a real home it is a form's spam guard: Revize's `form_captcha` config, a reCAPTCHA
- * script tag, Tarrant County's `DrawCaptcha()`. Read as walls, these sent 1,600+ governments to
- * blocked_waf (2026-11-28; tasks/odw-wall-vendors).
- */
-const SMALL_CHALLENGE_RE = /captcha/i;
-const SMALL_PAGE_CHARS = 10_000;
-
-/** A bot wall or challenge page (never worked around: the crawl records blocked_waf). */
-export const isWall = (p) =>
-  [401, 403, 429, 451].includes(p.status) ||
-  CHALLENGE_RE.test(p.body.slice(0, 5000)) ||
-  (p.body.length < SMALL_PAGE_CHARS && SMALL_CHALLENGE_RE.test(p.body));
-
 /** A robots.txt answer that is the file itself: plain text, not an HTML page served in its place. */
 export const isRobotsText = (p) => !/<html|<!doctype/i.test(p.body.slice(0, 500));
-
-/**
- * What a robots.txt fetch says about the site (RFC 9309 §2.3.1): `wall` when a bot wall answered
- * (a challenge page, or 429), `file` when the file came back, `none` when it is unavailable
- * (any other 4xx, including a plain 401/403 such as S3's AccessDenied for a missing key: the
- * site may be crawled; the home page still has to pass isWall).
- */
-export function robotsAnswer(p) {
-  if (p.status === 200 && isRobotsText(p)) return "file"; // a file naming /captcha paths is no wall
-  if (p.status === 429 || CHALLENGE_RE.test(p.body.slice(0, 5000))) return "wall";
-  if (p.status >= 400 && p.status < 500) return "none";
-  return isWall(p) ? "wall" : "none";
-}
 
 /** Resolves after `ms`, or at once when `signal` aborts (the caller checks `signal.aborted`). */
 export const sleep = (ms, signal) =>
@@ -90,8 +80,22 @@ export const sleep = (ms, signal) =>
 
 /** Tells our api of a wall (whenRefused): the page's, or one in place of robots.txt. */
 function noteWall(page, isRobots) {
-  if (page && (isRobots ? robotsAnswer(page) === "wall" : isWall(page))) metRefusal(page.finalUrl);
+  if (page && (isRobots ? robotsAnswer(page) === "wall" : isWall(page)))
+    metRefusal(page.finalUrl, page);
   return page;
+}
+
+/** A response as `get` gives it; null for the egress proxy's own error. */
+async function read(res, at) {
+  // Links past a huge inline <head> survive: compactHtml empties scripts and styles first.
+  const body = compactHtml((await res.text()).slice(0, MAX_READ_CHARS), MAX_BODY_CHARS);
+  if (res.status >= 500 && PROXY_ERROR_RE.test(body)) return null;
+  return {
+    status: res.status,
+    finalUrl: res.url || at,
+    contentType: res.headers.get("content-type") ?? "",
+    body,
+  };
 }
 
 /**
@@ -106,17 +110,6 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
   // deadline abandons it should the abort never take effect (see withDeadline: an unsettled fetch
   // must not end the process with exit 13). Neither can fire while the event loop is blocked by
   // synchronous work: keep CPU-heavy code (regexes over site-supplied input) linear.
-  const read = async (res, at) => {
-    // Links past a huge inline <head> survive: compactHtml empties scripts and styles first.
-    const body = compactHtml((await res.text()).slice(0, MAX_READ_CHARS), MAX_BODY_CHARS);
-    if (res.status >= 500 && PROXY_ERROR_RE.test(body)) return null;
-    return {
-      status: res.status,
-      finalUrl: res.url || at,
-      contentType: res.headers.get("content-type") ?? "",
-      body,
-    };
-  };
   const once = (at) =>
     withDeadline(
       (async () => {
@@ -146,6 +139,17 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
       if (signal?.aborted) return null;
       const { next, page } = await once(at);
       if (!next) {
+        // The vendor that keeps this site's robots.txt refused us, not the site: written down for
+        // the vendor, and the site is not asked, as when it had refused before.
+        if (
+          isRobots(url) &&
+          page &&
+          keptElsewhere(url, at) &&
+          (isRefusalStatus(page.status) || robotsAnswer(page) === "wall")
+        ) {
+          metRefusal(at);
+          return leftAlone(at);
+        }
         if (isRobots(url) && page && robotsAnswer(page) === "file") {
           const { delayMs } = parseRobots(page.body);
           if (delayMs <= MAX_CRAWL_DELAY_MS)
@@ -162,6 +166,7 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
       return await withDeadline(
         (async () => {
           const got = await getter.get(next, { accept: HTML_ACCEPT, timeoutMs, signal });
+          if ("refusedNow" in got) metRefusal(got.refusedNow);
           if ("notAsked" in got) return leftAlone(got.url);
           if (!("refused" in got)) return noteWall(await read(got.res, got.url), false);
           if (!refusals || got.refused === "robots_unreachable") return null;
@@ -192,4 +197,28 @@ export function resolve(url, base) {
   } catch {
     return null;
   }
+}
+
+/**
+ * `get` with `refusals`, for the pages of one vendor whose server asks for `delayMs` between requests
+ * (core slowSiteDelayMs): every request, robots.txt and redirects too, waits that long after the last.
+ */
+export function slowGetter(delayMs) {
+  const { getter: slow } = politeFetcher({
+    refusedBefore: (url) => refuses(url),
+    oneServerMs: delayMs,
+  });
+  return async (url, { timeoutMs = TIMEOUT_MS, signal } = {}) => {
+    const none = { status: 0, contentType: "", body: "" };
+    try {
+      const got = await slow.get(url, { accept: HTML_ACCEPT, timeoutMs, signal });
+      if ("refusedNow" in got) metRefusal(got.refusedNow);
+      if ("notAsked" in got) return { ...none, refused: "site_refused", finalUrl: got.url };
+      if (!("refused" in got)) return noteWall(await read(got.res, got.url), false);
+      if (got.refused === "robots_unreachable") return null;
+      return { ...none, refused: got.refused, finalUrl: got.blockedUrl };
+    } catch {
+      return null;
+    }
+  };
 }

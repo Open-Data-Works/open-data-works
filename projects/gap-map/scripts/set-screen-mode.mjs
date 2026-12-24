@@ -35,7 +35,6 @@ run("node", ["projects/gap-map/scripts/topic-pages.mjs"]);
 
 const changed = [
   "projects/gap-map/core/src/screen-mode.ts",
-  "projects/gap-map/core/src/nightly-dictionary.ts",
   "projects/gap-map/workers/site/src/data/topics.json",
   "projects/gap-map/workers/site/public/accuracy.html",
   "release/v1/DATA-DICTIONARY.md",

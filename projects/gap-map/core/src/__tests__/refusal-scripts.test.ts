@@ -14,6 +14,7 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
   let port = 0;
   /** The addresses sent to POST /admin/sites/refused. */
   const refused: string[] = [];
+  const notes: { url: string; status?: number; body?: string }[] = [];
   const asked = () => readFileSync(log, "utf8").split("\n").filter(Boolean);
   const preload = join(TREE, "fake-sites.mjs");
   const log = join(TREE, "sites.log");
@@ -29,7 +30,7 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
       `import { appendFileSync } from "node:fs";
        const real = globalThis.fetch;
        const timer = globalThis.setTimeout;
-       globalThis.setTimeout = (fn, ms, ...a) => timer(fn, ms <= 6000 ? 0 : ms, ...a);
+       globalThis.setTimeout = (fn, ms, ...a) => timer(fn, ms <= Number(process.env.FAKE_FAST_MS) ? 0 : ms, ...a);
        const answers = JSON.parse(process.env.FAKE_ANSWERS);
        const text = "Town of Testing agendas minutes budget ".repeat(20);
        globalThis.fetch = async (url, init) => {
@@ -43,6 +44,8 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
            return res;
          };
          if (typeof a === "string") return reply(null, { status: 302, headers: { location: a } });
+         if (a?.page) return reply(a.page);
+         if (a?.waf) return reply("<html>Hi</html>", { headers: { "content-type": "text/html", "cf-mitigated": a.waf } });
          if (a) return reply("<html>Denied</html>", { status: a });
          if (/robots.txt|sitemap.xml/.test(u.pathname)) return reply("none", { status: 404 });
          return reply("<html><title>Town</title><body>" + text + "</body></html>");
@@ -56,7 +59,10 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
         res.setHeader("content-type", "application/json");
         if (req.url === "/admin/sites/refusing") return void res.end('{"sites":[]}');
         const late = req.url === "/admin/sites/refused";
-        if (late) refused.push((JSON.parse(text) as { url: string }).url);
+        if (late) {
+          notes.push(JSON.parse(text) as { url: string });
+          refused.push(notes.at(-1)!.url);
+        }
         // Slow enough to be cut off by an exit that does not wait for it.
         setTimeout(() => res.end('{"recorded":true,"inserted":1}'), late ? 200 : 0);
       });
@@ -66,18 +72,25 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
   });
   beforeEach(() => {
     refused.length = 0;
+    notes.length = 0;
     writeFileSync(log, "");
   });
   afterAll(() => {
     api.closeAllConnections();
     api.close();
   });
-  const run = (script: string, args: string[], answers: Record<string, number | string>) =>
+  const run = (
+    script: string,
+    args: string[],
+    answers: Record<string, number | string | { page: string } | { waf: string }>,
+    fastMs = 6000,
+  ) =>
     runNode([join(SCRIPTS, script), ...args], TREE, {
       NODE_OPTIONS: `--import ${preload}`,
       ADMIN_SECRET: "x",
       GAPMAP_API_URL: `http://127.0.0.1:${port}`,
       FAKE_LOG: log,
+      FAKE_FAST_MS: String(fastMs),
       FAKE_ANSWERS: JSON.stringify(answers),
     });
   const reportsOf = (out: string) =>
@@ -107,6 +120,54 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
     expect(reportsOf(out)).toMatchObject([{ government_id: "1", site_access: "blocked_waf" }]);
     expect(asked().join()).not.toContain("/two");
     expect(r.stderr).toContain("1 not asked");
+  });
+
+  it("a dry run says that it wrote a refusal down, with the page when the status is no refusal", async () => {
+    const urls = ["https://a.example/one", "https://b.example/two", "https://c.example/three"];
+    const rows = urls.map((u, i) => [i + 1, String(i + 1), 10, "meetings", u, ""]);
+    const out = join(TREE, "dry.json");
+    const args = ["--locations", file("dry.tsv", rows), "--out", out];
+    const page = "<html><title>Just a moment...</title></html>";
+    const r = await run("essentials-verify.mjs", args, { [urls[0]!]: 403, [urls[1]!]: { page } });
+    expect(notes.sort((a, b) => a.url.localeCompare(b.url))).toEqual([
+      { url: urls[0], status: 403 },
+      { url: urls[1], status: 200, body: page },
+    ]);
+    expect(r.stderr).toContain(
+      "refused by a.example (HTTP 403): to be written down, dry run or not",
+    );
+    expect(r.stderr).toContain("dry run: no result posted, but 2 of 2 refusal(s) met written down");
+    notes.length = 0;
+    const clean = await run("essentials-verify.mjs", args, {});
+    expect(clean.stderr).toContain("dry run: nothing posted");
+    expect(notes).toEqual([]);
+  });
+
+  it("essentials-verify --slow-sites: asks one vendor's pages alone, and none after a refusal", async () => {
+    const page = (town: string) => `https://${town}.iqm2.com/Citizens/Default.aspx`;
+    const urls = [
+      "https://www.sample.gov/meetings",
+      page("onetown"),
+      page("twotown"),
+      page("last"),
+    ];
+    const rows = urls.map((u, i) => [i + 1, String(i + 1), 10, "meetings", u, ""]);
+    const out = join(TREE, "slow.json");
+    const args = ["--locations", file("slow.tsv", rows), "--slow-sites", "--out", out];
+    const r = await run("essentials-verify.mjs", args, { [page("twotown")]: 403 }, 800_000);
+    expect(reportsOf(out)).toMatchObject([
+      { location_id: 2, access: "ok", status: 200 },
+      { location_id: 3, access: "blocked_waf", status: 403, body: "" },
+    ]);
+    const robots = (town: string) => `https://${town}.iqm2.com/robots.txt`;
+    expect(asked()).toEqual([
+      robots("onetown"),
+      page("onetown"),
+      robots("twotown"),
+      page("twotown"),
+    ]);
+    expect(r.stderr).toContain("2 not asked");
+    expect(refused).toEqual([page("twotown")]);
   });
 
   it("a site whose robots.txt leads to one that refused is no answer, not left in the queue", async () => {
@@ -203,9 +264,42 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
     expect(refused).toEqual(["https://a.example", "https://a.example/p"]);
   });
 
+  it("meetings-link-sweep: asks no shared host, not by a redirect either", async () => {
+    const urls = join(TREE, "shared.json");
+    const drive = "https://drive.google.com/file/d/1/view";
+    writeFileSync(urls, JSON.stringify([drive, "https://a.example/m"]));
+    const answers = { "https://a.example/m": "https://go.boarddocs.com/x", [drive]: 403 };
+    await run("meetings-link-sweep.mjs", ["--urls", urls], answers);
+    expect(asked()).toEqual(["https://a.example/robots.txt", "https://a.example/m"]);
+    expect(refused).toEqual([]);
+  });
+
+  it("meetings-link-sweep: asks no site on a server where nearly all refused us", async () => {
+    const urls = join(TREE, "server.json");
+    writeFileSync(urls, JSON.stringify(["https://69.16.237.9/m", "https://a.example/m"]));
+    await run("meetings-link-sweep.mjs", ["--urls", urls], {});
+    expect(asked()).toEqual(["https://a.example/robots.txt", "https://a.example/m"]);
+  });
+
+  it("another script's refusal by a shared host is written down as any other", async () => {
+    const url = "https://drive.google.com/file/d/1/view";
+    const rows = [[1, "1", 10, "elections", url, ""]];
+    const args = ["--locations", file("locs.tsv", rows), "--no-render"];
+    await run("essentials-verify.mjs", [...args, "--out", join(TREE, "v.json")], { [url]: 403 });
+    expect(refused).toEqual([url]);
+  });
+
   it("meetings-link-sweep: writes a refusal down before it exits", async () => {
     const urls = file("urls.json", [[JSON.stringify(["https://a.example/m"])]]);
     await run("meetings-link-sweep.mjs", ["--urls", urls], { "https://a.example/m": 403 });
     expect(refused).toEqual(["https://a.example/m"]);
+  });
+
+  it("meetings-link-sweep: a challenge named by its header is sent as one, without its page", async () => {
+    const urls = file("urls.json", [[JSON.stringify(["https://a.example/m"])]]);
+    await run("meetings-link-sweep.mjs", ["--urls", urls], {
+      "https://a.example/m": { waf: "challenge" },
+    });
+    expect(notes).toEqual([{ url: "https://a.example/m", status: 200, challenge_header: true }]);
   });
 });

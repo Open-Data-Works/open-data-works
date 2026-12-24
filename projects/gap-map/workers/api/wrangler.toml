@@ -133,7 +133,7 @@ allowed_sender_addresses = ["exports@mail.opendataworks.org"]
 name = "EXPLORE_LIMITER"
 namespace_id = "7106"
   [ratelimits.simple]
-  limit = 120
+  limit = 40
   period = 60
 
 [[ratelimits]]

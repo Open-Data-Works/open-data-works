@@ -18,7 +18,6 @@ import {
   governmentProfile,
   parseTitleIds,
   meetingPlatformDocs,
-  publicCoverage,
   publishedTitles,
   REPORT_BODY_MAX_BYTES,
   REPORT_KINDS,
@@ -26,11 +25,15 @@ import {
   REPORT_STATS_DAYS,
   REPORTS_PUBLIC_MAX,
   UPCOMING_SHOWN,
-  type Coverage,
   searchGovernments,
+  storedCoverage,
+  type SearchResult,
+  type StoredCoverage,
 } from "@gap-map/core";
+import { createLogger } from "@open-data-works/logger";
 import type { Env } from "../index.js";
 import { bundledFiles } from "../bundled-files.js";
+import { SHARED_ANSWER_CACHE_CONTROL, SharedAnswers } from "../shared-answers.js";
 import { REPORTS_PER_MINUTE, REPORTS_READ_PER_MINUTE } from "./reports.js";
 import { PUBLIC_WINDOW_MS, publicLimit } from "../middleware/public-limit.js";
 import {
@@ -52,11 +55,6 @@ export const PROFILE_PER_MINUTE = 60;
 export const EXPORT_PER_MINUTE = 10;
 export const COVERAGE_PER_MINUTE = 30;
 export const DICTIONARY_PER_MINUTE = 30;
-/**
- * The coverage counts are recomputed at most this often per isolate (and cached 15 minutes by
- * clients). They read ~490,000 rows and move by a few governments an hour at most.
- */
-export const COVERAGE_CACHE_MS = 60 * 60 * 1000;
 /** A government id is a short alphanumeric Census id; anything else is not looked up. */
 export const GOVERNMENT_ID_RE = /^[A-Za-z0-9]{1,20}$/;
 
@@ -138,7 +136,7 @@ export function publicRouteDocs() {
       summary: "How many governments each kind of data covers.",
       params: [],
       per_minute: COVERAGE_PER_MINUTE,
-      response: `{ total, items: [{ key, label, count }] }; recomputed at most every ${COVERAGE_CACHE_MS / 60000} minutes.`,
+      response: "{ as_of, total, items: [{ key, label, count }] }; counted once a day, at as_of.",
     },
     {
       method: "GET",
@@ -207,25 +205,30 @@ export function publicRouteDocs() {
   ];
 }
 
+const log = createLogger({ service: "gap-map-api" });
 const publicRoute = new Hono<{ Bindings: Env }>();
 
-// Only finished counts are kept, never the running read: on Workers a promise started by one request
-// may never settle for another (say, when the first client hangs up), and it would be kept for an hour.
-let coverageCache: { at: number; value: Coverage } | null = null;
-export function resetCoverageCache(): void {
-  coverageCache = null;
-}
+const coverageRead = new SharedAnswers<StoredCoverage>();
+const searches = new SharedAnswers<SearchResult[]>();
 
+// The day's stored counts (core/src/stored-coverage.ts). Never counted here.
 publicRoute.get(
   "/coverage",
   publicLimit("coverage", COVERAGE_PER_MINUTE, "COVERAGE_LIMITER"),
   async (c) => {
-    const now = Date.now();
-    if (!coverageCache || now - coverageCache.at > COVERAGE_CACHE_MS) {
-      coverageCache = { at: now, value: await publicCoverage(c.env.GAPMAP_DB) };
+    const bucket = c.env.EXPORTS;
+    try {
+      const value = await coverageRead.get(c, "", async () => {
+        const stored = bucket ? await storedCoverage(bucket) : null;
+        if (!stored) throw new Error("no stored coverage counts");
+        return stored;
+      });
+      c.header("Cache-Control", "public, max-age=900");
+      return c.json(value);
+    } catch (err) {
+      log.warn("coverage counts unavailable", { error: err, error_kind: "stored_file" });
+      return c.json({ error: "Not counted yet. Try again later." }, 503);
     }
-    c.header("Cache-Control", "public, max-age=900");
-    return c.json(coverageCache.value);
   },
 );
 
@@ -254,8 +257,11 @@ publicRoute.get(
     if (foldName(q.slice(0, SEARCH_MAX_CHARS)).replace(/ /g, "").length < SEARCH_MIN_CHARS) {
       return c.json({ error: `Type at least ${SEARCH_MIN_CHARS} characters.` }, 400);
     }
-    const results = await searchGovernments(c.env.GAPMAP_DB, q);
-    c.header("Cache-Control", "public, max-age=60");
+    // The search reads nothing but the folded name, so "Daphne" and "daphne " share an answer.
+    const results = await searches.get(c, foldName(q.slice(0, SEARCH_MAX_CHARS)), () =>
+      searchGovernments(c.env.GAPMAP_DB, q),
+    );
+    c.header("Cache-Control", SHARED_ANSWER_CACHE_CONTROL);
     return c.json({ query: q.slice(0, SEARCH_MAX_CHARS), results });
   },
 );

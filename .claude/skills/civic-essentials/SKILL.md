@@ -92,8 +92,15 @@ A code, records or meetings vendor that walls our honest User-Agent (Municode, e
 answer 403) says nothing about the government: when the government's own site linked a portal that
 names it (`method vendor_link`, a subdomain, path or id) the published link is the evidence and the
 location is confirmed with reason `vendor_page_blocked` (a 404 still rejects, a timeout stays a
-no-answer). Nothing is worked around. Locations already stuck `unreadable` behind such a wall are
-confirmed once by `essentials-requeue.mjs --rejudge-walled --reason <slug>` (no fetch; paged).
+no-answer). Nothing is worked around. A vendor that refused us before is not asked again
+(`site-refusals.ts`): the cron confirms its new pages by the same rule without a request. Each needs a
+stored crawl page that has the link (`storedLinkTo`; the log's `link_page`), its date is that page's, and
+the town page says "linked from the government's own website; we did not open it". Without one it stays
+`unreadable`. Locations already stuck `unreadable` behind such a wall are confirmed by
+`essentials-requeue.mjs --rejudge-walled --reason <slug>` (no fetch; paged).
+The page a check called a block is kept (`.wall.html` in R2, `wall_r2_key` in the log row) and is never
+a location's evidence. To see whether a block was real or our own word check, read
+`GET /admin/essentials/stored-pages/<location id>` (`page`, `blocked`); do not ask the site again.
 **Municode exception (principal, 2026-12-06, rulings/municode-worker-egress).** Municode code pages
 (`library.municode.com`, `api.municode.com`) may be fetched through the mcp worker's `gapmap_fetch_url`
 (Cloudflare egress): its robots.txt allows it and the honest User-Agent stays unchanged. This is a
@@ -219,12 +226,29 @@ essentials-strict-requeue` (ids, 1,000 a call, other sites first), then `essenti
 the seed-20261220 re-check found every published location of the four categories still carried a pre-guard verdict
 (docs/audits/accuracy-recheck-2026-12-20). Redraw a fresh sample after the requeue drains.
 
+**Narrow pages (2026-12-24).** A blind read of 60 links a re-crawl added judged 48 of 59 right. Verification
+now also rejects a burning or stormwater permit page (`single_permit`; verification only, the crawl's own
+penalty is unchanged), one topic's ordinance (`ordinances_one_topic`: noise, fireworks, marihuana; zoning and
+subdivision count, and any title or heading naming ordinances as a whole keeps the page), a Revize page with
+"No pagebuilder data." as its main block (`placeholder_page`), and a budget committee's page whose
+"budget" links are only its own folder's (`budget_no_documents`). Old confirmations are not re-judged by
+themselves. Counts and the blind look: `docs/benchmarks/directory-essentials-recrawl-2026-12-24.md`.
+
 **The county's meetings are not the town's (chief, 2026-12-23).** A town whose website is a page on the
 county's site was often given the county board's own minutes or AgendaCenter. A meetings page on the
 county's website, outside the town's folder there, whose address and text never name the town, is
 rejected as `meetings_county_page` (`countyMeetingsPage`, `core/src/other-government.ts`). A county
 page that lists the town's meetings names it and stays. Read once per location when it is verified;
 old confirmations need a requeue (`--reason county-meetings-page`).
+
+**The site owner's portal is not the town's (chief, 2026-12-24).** A town whose website is a page on the
+county's site also shows the county's menu. A vendor link there is rejected as `site_owner_portal`
+(`ownerPortal`, `core/src/essentials-owner-portal.ts`) when the portal is the county's (its address names
+the county, or it is the county's own confirmed portal) AND the county's stored homepage has the same
+link with the same words, which the town's stored page also uses. An address that names the town, a link
+the page makes in its own words, and a state's service stay. Older
+confirmations: `essentials-requeue.mjs --list-owner-portals --ids-out ids.txt` (reads only), look at the
+list, then `essentials-requeue.mjs ids.txt --reject --reason site-owner-portal`.
 
 **Wrong-government guard (budget and code).** A budget or code page that passes the content check
 but names another government of the state (a county's finance page or code credited to a town, the
@@ -237,6 +261,13 @@ again, flow `essentials_review`) and `--reject` the rest. Never release in bulk.
 records are not guarded: a county's office legitimately serves its towns. The read-only sweep
 over confirmed locations is `scripts/wrong-government-scan.mjs` (same name logic); it only finds
 candidates, a person judges each (precision 88%, docs/audits/2026-12-wrong-government.md).
+
+**Pages that ask for a minute between requests (iQM2).** Its robots.txt lets us in at one request a
+minute, more than the 30 s a pass waits. The cron and every ordinary pass are never given such a page
+(`slowSiteDelayMs`, `core/src/platform-refusal.ts`), so it stays pending until a session opens it:
+`essentials-verify.mjs --slow-sites --category meetings` (one queue for the whole vendor, 2 to 4 minutes a
+page; the first refusal ends the run). Dry run first: `--slow-sites --locations FILE --out FILE`. To check
+them again: `essentials-requeue.mjs IDS_FILE --reason <slug>`, then that command.
 
 What it measures: that the page _serves_ the category, not that it is the _best_ page (BZA minutes
 confirm "meetings"). On the pilot's readable pages: 85% of the hand-checked pages confirm, 50%
@@ -252,7 +283,9 @@ Re-calibrate with `essentials-verify-pilot.test.ts` data: raise the floors, neve
 The api worker's cron also verifies layer 2 locations (`verifyEssentialsBatch`,
 `core/src/essentials-verify-job.ts`; chief's ruling `odw-maintenance-cap-10pct`): on every odd minute
 `ESSENTIALS_VERIFY_BATCH` pending locations (wrangler.toml `[vars]`; `"0"` or unset pauses it; at
-most 40), one per host, so ticks a minute apart keep every host's delay. Same etiquette and the same
+most 40), one per host, so ticks a minute apart keep every host's delay. Sites on one server (a /24 range,
+`tickServers`, `core/src/server-lookup.ts`) take turns, 2 s apart, in the website job too; sites whose
+look-up fails share one such turn (`serverLookupsFailed` in the tick's log). Same etiquette and the same
 `recordVerifications` path as `essentials-verify.mjs` (flow `essentials_verify`, method `cron`):
 honest User-Agent, robots.txt of every host a redirect leads to (`PoliteGetter`) with Crawl-delay (≤ 30 s waited before the page; over 30 s is `blocked_robots`; a Cloudflare 52x page is no answer, so an incident trips the outage guard; the homepage and tenant-probe checks are skipped when the delay is over 6 s), 60 s per location, aborted at its end, a 3 MB cap per page and no body read for a document, walls
 recorded and never worked around, no answer an attempt (three make it unreadable), a tick where
@@ -588,6 +621,9 @@ absences).
 - Our real User-Agent (`USER_AGENT` in `core/src/polite-get.ts`, one for all readers). Never another one.
 - robots.txt: our token's group, else `*`; wildcards; Crawl-delay honoured, ≥ 2 s per host.
   A Revize site's robots.txt allows search engines only — record `blocked_robots`.
+- Crawl and verify also keep ≥ 2 s between requests to one **server**, which many small sites can
+  share (`paceByServer`, `scripts/lib/polite.mjs`), and read one of its sites at a time. In a crawl,
+  once two of its sites refuse us the rest are not asked and stay queued.
 - A robots.txt Crawl-delay above 30 s (`MAX_CRAWL_DELAY_MS`) asks crawlers to go slower than any run
   can honour: the site is not crawled and is recorded `blocked_robots`. Each site also has a
   wall-clock budget (`--site-deadline`, 120 s): when it runs out the pages read so far are reported
@@ -665,7 +701,7 @@ a website lane A has since changed count as unresolved. A test runs all three on
 and checks the category list against `ESSENTIAL_CATEGORIES`. Milestones (25 → 50 → … → 100%) read
 `found_pct` and `found_pop_pct`.
 
-## Meetings index (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings)
+## Meetings index (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings, iQM2)
 
 Built on this layer's meetings locations (migration 0020, `core/src/meetings.ts`). Metadata and
 links only (body, local date and time, agenda / minutes / video / detail URLs): never store or serve
@@ -704,7 +740,8 @@ document text; local-government copyright varies by state.
    so Legistar runs are slow by design; `--hosts N` reads up to N AgendaCenter sites side by side
    (each Legistar, CivicClerk and eScribe platform stays one queue, core `meetingLoadQueue`), one
    request at a time per site — 8 AgendaCenter sites took 118 s at 1 and 23 s at 4 on
-   2026-12-10), and posts each raw response to `POST
+   2026-12-10; many share a server, which gets at most one request every 2 s however many of its sites
+   are read, `scripts/lib/agendacenter-pace.mjs`), and posts each raw response to `POST
 /admin/meetings/responses`: stored in R2 under `sources/meetings_<platform>/` + `source_snapshots`,
    then parsed into `meetings` rows. A wall, robots refusal (an unreachable robots.txt counts as
    one), HTTP error or redirect off the tenant is posted as a failure (`flow_runs` flow
@@ -743,6 +780,15 @@ document text; local-government copyright varies by state.
      `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
      or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
      `agenda-votes-attribution`).
+   - **One pace per server for all runs** (`core/src/server-use.ts`, `POST /admin/server-use`). The link
+     sweep, `meetings-load.mjs`, `agenda-items-load.mjs`, `essentials-crawl.mjs` and `essentials-verify.mjs` say once a minute which servers they ask
+     (`scripts/lib/shared-servers.mjs`); where another run asks the same server, each waits twice as long
+     (three runs: three times). The cron leaves such a server's sites in its queue (`serverBusy` in the
+     page check's log line, `outOfTime` in the website check's); after 24 hours of waiting it takes a
+     one-hour turn there, and the runs slow down for it. `GET /admin/server-use` shows the runs, the waiting
+     servers and the day's failed look-ups. A killed run is forgotten after 3
+     minutes; with the api down a run keeps its own pace. A new script that asks many governments' sites
+     uses `serverPace({ minDelayMs, share: await shareServers(args) })`.
    - **Link checks beside a long run** (chief, 2026-12-23). A long link sweep fetches without the
      marker and takes it only to post its answers (`--dry-run --out FILE`, then `--post FILE`). One
      exception: while the AgendaCenter agenda load (the marker names `agenda-items-load.mjs`) holds it,
@@ -751,7 +797,22 @@ document text; local-government copyright varies by state.
      after every 5xx, and nothing after 03:35 UTC. If the site or the load slows down, stop and wait
      for the marker. Any other run that holds it is waited for: `meetings-load.mjs`, or a run that
      starts the agenda load itself (`agenda-reread.mjs`, `meetings-discover.mjs`) and gives the
-     marker its own name.
+     marker its own name. For the first check of a new batch of links (tens of thousands) use
+     `meetings-link-rounds.mjs --urls FILE --work DIR`, which keeps all of this: rounds of 2,000 (about ten minutes),
+     at most 60 a site, one link of each site first; 10 s between requests to one site, 200 requests a
+     minute in all (every link sweep), and 2 s between requests to one server however many sites it holds
+     (`scripts/lib/server-pace.mjs`: without that, on 2026-12-23, 118 towns' shared server and
+     Squarespace began to refuse us; neighbouring addresses count as one server, and one that
+     refuses by a second of its sites is left for another day), recorded under the marker (`--beside-agenda-load` for the exception), a
+     5-minute pause when the database is busy and the end at the third, nothing from 03:35 UTC. Sites
+     never asked before (`--asked FILE` names the others) come 25 to a round, one link each until they
+     answer; when 5 sites refuse in one round the run ends for that day (exit 7): read `refusals.jsonl`
+     before the next. (2026-12-23/24: 251 sites answered one to three quick requests and then refused;
+     18 of 181 new sites refused at the first.) Start
+     it only when the nightly export has published; the same command resumes it. The
+     sweep keeps the proof of every refusal (marker, size, WAF header, the page's first 64 KB) in
+     `refusals.jsonl` in DIR (`--refusals`), so a page misread as a wall is found without asking again.
+     Never commit that file: it holds other people's pages.
 3. **Dry run first** (no admin key, except for Legistar and AgendaCenter; nothing written but the run marker and refusals when there is a key): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
@@ -954,7 +1015,7 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      dropped like a dead link. An agenda published as its own HTML page is kept (videos exempt).
      That is `linksOk`. **Ruling B (2026-12-05):** `publishable` also needs a kept agenda or
      minutes document whose page-1 text was read and `fits`; the row is `withheld`
-     (`WITHHELD_REASONS`: links, document_contradicts, same_document, no_document_fits) otherwise,
+     (`WITHHELD_REASONS`: wrong_date, links, document_contradicts, same_document, no_document_fits) otherwise,
      kept in D1, never deleted. Without it the page-v14 check found 10 of 16 errors were the site's
      own labels (posting dates, another meeting's file). Hand-check "date + links" on publishable rows.
      **Labelled rows (2026-12-23, Desk ruling odw-show-and-label):** `publish.reading` says under which
@@ -1046,7 +1107,7 @@ clients need a token (NYC: `wall_403`). CivicClerk `<tenant>.api.civicclerk.com/
 minutes up for approval. AgendaCenter's `/AgendaCenter` page shows each board's latest year only;
 ids and dates come from the file URL `_MMDDYYYY-<id>`. Small CivicPlus sites serve AgendaCenter over
 http only (their https handshake fails): when https gives no answer at all, the loader reads the
-page once over http (`agendaCenterHttpUrl`; never after a 4xx or wall, never for Legistar or
+page once over http (`plainHttpUrl`; never after a 4xx or wall, never for Legistar or
 CivicClerk, TLS checks never relaxed, no cookies or credentials) and stores it under the http URL.
 An http page that redirects to a broken https one stays unreadable (Deerfield NH). eScribe
 (`<tenant>.escribemeetings.com`, tenant e.g. `pub-hollister`): `POST
@@ -1056,13 +1117,14 @@ wall time; document links are relative to the tenant (links to other hosts are d
 cancelled meeting is renamed "CANCELLED MEETING". A meeting the platform deletes later stays in
 `meetings`; `meeting_details.withdrawn_at` marks it (step 4).
 
-**iQM2** (`<place>.iqm2.com`, tenant e.g. `bullochga`; allowed by the chief 2026-12-23; not loaded
-until its hand check passes, `UNCHECKED_MEETING_PLATFORMS`; the first one did not,
-`docs/audits/iqm2-meetings-check-2026-12-23`). One page holds a whole window
+**iQM2** (`<place>.iqm2.com`, tenant e.g. `bullochga`; allowed by the chief 2026-12-23).
+**Checked** 2026-12-24: 72 of 75 meetings right (`docs/audits/iqm2-meetings-check-2026-12-24`,
+benchmark `meetings-iqm2-2026-12-24.json`; the first check did not pass). One page holds a whole window
 (`/Citizens/Calendar.aspx?From=&To=`), each meeting with the platform's own id; its status says when
 it is cancelled. robots.txt asks for 60 s between requests: the loader waits that long here
-(`maxPlatformDelayMs`; 30 s elsewhere is the most) and stops at the first refusal. A video has no
-address of its own there. We read listings only: its documents are not fetched in bulk.
+between any two of its sites too (`vendorPace`; 30 s elsewhere is the most) and stops at the first refusal. A video has no
+address of its own there. A town whose https gives no answer is asked once over http
+(`plainHttpUrl`), a minute later, never after a refusal or a certificate of another host. We read listings only: its documents are not fetched in bulk.
 
 **Municode Meetings** (`<place>-<st>.municodemeetings.com`, tenant e.g. `clearlake-ca`; allowed by the
 chief 2026-12-23): the portal's listing table (`parseMunicodeMeetings`), 25 meetings a page, newest
@@ -1170,14 +1232,14 @@ projects/gap-map/scripts/meetings-discover.mjs --state <file> --session <link> [
 The old source stays: its older meetings are still true. Showing only the current platform on the
 town page is a page decision, not this flow's.
 
-## Agenda items (Legistar, CivicClerk, eScribe)
+## Agenda items (Legistar, CivicClerk, eScribe, AgendaCenter PDFs)
 
 What a meeting takes up and decides (migration 0024, `core/src/agenda-items.ts`; Desk ruling
 `odw-agenda-finance-tables-approved`; research: Desk note `odw-depth-meeting-topics`). Built on the
 meetings index: only meetings already in `meetings` are read. Titles, numbers, matters, outcomes,
 named votes and file links only; never item text beyond the title, never document text.
 
-**AgendaCenter (agenda PDFs; pilot, not loaded).** Read only with `--platform agendacenter`: the
+**AgendaCenter (agenda PDFs).** Read only with `--platform agendacenter`: the
 loader fetches `meetings.agenda_url` (downloads stop at `MAX_AGENDA_PDF_BYTES`, 20 MB: `too_large`;
 an HTML answer is `not_pdf`), reads the PDF **in the container** (`readAgendaPdf`,
 `@gap-map/core/agenda-pdf`, pdf.js; the api never reads a PDF and must not import that entry point:
@@ -1187,9 +1249,11 @@ The reading is the stored snapshot; the PDF is not stored (Desk ruling `odw-agen
 raw PDFs only for a local dev set). A parser fix reaches stored rows by re-running the loader
 (AgendaCenter is not a reshape platform). Scans (`no text layer`) and unnumbered agendas or notices
 (`no numbered items`) are recorded `parse_failed`. `--ids <file>` limits a run to listed meeting ids
-(a pilot); `--tenants/--out` dry runs keep the PDFs locally as the dev set. These items are never
-publishable (`agendaItemPublishableSql`) until a check of them exists. Do not run a full load
-without the chief's go-ahead: the 95% item-accuracy gate (Desk task `odw-agendacenter-offworker`).
+(a pilot); `--tenants/--out` dry runs keep the PDFs locally as the dev set. Only
+items read by a version in `AGENDA_PDF_CHECKED_PARSERS` (`core/src/agenda-crosscheck.ts`) are
+published, labelled `read_from_pdf`; the fact finder leaves them out. A new parser version's items stay
+unpublished until it passes its own blind check (95% of items, and what the agendas are missing) and is
+added to that list, with `AGENDA_PDF_CHECK` updated.
 **It refuses rather than guesses** (`AGENDA_PDF_DOUBTS`): any sign that a title was cut, a list was
 missed or an entry has no number refuses the whole agenda (`parse_failed`, "layout not read: ..."), about
 one agenda in six is accepted. Blind check of 2026-12-23 (docs/audits/agendacenter-rules-2026-12-23): 99
@@ -1227,6 +1291,8 @@ chief's go-ahead and a hand check per the rule.
    HTTP errors are posted as failures (`flow_runs` flow `agenda_items_load`, subject
    `meeting:<id>`); never worked around. Different hosts are read side by side (`--hosts`), one
    request at a time per host; Legistar is one host, so it is the slow part (2 s a request).
+   Many AgendaCenter sites share a server (524 of 2,249 one address, 2026-12-24): each server also
+   gets at most one request every 2 s, and one vendor's block about 60 a minute (`scripts/lib/agendacenter-pace.mjs`).
    **Re-reads in chunks** (background jobs stop at 2 h): `--not-read-since <ISO time>` (the
    re-read's own start) skips meetings whose items were loaded since, `--max-minutes 110` stops
    starting new meetings in time and prints `stopped ... resume with the same --not-read-since`,
@@ -1407,6 +1473,17 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    that CivicClerk keeps listing with no agenda (`no_agenda`) or not at all (`not_listed`; both logged with status `no_agenda`, not as failures), is
    asked for again after 1, 2, 4, 8, then 16 days (`--backoff`). `--count` lists what is due and
    asks no platform. The rules are in `core/src/agenda-reread.ts`.
+   **Catch-up**: the window ends 42 days back, so the past meetings of a government listed for the
+   first time were never read (12,433 on CivicClerk at 175 governments on 2026-12-24, listed after
+   the first load of early December). When the daily load ends well, the same command now gives up
+   to `CATCH_UP_MAX_MINUTES` (30) to `agenda-items-load.mjs --catch-up`, first `--platform escribe`,
+   then `--platform civicclerk`: meetings since 2026-01-01, older than the window, with an agenda
+   link and never asked about, the biggest governments first. For a large backlog run it by itself
+   with `--max-minutes`; repeating it goes on where it stopped. All of a platform's cities are asked
+   as one server (one request every 2 s), and the first refusal or the first "database is
+   overloaded" ends it (exit 1). The client that refused is left out for 30 days, so the next run
+   gets past it; a server error is tried on three days, any other answer counts as asked. Legistar
+   has the same gap (3,656 meetings) and is left out: it refused us on 2026-12-23 (chief).
    The same scheduled session then runs `agenda-crosscheck.mjs` (item 10 below): a re-read makes a
    meeting's verdict stale, and nothing else compares new meetings with their agendas. None ran from
    2026-12-06 to 2026-12-23 and 5,334 meetings were waiting. Its last line is a report too.
@@ -1516,10 +1593,10 @@ projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] 
 /admin/agenda-items/reshape {platform: "civicclerk"}`, dry run first) before re-checking. Each verdict names the tree it judged
     (`treeKey` = live items : newest item snapshot), so a re-read that changes the tree makes it
     stale. **The publishing gate** is `agendaItemPublishableSql(alias)`: every live
-    item except AgendaCenter's and those of a meeting whose latest verdict is `template`. Every
+    item except AgendaCenter's from a reader that has not passed its check and those of a meeting whose latest verdict is `template`. Every
     export of agenda items must filter with it and show `agendaCheckSql(alias)` beside each item:
     the public `agenda_check` column (`AGENDA_CHECKS`: `matched`, `not_matched`, `not_checked`,
-    `not_needed`), per item where the verdict names every miss, else per
+    `not_needed`, `read_from_pdf`), per item where the verdict names every miss, else per
     meeting. Nothing compares a new or re-read meeting by itself, so its items stay
     `not_checked`, and an unedited template among them is published, until the cross-check runs. `GET /admin/agenda-items/status?part=crosscheck`
     reports verdict counts and publishable items by platform under `crosscheck`. After a

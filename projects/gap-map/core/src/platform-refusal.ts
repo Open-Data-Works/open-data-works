@@ -12,6 +12,7 @@
  */
 import { recordFlowRun } from "./flow-runs.js";
 import { bareHost, isMeetingPlatform } from "./meetings.js";
+import { meetingTenant } from "./meetings.js";
 import type { MeetingPlatform } from "./meetings.js";
 
 /** Refusals in a row, each from a different client that let us in before, that stop a platform. */
@@ -32,6 +33,25 @@ const ONE_REFUSAL_PLATFORMS: ReadonlyMap<string, number> = new Map([
 /** The longest Crawl-delay a run waits out: 30 s, but a minute where a source is one short visit. */
 export function maxPlatformDelayMs(platform: string): number {
   return Math.max(30_000, ONE_REFUSAL_PLATFORMS.get(platform) ?? 0);
+}
+/**
+ * The delay between any two requests to the vendor behind a page that asks for more than the 30 s
+ * other readers wait; null for every other page. Only a session's `essentials-verify.mjs
+ * --slow-sites` opens such a page: the cron and the other passes are not given it (verifyQueue).
+ */
+export function slowSiteDelayMs(url: string): number | null {
+  const platform = meetingTenant(url)?.platform;
+  const delay = platform === undefined ? 0 : maxPlatformDelayMs(platform);
+  return delay > 30_000 ? delay : null;
+}
+/**
+ * For a page of such a platform: its clients' sites are one server of the vendor's, so they share one
+ * pace. The name to keep it under, and the least time between two requests; null for every other page.
+ */
+export function vendorPace(url: string): { key: string; delayMs: number } | null {
+  const platform = meetingTenant(url)?.platform;
+  const delayMs = platform && ONE_REFUSAL_PLATFORMS.get(platform);
+  return platform && delayMs ? { key: `platform ${platform}`, delayMs } : null;
 }
 /** A refusal under that condition: a wall, or robots.txt disallowing us or asking for more than 30 s. */
 const STRICT_REFUSAL_RE = /^((?:robots_)?wall_|robots$|robots_crawl_delay$|robots_changed$)/;

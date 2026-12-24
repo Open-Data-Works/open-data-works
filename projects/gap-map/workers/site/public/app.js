@@ -333,7 +333,14 @@ function sectionBody(s, gov) {
                   r.status === "found"
                     ? [
                         link(r.url, "Open"),
-                        r.date ? el("small", { class: "sm", text: ` Confirmed ${r.date}` }) : null,
+                        r.note || r.date
+                          ? el("small", {
+                              class: "sm",
+                              text: r.note
+                                ? ` ${r.note}${r.date ? ` · link seen ${r.date}` : ""}`
+                                : ` Confirmed ${r.date}`,
+                            })
+                          : null,
                       ]
                     : r.category === "Meetings" && gov.meetings_platform
                       ? link(gov.meetings_platform.url, `On ${gov.meetings_platform.name}`)
@@ -862,6 +869,12 @@ function docLinks(m) {
     .flatMap(([t, u], i) => [i === 0 ? null : " · ", link(u, t, { class: "sm" })]);
 }
 
+/** Rows of a platform's calendar that are no meetings (core meeting-notices.ts, CALENDAR_ENTRY_KINDS). */
+const ENTRY_LABELS = {
+  office_closed: "Offices closed, not a meeting",
+  event: "Event, not a meeting",
+};
+
 function meetingTable(rows, withBody) {
   return el(
     "div",
@@ -890,6 +903,9 @@ function meetingTable(rows, withBody) {
               // Also under a board's name: its committees can meet at the same time.
               m.body && m.title && m.title !== m.body
                 ? el("div", { class: "sm", text: m.title })
+                : null,
+              ENTRY_LABELS[m.entry]
+                ? el("div", { class: "sm", text: ENTRY_LABELS[m.entry] })
                 : null,
               docLinks(m),
             ),
