@@ -27,7 +27,7 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  */
 export const NIGHTLY_EXPORT_RULES = {
   directory: "2",
-  meetings: "8",
+  meetings: "9",
   finance: "1",
   officials: "1",
   links: "2",

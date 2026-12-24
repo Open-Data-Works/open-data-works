@@ -366,6 +366,74 @@ describe("PoliteGetter", () => {
   });
 });
 
+// www.town.gov/robots.txt led to cms2.revize.com, which had refused us (2026-12-24).
+describe("a robots.txt kept on a site that refused us", () => {
+  const refusal = { reader: "worker" as const, at: "2026-12-08T00:00:00.000Z", until: null };
+  const town = () =>
+    web({
+      "https://town.gov/robots.txt": { to: "https://cms.vendor.com/town/robots.txt" },
+      "https://cms.vendor.com/town/robots.txt": { body: "User-agent: *\nAllow: /\n" },
+      "https://town.gov/": { body: "<title>Town</title>" },
+    });
+
+  it("is not asked for, nor is the page, and the answer stays the town's own", async () => {
+    const { fetchFn, seen } = town();
+    const closed = (url: string) => (new URL(url).host === "cms.vendor.com" ? refusal : null);
+    const getter = new PoliteGetter(fetchFn, { sleep: noSleep, closed });
+    const got = await getter.get("https://town.gov/", ask);
+    expect(got).toMatchObject({ url: "https://town.gov/", notAsked: refusal });
+    await getter.get("https://town.gov/b", ask);
+    expect(seen).toEqual(["https://town.gov/robots.txt"]);
+  });
+
+  const vendor = (answer: Answer) =>
+    web({
+      "https://town.gov/robots.txt": { to: "https://cms.vendor.com/town/robots.txt" },
+      "https://village.gov/robots.txt": { to: "https://cms.vendor.com/village/robots.txt" },
+      "https://cms.vendor.com/town/robots.txt": answer,
+      "https://town.gov/": { body: "<title>Town</title>" },
+    });
+
+  it.each([
+    { status: 429 },
+    { status: 403 },
+    { body: "<html><title>Just a moment...</title></html>" },
+  ])("names that site when it refuses now, and asks it no more: %j", async (answer) => {
+    const { fetchFn, seen } = vendor(answer);
+    const getter = new PoliteGetter(fetchFn, { sleep: noSleep });
+    expect(await getter.get("https://town.gov/", ask)).toMatchObject({
+      url: "https://town.gov/",
+      notAsked: { reader: "worker" },
+      refusedNow: "https://cms.vendor.com/town/robots.txt",
+    });
+    const next = await getter.get("https://village.gov/", ask);
+    expect(next).toMatchObject({ url: "https://village.gov/", notAsked: { reader: "worker" } });
+    expect(next).not.toHaveProperty("refusedNow");
+    expect(seen).toEqual([
+      "https://town.gov/robots.txt",
+      "https://cms.vendor.com/town/robots.txt",
+      "https://village.gov/robots.txt",
+    ]);
+  });
+
+  it("does not say the page moved there when that site's server is down", async () => {
+    const getter = new PoliteGetter(vendor({ status: 522 }).fetchFn, { sleep: noSleep });
+    const got = await getter.get("https://town.gov/", ask);
+    expect(got).toEqual({
+      refused: "robots_unreachable",
+      blockedUrl: "https://town.gov/",
+      status: 522,
+    });
+  });
+
+  it("is read as before when that site did not refuse us", async () => {
+    const { fetchFn, seen } = town();
+    const got = await new PoliteGetter(fetchFn, { sleep: noSleep }).get("https://town.gov/", ask);
+    expect(got).toMatchObject({ url: "https://town.gov/" });
+    expect(seen).toHaveLength(3);
+  });
+});
+
 describe("fetchCandidate and robots.txt", () => {
   it("does not try another spelling of a closed site", async () => {
     const { fetchFn, seen } = web({ "https://www.x.gov/robots.txt": CLOSED });
@@ -457,6 +525,45 @@ describe("the scheduled check of a site robots.txt closes (real SQL)", () => {
     };
     expect(c.reasons).not.toContain("robots:");
     expect(c.verified_at.slice(0, 10)).toBe("2027-01-23");
+  });
+
+  it.each([429, 403, 522])(
+    "keeps a website whose robots.txt is kept on a vendor's host that answers %i",
+    async (status) => {
+      const { db, sqlite } = await setup();
+      makeCurrent(sqlite);
+      const { fetchFn } = web({
+        "https://newtown.example/robots.txt": { to: "https://cms.vendor.com/newtown/robots.txt" },
+        "https://cms.vendor.com/newtown/robots.txt": { status },
+      });
+      const s = await run(db, fetchFn, "2026-12-23T12:00:00Z");
+      expect(s.websitesWithdrawn).toBe(0);
+      expect(site(sqlite)).toMatchObject({ status: "found", candidate_id: 10 });
+      const noted = sqlite
+        .prepare("SELECT subject_id, status FROM flow_runs WHERE flow = 'site_refusal'")
+        .all();
+      expect(noted).toEqual(
+        status === 522 ? [] : [{ subject_id: "cms.vendor.com", status: "refused" }],
+      );
+    },
+  );
+
+  it("keeps a website whose page only points on to one a vendor's refusal closes", async () => {
+    const { db, sqlite } = await setup();
+    makeCurrent(sqlite);
+    const { fetchFn } = web({
+      "https://newtown.example/": {
+        body: `<meta http-equiv="refresh" content="0;url=https://www2.newtown.example/">`,
+      },
+      "https://www2.newtown.example/robots.txt": { to: "https://cms.vendor.com/n/robots.txt" },
+      "https://cms.vendor.com/n/robots.txt": { status: 403 },
+    });
+    const s = await run(db, fetchFn, "2026-12-23T12:00:00Z");
+    expect(s.websitesWithdrawn).toBe(0);
+    expect(site(sqlite)).toMatchObject({ status: "found", candidate_id: 10 });
+    expect(
+      sqlite.prepare("SELECT subject_id FROM flow_runs WHERE flow = 'site_refusal'").all(),
+    ).toEqual([{ subject_id: "cms.vendor.com" }]);
   });
 
   const row = (sqlite: Awaited<ReturnType<typeof setup>>["sqlite"]) =>
