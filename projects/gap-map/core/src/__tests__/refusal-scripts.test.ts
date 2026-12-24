@@ -29,7 +29,7 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
       `import { appendFileSync } from "node:fs";
        const real = globalThis.fetch;
        const timer = globalThis.setTimeout;
-       globalThis.setTimeout = (fn, ms, ...a) => timer(fn, ms <= 6000 ? 0 : ms, ...a);
+       globalThis.setTimeout = (fn, ms, ...a) => timer(fn, ms <= Number(process.env.FAKE_FAST_MS) ? 0 : ms, ...a);
        const answers = JSON.parse(process.env.FAKE_ANSWERS);
        const text = "Town of Testing agendas minutes budget ".repeat(20);
        globalThis.fetch = async (url, init) => {
@@ -72,12 +72,18 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
     api.closeAllConnections();
     api.close();
   });
-  const run = (script: string, args: string[], answers: Record<string, number | string>) =>
+  const run = (
+    script: string,
+    args: string[],
+    answers: Record<string, number | string>,
+    fastMs = 6000,
+  ) =>
     runNode([join(SCRIPTS, script), ...args], TREE, {
       NODE_OPTIONS: `--import ${preload}`,
       ADMIN_SECRET: "x",
       GAPMAP_API_URL: `http://127.0.0.1:${port}`,
       FAKE_LOG: log,
+      FAKE_FAST_MS: String(fastMs),
       FAKE_ANSWERS: JSON.stringify(answers),
     });
   const reportsOf = (out: string) =>
@@ -107,6 +113,33 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
     expect(reportsOf(out)).toMatchObject([{ government_id: "1", site_access: "blocked_waf" }]);
     expect(asked().join()).not.toContain("/two");
     expect(r.stderr).toContain("1 not asked");
+  });
+
+  it("essentials-verify --slow-sites: asks one vendor's pages alone, and none after a refusal", async () => {
+    const page = (town: string) => `https://${town}.iqm2.com/Citizens/Default.aspx`;
+    const urls = [
+      "https://www.sample.gov/meetings",
+      page("onetown"),
+      page("twotown"),
+      page("last"),
+    ];
+    const rows = urls.map((u, i) => [i + 1, String(i + 1), 10, "meetings", u, ""]);
+    const out = join(TREE, "slow.json");
+    const args = ["--locations", file("slow.tsv", rows), "--slow-sites", "--out", out];
+    const r = await run("essentials-verify.mjs", args, { [page("twotown")]: 403 }, 800_000);
+    expect(reportsOf(out)).toMatchObject([
+      { location_id: 2, access: "ok", status: 200 },
+      { location_id: 3, access: "blocked_waf", status: 403, body: "" },
+    ]);
+    const robots = (town: string) => `https://${town}.iqm2.com/robots.txt`;
+    expect(asked()).toEqual([
+      robots("onetown"),
+      page("onetown"),
+      robots("twotown"),
+      page("twotown"),
+    ]);
+    expect(r.stderr).toContain("2 not asked");
+    expect(refused).toEqual([page("twotown")]);
   });
 
   it("a site whose robots.txt leads to one that refused is no answer, not left in the queue", async () => {
@@ -201,6 +234,24 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
     expect(refused).toEqual(["https://a.example"]);
     await fetchOf(3, { "https://a.example/p": 403 });
     expect(refused).toEqual(["https://a.example", "https://a.example/p"]);
+  });
+
+  it("meetings-link-sweep: asks no shared host, not by a redirect either", async () => {
+    const urls = join(TREE, "shared.json");
+    const drive = "https://drive.google.com/file/d/1/view";
+    writeFileSync(urls, JSON.stringify([drive, "https://a.example/m"]));
+    const answers = { "https://a.example/m": "https://go.boarddocs.com/x", [drive]: 403 };
+    await run("meetings-link-sweep.mjs", ["--urls", urls], answers);
+    expect(asked()).toEqual(["https://a.example/robots.txt", "https://a.example/m"]);
+    expect(refused).toEqual([]);
+  });
+
+  it("another script's refusal by a shared host is written down as any other", async () => {
+    const url = "https://drive.google.com/file/d/1/view";
+    const rows = [[1, "1", 10, "elections", url, ""]];
+    const args = ["--locations", file("locs.tsv", rows), "--no-render"];
+    await run("essentials-verify.mjs", [...args, "--out", join(TREE, "v.json")], { [url]: 403 });
+    expect(refused).toEqual([url]);
   });
 
   it("meetings-link-sweep: writes a refusal down before it exits", async () => {

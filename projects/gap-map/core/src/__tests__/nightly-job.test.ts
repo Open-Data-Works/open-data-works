@@ -11,17 +11,20 @@ import { NIGHTLY_DATA_DICTIONARY } from "../nightly-dictionary.js";
 import {
   NIGHTLY_FILE_NAMES,
   NIGHTLY_KEEP,
+  NIGHTLY_ALONE_PACKS,
   NIGHTLY_PACKS,
   NIGHTLY_FINGERPRINT_SOURCES,
   type NightlyFingerprint,
   type NightlyManifest,
 } from "../nightly-fingerprint.js";
 import {
+  ALONE_PACK_ATTEMPTS,
   COLLECT_BUDGET_UNITS,
   MAX_STEP_ATTEMPTS,
   LEASE_MS,
   PAGES_PER_PART,
   RUN_MAX_AGE_MS,
+  nightlyResult,
   nightlyStatus,
   runNightlyStep,
   type NightlyOutcome,
@@ -51,6 +54,7 @@ function memoryBucket() {
       key,
       etag: o.etag,
       size: o.body.length,
+      body: o.body,
       text: async () => new TextDecoder().decode(o.body),
       json: async () => JSON.parse(new TextDecoder().decode(o.body)) as unknown,
       arrayBuffer: async () =>
@@ -109,7 +113,7 @@ const rowFor = (table: V1Table, n: number): V1Row => {
   const row: V1Row = {};
   for (const c of table.columns) {
     if (c.name === "government_id") row[c.name] = `${1000 + (n % 7)}`;
-    else if (c.type === "integer") row[c.name] = c.name === table.columns[0]!.name ? n : n % 5;
+    else if (c.type !== "string") row[c.name] = c.name === table.columns[0]!.name ? n : n % 5;
     else if (/url/.test(c.name)) row[c.name] = `https://example.gov/${table.name}/${n}`;
     else row[c.name] = `${c.name} "${n}", café`;
   }
@@ -151,6 +155,7 @@ function scripted(rowsOf: Record<string, number>, over: Partial<NightlyReads> = 
   const reads: NightlyReads = {
     fingerprint: async () => fingerprintOf(1),
     nameScreenPending: async () => 0,
+    removals: async () => ({}),
     page: async (_db, table, cursor) => {
       calls.pages++;
       const total = rowsOf[table.name] ?? 0;
@@ -184,9 +189,15 @@ const ROWS = {
   meeting_pages: 7,
   agenda_items: 40,
   agenda_item_votes: 33,
+  meeting_documents: 21,
+  agenda_item_attachments: 17,
   census_finance: 5,
   officials: 4,
   official_terms: 9,
+  census_employment: 9,
+  census_building_permits: 8,
+  epa_water_systems: 6,
+  opioid_payments: 4,
 };
 
 /** Steps until the run ends (published, unchanged, refused, idle), at most `max` steps. */
@@ -227,7 +238,7 @@ describe("the dictionary the job carries", () => {
 });
 
 describe("a full run", { timeout: 30_000 }, () => {
-  it("collects, packs eight zips, and publishes the same layout the script does", async () => {
+  it("collects, packs every zip, and publishes the same layout the script does", async () => {
     const { bucket, objects } = memoryBucket();
     const { reads } = scripted(ROWS);
     const outcomes = await drive(bucket, reads, T0);
@@ -235,11 +246,11 @@ describe("a full run", { timeout: 30_000 }, () => {
     expect(last).toMatchObject({
       status: "published",
       date: "2026-12-16",
-      files: 8,
+      files: NIGHTLY_FILE_NAMES.length - 1,
       skipped: false,
     });
 
-    // The published set: eight zips + manifest, the pointers, and nothing left over from the run.
+    // The published set: the zips + manifest, the pointers, and nothing left over from the run.
     const keys = [...objects.keys()].sort();
     expect(keys).toEqual(
       [
@@ -446,9 +457,15 @@ describe("the change check and the upload skip", { timeout: 30_000 }, () => {
       meeting_pages: 1,
       agenda_items: 1,
       agenda_item_votes: 1,
+      meeting_documents: 1,
+      agenda_item_attachments: 1,
       census_finance: 1,
       officials: 1,
       official_terms: 1,
+      census_employment: 1,
+      census_building_permits: 1,
+      epa_water_systems: 1,
+      opioid_payments: 1,
     });
     const dates: string[] = [];
     for (let d = 0; d < NIGHTLY_KEEP + 2; d++) {
@@ -547,6 +564,327 @@ describe("a run that must not proceed, or must not run twice", { timeout: 30_000
     expect(objects.size).toBe(0);
   });
 
+  describe("a pack that may fail alone", () => {
+    const boom = (on: () => boolean) =>
+      scripted(ROWS, {
+        page: async (d, t, c) => {
+          if (on() && t.name === "agenda_item_attachments") throw new Error("bad attachment");
+          return scripted(ROWS).reads.page(d, t, c);
+        },
+      }).reads;
+    /** Runs one night to its end; a step that throws is what the cron logs and retries. */
+    const night = async (bucket: R2Bucket, reads: NightlyReads, day: number) => {
+      for (let i = 0; i < 40; i++) {
+        const now = () => new Date(T0.getTime() + day * 86_400_000 + i * 60_000);
+        const out = await runNightlyStep({ db, bucket, now, reads }, { start: i === 0 }).catch(
+          () => null,
+        );
+        if (out?.status === "published") return out;
+      }
+      throw new Error("never published");
+    };
+    const manifestOf = async (bucket: R2Bucket, date: string) =>
+      JSON.parse(await text(bucket, `${date}/manifest.json`)) as NightlyManifest;
+
+    it("comes last, so nothing else waits for it", () => {
+      const last = <T>(xs: readonly T[], n: number) => xs.slice(xs.length - n);
+      const n = NIGHTLY_ALONE_PACKS.length;
+      expect(last(NIGHTLY_PACKS, n).map((p) => p.id)).toEqual([...NIGHTLY_ALONE_PACKS]);
+      const tables = last(NIGHTLY_PACKS, n).flatMap((p) => [...p.tables]);
+      expect(last(V1_TABLES, tables.length).map((t) => t.name)).toEqual(tables);
+    });
+
+    it("leaves the others published, without files when it never had any", async () => {
+      const { bucket, objects } = memoryBucket();
+      const out = await night(
+        bucket,
+        boom(() => true),
+        0,
+      );
+      expect(out).toMatchObject({
+        skipped: false,
+        files: NIGHTLY_FILE_NAMES.length - 3, // without the manifest and its two zips
+        failed: [{ pack: "links", reason: "Error: bad attachment" }],
+      });
+      const m = await manifestOf(bucket, "2026-12-16");
+      expect(m.not_rebuilt).toEqual([{ pack: "links", files_from: null }]);
+      expect(m.files.some((f) => f.pack === "links")).toBe(false);
+      expect(objects.has("2026-12-16/odw-links-csv.zip")).toBe(false);
+      expect(objects.has("2026-12-16/odw-meetings-csv.zip")).toBe(true);
+    });
+
+    it("keeps its last files, says which build they are from, and is built again next night", async () => {
+      const { bucket, objects } = memoryBucket();
+      let broken = false;
+      const reads = boom(() => broken);
+      // No name is removed on request in these nights.
+      const takedowns = { rows: 0, latest: null };
+      const on = (n: number): NightlyReads => ({
+        ...reads,
+        fingerprint: async () => {
+          const f = fingerprintOf(n);
+          return { ...f, meetings: { ...f.meetings, takedowns } };
+        },
+      });
+      await night(bucket, on(1), 0);
+      const first = objects.get("2026-12-16/odw-links-csv.zip")!.body;
+      broken = true;
+      // Two bad nights in a row, other data changing: the second copy still names the first build.
+      const grown = (n: number, r: NightlyReads): NightlyReads => ({
+        ...r,
+        page: async (d, t, c) => {
+          const p = await r.page(d, t, c);
+          return t.name === "census_finance"
+            ? { ...p, rows: p.rows.map((x) => ({ ...x, name: `night ${n}` })) }
+            : p;
+        },
+      });
+      for (const day of [1, 2]) {
+        await night(bucket, grown(day, on(day + 1)), day);
+        const date = `2026-12-${16 + day}`;
+        const m = await manifestOf(bucket, date);
+        expect(m.not_rebuilt).toEqual([{ pack: "links", files_from: "2026-12-16" }]);
+        expect(objects.get(`${date}/odw-links-csv.zip`)!.body).toEqual(first);
+        expect(m.files).toHaveLength(NIGHTLY_FILE_NAMES.length - 1);
+      }
+      // Nothing changed since, but the pack is still owed.
+      broken = false;
+      expect(await night(bucket, grown(2, on(3)), 3)).not.toHaveProperty("failed");
+    });
+
+    it("has no files while a removed name could be in its old ones", async () => {
+      const { bucket, objects } = memoryBucket();
+      let broken = false;
+      const reads = boom(() => broken);
+      const on = (n: number, removed: number): NightlyReads => ({
+        ...reads,
+        removals: async () => ({
+          takedowns: { rows: removed, latest: removed ? "2026-12-17" : null },
+        }),
+        fingerprint: async () => {
+          const f = fingerprintOf(n);
+          const takedowns = { rows: removed, latest: removed ? "2026-12-17" : null };
+          return { ...f, meetings: { ...f.meetings, takedowns } };
+        },
+      });
+      const links = async (day: number) => {
+        const date = `2026-12-${16 + day}`;
+        const m = await manifestOf(bucket, date);
+        const files = m.files.filter((f) => f.pack === "links").length;
+        expect(objects.has(`${date}/odw-links-csv.zip`)).toBe(files > 0);
+        return { files, not_rebuilt: m.not_rebuilt };
+      };
+      await night(bucket, on(1, 0), 0);
+      broken = true;
+      await night(bucket, on(2, 1), 1); // a name is removed, and the pack fails
+      expect(await links(1)).toEqual({
+        files: 0,
+        not_rebuilt: [{ pack: "links", files_from: null }],
+      });
+      broken = false;
+      await night(bucket, on(3, 1), 2);
+      expect(await links(2)).toEqual({ files: 2, not_rebuilt: undefined });
+    });
+
+    it("drops them too when the removal comes on the second bad night", async () => {
+      const { bucket, objects } = memoryBucket();
+      let broken = false;
+      const reads = boom(() => broken);
+      const on = (n: number, removed: number): NightlyReads => ({
+        ...reads,
+        removals: async () => ({ takedowns: { rows: removed, latest: null } }),
+        fingerprint: async () => {
+          const f = fingerprintOf(n);
+          return { ...f, meetings: { ...f.meetings, takedowns: { rows: removed, latest: null } } };
+        },
+        page: async (d, t, c) => {
+          const p = await reads.page(d, t, c);
+          return t.name === "census_finance"
+            ? { ...p, rows: p.rows.map((x) => ({ ...x, name: `night ${n}` })) }
+            : p;
+        },
+      });
+      await night(bucket, on(1, 0), 0);
+      broken = true;
+      await night(bucket, on(2, 0), 1);
+      expect(objects.has("2026-12-17/odw-links-csv.zip")).toBe(true);
+      await night(bucket, on(3, 1), 2);
+      expect(objects.has("2026-12-18/odw-links-csv.zip")).toBe(false);
+    });
+
+    /** The checks at the start see no removal, whatever comes later. */
+    const unaware = (reads: NightlyReads, n: number): NightlyReads => ({
+      ...reads,
+      fingerprint: async () => {
+        const f = fingerprintOf(n);
+        const takedowns = { rows: 0, latest: null };
+        return {
+          ...f,
+          meetings: { ...f.meetings, takedowns },
+          links: { ...f.links, takedowns },
+        };
+      },
+    });
+    const removed = async () => ({ takedowns: { rows: 1, latest: "2026-12-17T05:00:00Z" } });
+
+    it("drops them when the removal comes while the build runs", async () => {
+      const { bucket, objects } = memoryBucket();
+      let broken = false;
+      const reads = boom(() => broken);
+      await night(bucket, unaware(reads, 1), 0);
+      broken = true;
+      await night(bucket, { ...unaware(reads, 2), removals: removed }, 1);
+      expect(objects.has("2026-12-17/odw-links-csv.zip")).toBe(false);
+      expect(objects.has("2026-12-17/odw-meetings-csv.zip")).toBe(true);
+    });
+
+    it("reads the packs again when a name is removed while the build runs", async () => {
+      const { bucket } = memoryBucket();
+      // The meetings and links rows hold the name until the removal, which comes at the last moment.
+      let gone = false;
+      const pages = new Map<string, number>();
+      const reads: NightlyReads = {
+        ...unaware(scripted(ROWS).reads, 1),
+        page: async (d, t, c) => {
+          pages.set(t.name, (pages.get(t.name) ?? 0) + 1);
+          const p = await scripted(ROWS).reads.page(d, t, c);
+          return t.name === "agenda_items"
+            ? { ...p, rows: p.rows.map((r) => ({ ...r, title: gone ? "[removed]" : "Quill Vex" })) }
+            : p;
+        },
+        removals: () => {
+          gone = true;
+          return removed();
+        },
+      };
+      expect(await night(bucket, reads, 0)).toMatchObject({ skipped: false });
+      const files = unzipSync(await read(bucket, "2026-12-16/odw-meetings-csv.zip"));
+      const csv = Object.values(files)
+        .map((f) => new TextDecoder().decode(f))
+        .join();
+      expect(csv).toContain("[removed]");
+      expect(csv).not.toContain("Quill Vex");
+      const m = await manifestOf(bucket, "2026-12-16");
+      expect(m.fingerprint.meetings["takedowns"]).toEqual((await removed()).takedowns);
+      expect(m.files).toHaveLength(NIGHTLY_FILE_NAMES.length - 1);
+      // Only the packs that show such text.
+      expect(pages.get("census_finance")).toBe(1);
+      expect(pages.get("agenda_items")).toBeGreaterThan(1);
+    });
+
+    it("waits while the list of removed names cannot be read, then publishes the same run", async () => {
+      const { bucket, objects } = memoryBucket();
+      let down = true;
+      let starts = 0;
+      const reads: NightlyReads = {
+        ...scripted(ROWS).reads,
+        fingerprint: async () => fingerprintOf(++starts),
+        removals: async () => {
+          if (down) throw new Error("D1 went away");
+          return {};
+        },
+      };
+      const at = (minute: number) => new Date(T0.getTime() + minute * 60_000);
+      const step = (minute: number) =>
+        runNightlyStep({ db, bucket, now: () => at(minute), reads }, { start: true, daily: true });
+      let failures = 0;
+      let minute = 0;
+      for (; failures < 30; minute++) await step(minute).catch(() => failures++);
+      expect(objects.has("latest.json")).toBe(false);
+      expect(await nightlyResult(bucket, at(minute))).toEqual({
+        status: "NOT FINISHED",
+        note: "at publish, last error: Error: D1 went away; no files are up",
+        problem: true,
+      });
+      down = false;
+      expect(await step(minute)).toMatchObject({ status: "published" });
+      expect(starts).toBe(1);
+      expect(await nightlyResult(bucket, at(minute))).toEqual({
+        status: "published",
+        note: "2026-12-16",
+        problem: false,
+      });
+    });
+
+    it("recovers when a publish failed halfway and a name was removed before the next try", async () => {
+      // Halfway: the manifest is there but not latest.json, or the zips of an unchanged build are gone.
+      for (const failing of ["latest.json", "state.json"]) {
+        const { bucket, objects } = memoryBucket();
+        let list = {};
+        const reads: NightlyReads = {
+          ...unaware(scripted(ROWS).reads, 1),
+          removals: async () => list,
+        };
+        if (failing === "state.json") await night(bucket, reads, 0);
+        const day = failing === "state.json" ? 1 : 0;
+        const at = (minute: number) => new Date(T0.getTime() + day * 86_400_000 + minute * 60_000);
+        const broken = {
+          ...bucket,
+          put: (key: string, ...rest: unknown[]) =>
+            key === failing
+              ? Promise.reject(new Error("R2 went away"))
+              : (bucket.put as (...a: unknown[]) => Promise<unknown>)(key, ...rest),
+        } as unknown as R2Bucket;
+        const again = { ...unaware(scripted(ROWS).reads, 2), removals: async () => list };
+        const step = (b: R2Bucket, minute: number) =>
+          runNightlyStep({ db, bucket: b, now: () => at(minute), reads: again }, { start: true });
+        let minute = 0;
+        for (let failed = false; !failed; minute++)
+          await step(broken, minute).catch(() => (failed = true));
+        list = await removed();
+        const date = at(0).toISOString().slice(0, 10);
+        const out = await step(bucket, minute++);
+        expect(out).toMatchObject({ stage: "publish", done: false });
+        expect(objects.has(`${date}/manifest.json`)).toBe(false);
+        let last = out;
+        for (let i = 0; i < 200 && last.status === "step"; i++) last = await step(bucket, minute++);
+        expect(last).toMatchObject({ status: "published" });
+        expect(JSON.parse(await text(bucket, "work/state.json").catch(() => "null"))).toBeNull();
+      }
+    });
+
+    it("is given up when its steps die without an error, and a core pack never is", async () => {
+      const { bucket } = memoryBucket();
+      const { reads } = scripted(ROWS);
+      await drive(bucket, reads, T0, { start: true }, 1);
+      const dead = async (working: string) => {
+        const s = JSON.parse(await text(bucket, "work/state.json")) as Record<string, unknown>;
+        await bucket.put(
+          "work/state.json",
+          JSON.stringify({ ...s, working, attempts: ALONE_PACK_ATTEMPTS, last_error: undefined }),
+        );
+      };
+      const step = (i: number) =>
+        runNightlyStep({ db, bucket, now: () => new Date(T0.getTime() + i * 3_600_000), reads });
+      await dead("meetings");
+      expect(await step(1)).toMatchObject({ status: "step", stage: "collect" });
+      await dead("links");
+      await step(2);
+      const s = JSON.parse(await text(bucket, "work/state.json")) as { failed?: unknown };
+      expect(s.failed).toEqual([{ pack: "links", reason: "its steps never finished" }]);
+    });
+  });
+
+  it("collects a table a deploy added while the run was already packing", async () => {
+    const { bucket } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await drive(bucket, reads, T0, { start: true }, 3); // started, collected, one zip packed
+    const held = JSON.parse(await text(bucket, "work/state.json")) as {
+      stage: string;
+      tables: Record<string, unknown>;
+    };
+    expect(held.stage).toBe("pack");
+    delete held.tables["meeting_documents"];
+    await bucket.put("work/state.json", JSON.stringify(held));
+    const out = await drive(bucket, reads, new Date(T0.getTime() + LEASE_MS), { start: true });
+    expect(out.at(-1)).toMatchObject({ status: "published", files: NIGHTLY_FILE_NAMES.length - 1 });
+    const manifest = JSON.parse(await text(bucket, "2026-12-16/manifest.json")) as NightlyManifest;
+    const links = manifest.files.find((f) => f.pack === "links")!;
+    expect(links.tables.find((t) => t.table === "meeting_documents")?.rows).toBe(
+      ROWS.meeting_documents,
+    );
+  });
+
   it("keeps the run's state when a step fails, so the next one retries", async () => {
     const { bucket } = memoryBucket();
     let boom = true;
@@ -594,7 +932,11 @@ describe("failure and retry safety", { timeout: 30_000 }, () => {
     expect(objects.has("latest.json")).toBe(true);
     failIndex = false;
     const done = await runNightlyStep({ db, bucket, now: next, reads }, { start: true });
-    expect(done).toMatchObject({ status: "published", skipped: false, files: 8 });
+    expect(done).toMatchObject({
+      status: "published",
+      skipped: false,
+      files: NIGHTLY_FILE_NAMES.length - 1,
+    });
     for (const n of NIGHTLY_FILE_NAMES) expect(objects.has(`2026-12-16/${n}`)).toBe(true);
     expect(JSON.parse(await text(bucket, "index.json"))).toEqual({ dates: ["2026-12-16"] });
   });
@@ -708,7 +1050,40 @@ describe("nightlyStatus", () => {
     expect(await nightlyStatus(bucket)).toMatchObject({
       run: null,
       latest: { date: "2026-12-16" },
-      manifest_files: 8,
+      manifest_files: NIGHTLY_FILE_NAMES.length - 1,
+    });
+  });
+});
+
+describe("nightlyResult", () => {
+  it("says when nothing changed, when nothing was built and which packs were not rebuilt", async () => {
+    const { bucket } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    expect(await nightlyResult(bucket, T0)).toMatchObject({
+      status: "NOT BUILT TODAY",
+      problem: true,
+    });
+    await runNightlyStep({ db, bucket, now: () => T0, reads }, { start: true });
+    await drive(bucket, reads, new Date(T0.getTime() + 60_000));
+    const next = new Date(T0.getTime() + 86_400_000);
+    expect(await nightlyResult(bucket, next)).toEqual({
+      status: "NOT BUILT TODAY",
+      note: "see the logs; the files of 2026-12-16 are up",
+      problem: true,
+    });
+    await runNightlyStep({ db, bucket, now: () => next, reads }, { start: true, daily: true });
+    expect(await nightlyResult(bucket, next)).toEqual({
+      status: "nothing changed",
+      note: "the files of 2026-12-16 are up",
+      problem: false,
+    });
+    const m = JSON.parse(await text(bucket, "2026-12-16/manifest.json")) as NightlyManifest;
+    const not_rebuilt = [{ pack: "links", files_from: null }];
+    await bucket.put("2026-12-16/manifest.json", JSON.stringify({ ...m, not_rebuilt }));
+    expect(await nightlyResult(bucket, T0)).toEqual({
+      status: "published, with packs not rebuilt",
+      note: "links: no files",
+      problem: true,
     });
   });
 });

@@ -22,7 +22,8 @@ interface Row {
   minutes_url: string | null;
 }
 const ago = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
-const quiet = inCrosscheckQuietHours(new Date());
+// The script reads nothing in the quiet hours, nor in the 20 minutes before them (SEND_MINUTES).
+const quiet = [0, 10, 21].some((m) => inCrosscheckQuietHours(new Date(Date.now() + m * 60_000)));
 
 describe("packet-minutes.mjs", () => {
   let tree: ReturnType<typeof buildScriptTree>;

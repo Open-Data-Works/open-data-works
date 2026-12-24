@@ -82,7 +82,8 @@ const TEXT_SITES: Record<string, Site> = {
   "core/src/meetings-page.ts#storePageRows": { raw: { body: 1, title: 1 }, internal: LOADER },
   "core/src/meetings-page.ts#listPageExtractions": {
     raw: { body: 1, title: 1 },
-    internal: "read for the export's gate; the file has no body or title column (tested below)",
+    internal:
+      'shown through page-meeting-names.ts: as published, or screened in the "names" setting',
   },
   "core/src/meetings-stale.ts#governingStaleAggregateSql": {
     raw: { body: 3, title: 1 },
@@ -112,11 +113,15 @@ const TEXT_SITES: Record<string, Site> = {
     raw: { action: 1, body: 1, matter_file: 1, motion: 1, outcome_raw: 1, section: 1, title: 2 },
     internal: "finds other meetings that hold a removed name; answers ids",
   },
-  "core/src/takedowns.ts#textsOf": {
+  "core/src/takedowns.ts#siteTextsOf": {
+    raw: { body: 1, title: 1 },
+    internal: "the same for own-website rows",
+  },
+  "core/src/takedowns.ts#meetingTextsOf": {
     raw: {
       action: 1,
       body: 1,
-      label: 1,
+      label: 2,
       matter_file: 1,
       motion: 1,
       outcome_raw: 1,
@@ -139,10 +144,10 @@ describe("every read of platform text is known", () => {
   });
 });
 
-it("the page-extraction file has no meeting name (listPageExtractions reads one)", () => {
+it("the page-extraction file shows its board and link text under their own names", () => {
+  // Both go through page-meeting-names.ts (principal's ruling odw-show-and-label-2026-12-23).
   const names = V1_MEETING_PAGES.columns.map((c) => c.name);
-  expect(names).toContain("meeting_date");
-  expect(names.filter((n) => /title|body|label/.test(n))).toEqual([]);
+  expect(names.filter((n) => /title|body|label/.test(n))).toEqual(["body", "page_title"]);
 });
 
 describe("the scanner", () => {
