@@ -315,10 +315,10 @@ const anchorTags = (html: string) =>
 const bareHostOf = (url: string) => hostOf(url)?.replace(/^www\./, "") ?? null;
 
 /** Absolute http(s) URLs of a page's links, with their visible text (normalized). */
-function anchors(html: string, baseUrl: string): { url: URL; text: string }[] {
+function anchors(html: string, baseUrl: string, maxChars = 300_000): { url: URL; text: string }[] {
   const out: { url: URL; text: string }[] = [];
   const base = pageBaseUrl(html, null, baseUrl);
-  for (const m of anchorTags(html.slice(0, 300_000))) {
+  for (const m of anchorTags(html.slice(0, maxChars))) {
     const h = HREF_RE.exec(m[1] ?? "");
     const href = decodeEntities((h?.[1] ?? h?.[2] ?? h?.[3] ?? "").trim());
     if (!href) continue;
@@ -1214,6 +1214,58 @@ export function ownSiteNamed(
     if (site || address) return `${url.origin}/`;
   }
   return null;
+}
+
+/** A link on a hosted page that may lead to the government's own website (ownSiteLeads). */
+export interface OwnSiteLead {
+  url: string;
+  /** The link's words, normalized. */
+  text: string;
+  /** The words or the host say another kind of government ("City Website" for a town). */
+  otherKind: boolean;
+}
+
+/**
+ * Links on a page about the government that may be its own website, for a person to look at
+ * (scripts/own-website-scan.mjs). Wider than ownSiteNamed, which turns pages down by itself: any
+ * part of the page, a link whose words are only the government's name ("Town of Oakmere") when
+ * the host carries the name, and "City Website" or "Town Website" with any host. A link that only
+ * says "Website" to a host without the name is not one: county pages list every town's that way.
+ */
+export function ownSiteLeads(
+  gov: GovernmentIdentity,
+  html: string,
+  pageUrl: string,
+  forms: NameForms = nameForms(gov),
+): OwnSiteLead[] {
+  const host = bareHostOf(pageUrl);
+  const out = new Map<string, OwnSiteLead>();
+  for (const { url, text } of anchors(html, pageUrl, VISIBLE_TEXT_INPUT_MAX)) {
+    const to = bareHostOf(url.toString());
+    if (!to || !host || to === host || to.endsWith(`.${host}`)) continue;
+    if (url.port || !PUBLIC_HOST_RE.test(to)) continue;
+    if (COUNTY_HOST_RE.test(to) || SEARCH_HOSTS.test(to) || SOCIAL_HOSTS.test(to)) continue;
+    if (AGGREGATOR_HOSTS.test(to) || REFERENCE_HOSTS.test(to)) continue;
+    const words = [...forms.phrases, ...forms.names]
+      .flatMap((n) => [n, `${n.trimEnd()}s `])
+      .reduce((t, n) => t.split(n).join(" "), text)
+      .trim();
+    const named = hostNamesGovernment(gov, to, forms);
+    const site = SITE_WORDS_RE.test(` ${words.replace(/\s+/g, " ")} `);
+    const kind = (words.match(KIND_IN_TEXT_RE) ?? []).length > 0;
+    const address =
+      compact(text)
+        .replace(/^https?/, "")
+        .replace(/^www/, "") === compact(to);
+    const saysName = words !== text.trim();
+    // Below the homepage only when the words are the name and "website" (a site on WordPress.com).
+    if ((url.pathname.length > 1 || url.search) && !(site && saysName)) continue;
+    if (!(site && (named || saysName || kind)) && !(named && (address || words === ""))) continue;
+    if (out.has(to) || text.trim() === "") continue;
+    const otherKind = namesOtherKind(gov, words, to, forms.names);
+    out.set(to, { url: url.toString(), text: text.trim(), otherKind });
+  }
+  return [...out.values()];
 }
 
 /**
