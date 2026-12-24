@@ -5,6 +5,8 @@ const MIDDLE = /urban lot split|two[- ]unit development|missing middle|middle ho
 const PARKING = /(residential|housing|dwelling|off-?street|zoning|minimum) (\w+ )?parking (minimum|requirement|standard|ratio|regulation|reform|reduction)s?|parking (minimum|requirement|ratio|mandate)s?|(required )?minimum parking/i; // prettier-ignore
 const INCLUSIONARY = /below[- ]market[- ]rate|(on-site|required) affordable (housing|units)|affordable( housing)? set-?aside|set-?aside [^.;]{0,40}affordable|units affordable to|cash in lieu of units|\bin[- ]lieu (fees?|payments?)\b.*affordable (housing|units)|inclusionary|density bonus|affordable housing (ordinance|overlay|requirement|density|zoning|linkage|impact fee|standards)|mixed-income zoning|(housing|commercial) linkage fee/i; // prettier-ignore
 const STR = /(short|long)[- ]term rental|vacation rental/i;
+/** The words the label "rules, fees and taxes" stands on. */
+const STR_RULE = /ordinance|\brules?\b|regulat|\bfees?\b|\btax|\bcode\b|licens|permit|polic(y|ies)|\bcap\b|limit|moratori|by-?law|amend|chapter|article|require|registration|local law|proposed changes/i; // prettier-ignore
 const ELEMENT =
   /comprehensive housing plan|housing element|fair share plan|prohousing designation|housing production plan/i;
 const REWRITE = /(zoning|land development|unified development|development|land use) (code|ordinance|regulations|bylaw|by-law|resolution)s?( \([A-Z]+\))? (comprehensive )?(re-?write|overhaul|update|modernization|revision)|(comprehensive )?(re-?write|overhaul|update|modernization) (of|to) (the |its |our )?([\w']+ ){0,4}(zoning|land development|unified development) (code|ordinance|regulations|bylaw)|new (unified development|zoning) (code|ordinance)|comprehensive (rewrite|zoning (code|ordinance) (update|rewrite))/i; // prettier-ignore
@@ -19,6 +21,7 @@ const OFF_TOPIC =
 
 export const KINDS = {
   short_term_rentals: "Short-term rentals: rules, fees and taxes",
+  short_term_other: "Short-term rentals: no rule, fee or tax named in the record",
   accessory_units: "Accessory dwelling units",
   middle_housing: "Duplexes and other small multi-unit homes",
   parking: "Parking requirements",
@@ -52,7 +55,8 @@ export default {
   classify(title) {
     if (ONE_SITE.test(title) || OFF_TOPIC.test(title) || !RULE.test(title)) return null;
     const hit = (kind, re) => ({ kind, focus: re, detail: {} });
-    if (STR.test(title) && /short|vacation/i.test(title)) return hit("short_term_rentals", STR);
+    if (STR.test(title) && /short|vacation/i.test(title))
+      return hit(STR_RULE.test(title) ? "short_term_rentals" : "short_term_other", STR);
     if (ADU.test(title)) return hit("accessory_units", ADU);
     // Fewer parking spaces for duplexes is a parking rule: the first named is what it is about.
     const byParking = title.search(PARKING) >= 0 && title.search(PARKING) < title.search(MIDDLE);

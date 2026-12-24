@@ -11,21 +11,35 @@
     "seed": 24122405,
     "rows_to_draw_from": 222,
     "n": 120,
-    "right": 115,
-    "percent": 95.8,
-    "ci_low": 90.6,
-    "ci_high": 98.2,
+    "right": 101,
+    "percent": 84.2,
+    "ci_low": 76.6,
+    "ci_high": 89.6,
     "bar": 95,
-    "passed": true,
+    "passed": false,
     "private_names_found": 0,
     "wrong": {
       "im-0043": "outcome: minutes note records the committee approved supporting the request to form the Select Committee on ICE raids; should show outcome other (committee support), not 'no result recorded'",
       "im-0170": "quote: cut drops 'prohibit sharing', so the excerpt does not show this is a ban on sharing surveillance data for immigration enforcement; quote should include those words",
       "im-0211": "mask: a federal agency ([name withheld] and [name withheld], [name withheld]) is masked as [name withheld]; should show the agency name",
       "im-0238": "mask: federal agencies (ICE and CBP) and the phrase about constitutional rights are masked as [name withheld]; should show the title text",
-      "im-0230": "counted wrong later: a group's comment, not the government's own item"
+      "im-0230": "counted wrong later: a group's comment, not the government's own item",
+      "im-0045": "counted wrong later: the label was not named in the record",
+      "im-0065": "counted wrong later: the label was not named in the record",
+      "im-0067": "counted wrong later: the label was not named in the record",
+      "im-0086": "counted wrong later: the label was not named in the record",
+      "im-0090": "counted wrong later: the label was not named in the record",
+      "im-0102": "counted wrong later: the label was not named in the record",
+      "im-0108": "counted wrong later: the label was not named in the record",
+      "im-0111": "counted wrong later: the label was not named in the record",
+      "im-0123": "counted wrong later: the label was not named in the record",
+      "im-0125": "counted wrong later: the label was not named in the record",
+      "im-0172": "counted wrong later: the label was not named in the record",
+      "im-0228": "counted wrong later: the label was not named in the record",
+      "im-0234": "counted wrong later: the label was not named in the record",
+      "im-0244": "counted wrong later: the label was not named in the record"
     },
-    "data_sha256": "dfe204308235de926680f4bd06553d0c7d8577bd7ebd47ca731914150c4c90ab"
+    "data_sha256": "ace27e463c0cbf17f4f720eb4ab155eb3f1f0b02e263b4c78038f058f4726fd3"
   },
   "checked_ids": [
     "im-0001",
@@ -152,7 +166,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "d729c02b02aadafc6aa1d0187402f6d6ecd7d8124f42de10a7fc63f541e67c0a",
-    "to_sha256": "dfe204308235de926680f4bd06553d0c7d8577bd7ebd47ca731914150c4c90ab",
+    "to_sha256": "ace27e463c0cbf17f4f720eb4ab155eb3f1f0b02e263b4c78038f058f4726fd3",
     "right_before": 116,
     "rows": [
       {
@@ -207,6 +221,246 @@
         "why": "agencies were masked as names",
         "fields": [
           "quote"
+        ]
+      },
+      {
+        "row": "im-0011",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0033",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0045",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0046",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0065",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0067",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0079",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0081",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0085",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0086",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0087",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0089",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0090",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0091",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0093",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0097",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0099",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0102",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0103",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0105",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0108",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0111",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0122",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0123",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0125",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0172",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0186",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0228",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0234",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "im-0244",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
         ]
       }
     ]

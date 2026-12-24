@@ -5,7 +5,15 @@ export const COMMON_LIMITS = [
   "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates, and places cannot be compared.",
   "Only the title of each agenda item is searched, not the documents behind it.",
   "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
+  "We have not searched for items this list missed, so we do not know how many there are.",
 ];
+
+/** What a cell says when the record does not name the kind of item: a label is never a guess. */
+export const NOT_NAMED = "Kind of item not named in the record";
+const COMPANY =
+  /((([A-Z0-9][\w&.'’/-]*|of|and|the) ){0,7}[A-Z][\w&.'’-]+,? (\d+, )?)(LLC|L\.L\.C\b\.?|Inc\b\.?|LP\b|L\.P\.|Corp\b\.?|Company\b|Ltd\b)/g;
+/** The title without company names: "Sample Solar, LLC" does not say that a project is solar. */
+export const withoutCompanies = (title) => title.replace(COMPANY, " # ");
 
 const oneLine = (s) =>
   String(s ?? "")

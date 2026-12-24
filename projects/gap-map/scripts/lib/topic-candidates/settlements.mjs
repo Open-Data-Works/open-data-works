@@ -60,7 +60,7 @@ const CONTRACT =
 
 export const KINDS = {
   police_jail: "Police, sheriff or jail named in the title",
-  vehicle: "Vehicle accident",
+  vehicle: "Vehicle accident or vehicle liability claim",
   injury: "Injury or death",
   property: "Damage to property",
   contract: "Contract or construction dispute",

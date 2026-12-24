@@ -4,7 +4,7 @@
   "title": "Immigration enforcement: agreements and policies",
   "definition": "Agenda items whose title names an agreement with a federal immigration agency (such as a 287(g) agreement), money for immigration enforcement, or a local policy, resolution or report on it. Items about a person, appointments, legal aid and cultural events are left out.",
   "as_of": "2026-12-24",
-  "publishable": true,
+  "publishable": false,
   "searched": {
     "build_date": "2026-12-24",
     "files": {
@@ -28,7 +28,8 @@
     "limits": "Local policy on enforcement",
     "report": "Report or forum on contact with ICE",
     "position": "Resolution, letter or statement",
-    "discussion": "Presentation, report or discussion"
+    "discussion": "Presentation, report or discussion",
+    "not_named": "Kind of item not named in the record"
   },
   "detail_labels": {
     "recipient": "Recipient",
@@ -50,12 +51,13 @@
     "first_date": "2026-01-05",
     "last_date": "2026-12-18",
     "by_category": {
-      "limits": 77,
-      "discussion": 45,
-      "position": 32,
-      "agreement": 28,
-      "grant": 27,
-      "report": 11
+      "limits": 69,
+      "position": 39,
+      "discussion": 29,
+      "agreement": 27,
+      "grant": 25,
+      "not_named": 21,
+      "report": 10
     },
     "by_state": {
       "CA": 55,
@@ -97,13 +99,13 @@
     "with_amount": 11
   },
   "accuracy": {
-    "data_sha256": "dfe204308235de926680f4bd06553d0c7d8577bd7ebd47ca731914150c4c90ab",
+    "data_sha256": "ace27e463c0cbf17f4f720eb4ab155eb3f1f0b02e263b4c78038f058f4726fd3",
     "checked_at": "2026-12-24",
     "seed": 24122405,
     "n": 120,
-    "right": 115,
-    "ci_low": 90.6,
-    "ci_high": 98.2,
+    "right": 101,
+    "ci_low": 76.6,
+    "ci_high": 89.6,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -113,8 +115,8 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 115 right. The first reading of 249 rows found 56 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
-    "passed": true
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 101 right. The first reading of 249 rows found 56 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "passed": false
   },
   "missed": null,
   "limits": [
@@ -124,6 +126,7 @@
     "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates, and places cannot be compared.",
     "Only the title of each agenda item is searched, not the documents behind it.",
     "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
+    "We have not searched for items this list missed, so we do not know how many there are.",
     "Known rows on this topic that are not shown: 1 (1: did not hold up against the record, or could not be read clearly).",
     "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
   ],

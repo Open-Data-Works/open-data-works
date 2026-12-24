@@ -1,3 +1,5 @@
+import { NOT_NAMED } from "./steps.mjs";
+
 // Topic 3: a local government's own use of artificial intelligence.
 const PLAIN = /artificial intelligence|\bgenerative (AI|artificial)|\bgen ?AI\b|chat ?gpt|chat ?bots?\b|machine learning|facial recognition|large language model|automated decision/i; // prettier-ignore
 // The letters AI, not a person's initials, a firm's name or a bridge.
@@ -11,11 +13,19 @@ const POLICY =
 const BUY =
   /\b(agreements?|contracts?|purchas\w+|procure\w*|subscriptions?|renewals?|licens\w+|award|amendment|SaaS|software|platform|pilot|enablement|implementation|memorandum of understanding|funding|quote|proposal|in the amount of|not[- ]to[- ]exceed|grant|enhancements|chatbot|axon)\b/i;
 
+/** The words each kind's label stands on: without them the title does not name the kind. */
+const NAMED = {
+  policy: /polic(y|ies)|strateg|\brules?\b|ordinance|\bbill\b|guideline|governance|framework|code of ethics|regulat|prohibit|\bSOG\b/i,
+  purchase: /agreement|contract|purchas|procure|subscription|pilot|\bgrant(s|ed)?\b|\bbid\b|renewal|licen[sc]|memorandum of understanding/i,
+  discussion: /(?<!\bas )discuss|\bpresent(ation|ed|ing)?\b|\breports?\b|training|\bcourse\b|\bupdates?\b|overview|workshop|(?<!requiring board )\breview\b/i,
+}; // prettier-ignore
+
 export const KINDS = {
   policy: "Policy, rules or strategy",
   purchase: "Contract, purchase, grant or pilot",
   board: "AI board or committee",
   discussion: "Presentation, report, training or discussion",
+  not_named: NOT_NAMED,
 };
 
 export default {
@@ -63,6 +73,7 @@ export default {
             : POLICY.test(title)
               ? "policy"
               : "discussion";
-    return { kind, focus, detail: {} };
+    const named = (k) => !NAMED[k] || NAMED[k].test(title);
+    return { kind: [kind, "discussion"].find(named) ?? "not_named", focus, detail: {} };
   },
 };

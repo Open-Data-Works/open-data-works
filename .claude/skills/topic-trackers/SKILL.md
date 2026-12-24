@@ -33,6 +33,9 @@ An entry in `topics.json` with `rules` takes its title, kinds, limits and page t
 
 - Change what is on the topic in the module, and what counts as a step in `steps.mjs` there, with a
   test on invented names in `core/src/__tests__/topic-rules.test.ts`. One odd title is a hand line.
+- **Every label is named in the record, or the cell says it is not** (`NOT_NAMED`, `NAMED` in each module).
+  A company's name is no evidence (`withoutCompanies`), and no kind is a fallback. Tell the readers and the
+  blind checkers this rule in words: in December 2026 they were not told, and passed about 100 guessed labels.
 - An amount is given only when the quote shows every amount in the title.
 - `"titles": "published_only"` (settlements): the titles name private people and the name screen misses
   about a third of them, so no file here holds anything made from a title, not even a hash:

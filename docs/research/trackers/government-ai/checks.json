@@ -11,20 +11,29 @@
     "seed": 24122401,
     "rows_to_draw_from": 252,
     "n": 120,
-    "right": 116,
-    "percent": 96.7,
-    "ci_low": 91.7,
-    "ci_high": 98.7,
+    "right": 107,
+    "percent": 89.2,
+    "ci_low": 82.3,
+    "ci_high": 93.6,
     "bar": 95,
-    "passed": true,
+    "passed": false,
     "private_names_found": 0,
     "wrong": {
       "ai-0002": "mask: \"Purchasing Dept.\" (a city department) is masked as a person; the quote should read \"submitted by [name withheld], Purchasing Dept.\"",
       "ai-0189": "outcome: the council approved it with the consent agenda (vote 4 to 0); should be passed, not other \"so moved\"",
       "ai-0191": "mask: \"[name withheld]\" is masked as a name; should read \"(AI) Strategy and [name withheld] Discussion regarding One Coppell\"",
-      "ai-0230": "counted wrong later: a job title was masked as a name"
+      "ai-0230": "counted wrong later: a job title was masked as a name",
+      "ai-0043": "counted wrong later: the label was not named in the record",
+      "ai-0092": "counted wrong later: the label was not named in the record",
+      "ai-0098": "counted wrong later: the label was not named in the record",
+      "ai-0115": "counted wrong later: the label was not named in the record",
+      "ai-0135": "counted wrong later: the label was not named in the record",
+      "ai-0139": "counted wrong later: the label was not named in the record",
+      "ai-0160": "counted wrong later: the label was not named in the record",
+      "ai-0213": "counted wrong later: the label was not named in the record",
+      "ai-0246": "counted wrong later: the label was not named in the record"
     },
-    "data_sha256": "570a8947417e31587063ab2944f91b9decef077ae107a6316295583877ce79cb"
+    "data_sha256": "9f2abb5cd801b4e56794c78811419046670af9e95aaa2816c50b365772d5b23e"
   },
   "checked_ids": [
     "ai-0002",
@@ -151,7 +160,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "dd9a851e2599280ec6767ad802e3be2119486fd17363cdc34f521758baed0af2",
-    "to_sha256": "570a8947417e31587063ab2944f91b9decef077ae107a6316295583877ce79cb",
+    "to_sha256": "9f2abb5cd801b4e56794c78811419046670af9e95aaa2816c50b365772d5b23e",
     "right_before": 117,
     "rows": [
       {
@@ -192,6 +201,222 @@
         "why": "a job title was masked as a name",
         "fields": [
           "quote"
+        ]
+      },
+      {
+        "row": "ai-0043",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0046",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0048",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0079",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0092",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0098",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0115",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0132",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0135",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0139",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0140",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0145",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0156",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0157",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0160",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0169",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0171",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0184",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0206",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0208",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0210",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0213",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0233",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0237",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0245",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0246",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ai-0260",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
         ]
       }
     ]

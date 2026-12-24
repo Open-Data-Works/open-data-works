@@ -4,7 +4,7 @@
   "title": "Where energy projects go",
   "definition": "Agenda items whose title names solar, wind, battery storage or electric transmission lines as something to be sited: moratoria, zoning rules, and named projects. A government's own panels, power purchases and equipment contracts are left out.",
   "as_of": "2026-12-24",
-  "publishable": true,
+  "publishable": false,
   "searched": {
     "build_date": "2026-12-24",
     "files": {
@@ -27,7 +27,8 @@
     "rules": "Zoning or siting rules",
     "project": "Project: review, permit or agreement",
     "position": "Position on state rules or an outside project",
-    "discussion": "Presentation, report or discussion"
+    "discussion": "Presentation, report or discussion",
+    "not_named": "Kind of item not named in the record"
   },
   "detail_labels": {
     "recipient": "Recipient",
@@ -50,11 +51,12 @@
     "first_date": "2026-01-05",
     "last_date": "2026-12-22",
     "by_category": {
-      "project": 134,
-      "rules": 64,
+      "project": 135,
+      "rules": 61,
       "moratorium": 36,
-      "position": 15,
-      "discussion": 13
+      "position": 14,
+      "discussion": 10,
+      "not_named": 6
     },
     "by_state": {
       "NY": 47,
@@ -100,13 +102,13 @@
     "with_amount": 4
   },
   "accuracy": {
-    "data_sha256": "9f6ed34b3c2d3ede5fd63f82f6c6ccb08730248244e2230a32f8bd3133a4a96c",
+    "data_sha256": "4ecbc4e3d2c333f03daac6b223b2dfcf5491dab520c7c39d1caa7b5ec3fe48bd",
     "checked_at": "2026-12-24",
     "seed": 24122404,
     "n": 120,
-    "right": 117,
-    "ci_low": 92.9,
-    "ci_high": 99.1,
+    "right": 106,
+    "ci_low": 81.4,
+    "ci_high": 92.9,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -116,17 +118,18 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 117 right. The first reading of 287 rows found 48 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
-    "passed": true
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 106 right. The first reading of 287 rows found 48 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "passed": false
   },
   "missed": null,
   "limits": [
     "A project listed only under a company or a case number, without the words solar, wind, battery or transmission, is missed.",
-    "For some projects the title names the technology only in the company's name, such as \"Sample Solar LLC\". We show it as the title gives it.",
+    "For some projects the only sign of the technology is the company's name, such as \"Sample Solar LLC\". We then say that the technology is not named in the record.",
     "A vote on a road use or easement agreement is not approval of the project itself.",
     "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates, and places cannot be compared.",
     "Only the title of each agenda item is searched, not the documents behind it.",
     "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
+    "We have not searched for items this list missed, so we do not know how many there are.",
     "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
   ],
   "reviewed_names": [

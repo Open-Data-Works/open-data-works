@@ -126,6 +126,7 @@
     "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates, and places cannot be compared.",
     "Only the title of each agenda item is searched, not the documents behind it.",
     "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
+    "We have not searched for items this list missed, so we do not know how many there are.",
     "Known rows on this topic that are not shown: 4 (4: did not hold up against the record, or could not be read clearly).",
     "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
   ],

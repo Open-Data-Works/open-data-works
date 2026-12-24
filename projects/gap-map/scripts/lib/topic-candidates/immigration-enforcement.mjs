@@ -1,3 +1,5 @@
+import { NOT_NAMED } from "./steps.mjs";
+
 // Topic 5: agreements with, and policies on, immigration enforcement. Never a person: an item about
 // somebody who was detained, or an appointment, is left out.
 const G287 = /287 ?\(? ?g\b/i;
@@ -15,6 +17,19 @@ const REPORT = /truth act|transparent review of unjust|community forum|public fo
 const POSITION =
   /\b(resolution|letter|support(ing)?|oppos\w+|condemn\w*|urg(e|ing)|calling|demand\w*|affirm\w*|express\w*|statement|position|legislation|house bill|senate bill|\bact\b)\b/i;
 
+/** The words each kind's label stands on: without them the title does not name the kind. */
+const NAMED = {
+  agreement: /agreement|memorand|\bMO[AU]\b|contract/i,
+  grant: /\bgrants?\b|fund|stipend|money|appropriat|revenue|budget/i,
+  limits: /polic(y|ies)|ordinance|prohibit|restrict|\blimit|\blaw\b|by-?law|sanctuary|(municipal|administrative) code|regulations/i,
+  report: /\breports?\b|forum/i,
+  position: /resolution|letter|statement|position|\burg(e|ing)\b|support|oppos|condemn|denounc|express/i,
+  discussion: /discuss|\bpresentation|\breports?\b|\bupdates?\b|overview|workshop/i,
+}; // prettier-ignore
+/** "Resolution requesting the discontinuance of ..." asks for a policy; it is not one. */
+const ASKS_IN_A_RESOLUTION =
+  /\bresolution (requesting the discontinuance|clarifying the communication)\b/i;
+
 export const KINDS = {
   agreement: "Agreement with a federal immigration agency",
   grant: "Grant or money for enforcement",
@@ -22,6 +37,7 @@ export const KINDS = {
   report: "Report or forum on contact with ICE",
   position: "Resolution, letter or statement",
   discussion: "Presentation, report or discussion",
+  not_named: NOT_NAMED,
 };
 
 export default {
@@ -66,6 +82,8 @@ export default {
                 : POSITION.test(title)
                   ? "position"
                   : "discussion";
-    return { kind, focus, detail: {} };
+    const first = kind === "limits" && ASKS_IN_A_RESOLUTION.test(title) ? "position" : kind;
+    const named = [first, "discussion"].find((k) => NAMED[k].test(title));
+    return { kind: named ?? "not_named", focus, detail: {} };
   },
 };

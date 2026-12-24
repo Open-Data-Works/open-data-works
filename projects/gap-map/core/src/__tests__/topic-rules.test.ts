@@ -137,7 +137,44 @@ describe("what each topic takes", () => {
     }
     const prefixes = [...TOPICS.values(), ...config.topics.filter((y: any) => !y.rules)].map((x: any) => x.prefix); // prettier-ignore
     expect(new Set(prefixes).size).toBe(config.topics.length);
-    expect(COMMON_LIMITS.length).toBe(3);
+    expect(COMMON_LIMITS.length).toBe(4);
+  });
+});
+
+describe("a label is named in the record, or the cell says it is not", () => {
+  const call = (id: string, title: string) => TOPICS.get(id).classify(title);
+
+  it.each([
+    ["government-ai", "State of AI in Example County", "not_named"],
+    ["government-ai", "City Website Chatbot and AI Voice Assistant", "not_named"],
+    ["government-ai", "Presentation on AI tools", "discussion"],
+    ["government-ai", "Budget allocation for an AI project, as discussed at the work session", "not_named"], // prettier-ignore
+    ["government-ai", "Agreement with Example Inc. for AI software", "purchase"],
+    ["immigration-enforcement", "Communication regarding ICE", "not_named"],
+    ["immigration-enforcement", "Update on immigration enforcement", "discussion"],
+    ["immigration-enforcement", "Resolution requesting the discontinuance of collaboration with federal immigration enforcement", "position"], // prettier-ignore
+    ["energy-siting", "Set Public Hearing - Battery Energy Storage Systems (BESS)", "not_named"],
+    ["energy-siting", "Battery Energy Storage Systems work session", "discussion"],
+    ["housing-zoning", "Short-Term Rental Discussion", "short_term_other"],
+    ["housing-zoning", "Short-Term Rental Ordinance", "short_term_rentals"],
+  ])("%s: %s", (id, title, kind) => {
+    expect(call(id, title).kind).toBe(kind);
+  });
+
+  it("does not take a technology from a company's name", () => {
+    const technology = (title: string) => call("energy-siting", title).detail.technology;
+    const none = "not named in the record";
+    expect(technology("Road Use Agreement with Example Solar Farm, LLC")).toBe(none);
+    expect(technology("Road Use Agreement with EX Sample Solar LLC / EX Sample BESS LLC")).toBe(none); // prettier-ignore
+    expect(technology("Special use permit for a solar farm by Example Energy, LLC")).toBe("Solar");
+    expect(technology("Special use permit for the Sample BESS by Example Solar, LLC")).toBe("Battery storage"); // prettier-ignore
+  });
+  it("leaves an unnamed technology out of the row's heading", () => {
+    const [row] = build({ ...TOPICS.get("energy-siting"), step_of: stepBeyond, advises }, [
+      item({ title: "Road Use Agreement with Example Solar Farm, LLC" }),
+    ]);
+    expect(row.detail.technology).toBe("not named in the record");
+    expect(row.title).toBe("Project: review, permit or agreement");
   });
 });
 

@@ -24,7 +24,7 @@
   },
   "categories": {
     "police_jail": "Police, sheriff or jail named in the title",
-    "vehicle": "Vehicle accident",
+    "vehicle": "Vehicle accident or vehicle liability claim",
     "injury": "Injury or death",
     "property": "Damage to property",
     "contract": "Contract or construction dispute",
@@ -103,13 +103,13 @@
     "with_amount": 203
   },
   "accuracy": {
-    "data_sha256": "53e6e1de2668a051d9dc9b1ce080c5ab9a79d65f91aa0c3d26bf8d4e3b6c14de",
+    "data_sha256": "14a9899ac1d0264ed78f36dd74ffcdfbfd16b4041142df40548d5d5805a5d59f",
     "checked_at": "2026-12-24",
     "seed": 24122406,
     "n": 120,
-    "right": 120,
-    "ci_low": 96.9,
-    "ci_high": 100,
+    "right": 118,
+    "ci_low": 94.1,
+    "ci_high": 99.5,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -118,7 +118,7 @@
       "the quote, word for word",
       "the link to the record"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 120 right. The first reading of 455 rows found 35 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ.",
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 118 right. The first reading of 455 rows found 35 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
     "passed": true
   },
   "missed": null,
@@ -131,6 +131,7 @@
     "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates, and places cannot be compared.",
     "Only the title of each agenda item is searched, not the documents behind it.",
     "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
+    "We have not searched for items this list missed, so we do not know how many there are.",
     "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
   ],
   "reviewed_names": []

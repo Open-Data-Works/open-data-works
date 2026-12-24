@@ -11,15 +11,18 @@
     "seed": 24122406,
     "rows_to_draw_from": 426,
     "n": 120,
-    "right": 120,
-    "percent": 100,
-    "ci_low": 96.9,
-    "ci_high": 100,
+    "right": 118,
+    "percent": 98.3,
+    "ci_low": 94.1,
+    "ci_high": 99.5,
     "bar": 95,
     "passed": true,
     "private_names_found": 0,
-    "wrong": {},
-    "data_sha256": "53e6e1de2668a051d9dc9b1ce080c5ab9a79d65f91aa0c3d26bf8d4e3b6c14de"
+    "wrong": {
+      "se-0090": "counted wrong later: wrong_kind",
+      "se-0304": "counted wrong later: wrong_kind"
+    },
+    "data_sha256": "14a9899ac1d0264ed78f36dd74ffcdfbfd16b4041142df40548d5d5805a5d59f"
   },
   "checked_ids": [
     "se-0002",
@@ -142,5 +145,93 @@
     "se-0448",
     "se-0450",
     "se-0452"
-  ]
+  ],
+  "corrected_after": {
+    "on": "2026-12-24",
+    "from_sha256": "53e6e1de2668a051d9dc9b1ce080c5ab9a79d65f91aa0c3d26bf8d4e3b6c14de",
+    "to_sha256": "14a9899ac1d0264ed78f36dd74ffcdfbfd16b4041142df40548d5d5805a5d59f",
+    "right_before": 120,
+    "rows": [
+      {
+        "row": "se-0090",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0092",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0114",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0132",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0145",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0297",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0304",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0455",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      }
+    ]
+  }
 }

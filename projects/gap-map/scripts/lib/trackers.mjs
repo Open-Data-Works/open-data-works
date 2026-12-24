@@ -1549,6 +1549,10 @@ export function pastRowsByText(previous) {
   };
 }
 
+/** "Solar: zoning or siting rules"; the kind alone where the record names no technology. */
+const withTechnology = (technology, label) =>
+  technology && !/^not named/.test(technology) ? `${technology}: ${label.toLowerCase()}` : label;
+
 /**
  * The kept items of a topic as rows, one per matter and government. `stored(item)` gives the
  * stored answer's {sha256, source_url, text}, or null when it could not be read. `mask` (core's
@@ -1756,7 +1760,7 @@ export function buildRows(topic, options) {
       body: oneLine(m.meeting.body) || null,
       platform: m.platform,
       category,
-      title: facts.technology ? `${facts.technology}: ${label.toLowerCase()}` : label,
+      title: withTechnology(facts.technology, label),
       detail: { ...Object.fromEntries(Object.entries(olds[0]?.detail ?? {}).filter(([d]) => ["recipient", "settlement_share", "jobs", ...(manyTerms(said) ? [] : ["term"])].includes(d))), ...facts }, // prettier-ignore
       outcome,
       outcome_text: consent && !consent.approved ? ON_CONSENT : (focusQuote(unvoted ? "" : action, [], 120) + note + counted).replace(topic.classify ? /^; / : /$^/, "") || null, // prettier-ignore
@@ -1818,7 +1822,7 @@ export function buildRows(topic, options) {
     if (out.outcome !== "passed" && !read.category) out.category = topic.undecided?.[out.category] ?? out.category; // prettier-ignore
     const [was, now] = [topic.categories[r.category], topic.categories[out.category]];
     if (was !== now && out.title === r.title)
-      out.title = out.detail.technology ? `${out.detail.technology}: ${now.toLowerCase()}` : now;
+      out.title = withTechnology(out.detail.technology, now);
     return out;
   };
   for (const [i, r] of rows.entries()) if (topic.read_outcomes?.[r.id]) rows[i] = readByHand(r);

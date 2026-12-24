@@ -11,17 +11,18 @@
     "seed": 24122402,
     "rows_to_draw_from": 935,
     "n": 120,
-    "right": 119,
-    "percent": 99.2,
-    "ci_low": 95.4,
-    "ci_high": 99.9,
+    "right": 118,
+    "percent": 98.3,
+    "ci_low": 94.1,
+    "ci_high": 99.5,
     "bar": 95,
     "passed": true,
     "private_names_found": 0,
     "wrong": {
-      "hz-0438": "outcome: the 16-0 vote was on a zoning commission recommendation to be folded into one consolidated ordinance presented in September, effective date undetermined; should say a step (approved for the consolidated draft, not yet adopted), not a bare 'approve'"
+      "hz-0438": "outcome: the 16-0 vote was on a zoning commission recommendation to be folded into one consolidated ordinance presented in September, effective date undetermined; should say a step (approved for the consolidated draft, not yet adopted), not a bare 'approve'",
+      "hz-0907": "counted wrong later: the label was not named in the record"
     },
-    "data_sha256": "d2b2afd39de4ce1fd197ff5b74048bb14c714837d2bef6d6e725dae5983ec203"
+    "data_sha256": "e409a2613c6202b764023368574e7d692ec2a6c3c2ae37da3d3cdfa13b8d7d5b"
   },
   "checked_ids": [
     "hz-0002",
@@ -148,7 +149,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "098d5d080f8b5e5749ae5c9a6a2324d10c3213b04b74bbe9be70eaff7cc4c743",
-    "to_sha256": "d2b2afd39de4ce1fd197ff5b74048bb14c714837d2bef6d6e725dae5983ec203",
+    "to_sha256": "e409a2613c6202b764023368574e7d692ec2a6c3c2ae37da3d3cdfa13b8d7d5b",
     "right_before": 119,
     "rows": [
       {
@@ -172,6 +173,198 @@
           "outcome": "other",
           "outcome_text": "adopt (the record does not say if this was the final reading)"
         }
+      },
+      {
+        "row": "hz-0003",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0034",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0267",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0341",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0350",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0351",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0371",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0419",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0530",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0531",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0556",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0557",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0579",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0702",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0703",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0733",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0783",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0825",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0826",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0832",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0865",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0907",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0943",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "hz-0959",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
       }
     ]
   }

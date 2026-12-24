@@ -11,19 +11,30 @@
     "seed": 24122404,
     "rows_to_draw_from": 266,
     "n": 120,
-    "right": 117,
-    "percent": 97.5,
-    "ci_low": 92.9,
-    "ci_high": 99.1,
+    "right": 106,
+    "percent": 88.3,
+    "ci_low": 81.4,
+    "ci_high": 92.9,
     "bar": 95,
-    "passed": true,
+    "passed": false,
     "private_names_found": 0,
     "wrong": {
       "es-0065": "wrong_kind: a height variance for one property's solar system is a project permit, not zoning or siting rules; should be Project: review, permit or agreement",
       "es-0174": "wrong_kind: setting a public hearing on a proposed battery storage local law is a step on zoning rules, not a presentation, report or discussion; should be Zoning or siting rules",
-      "es-0253": "off_topic: ordinance sets setbacks from electric transmission lines (and covers self storage); it does not site lines; should not be listed"
+      "es-0253": "off_topic: ordinance sets setbacks from electric transmission lines (and covers self storage); it does not site lines; should not be listed",
+      "es-0055": "counted wrong later: the label was not named in the record",
+      "es-0080": "counted wrong later: the technology stood only in a company's name",
+      "es-0086": "counted wrong later: the label was not named in the record",
+      "es-0104": "counted wrong later: the label was not named in the record",
+      "es-0113": "counted wrong later: the technology stood only in a company's name",
+      "es-0121": "counted wrong later: the technology stood only in a company's name",
+      "es-0172": "counted wrong later: the technology stood only in a company's name",
+      "es-0240": "counted wrong later: the technology stood only in a company's name",
+      "es-0242": "counted wrong later: the technology stood only in a company's name",
+      "es-0244": "counted wrong later: the technology stood only in a company's name",
+      "es-0246": "counted wrong later: the technology stood only in a company's name"
     },
-    "data_sha256": "9f6ed34b3c2d3ede5fd63f82f6c6ccb08730248244e2230a32f8bd3133a4a96c"
+    "data_sha256": "4ecbc4e3d2c333f03daac6b223b2dfcf5491dab520c7c39d1caa7b5ec3fe48bd"
   },
   "checked_ids": [
     "es-0004",
@@ -150,7 +161,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "1caaa352f4b6711a4796b15804ef143f649e9cd27592bc84a383f46e42805261",
-    "to_sha256": "9f6ed34b3c2d3ede5fd63f82f6c6ccb08730248244e2230a32f8bd3133a4a96c",
+    "to_sha256": "4ecbc4e3d2c333f03daac6b223b2dfcf5491dab520c7c39d1caa7b5ec3fe48bd",
     "right_before": 117,
     "rows": [
       {
@@ -196,6 +207,190 @@
         "row": "es-0254",
         "why": "setbacks for other buildings, not siting",
         "change": "taken out"
+      },
+      {
+        "row": "es-0015",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0033",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "es-0055",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "es-0064",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0066",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0077",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0079",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0080",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0083",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0086",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "es-0104",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "es-0107",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0108",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "es-0113",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0118",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "es-0121",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0172",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0219",
+        "why": "the label was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "es-0240",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0242",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0244",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0245",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
+      },
+      {
+        "row": "es-0246",
+        "why": "the technology stood only in a company's name",
+        "fields": [
+          "title",
+          "detail"
+        ]
       }
     ]
   }

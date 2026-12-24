@@ -1,3 +1,5 @@
+import { NOT_NAMED, withoutCompanies } from "./steps.mjs";
+
 // Topic 4: where solar, wind, batteries and power lines may go. A government's own rooftop panels,
 // power purchases and equipment are not siting; "transmission" is often a water main.
 const SOLAR = /\bsolar\b|photovoltaic|agrivoltaic/i;
@@ -30,12 +32,21 @@ const PROJECT =
 const SITE =
   /^(\d+ )?(?!(solar|battery|wind|energy|the|new|proposed|commercial|discuss\w*|local|review|update)\b)[a-z]+( [a-z]+)? (solar|battery|wind|BESS)\b/i;
 
+/** The words each kind's label stands on: without them the title does not name the kind. */
+const NAMED = {
+  rules: /zoning|siting|ordinance|\bORD-\d|\bcode\b|regulat|\brules?\b|by-?law|local law|standards|text amendment|land use element|\bpolicy\b/i,
+  position: /oppos|support|letter|position|comment|\burg(e|ing)\b|interven|lobby|complaint/i,
+  discussion: /discuss|presentation|\breports?\b|\bupdates?\b|overview|work ?(shop|session)/i,
+}; // prettier-ignore
+const NO_TECHNOLOGY = "not named in the record";
+
 export const KINDS = {
   moratorium: "Moratorium",
   rules: "Zoning or siting rules",
   project: "Project: review, permit or agreement",
   position: "Position on state rules or an outside project",
   discussion: "Presentation, report or discussion",
+  not_named: NOT_NAMED,
 };
 
 export default {
@@ -55,7 +66,7 @@ export default {
   detail_labels: { technology: "Technology" },
   limits: [
     "A project listed only under a company or a case number, without the words solar, wind, battery or transmission, is missed.",
-    'For some projects the title names the technology only in the company\'s name, such as "Sample Solar LLC". We show it as the title gives it.',
+    'For some projects the only sign of the technology is the company\'s name, such as "Sample Solar LLC". We then say that the technology is not named in the record.',
     "A vote on a road use or easement agreement is not approval of the project itself.",
   ],
   // An assessment appeal is about a tax value, not a site.
@@ -73,7 +84,9 @@ export default {
     if (!found.length || /\bminutes\b/i.test(title)) return null;
     const permitted = PERMITTED.test(title);
     if (OWN_USE.test(title) && !permitted) return null;
-    const detail = { technology: found.map(([n]) => n).join("; ") };
+    const said = withoutCompanies(covers);
+    const technology = found.filter(([, re]) => re.test(said) || /agrivoltaic/i.test(said));
+    const detail = { technology: technology.map(([n]) => n).join("; ") || NO_TECHNOLOGY };
     const focus = MORATORIUM.test(title) ? MORATORIUM : found[0][1];
     const kind = MORATORIUM.test(title)
       ? "moratorium"
@@ -89,6 +102,8 @@ export default {
     // A bare "solar update" is as likely about the government's own roof as about siting.
     const bare = kind === "discussion" || kind === "project";
     if (bare && !SITING.test(title)) return null;
-    return { kind, focus, detail };
+    const other = kind === "position" && /\bproject\b/i.test(title) ? "project" : "discussion";
+    const named = [kind, other].find((k) => !NAMED[k] || NAMED[k].test(title));
+    return { kind: named ?? "not_named", focus, detail };
   },
 };

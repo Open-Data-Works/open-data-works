@@ -4,7 +4,7 @@
   "title": "Local governments' use of AI",
   "definition": "Agenda items whose title names artificial intelligence as something the government itself uses, buys, limits or studies: AI policies, contracts for AI tools, facial recognition, and staff presentations. Data centers, school and youth programs and items where AI is only part of a company's name are left out.",
   "as_of": "2026-12-24",
-  "publishable": true,
+  "publishable": false,
   "searched": {
     "build_date": "2026-12-24",
     "files": {
@@ -26,7 +26,8 @@
     "policy": "Policy, rules or strategy",
     "purchase": "Contract, purchase, grant or pilot",
     "board": "AI board or committee",
-    "discussion": "Presentation, report, training or discussion"
+    "discussion": "Presentation, report, training or discussion",
+    "not_named": "Kind of item not named in the record"
   },
   "detail_labels": {
     "recipient": "Recipient",
@@ -48,9 +49,10 @@
     "first_date": "2026-01-05",
     "last_date": "2026-12-15",
     "by_category": {
-      "policy": 97,
-      "purchase": 84,
-      "discussion": 66,
+      "policy": 96,
+      "purchase": 74,
+      "discussion": 53,
+      "not_named": 24,
       "board": 5
     },
     "by_state": {
@@ -102,13 +104,13 @@
     "with_amount": 43
   },
   "accuracy": {
-    "data_sha256": "570a8947417e31587063ab2944f91b9decef077ae107a6316295583877ce79cb",
+    "data_sha256": "9f2abb5cd801b4e56794c78811419046670af9e95aaa2816c50b365772d5b23e",
     "checked_at": "2026-12-24",
     "seed": 24122401,
     "n": 120,
-    "right": 116,
-    "ci_low": 91.7,
-    "ci_high": 98.7,
+    "right": 107,
+    "ci_low": 82.3,
+    "ci_high": 93.6,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -118,8 +120,8 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 116 right. The first reading of 261 rows found 33 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
-    "passed": true
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 107 right. The first reading of 261 rows found 33 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "passed": false
   },
   "missed": null,
   "limits": [
@@ -129,6 +131,7 @@
     "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates, and places cannot be compared.",
     "Only the title of each agenda item is searched, not the documents behind it.",
     "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
+    "We have not searched for items this list missed, so we do not know how many there are.",
     "Known rows on this topic that are not shown: 2 (2: did not hold up against the record, or could not be read clearly).",
     "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
   ],
