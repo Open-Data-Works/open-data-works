@@ -901,6 +901,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "opioid_payments", word: "opioid payments" },
   { section: "voter_turnout", word: "voting" },
   { section: "public_libraries", word: "libraries" },
+  { section: "electric_utility", word: "electricity" },
 ];
 
 /**
@@ -1612,6 +1613,46 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         description:
           "People in the library's legal service area, by the state library agency. It can differ from this government's population. Empty when several libraries are added up, because they can serve the same people.",
       },
+    ],
+  },
+  {
+    id: "electric_utility",
+    title: "Electric utility",
+    columns: [
+      { name: "utility", description: "The utility's name in the federal survey." },
+      { name: "year", description: "Calendar year." },
+      {
+        name: "customers",
+        description:
+          "Customers who buy power from it: homes, businesses and others, inside and outside the place. A missing number is empty, not 0; a 0 is what the file says.",
+      },
+      {
+        name: "home_customers",
+        description:
+          "Of those, homes. Empty for small utilities, which file a short form without it.",
+      },
+      {
+        name: "home_bill_usd_month",
+        description:
+          "Average electric bill of a home per month, dollars, worked out from the utility's yearly totals: what homes paid, divided by the number of homes and by 12.",
+      },
+      {
+        name: "home_cents_per_kwh",
+        description: "What homes paid per kilowatt-hour on average, cents, fixed charges included.",
+      },
+      {
+        name: "all_cents_per_kwh",
+        description:
+          "What all customers paid per kilowatt-hour on average, cents. Large businesses often pay less, so do not compare it with home_cents_per_kwh. Empty when some customers buy only the power and another company bills for delivery.",
+      },
+      { name: "power_sold_mwh", description: "Power sold in the year, megawatt-hours." },
+      { name: "power_sales_usd", description: "What customers paid for power, dollars." },
+      {
+        name: "minutes_without_power",
+        description:
+          "Minutes the average customer was without power in the year, major storms counted (SAIDI), as the utility reports it. Empty when not reported or when the report contradicts itself.",
+      },
+      { name: "short_form", description: "yes when it filed the short form for small utilities." },
     ],
   },
 ];

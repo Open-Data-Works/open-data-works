@@ -2124,6 +2124,16 @@ export {
   parseHudRows,
 } from "./hud-allocations.js";
 export type { HudBundle } from "./hud-allocations.js";
+// City-owned electric utilities, form EIA-861 (scripts/load-electric.mjs).
+export {
+  ELECTRIC_FILE_URL,
+  ELECTRIC_SOURCE,
+  ELECTRIC_YEAR,
+  buildElectric,
+  electricFacts,
+  parseElectric,
+} from "./city-electric.js";
+export type { ElectricBundle } from "./city-electric.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,

@@ -30,6 +30,7 @@ import {
 } from "../public-site.js";
 import type { WastewaterBundle } from "../epa-wastewater.js";
 import type { GrantBundle } from "../federal-grants.js";
+import type { ElectricBundle } from "../city-electric.js";
 import type { LibraryBundle } from "../libraries.js";
 import type { TurnoutBundle } from "../voter-turnout.js";
 import type { BridgeBundle } from "../nbi.js";
@@ -402,6 +403,15 @@ const LIBRARIES: LibraryBundle = {
   governments: {
     "1": [["X PUBLIC LIBRARY", "2023-07-01", "2024-06-30", [1, 0, 0], 0, [9, 8, 7, 6, 5, 4, 3, 2]]],
   },
+};
+
+const ELECTRIC: ElectricBundle = {
+  source: "eia_861",
+  source_url: "https://example.gov/eia",
+  year: 2025,
+  fetched_at: "2026-12-24T00:39:00Z",
+  sha256: "0",
+  governments: { "1": ["X UTILITIES", 0, [900, 8000, 700_000, 800, 5000, 600_000, 75]] },
 };
 
 const WASTEWATER: WastewaterBundle = {
@@ -1175,6 +1185,7 @@ describe("field dictionary", () => {
       grants: GRANTS,
       turnout: TURNOUT,
       libraries: LIBRARIES,
+      electric: ELECTRIC,
       wastewater: WASTEWATER,
     }))!;
     expect(SECTION_DOCS.map((d) => d.id)).toEqual([...SECTION_IDS]);
