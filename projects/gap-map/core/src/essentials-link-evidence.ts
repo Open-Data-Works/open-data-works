@@ -60,11 +60,24 @@ function decodeURIComponentSafe(s: string): string {
   }
 }
 
-interface StoredPage {
+export interface StoredPage {
   key: string;
   url: string;
   finalUrl: string;
   html: string;
+}
+
+/** A crawl's stored pages, one by one, so that a reader of the homepage stops there. */
+export async function* storedPages(bucket: R2Bucket, prefix: string): AsyncGenerator<StoredPage> {
+  const { objects } = await bucket.list({ prefix });
+  for (const { key } of objects) {
+    // The listing leaves custom metadata out; the object itself carries it.
+    const page = await bucket.get(key);
+    const meta = page?.customMetadata ?? {};
+    const url = meta["url"];
+    if (!page || !url || Number(meta["http_status"] ?? 200) !== 200) continue;
+    yield { key, url, finalUrl: meta["final_url"] ?? url, html: await page.text() };
+  }
 }
 
 /**
@@ -119,16 +132,8 @@ export async function storedLinkTo(
       crawled_at: string;
     }>();
   if (!row) return null;
-  const { objects } = await bucket.list({ prefix: row.prefix });
   const pages: StoredPage[] = [];
-  for (const { key } of objects) {
-    // The listing leaves custom metadata out; the object itself carries it.
-    const page = await bucket.get(key);
-    const meta = page?.customMetadata ?? {};
-    const url = meta["url"];
-    if (!page || !url || Number(meta["http_status"] ?? 200) !== 200) continue;
-    pages.push({ key, url, finalUrl: meta["final_url"] ?? url, html: await page.text() });
-  }
+  for await (const page of storedPages(bucket, row.prefix)) pages.push(page);
   const wanted = samePageKey(row.url);
   const linking = ownPages(row.website, pages).filter((p) =>
     extractOutboundLinksWithText(p.html, p.finalUrl).some((l) => samePageKey(l.url) === wanted),

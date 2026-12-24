@@ -485,7 +485,7 @@ const REFUSED_WEBSITE_CHECK_SQL = `(${refusedReasonsSql("f.detail")}
   OR COALESCE(json_extract(f.detail, '$.http_status') IN (401, 403, 429, 451), 0))`;
 
 /** SQL: the host of an address, as siteHostOf gives it. */
-const hostSql = (url: string): string => {
+export const hostSql = (url: string): string => {
   // Some listed addresses have no scheme.
   const at = `CASE instr(${url}, '//') WHEN 0 THEN 1 ELSE instr(${url}, '//') + 2 END`;
   const rest = `lower(substr(${url}, ${at}))`;
