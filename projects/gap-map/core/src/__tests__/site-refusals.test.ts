@@ -17,11 +17,13 @@ import {
   REFUSED_WORKER,
   SITE_REFUSAL_STATUSES,
   SiteAnswers,
-  backfillSiteRefusals,
+  MAX_NOTED_HOSTS,
   isRefusalReason,
   isWorkerBlocked,
   loadSiteAnswers,
   noteSiteAnswer,
+  noteUnnotedHosts,
+  unnotedRefusingHosts,
 } from "../site-refusals.js";
 import { websiteCheckText } from "../website-check.js";
 import {
@@ -488,25 +490,56 @@ describe("the ways a refusal could get lost", () => {
     log("container", { reason: "vendor_page", http_status: 200 }, 90);
     log("cron", { reason: "blocked", http_status: 403 }, 60);
     log("cron", { reason: "no_answer", http_status: 0 }, 50);
-    const found = [{ host: "codes.example", reader: "worker", refused_at: ago(60) }];
-    expect(await backfillSiteRefusals(t.db, false)).toEqual(found);
+    const worker = { reader: "worker", status: "refused", at: ago(60) } as const;
+    const outside = { reader: "outside", status: "answered", at: ago(90) } as const;
+    const found = [{ host: "codes.example", notes: [worker, outside] }];
+    expect(await unnotedRefusingHosts(t.db)).toEqual(found);
     expect((await loadSiteAnswers(t.db, [])).refusing("outside", new Date(ago(55)))).toEqual([]);
-    expect(await backfillSiteRefusals(t.db, true)).toEqual(found);
-    expect(await backfillSiteRefusals(t.db, true)).toEqual([]);
+    // Noted as it happened, without the earlier answer: only that one is missing.
+    await noteSiteAnswer(t.db, {
+      ...{ url: "https://codes.example/", reader: "worker", refused: true, at: ago(60) },
+    });
+    expect(await unnotedRefusingHosts(t.db)).toEqual([{ host: "codes.example", notes: [outside] }]);
+    t.sqlite.exec("DELETE FROM flow_runs WHERE flow = 'site_refusal'");
+    expect(await noteUnnotedHosts(t.db, found)).toBe(2);
+    expect(await noteUnnotedHosts(t.db, found)).toBe(0);
+    expect(await unnotedRefusingHosts(t.db)).toEqual([]);
     // A crawl's and a listed website's too, with or without a scheme.
     t.sqlite
       .exec(`INSERT INTO essential_crawls (government_id, website_candidate_id, site_access, crawled_at)
         VALUES ('1', 10, 'blocked_waf', '${ago(3)}');
       INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at, reasons)
         VALUES (12, '1', 'www.listed.example', 'directory', '2026-10-01', 'inconclusive', '${ago(4)}', '["blocked:http_403","via:worker"]')`);
-    expect(await backfillSiteRefusals(t.db, false)).toEqual([
-      { host: "coeymans.example", reader: "outside", refused_at: ago(3) },
-      { host: "listed.example", reader: "worker", refused_at: ago(4) },
+    expect(await unnotedRefusingHosts(t.db)).toEqual([
+      { host: "coeymans.example", notes: [{ reader: "outside", status: "refused", at: ago(3) }] },
+      { host: "listed.example", notes: [{ reader: "worker", status: "refused", at: ago(4) }] },
     ]);
     const noted = await loadSiteAnswers(t.db, []);
     // The session had been answered there before: it waits, as the Worker does.
     expect(noted.refusing("outside", new Date(ago(55)))).toEqual(["codes.example"]);
     expect(noted.refusing("outside", NOW)).toEqual([]);
+  });
+
+  it("a full step of hosts in one statement, whole hosts only", async () => {
+    const t = await town();
+    const note = (reader: "worker" | "outside", status: "refused" | "answered", days: number) => ({
+      ...{ reader, status, at: ago(days) },
+    });
+    const hosts = Array.from({ length: MAX_NOTED_HOSTS }, (_, i) => ({
+      host: `h${i}.example`,
+      // The same answer from two logs is one note.
+      notes: [
+        note("outside", "answered", 9),
+        note("worker", "refused", 8),
+        note("worker", "refused", 8),
+      ],
+    }));
+    let statements = 0;
+    const db = {
+      prepare: (sql: string) => (statements++, t.db.prepare(sql)),
+    } as unknown as D1Database;
+    expect(await noteUnnotedHosts(db, hosts)).toBe(2 * MAX_NOTED_HOSTS);
+    expect(statements).toBe(1);
   });
 
   it("a wall halfway through a crawl", async () => {
@@ -664,9 +697,9 @@ describe("the ways a refusal could get lost", () => {
     t.sqlite
       .exec(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at, reasons)
       VALUES (11, '1', 'http://www.coeymans.example/old', 'directory', '2026-10-01', 'inconclusive', '${ago(20)}', '["blocked:http_403","via:worker"]')`);
-    expect(await backfillSiteRefusals(t.db, false)).toHaveLength(1);
+    expect(await unnotedRefusingHosts(t.db)).toHaveLength(1);
     t.log("cron", ["title_phrase", "via:worker"], 200, 2);
-    expect(await backfillSiteRefusals(t.db, false)).toEqual([]);
+    expect(await unnotedRefusingHosts(t.db)).toEqual([]);
   });
 
   it("a queue steps over many refusing sites without many queries, whatever its limit", async () => {

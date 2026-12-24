@@ -235,18 +235,36 @@ const hostSql = (url: string): string => {
   return `CASE WHEN ${host} LIKE 'www.%' THEN substr(${host}, 5) ELSE ${host} END`;
 };
 
+/** What a host said to a reader, by the log: the first time it answered it, or a refusal. */
+export interface SiteNote {
+  reader: SiteReader;
+  status: (typeof SITE_REFUSAL_STATUSES)[number];
+  at: string;
+}
+/** A host whose last answer to one of our readers was a refusal, and what is not noted of it yet. */
+export interface UnnotedHost {
+  host: string;
+  notes: SiteNote[];
+}
+
 /**
- * Once, for what was read before noteSiteAnswer: the hosts whose last answer to a reader was a
- * refusal, from the page checks away from governments' own sites, the crawls and the websites on
- * record. Reads the whole page-check log (about 2 seconds).
- * Hosts already noted are left out; nothing is written unless `apply`.
+ * For what was read before noteSiteAnswer: the hosts whose last answer to a reader was a refusal,
+ * from the page checks away from governments' own sites, the crawls and the websites on record, with
+ * what noteUnnotedHosts has to add. Writes nothing. It reads the whole page-check and website-check
+ * log (some 5 seconds), in steps, so the database can answer others in between: never in one request
+ * with a write (2026-12-24: together they overloaded it).
  */
-export async function backfillSiteRefusals(
-  db: D1Database,
-  apply: boolean,
-): Promise<{ host: string; reader: SiteReader; refused_at: string }[]> {
-  const { results } = await db
-    .prepare(
+export async function unnotedRefusingHosts(db: D1Database): Promise<UnnotedHost[]> {
+  type Row = { host: string; outside: number; refused: number; since: string; at: string };
+  const rows = async (sql: string, ...binds: string[]) =>
+    (
+      await db
+        .prepare(sql)
+        .bind(...binds)
+        .all<Row>()
+    ).results.filter((r) => r.at && r.host && r.host !== SHARED_API_HOST);
+  const read = [
+    ...(await rows(
       `SELECT ${hostSql("l.url")} AS host, f.method <> 'cron' AS outside,
               (json_extract(f.detail, '$.reason') IN ('blocked', 'vendor_page_blocked')) AS refused,
               MIN(f.ran_at) AS since, MAX(f.ran_at) AS at
@@ -257,68 +275,113 @@ export async function backfillSiteRefusals(
          AND json_extract(f.detail, '$.asked') IS NULL
          AND (json_extract(f.detail, '$.http_status') BETWEEN 200 AND 499
               OR json_extract(f.detail, '$.reason') IN ('blocked', 'vendor_page_blocked'))
-         AND ${hostSql("l.url")} NOT IN
-           (SELECT subject_id FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}')
-       GROUP BY 1, 2, 3
-       UNION ALL
-       SELECT ${hostSql("c.url")}, 1, e.site_access = 'blocked_waf', MIN(e.crawled_at), MAX(e.crawled_at)
+       GROUP BY 1, 2, 3`,
+    )),
+    ...(await rows(
+      `SELECT ${hostSql("c.url")} AS host, 1 AS outside, e.site_access = 'blocked_waf' AS refused,
+              MIN(e.crawled_at) AS since, MAX(e.crawled_at) AS at
        FROM essential_crawls e JOIN website_candidates c ON c.id = e.website_candidate_id
        WHERE e.site_access IN ('ok', 'blocked_waf')
-         AND ${hostSql("c.url")} NOT IN
-           (SELECT subject_id FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}')
-       GROUP BY 1, 3
-       UNION ALL
-       SELECT ${hostSql("COALESCE(k.landed, k.url)")}, k.outside, 1, MIN(k.at), MAX(k.at)
+       GROUP BY 1, 3`,
+    )),
+    ...(await rows(
+      `SELECT ${hostSql("COALESCE(k.landed, k.url)")} AS host, k.outside AS outside, 1 AS refused,
+              MIN(k.at) AS since, MAX(k.at) AS at
        FROM (${REFUSED_WEBSITES_SQL}) k
-       WHERE ${hostSql("COALESCE(k.landed, k.url)")} NOT IN
-           (SELECT subject_id FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}')
-       GROUP BY 1, 2
-       UNION ALL
-       -- Read since at another address of the host: each answer counts where it landed.
-       SELECT ${hostSql("COALESCE(json_extract(f.detail, '$.final_url'), f.note)")}, ${outsideSql("f")}, 0,
-              MIN(f.ran_at), MAX(f.ran_at)
+       GROUP BY 1, 2`,
+    )),
+  ];
+  const refusedHosts = [...new Set(read.filter((r) => r.refused).map((r) => r.host))];
+  if (refusedHosts.length === 0) return [];
+  // Read since at another address of the host: each answer counts where it landed.
+  const landed = hostSql("COALESCE(json_extract(f.detail, '$.final_url'), f.note)");
+  read.push(
+    ...(await rows(
+      `SELECT ${landed} AS host, ${outsideSql("f")} AS outside, 0 AS refused,
+              MIN(f.ran_at) AS since, MAX(f.ran_at) AS at
        FROM flow_runs f
        WHERE f.flow = '${WEBSITE_VERIFY_FLOW}'
          AND f.status IN ('accepted', 'rejected', 'inconclusive', 'unreachable')
          AND json_extract(f.detail, '$.http_status') BETWEEN 200 AND 499
+         AND ${landed} IN (SELECT value FROM json_each(?1))
          AND NOT ${REFUSED_WEBSITE_CHECK_SQL} AND json_extract(f.detail, '$.asked') IS NULL
        GROUP BY 1, 2`,
-    )
-    .all<{ host: string; outside: number; refused: number; since: string; at: string }>();
-  const answers = new SiteAnswers();
-  for (const r of results) if (r.at) answers.add({ ...r, url: r.host, landed: null });
-  const found = results.flatMap((r) => {
-    const reader: SiteReader = r.outside ? "outside" : "worker";
-    return r.refused && r.at && answers.standing(r.host, reader) !== null ? [{ ...r, reader }] : [];
-  });
-  if (apply && found.length > 0) {
-    const row = (...values: [host: string, reader: string, status: string, at: string]) => values;
-    const hosts = new Set(found.map((r) => r.host));
-    const writes = [
-      // When each reader was first answered decides who may ask after the wait.
-      ...results
-        .filter((r) => !r.refused && hosts.has(r.host))
-        .map((r) => row(r.host, r.outside ? "outside" : "worker", "answered", r.since)),
-      ...found.flatMap((r) => [
-        row(r.host, r.reader, "refused", r.since),
-        ...(r.at === r.since ? [] : [row(r.host, r.reader, "refused", r.at)]),
-      ]),
-    ];
-    // Some thousands of rows: a statement each would run into D1's queries per request.
-    await db.batch(
-      Array.from({ length: Math.ceil(writes.length / 1000) }, (_, i) =>
-        db
-          .prepare(
-            `INSERT INTO flow_runs (flow, subject_id, method, status, note, ran_at)
-             SELECT '${SITE_REFUSAL_FLOW}', json_extract(value, '$[0]'), json_extract(value, '$[1]'),
-                    json_extract(value, '$[2]'), 'from the log', json_extract(value, '$[3]')
-             FROM json_each(?1)`,
-          )
-          .bind(JSON.stringify(writes.slice(i * 1000, (i + 1) * 1000))),
-      ),
+      JSON.stringify(refusedHosts),
+    )),
+  );
+  const noted = new Map(
+    (
+      await db
+        .prepare(
+          `SELECT subject_id AS host, method, status, MIN(ran_at) AS first, MAX(ran_at) AS last
+           FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}' GROUP BY 1, 2, 3`,
+        )
+        .all<{ host: string; method: string; status: string } & Span>()
+    ).results.map((r) => [`${r.host} ${r.method} ${r.status}`, r]),
+  );
+  /** Only the first and last count (SiteAnswers), so a time between two noted ones adds nothing. */
+  const adds = (host: string, n: SiteNote) => {
+    const span = noted.get(`${host} ${n.reader} ${n.status}`);
+    const at = Date.parse(n.at);
+    return (
+      span === undefined ||
+      at < Date.parse(span.first) - SAME_REFUSAL_MS ||
+      at > Date.parse(span.last) + SAME_REFUSAL_MS
     );
+  };
+  const answers = new SiteAnswers();
+  const notes = new Map<string, SiteNote[]>();
+  for (const r of read) {
+    answers.add({ ...r, url: r.host, landed: null });
+    const reader: SiteReader = r.outside ? "outside" : "worker";
+    const of = notes.get(r.host) ?? [];
+    notes.set(r.host, of);
+    // When each reader was first answered decides who may ask after the wait.
+    if (!r.refused) of.push({ reader, status: "answered", at: r.since });
+    else for (const at of new Set([r.since, r.at])) of.push({ reader, status: "refused", at });
   }
-  return found.map((r) => ({ host: r.host, reader: r.reader, refused_at: r.at }));
+  return refusedHosts.sort().flatMap((host) => {
+    const stands = (["worker", "outside"] as const).filter((r) => answers.standing(host, r));
+    // A refusal that a later answer lifted is no news; nor is what is noted.
+    const missing = (notes.get(host) ?? []).filter(
+      (n) => (n.status === "answered" || stands.includes(n.reader)) && adds(host, n),
+    );
+    return stands.length > 0 && missing.length > 0 ? [{ host, notes: missing }] : [];
+  });
+}
+
+/** Hosts one POST /admin/sites/note-refusing writes. */
+export const MAX_NOTED_HOSTS = 250;
+/** Notes of one host: each reader's answers and refusals from each of the four logs. */
+export const MAX_NOTES_PER_HOST = 16;
+
+/**
+ * Writes what unnotedRefusingHosts found, for at most MAX_NOTED_HOSTS hosts. One statement: a host's
+ * notes all go in or none does. A note already there is not written again.
+ */
+export async function noteUnnotedHosts(
+  db: D1Database,
+  hosts: readonly UnnotedHost[],
+): Promise<number> {
+  const rows = hosts.flatMap(({ host, notes }) =>
+    notes.map((n) => [host, n.reader, n.status, n.at]),
+  );
+  const { meta } = await db
+    .prepare(
+      `INSERT INTO flow_runs (flow, subject_id, method, status, note, ran_at)
+       SELECT DISTINCT '${SITE_REFUSAL_FLOW}', json_extract(j.value, '$[0]'),
+              json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]'), 'from the log',
+              json_extract(j.value, '$[3]')
+       FROM json_each(?1) j
+       WHERE NOT EXISTS (
+         SELECT 1 FROM flow_runs f
+         WHERE f.flow = '${SITE_REFUSAL_FLOW}' AND f.subject_id = json_extract(j.value, '$[0]')
+           AND f.method = json_extract(j.value, '$[1]') AND f.status = json_extract(j.value, '$[2]')
+           AND f.ran_at = json_extract(j.value, '$[3]'))`,
+    )
+    .bind(JSON.stringify(rows))
+    .run();
+  return meta.changes;
 }
 
 /** Governments per look-up: the log rows of a page of a queue, never the whole log. */
