@@ -244,6 +244,57 @@ describe(
   },
 );
 
+describe("agenda-items-load.mjs: AgendaCenter sites on one server", () => {
+  it("asks the server one request every 2 seconds, however many of its sites it reads", async () => {
+    const asked: number[] = [];
+    const sites = await Promise.all(
+      [1, 2, 3].map(async () => {
+        const site = createServer((_, res) => {
+          asked.push(Date.now());
+          res.writeHead(404).end();
+        });
+        await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+        return site;
+      }),
+    );
+    const api = createServer((req, res) => {
+      if (answersRunMarker(req, res)) return;
+      req.resume();
+      const items = sites.map((site, i) => {
+        const tenant = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+        return {
+          ...{ meetingId: i + 1, governmentId: String(i), platform: "agendacenter", tenant },
+          ...{ vendorEventId: "1", meetingDate: "2026-12-01", itemsLoadedAt: null },
+          agendaUrl: `${tenant}/AgendaCenter/1`,
+        };
+      });
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify(req.method === "POST" ? {} : { items, next_after_id: null }));
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    try {
+      const r = await runNode(
+        [
+          join(SCRIPTS, "agenda-items-load.mjs"),
+          ...["--api", `http://127.0.0.1:${(api.address() as AddressInfo).port}`],
+          ...["--platform", "agendacenter", "--hosts", "3"],
+        ],
+        TREE,
+        { ADMIN_SECRET: "test" },
+      );
+      // robots.txt and one agenda of each.
+      expect(asked, r.stderr).toHaveLength(6);
+      const gaps = asked.slice(1).map((t, i) => t - asked[i]!);
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(1800);
+    } finally {
+      for (const s of [...sites, api]) {
+        s.closeAllConnections();
+        s.close();
+      }
+    }
+  }, 60_000);
+});
+
 describe("agenda-items-load.mjs: an AgendaCenter site that refuses us", () => {
   it.each([
     [403, "Forbidden", 200, 1],

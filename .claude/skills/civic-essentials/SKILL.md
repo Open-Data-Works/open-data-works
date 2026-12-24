@@ -1227,6 +1227,8 @@ chief's go-ahead and a hand check per the rule.
    HTTP errors are posted as failures (`flow_runs` flow `agenda_items_load`, subject
    `meeting:<id>`); never worked around. Different hosts are read side by side (`--hosts`), one
    request at a time per host; Legistar is one host, so it is the slow part (2 s a request).
+   Many AgendaCenter sites share a server (524 of 2,249 one address, 2026-12-24): each server also
+   gets at most one request every 2 s, and one vendor's block about 60 a minute (`scripts/lib/agendacenter-pace.mjs`).
    **Re-reads in chunks** (background jobs stop at 2 h): `--not-read-since <ISO time>` (the
    re-read's own start) skips meetings whose items were loaded since, `--max-minutes 110` stops
    starting new meetings in time and prints `stopped ... resume with the same --not-read-since`,
