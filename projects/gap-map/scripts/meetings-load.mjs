@@ -72,7 +72,7 @@ import {
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
-import { endRefusals, refusalOf, robotsRefusal, pageServed } from "./lib/platform-refusal.mjs";
+import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import { allowed, isWall, parseRobots, sleep, MIN_DELAY_MS, USER_AGENT } from "./lib/polite.mjs";
@@ -82,7 +82,6 @@ import {
   REFUSALS_TO_STOP,
   REFUSALS_TO_STOP_KNOWN,
   REFUSALS_TO_STOP_NEW,
-  RefusalStop,
   agendaCenterHttpUrl,
   reloadOrder,
   meetingFetchRequest,
@@ -297,7 +296,6 @@ async function politeAsk(url, accept, platform, { stays, offSite }) {
     if (page.redirect) return { page };
     if (isWall(page)) return { failure: `wall_${page.status}` };
     if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
-    if (page.status === 200) pageServed(origin);
     return { page };
   };
   return followRedirects(meetingFetchRequest(platform, url), ask, { stays, offSite });
@@ -422,12 +420,16 @@ async function deliver(source, url, result) {
   return { nextUrl: null };
 }
 
-const refusals = new RefusalStop();
+const refusals = await startRefusals(args);
 const outOfTime = () => maxMinutes > 0 && Date.now() - startedAt >= maxMinutes * 60_000;
 const left = [];
 
 async function loadSource(source) {
-  if (outOfTime() || refusals.stopped(source.platform)) {
+  if (
+    outOfTime() ||
+    refusals.stopped(source.platform) ||
+    refusals.refused(source.platform, source.tenant)
+  ) {
     left.push(source);
     return;
   }
@@ -568,7 +570,7 @@ async function lookUp(source, heldIds, listedIds) {
   let chars = 0;
   for (const id of order) {
     if (outOfTime()) return { outOfTime: true };
-    if (refusals.stopped(source.platform))
+    if (refusals.stopped(source.platform) || refusals.refused(source.platform, source.tenant))
       return { failure: `${source.platform} refuses us`, refused: true };
     const url = meetingLookupUrl(source.platform, source.tenant, id);
     if (!url) return { failure: `${id} is not a meeting number` };
@@ -718,8 +720,11 @@ if (applyFile !== undefined) {
     process.stdout.write(
       `${left.length} sweeps not applied, out of time${refusedBy.length > 0 ? " or refused" : ""}: run it again\n`,
     );
-  process.stdout.write(`done ${JSON.stringify({ ...totals, left: left.length, refusedBy })}\n`);
-  process.exit(totals.failures > 0 || refusedBy.length > 0 ? 1 : 0);
+  process.stdout.write(
+    `done ${JSON.stringify({ ...totals, left: left.length, refusedBy, leftAlone: refusals.leftAlone() })}\n`,
+  );
+  // process.exitCode: a refusal that could not be written down (startRefusals).
+  process.exit(totals.failures > 0 || refusedBy.length > 0 ? 1 : process.exitCode);
 }
 
 let sources;
@@ -827,5 +832,5 @@ const refusedBy = await endRefusals(refusals, dryRun ? null : api, outDir);
 if (refusedBy.length > 0) process.exitCode = 1;
 const oldestLeft = left.map((s) => s.lastComplete ?? null).filter((d) => d !== null);
 process.stdout.write(
-  `done ${JSON.stringify({ ...totals, due: sources.length, left: left.length, oldestLeft: oldestLeft.sort()[0] ?? null, refusedBy })}\n`,
+  `done ${JSON.stringify({ ...totals, due: sources.length, left: left.length, oldestLeft: oldestLeft.sort()[0] ?? null, refusedBy, leftAlone: refusals.leftAlone() })}\n`,
 );

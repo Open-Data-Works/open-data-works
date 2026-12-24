@@ -1,4 +1,7 @@
-#!/usr/bin/env node
+// DO NOT RUN. Kept as the record of how this research was done. It asks other people's sites
+// without today's rules (one polite reader, no site that refused us).
+throw new Error("Do not run: kept as a record. Use projects/gap-map/scripts/check-fetch.mjs");
+
 // Looks for each drawn meeting's minutes in the next three packets of the same board.
 //
 //   node docs/research/minutes-in-packets/find.mjs SAMPLE.json OUT_DIR [--seconds 540] [--packets 3]

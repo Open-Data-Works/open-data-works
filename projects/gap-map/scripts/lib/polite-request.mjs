@@ -7,6 +7,7 @@ import {
   MAX_CRAWL_DELAY_MS,
   robotsAllows,
   PoliteGetter,
+  isRefusalStatus,
   whyRefused,
 } from "../../core/dist/index.js";
 
@@ -20,15 +21,32 @@ export class RobotsRefused extends Error {
   }
 }
 
-/** A `politeFetch` under our one name. `getter` is shared by callers that pace requests too. */
-export function politeFetcher() {
-  const getter = new PoliteGetter(fetch);
+let tell = null;
+/** `fn(url)` hears of every refusal a script meets from now on (lib/refusing-sites.mjs). */
+export function whenRefused(fn) {
+  tell = fn;
+}
+export const metRefusal = (url) => tell?.(url);
+
+/** The site refused one of our readers before (lib/refusing-sites.mjs): not asked. */
+export class SiteRefusedBefore extends Error {}
+
+/**
+ * A `politeFetch` under our one name. `getter` is shared by callers that pace requests too.
+ * `refusedBefore(url)` true rejects with SiteRefusedBefore and sends nothing.
+ */
+export function politeFetcher({ refusedBefore = () => false } = {}) {
+  const closed = (url) =>
+    refusedBefore(url) ? { reader: "worker", at: new Date().toISOString(), until: null } : null;
+  const getter = new PoliteGetter(fetch, { closed });
 
   /**
    * `init`: method, body, headers as for fetch; `timeoutMs` bounds each request, not the waits.
    * Rejects with RobotsRefused, or as fetch does when nothing answers.
    */
   async function politeFetch(url, { timeoutMs = 30_000, headers = {}, ...init } = {}) {
+    if (refusedBefore(String(url)))
+      throw new SiteRefusedBefore(`${url}: the site refused us before`);
     const { Accept = "*/*", ...more } = headers;
     const got = await getter.get(String(url), {
       accept: Accept,
@@ -36,8 +54,10 @@ export function politeFetcher() {
       headers: more,
       ...init,
     });
+    if ("notAsked" in got) throw new SiteRefusedBefore(`${got.url}: the site refused us before`);
     if (!("refused" in got)) {
       // The getter answers for a walled site without a request: its response has no address.
+      if (isRefusalStatus(got.res.status)) metRefusal(got.url);
       if (!got.res.url) Object.defineProperty(got.res, "url", { value: got.url });
       return got.res;
     }

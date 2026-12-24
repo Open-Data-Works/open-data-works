@@ -10,8 +10,19 @@ interface RetryModule {
   withRetry<T>(
     label: string,
     fn: () => Promise<T>,
-    opts?: { tries?: number; pauseMs?: number; attemptMs?: number; random?: () => number },
+    opts?: {
+      tries?: number;
+      pauseMs?: number;
+      attemptMs?: number;
+      random?: () => number;
+      retryOverloaded?: boolean;
+    },
   ): Promise<T>;
+  busyStop(opts?: {
+    waitMs?: number;
+    pause?: (ms: number) => Promise<void>;
+  }): <T>(label: string, fn: () => Promise<T>) => Promise<T>;
+  BusyStopError: new () => Error;
   OVERLOADED_TRIES: number;
 }
 
@@ -74,4 +85,29 @@ describe("scripts/lib/retry.mjs", () => {
     expect(calls).toBe(2);
     expect(r.OVERLOADED_TRIES).toBeGreaterThan(4);
   }, 15_000);
+
+  it("busyStop waits a minute after an overload, and stops the run at the third", async () => {
+    const r = await load();
+    const waits: number[] = [];
+    const busy = r.busyStop({ pause: (ms) => (waits.push(ms), Promise.resolve()) });
+    const answers: (Error | string)[] = [OVERLOADED, "one", OVERLOADED, "two", OVERLOADED, "three"];
+    let asked = 0;
+    const call = () =>
+      busy("t", () =>
+        r.withRetry(
+          "t",
+          () => {
+            const a = answers[asked++]!;
+            return a instanceof Error ? Promise.reject(a) : Promise.resolve(a);
+          },
+          { retryOverloaded: false },
+        ),
+      );
+    expect(await call()).toBe("one");
+    expect(await call()).toBe("two");
+    await expect(call()).rejects.toThrow(r.BusyStopError);
+    expect(waits).toEqual([60_000, 60_000]);
+    expect(asked).toBe(5);
+    await expect(busy("t", () => Promise.reject(HICCUP))).rejects.toThrow("502");
+  });
 });

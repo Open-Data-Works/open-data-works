@@ -491,6 +491,20 @@ describe("crosscheckAgenda v2: printing styles (matcher-v2)", () => {
       ["E", "F"],
     );
     expect(ok.verdict).toBe("match");
+    // An outer name before the section's own (withOuterHeadings): the PDF line prints its own. Only
+    // the raw tree tells it from a colon the clerk typed.
+    const missed = (section: string, names: string[]) =>
+      crosscheckAgenda(
+        [{ itemNumber: "E.1", title: "Consideration of the Minutes", section }],
+        [pad, ...lines].join("\n"),
+        ["E"],
+        { rows: names.map((title) => ({ number: null, title })) },
+      ).missing.length;
+    const clerk = "COUNTY CLERK - TERI STEPHENSON";
+    expect(missed(`Regular Agenda: ${clerk}`, ["Regular Agenda:", clerk])).toBe(0);
+    expect(missed(`A: Regular Agenda: ${clerk}`, ["A", "Regular Agenda", clerk])).toBe(0);
+    expect(missed(`Regular Agenda: ${clerk}`, [`Regular Agenda: ${clerk}`])).toBe(1);
+    expect(missed(`${clerk}: PLANNING`, [clerk, "PLANNING"])).toBe(1);
     // Filed under the wrong section in the tree: the nearest heading above is not its section, and
     // nothing else names it.
     const wrong = check(
@@ -2213,7 +2227,7 @@ describe("held recovery: layouts read from the mismatches v2 still held", () => 
     const tahlequah = [
       "5.   Consent Agenda",
       "     t)   Approve the contract for services with Oklahoma Production Center",
-      "     u)   Approve the 2026-2027 contract with Mike Palmer for greens maintenance",
+      "     u)   Approve the 2026-2027 contract with Quillon Frayne for greens maintenance",
       "                                                       7/6/2026 Agenda-City Council",
       "\f        v)    Approve the Contract for Services with Tahlequah Main Street Association",
       "        w) Approve the proposal from Revver Software and Services, in the amount of",
@@ -2225,7 +2239,7 @@ describe("held recovery: layouts read from the mismatches v2 still held", () => 
       },
       {
         itemNumber: "5.u",
-        title: "Approve the 2026-2027 contract with Mike Palmer for greens maintenance",
+        title: "Approve the 2026-2027 contract with Quillon Frayne for greens maintenance",
       },
       {
         itemNumber: "5.v",
@@ -2253,7 +2267,7 @@ describe("held recovery: layouts read from the mismatches v2 still held", () => 
       "C. BOARD ACTION",
       "  1. Public Hearing - Final Major Subdivision - Overland 368 Subdivision",
       "  2. Recommendation to Town Board - Final Subdivision - Overland",
-      "     368 LLC, Zada Steidl, owner; Chad Ellington, applicant",
+      "     368 LLC, Ottilie Brandt, owner; Gerald Voss, applicant", // pr-gate: allow (invented name)
       "    3. Public Hearing - Preliminary-Final Major Subdivision - Windsor Industrial Park",
     ];
     const windsorItems = [
@@ -2307,15 +2321,15 @@ describe("held recovery: layouts read from the mismatches v2 still held", () => 
       "                                                       7/6/2026 Agenda-City Council",
       "\f        z)    Approve construction lease for a hangar in space FM-2",
       "        aa) Approve the Dedication of Drainage and Stormwater Easement",
-      "        bb) Approve the public utility easement from the Vanderburg Trust",
-      "        cc) Approve a 60-day extension for Captain Steve Arnall to use excess PTO",
-      "        dd) Promote Thomas Andrew Jackson to Foreman",
+      "        bb) Approve the public utility easement from the Brantley Trust",
+      "        cc) Approve a 60-day extension for Captain Torvald Oakes to use excess PTO",
+      "        dd) Promote Hollis Andrew Brantley to Foreman",
       "        ee) Approve the purchase of two mowers",
       "        ff) Approve the fireworks display contract",
       "        gg) Approve the library roof repair",
       "        hh) Approve the annual software maintenance renewal",
-      "        ii) Approve the hangar lease with Ken and Janet High",
-      "        jj) Promote Firefighter Robert Duncan to Lieutenant",
+      "        ii) Approve the hangar lease with Pat and Marlene Tiptree", // pr-gate: allow (invented name)
+      "        jj) Promote Firefighter Gerald Plimpton to Lieutenant",
     ];
     const items = [
       {
@@ -2326,19 +2340,19 @@ describe("held recovery: layouts read from the mismatches v2 still held", () => 
       { itemNumber: "5.aa", title: "Approve the Dedication of Drainage and Stormwater Easement" },
       {
         itemNumber: "5.bb",
-        title: "Approve the public utility easement from the Vanderburg Trust",
+        title: "Approve the public utility easement from the Brantley Trust",
       },
       {
         itemNumber: "5.cc",
-        title: "Approve a 60-day extension for Captain Steve Arnall to use excess PTO",
+        title: "Approve a 60-day extension for Captain Torvald Oakes to use excess PTO",
       },
-      { itemNumber: "5.dd", title: "Promote Thomas Andrew Jackson to Foreman" },
+      { itemNumber: "5.dd", title: "Promote Hollis Andrew Brantley to Foreman" },
       { itemNumber: "5.ee", title: "Approve the purchase of two mowers" },
       { itemNumber: "5.ff", title: "Approve the fireworks display contract" },
       { itemNumber: "5.gg", title: "Approve the library roof repair" },
       { itemNumber: "5.hh", title: "Approve the annual software maintenance renewal" },
-      { itemNumber: "5.ii", title: "Approve the hangar lease with Ken and Janet High" },
-      { itemNumber: "5.jj", title: "Promote Firefighter Robert Duncan to Lieutenant" },
+      { itemNumber: "5.ii", title: "Approve the hangar lease with Pat and Marlene Tiptree" }, // pr-gate: allow (invented name)
+      { itemNumber: "5.jj", title: "Promote Firefighter Gerald Plimpton to Lieutenant" },
     ];
     const tree = ["5", ...items.map((i) => i.itemNumber)];
     expect(check(items, lines, tree).verdict).toBe("match");

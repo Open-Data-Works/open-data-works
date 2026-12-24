@@ -17,6 +17,10 @@ import {
   WASTEWATER_MAX_BYTES,
   WASTEWATER_SOURCE,
 } from "./epa-wastewater.js";
+import { ELECTRIC_MAX_BYTES, ELECTRIC_SOURCE } from "./city-electric.js";
+import { HUD_MAX_BYTES, HUD_SOURCE } from "./hud-allocations.js";
+import { LIBRARY_MAX_BYTES, LIBRARY_SOURCE } from "./libraries.js";
+import { TURNOUT_MAX_BYTES, TURNOUT_SOURCE } from "./voter-turnout.js";
 import { GRANTS_MAX_BYTES, GRANTS_SOURCE } from "./federal-grants.js";
 import { NBI_MAX_BYTES, NBI_SOURCE } from "./nbi.js";
 import { sha256Hex } from "./sources.js";
@@ -89,6 +93,10 @@ export const DATASET_ARCHIVE_SOURCES = {
   [EPA_SDWA_SOURCE]: { maxBytes: EPA_SDWA_MAX_BYTES },
   [NBI_SOURCE]: { maxBytes: NBI_MAX_BYTES },
   [GRANTS_SOURCE]: { maxBytes: GRANTS_MAX_BYTES },
+  [TURNOUT_SOURCE]: { maxBytes: TURNOUT_MAX_BYTES },
+  [LIBRARY_SOURCE]: { maxBytes: LIBRARY_MAX_BYTES },
+  [HUD_SOURCE]: { maxBytes: HUD_MAX_BYTES },
+  [ELECTRIC_SOURCE]: { maxBytes: ELECTRIC_MAX_BYTES },
   [WASTEWATER_SOURCE]: { maxBytes: WASTEWATER_MAX_BYTES },
   [WASTEWATER_BUILT_SOURCE]: { maxBytes: WASTEWATER_BUILT_MAX_BYTES },
 } as const;
@@ -317,7 +325,7 @@ export function parseArchiveRef(
 ): { key: string; uploadId: string } {
   if (
     typeof key !== "string" ||
-    !/^sources\/[a-z_]+\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9._-]{1,100}$/.test(key) ||
+    !/^sources\/[a-z0-9_]+\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9._-]{1,100}$/.test(key) ||
     !isArchiveSource(key.split("/")[1] ?? "")
   ) {
     throw new ArchiveUploadError("key must be a research-archive key from begin");

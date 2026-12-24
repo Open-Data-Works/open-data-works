@@ -12,6 +12,7 @@ import {
   agendaCheckSql,
   agendaItemPublishableSql,
   treeKeySql,
+  verdictCheckedAtSql,
 } from "./agenda-crosscheck.js";
 import { RESOLVED_STATUSES, WEBSITE_JOIN, WEBSITE_STATUS_SQL } from "./website-absence.js";
 import {
@@ -358,7 +359,7 @@ export async function agendaItemReceipt(
                 -- agendaCrosscheckStatus and the publishing gate read it.
                 (SELECT CASE WHEN json_extract(f.detail, '$.treeKey') IS NOT ${treeKeySql("i.meeting_id")}
                               OR json_extract(f.detail, '$.url') IS NOT m.agenda_url
-                             THEN 'stale' ELSE f.status END || '|' || f.ran_at
+                             THEN 'stale' ELSE f.status END || '|' || ${verdictCheckedAtSql("f")}
                  FROM flow_runs f
                  WHERE f.flow = '${AGENDA_CROSSCHECK_FLOW}'
                    AND f.subject_id = 'meeting:' || i.meeting_id AND f.status IN (${verdicts})

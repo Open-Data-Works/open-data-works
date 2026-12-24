@@ -14,6 +14,7 @@ import {
   isMeetingPlatform,
 } from "./meetings.js";
 import type { MeetingPlatform } from "./meetings.js";
+import { clientOpenSql } from "./client-refusals.js";
 
 export const RELOAD_AFTER_DAYS = 6;
 export const RECENT_DAYS_BACK = 30;
@@ -139,7 +140,7 @@ export async function listDueMeetingSources(
                 (SELECT c.method = 'recent' AND c.failure_reason = 'empty_listing' FROM flow_runs c
                  WHERE c.flow = ?1 AND c.subject_id = 'meeting_source:' || ms.id
                  ORDER BY c.id DESC LIMIT 1) empty
-         ${LOADABLE} AND ms.id > ?4
+         ${LOADABLE} AND ms.id > ?4 AND ${clientOpenSql("ms", opts.now)}
        ), src AS (
          SELECT *, (${TRIED}) tried, (${TRIED} AND substr(f.ran_at, 1, 10) < ?5) tried_before
          FROM listed
@@ -278,6 +279,8 @@ export interface ReloadTotals {
   failures: number;
   errors: number;
   refusedBy: string[];
+  /** Platforms or clients not asked because they refused an earlier run (RefusalStop.leftAlone). */
+  leftAlone?: string[];
 }
 
 export interface ReloadRun {
@@ -327,6 +330,7 @@ export function reloadReport(run: ReloadRun): { line: string; problem: boolean }
           `failed ${n(l.failures)}, no answer ${n(l.noAnswer)}`,
         ]
       : []),
+    ...(l?.leftAlone?.length ? [`not asked, refused us earlier: ${l.leftAlone.join(", ")}`] : []),
     run.late
       ? `not read whole for ${RELOAD_LATE_DAYS} days: ${n(run.late.late)} of ${n(run.late.sources)} sources`
       : "late sources: not counted",

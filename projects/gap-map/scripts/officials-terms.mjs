@@ -30,7 +30,8 @@ import {
   MAX_CRAWL_DELAY_MS,
   USER_AGENT,
 } from "./lib/polite.mjs";
-import { robotsRefusal } from "./lib/platform-refusal.mjs";
+import { robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
+import { holdRunMarker } from "./lib/run-marker.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
 import {
   LEGISTAR_ROSTER_KINDS,
@@ -69,6 +70,7 @@ const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(m
 let requests = 0;
 let lastHit = 0;
 let robots = null;
+let refusals = null;
 
 class Stop extends Error {}
 
@@ -103,10 +105,17 @@ async function rawGet(url, accept) {
   }
 }
 
+/** Writes a refusal down for every reader (core client-refusals.ts); the run itself ends at the first. */
+async function noteRefusal(client, reason) {
+  refusals.note("legistar", client, reason);
+  await refusals.settle();
+}
+
 async function loadRobots() {
   const r = await rawGet(`${ORIGIN}/robots.txt`, "text/plain,*/*;q=0.5");
-  if (robotsRefusal("legistar", r, ORIGIN) || r.status >= 500)
-    throw new Stop(`robots.txt answered ${r.status}`);
+  const refused = robotsRefusal("legistar", r, ORIGIN);
+  if (refused) await noteRefusal("robots.txt", refused.robotsRefused);
+  if (refused || r.status >= 500) throw new Stop(`robots.txt answered ${r.status}`);
   const text = r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? r.body : "";
   robots = parseRobots(text);
   if (robots.delayMs > MAX_CRAWL_DELAY_MS)
@@ -121,6 +130,7 @@ async function fetchPage(client, kind, skip) {
   const url = legistarRosterUrl(client, kind, skip);
   if (!allowed(robots, url)) return { failure: "robots" };
   const page = await rawGet(url, "application/json");
+  if (page.status === 429 || isWall(page)) await noteRefusal(client, `wall_${page.status}`);
   if (page.status === 429 || page.status >= 500 || isWall(page)) {
     throw new Stop(`${url} answered ${page.status}`);
   }
@@ -170,17 +180,30 @@ const totals = {
   termsUnchanged: 0,
 };
 
+// Another reader of the same host would not see what refuses this run, nor this run what refuses it.
+if (!shapeOnly) await holdRunMarker(args);
+
 try {
-  const { clients } = await api("GET", "/admin/officials/legistar-clients");
+  const { clients } = await api(
+    "GET",
+    `/admin/officials/legistar-clients${shapeOnly ? "" : "?open=1"}`,
+  );
   let list = clients.map((c) => c.client);
   if (one) {
-    if (!list.includes(one)) fail(`${one} is not a Legistar client in the index`);
+    if (!list.includes(one))
+      fail(
+        `${one} is not a Legistar client in the index${shapeOnly ? "" : ", or it or Legistar refused us and is left alone"}`,
+      );
     list = [one];
   } else if (after) {
     list = list.filter((c) => c > after);
   }
   process.stdout.write(`${list.length} client(s); shaping is ${write ? "REAL" : "a dry run"}\n`);
-  if (!shapeOnly) await loadRobots();
+  if (!shapeOnly) {
+    refusals = await startRefusals(args);
+    if (refusals.stopped("legistar")) throw new Stop("legistar is left alone after a refusal");
+    await loadRobots();
+  }
   for (const client of list) {
     const row = { client };
     summary.clients.push(row);

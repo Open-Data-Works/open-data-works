@@ -1,0 +1,803 @@
+{
+  "about": "Texts the PR gate's name screen takes for private people, and that we read and found to be something else, for one file each. The exact text only. Never a private person. docs/pr-gate.md.",
+  "files": {
+    "projects/gap-map/workers/api/src/data/voter-turnout.json": [
+      {
+        "text": "REED PLT",
+        "kind": "place",
+        "why": "Reed Plantation, a local government in Aroostook County, Maine (PLT is plantation)."
+      },
+      {
+        "text": "TOWN OF ERIN PRAIRIE - ST. CROIX COUNTY",
+        "kind": "place",
+        "why": "The Town of Erin Prairie, a local government in St. Croix County, Wisconsin."
+      }
+    ],
+    "projects/gap-map/workers/api/src/data/libraries.json": [
+      {
+        "text": "A. H. BROWN PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in MOBRIDGE, SD (survey id SD0106)."
+      },
+      {
+        "text": "A. HERR SMITH & E.E. SMITH LODA TOWNSHIP LIBRARY",
+        "kind": "library",
+        "why": "Public library in LODA, IL (survey id IL0294)."
+      },
+      {
+        "text": "A. K. SMILEY PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in REDLANDS, CA (survey id CA0165)."
+      },
+      {
+        "text": "ALICE M. WARD MEMORIAL",
+        "kind": "library",
+        "why": "Public library in CANAAN, VT (survey id VT0032)."
+      },
+      {
+        "text": "ANGIE WILLIAMS COX PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in PARDEEVILLE, WI (survey id WI0245)."
+      },
+      {
+        "text": "ANNA PORTER PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in GATLINBURG, TN (survey id TN0077)."
+      },
+      {
+        "text": "BERTHA BARTLETT PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in STORY CITY, IA (survey id IA0048)."
+      },
+      {
+        "text": "BRIDGEPORT - LENA CAGLE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in BRIDGEPORT, AL (survey id AL0227)."
+      },
+      {
+        "text": "CAROL STREAM PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in CAROL STREAM, IL (survey id IL0078)."
+      },
+      {
+        "text": "CHARLES EVANS COMMUNITY/SCHOOL LIBRARY",
+        "kind": "library",
+        "why": "Public library in GALENA, AK (survey id AK0025)."
+      },
+      {
+        "text": "CHARLOTTE AND WILLIAM BLOOMBERG MEDFORD PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in MEDFORD, MA (survey id MA0175)."
+      },
+      {
+        "text": "DAVID & JOYCE MILNE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in WILLIAMSTOWN, MA (survey id MA0337)."
+      },
+      {
+        "text": "DR HECTOR P GARCIA MEMORIAL LIBRARY",
+        "kind": "library",
+        "why": "Public library in MERCEDES, TX (survey id TX0176)."
+      },
+      {
+        "text": "DR. GRACE O. DOANE ALDEN PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in ALDEN, IA (survey id IA0099)."
+      },
+      {
+        "text": "DWIGHT FOSTER PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in FORT ATKINSON, WI (survey id WI0105)."
+      },
+      {
+        "text": "DWIGHT T. PARKER PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in FENNIMORE, WI (survey id WI0102)."
+      },
+      {
+        "text": "E. G. FISHER PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in ATHENS, TN (survey id TN0052)."
+      },
+      {
+        "text": "E.D. LOCKE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in MCFARLAND, WI (survey id WI0420)."
+      },
+      {
+        "text": "EDNA RALSTON PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in LARIMORE, ND (survey id ND0022)."
+      },
+      {
+        "text": "ELEANOR ELLIS PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in PHELPS, WI (survey id WI0249)."
+      },
+      {
+        "text": "ELISHA D. SMITH PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in MENASHA, WI (survey id WI0190)."
+      },
+      {
+        "text": "ELIZABETH FREE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in ELIZABETH, NJ (survey id NJ0289)."
+      },
+      {
+        "text": "ELSIE S. HOGAN COMMUNITY LIBRARY",
+        "kind": "library",
+        "why": "Public library in WILLCOX, AZ (survey id AZ0116)."
+      },
+      {
+        "text": "EMMA BURNHAM PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in FREDERICK, SD (survey id SD0083)."
+      },
+      {
+        "text": "EVELYN LANG PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in SPRINGFIELD, SD (survey id SD0144)."
+      },
+      {
+        "text": "F. MAXINE AND THOMAS W. COOK MEMORIAL LIBRARY",
+        "kind": "library",
+        "why": "Public library in LA GRANDE, OR (survey id OR0028)."
+      },
+      {
+        "text": "FRANK BERTETTI BENLD PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in BENLD, IL (survey id IL8003)."
+      },
+      {
+        "text": "GARDENDALE - MARTHA MOORE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in GARDENDALE, AL (survey id AL0095)."
+      },
+      {
+        "text": "GEORGE CULVER COMMUNITY LIBRARY",
+        "kind": "library",
+        "why": "Public library in SAUK CITY, WI (survey id WI0285)."
+      },
+      {
+        "text": "GEORGE H. AND ELLA M. RODGERS MEMORIAL LIBRARY",
+        "kind": "library",
+        "why": "Public library in HUDSON, NH (survey id NH0011)."
+      },
+      {
+        "text": "GEORGE H. AND LAURA E. BROWN PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in WASHINGTON, NC (survey id NC0099)."
+      },
+      {
+        "text": "GLADYS E. KELLY PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in WEBSTER, MA (survey id MA0312)."
+      },
+      {
+        "text": "GULF SHORES - THOMAS B. NORTON PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in GULF SHORES, AL (survey id AL0088)."
+      },
+      {
+        "text": "H. F. BRIGHAM FREE",
+        "kind": "library",
+        "why": "Public library in BAKERSFIELD, VT (survey id VT0007)."
+      },
+      {
+        "text": "H.J. NUGEN PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in NEW LONDON, IA (survey id IA0216)."
+      },
+      {
+        "text": "HAMILTON - CLYDE NIX PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in HAMILTON, AL (survey id AL0066)."
+      },
+      {
+        "text": "HARRY L. PETRIE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in LINTON, ND (survey id ND0038)."
+      },
+      {
+        "text": "HEFLIN - LUCILE L. MORGAN PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in HEFLIN, AL (survey id AL0018)."
+      },
+      {
+        "text": "HELENA - JANE B. HOLMES PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in HELENA, AL (survey id AL0132)."
+      },
+      {
+        "text": "IRENE INGLE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in WRANGELL, AK (survey id AK0081)."
+      },
+      {
+        "text": "ISAAC F. UMBERHINE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in RICHMOND, ME (survey id ME0277)."
+      },
+      {
+        "text": "JAMES KENNEDY PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in DYERSVILLE, IA (survey id IA0334)."
+      },
+      {
+        "text": "JAMES L. HAMNER PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in AMELIA, VA (survey id VA0039)."
+      },
+      {
+        "text": "JENNIFER REINKE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in DESHLER, NE (survey id NE0072)."
+      },
+      {
+        "text": "JOHN TURGESON PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in BELMONT, WI (survey id WI0024)."
+      },
+      {
+        "text": "JONATHAN BOURNE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in BOURNE, MA (survey id MA0036)."
+      },
+      {
+        "text": "JOSHUA HYDE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in STURBRIDGE, MA (survey id MA0284)."
+      },
+      {
+        "text": "KATHLEEN LUTE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in OGALLALA, NE (survey id NE0161)."
+      },
+      {
+        "text": "KATHRYN SCHULKOSKI PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in EUREKA, SD (survey id SD0081)."
+      },
+      {
+        "text": "L.D. FARGO PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in LAKE MILLS, WI (survey id WI0163)."
+      },
+      {
+        "text": "LAVERNE DELPHIAN PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in LAVERNE, OK (survey id OK0119)."
+      },
+      {
+        "text": "LENA ARMSTRONG PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in BELTON, TX (survey id TX0268)."
+      },
+      {
+        "text": "LEONARD A. GOOD COMMUNITY LIBRARY",
+        "kind": "library",
+        "why": "Public library in OGDEN, IA (survey id IA0195)."
+      },
+      {
+        "text": "LETTIE W. JENSEN PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in AMHERST, WI (survey id WI0008)."
+      },
+      {
+        "text": "LINDA DURAN PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in PRICEVILLE, AL (survey id AL8007)."
+      },
+      {
+        "text": "LOIS NELSON PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in PRINCETON, TX (survey id TX0675)."
+      },
+      {
+        "text": "LOUIS BENNETT PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in WESTON, WV (survey id WV0076)."
+      },
+      {
+        "text": "LUCIUS E. AND ELSIE C. BURCH, JR. LIBRARY",
+        "kind": "library",
+        "why": "Public library in COLLIERVILLE, TN (survey id TN0207)."
+      },
+      {
+        "text": "MARC A. HURZELER, M.D. LIBRARY",
+        "kind": "library",
+        "why": "Public library in JEFFERSON, NH (survey id NH0015)."
+      },
+      {
+        "text": "MARTHA SAWYER COMMUNITY LIBRARY",
+        "kind": "library",
+        "why": "Public library in LEBANON, ME (survey id ME0273)."
+      },
+      {
+        "text": "MARY COTTON PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in SABETHA, KS (survey id KS0114)."
+      },
+      {
+        "text": "MARY EMMA TATE COMMUNITY LIBRARY",
+        "kind": "library",
+        "why": "Public library in JUSTIN, TX (survey id TX0466)."
+      },
+      {
+        "text": "MARY GILKEY PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in DAYTON, OR (survey id OR0122)."
+      },
+      {
+        "text": "MARY H. WEIR PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in WEIRTON, WV (survey id WV0068)."
+      },
+      {
+        "text": "MARY LOU REDDICK PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in LAKE WORTH, TX (survey id TX0138)."
+      },
+      {
+        "text": "MARY RILEY STYLES PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in FALLS CHURCH, VA (survey id VA0047)."
+      },
+      {
+        "text": "MAURICE M. PINE FREE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in FAIR LAWN, NJ (survey id NJ0022)."
+      },
+      {
+        "text": "MAXINE WHITE SUTHERLAND PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in SUTHERLAND, NE (survey id NE0220)."
+      },
+      {
+        "text": "MICHAEL NIVISON PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in CLOUDCROFT, NM (survey id NM0109)."
+      },
+      {
+        "text": "NORMA ANDERS PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in DYSART, IA (survey id IA0367)."
+      },
+      {
+        "text": "OSCAR GRADY PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in SAUKVILLE, WI (survey id WI0403)."
+      },
+      {
+        "text": "RAYMOND A. WHITWER TILDEN PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in TILDEN, NE (survey id NE0229)."
+      },
+      {
+        "text": "RICHARD C. SULLIVAN PUBLIC LIBRARY OF WILTON MANORS",
+        "kind": "library",
+        "why": "Public library in WILTON MANORS, FL (survey id FL0016)."
+      },
+      {
+        "text": "RICHARD SUGDEN PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in SPENCER, MA (survey id MA0277)."
+      },
+      {
+        "text": "ROANOKE - ANNIE L. AWBREY PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in ROANOKE, AL (survey id AL0011)."
+      },
+      {
+        "text": "ROSEMARY GARFOOT PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in CROSS PLAINS, WI (survey id WI0069)."
+      },
+      {
+        "text": "ROSS & ELIZABETH BATY MONTICELLO PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in MONTICELLO, IA (survey id IA0466)."
+      },
+      {
+        "text": "RUTH CULVER COMMUNITY LIBRARY",
+        "kind": "library",
+        "why": "Public library in PRAIRIE DU SAC, WI (survey id WI0263)."
+      },
+      {
+        "text": "SAM T. WILSON PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in ARLINGTON, TN (survey id TN0209)."
+      },
+      {
+        "text": "SUMMERDALE - MARJORIE YOUNCE SNOOK PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in SUMMERDALE, AL (survey id AL0243)."
+      },
+      {
+        "text": "THOMAS CRANE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in QUINCY, MA (survey id MA0240)."
+      },
+      {
+        "text": "VALLEY - H. GRADY BRADSHAW / CHAMBERS COUNTY LIBRARY",
+        "kind": "library",
+        "why": "Public library in VALLEY, AL (survey id AL0200)."
+      },
+      {
+        "text": "VERNON FREE",
+        "kind": "library",
+        "why": "Public library in VERNON, VT (survey id VT0165)."
+      },
+      {
+        "text": "W. G. RHEA PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in PARIS, TN (survey id TN0086)."
+      },
+      {
+        "text": "W.A. BILLINGSLEY/JACKSON COUNTY LIBRARY",
+        "kind": "library",
+        "why": "Public library in NEWPORT, AR (survey id AR0027)."
+      },
+      {
+        "text": "W.H. WALTERS FREE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in ALPHA, NJ (survey id NJ0307)."
+      },
+      {
+        "text": "WARREN COUNTY-VICKSBURG PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in VICKSBURG, MS (survey id MS0047)."
+      },
+      {
+        "text": "WARREN FREE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in WARREN, ME (survey id ME0281)."
+      },
+      {
+        "text": "WILLIAM E. DERMODY FREE PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in CARLSTADT, NJ (survey id NJ0011)."
+      },
+      {
+        "text": "WILLIAM P. FAUST PUBLIC LIBRARY OF WESTLAND",
+        "kind": "library",
+        "why": "Public library in WESTLAND, MI (survey id MI0415)."
+      },
+      {
+        "text": "WILLIAM PATON PUBLIC LIBRARY",
+        "kind": "library",
+        "why": "Public library in PATON, IA (survey id IA0313)."
+      }
+    ],
+    "projects/gap-map/core/src/__tests__/fixtures/essentials-verify-pilot.json": [
+      {
+        "text": "Steve Lampton District 1 Supervisor",
+        "inside": true,
+        "kind": "official",
+        "why": "Lamar County, Mississippi: county supervisor."
+      },
+      {
+        "text": "Warren Byrd District 2 Supervisor",
+        "inside": true,
+        "kind": "official",
+        "why": "Lamar County, Mississippi: county supervisor."
+      },
+      {
+        "text": "Terry Bass District 3 Supervisor",
+        "inside": true,
+        "kind": "official",
+        "why": "Lamar County, Mississippi: county supervisor."
+      },
+      {
+        "text": "Joseph Waits County Administrator",
+        "inside": true,
+        "kind": "official",
+        "why": "Lamar County, Mississippi: county administrator."
+      },
+      {
+        "text": "Steve Lampton",
+        "kind": "official",
+        "why": "Lamar County, Mississippi: heading of the Board of Supervisors page."
+      },
+      {
+        "text": "Warren Byrd",
+        "kind": "official",
+        "why": "Lamar County, Mississippi: heading of the Board of Supervisors page."
+      },
+      {
+        "text": "Terry Bass",
+        "kind": "official",
+        "why": "Lamar County, Mississippi: heading of the Board of Supervisors page."
+      },
+      {
+        "text": "Joseph Waits",
+        "kind": "official",
+        "why": "Lamar County, Mississippi: heading of the Board of Supervisors page."
+      },
+      {
+        "text": "District 5 &#8211; Shirley Haddox Phone",
+        "inside": true,
+        "kind": "official",
+        "why": "Lamar County, Mississippi: elected election commissioner."
+      },
+      {
+        "text": "Chief Deputy Clerk - Mindy Williamson Deputy Clerks - Kellie Messerly & Sarah Cottle Records Technician & Deputy Clerk",
+        "inside": true,
+        "kind": "official",
+        "why": "Bear Lake County, Idaho: deputy county clerks."
+      },
+      {
+        "text": "David P. O&#039;Mary Mayor",
+        "inside": true,
+        "kind": "official",
+        "why": "Jasper, Alabama: mayor."
+      },
+      {
+        "text": "Kellie Barnes Accounts Payable Clerk",
+        "inside": true,
+        "kind": "official",
+        "why": "Jasper, Alabama: city accounts payable clerk."
+      },
+      {
+        "text": "qualified for Mayor: Josh Gates and Greg Farris",
+        "inside": true,
+        "kind": "official",
+        "why": "Jasper, Alabama: candidates for mayor and council in the city's own election notice."
+      },
+      {
+        "text": "qualified for District 1 Councilmember: Jenny Brown Short and Matt Bradshaw",
+        "inside": true,
+        "kind": "official",
+        "why": "Jasper, Alabama: candidates for mayor and council in the city's own election notice."
+      },
+      {
+        "text": "qualified for District 4 Councilmember: Jennifer W. Smith and Patrick Banks",
+        "inside": true,
+        "kind": "official",
+        "why": "Jasper, Alabama: candidates for mayor and council in the city's own election notice."
+      },
+      {
+        "text": "District 3 Councilmember – Sam Watts District 5 Councilmember – Willie Moore, III",
+        "inside": true,
+        "kind": "official",
+        "why": "Jasper, Alabama: candidates for mayor and council in the city's own election notice."
+      },
+      {
+        "text": "District 2, Post 2 &#8203;Matthew Garthright",
+        "inside": true,
+        "kind": "official",
+        "why": "Warrenton, Georgia: city council member."
+      },
+      {
+        "text": "Jonathan E. Burlingame 401-450-4453 name.removed@glocesterri.gov Stephanie L. Calise",
+        "inside": true,
+        "kind": "official",
+        "why": "Glocester, Rhode Island: town council member."
+      },
+      {
+        "text": "Dennis Begin, Building/Zoning Official",
+        "inside": true,
+        "kind": "official",
+        "why": "Glocester, Rhode Island: building official."
+      },
+      {
+        "text": "Alternates: Kim Gilhool",
+        "inside": true,
+        "kind": "official",
+        "why": "Fenwick, Connecticut: borough commission and board members."
+      },
+      {
+        "text": "Zoning Board Of Appeals Martha Staniford",
+        "inside": true,
+        "kind": "official",
+        "why": "Fenwick, Connecticut: borough commission and board members."
+      },
+      {
+        "text": "BOARD OF WARDEN AND BURGESSESNEWTON C. BRAINARD, WARDEN Fenwick Legal Notices Posted",
+        "inside": true,
+        "kind": "official",
+        "why": "Fenwick, Connecticut: the borough's warden, signing a notice."
+      },
+      {
+        "text": "FOIA OFFICERS: Catherine Veller – name.removed@palatinetownship-il.gov Anna Chychula",
+        "inside": true,
+        "kind": "official",
+        "why": "Palatine Township, Illinois: public records officers."
+      },
+      {
+        "text": "Heather M. Gonyaw, Town Treas urer",
+        "inside": true,
+        "kind": "official",
+        "why": "Waterford, Vermont: town treasurer."
+      },
+      {
+        "text": "Patricia Fife Registrar",
+        "inside": true,
+        "kind": "official",
+        "why": "Canaan, Connecticut: registrar of voters."
+      },
+      {
+        "text": "Stanley MacMillan, Jr., Fire Marshal",
+        "inside": true,
+        "kind": "official",
+        "why": "Canaan, Connecticut: fire marshal."
+      },
+      {
+        "text": "Roger Kwiatkowski Co-Chairman",
+        "inside": true,
+        "kind": "official",
+        "why": "Troy Township, Ohio: zoning commission co-chair."
+      },
+      {
+        "text": "Jane Grudowski Fiscal Officer",
+        "inside": true,
+        "kind": "official",
+        "why": "Troy Township, Ohio: fiscal officer."
+      },
+      {
+        "text": "Betty Hardwick",
+        "inside": true,
+        "kind": "place",
+        "why": "A mental health center in Abilene, Texas; the second is the page's own misspelling."
+      },
+      {
+        "text": "Betty Hardwcik",
+        "inside": true,
+        "kind": "place",
+        "why": "A mental health center in Abilene, Texas; the second is the page's own misspelling."
+      },
+      {
+        "text": "Waverly, OH",
+        "inside": true,
+        "kind": "place",
+        "why": "Waverly, Ohio."
+      },
+      {
+        "text": "Update to Waverly Residents",
+        "inside": true,
+        "kind": "place",
+        "why": "Waverly, Ohio."
+      },
+      {
+        "text": "Dear Waterford Residents",
+        "inside": true,
+        "kind": "place",
+        "why": "Waterford, Vermont."
+      },
+      {
+        "text": "Town of Dresden, Maine",
+        "inside": true,
+        "kind": "place",
+        "why": "Dresden, Maine."
+      },
+      {
+        "text": "Dresden voter",
+        "inside": true,
+        "kind": "place",
+        "why": "Dresden, Maine."
+      },
+      {
+        "text": "Registering to vote Dresden residents",
+        "inside": true,
+        "kind": "place",
+        "why": "Dresden, Maine."
+      },
+      {
+        "text": "Glocester Town Hall",
+        "inside": true,
+        "kind": "place",
+        "why": "Glocester, Rhode Island."
+      },
+      {
+        "text": "Voter Registrations for Glocester residents",
+        "inside": true,
+        "kind": "place",
+        "why": "Glocester, Rhode Island."
+      },
+      {
+        "text": "U.S. Route 23",
+        "inside": true,
+        "kind": "place",
+        "why": "A road."
+      },
+      {
+        "text": "U.S. Postal Service",
+        "inside": true,
+        "kind": "agency",
+        "why": "A federal agency or a law's name."
+      },
+      {
+        "text": "U.S. Geological Survey Marker",
+        "inside": true,
+        "kind": "agency",
+        "why": "A federal agency or a law's name."
+      },
+      {
+        "text": "Miss. Code Ann.",
+        "inside": true,
+        "kind": "agency",
+        "why": "A federal agency or a law's name."
+      },
+      {
+        "text": "The R.I. Access to Public Records Act",
+        "inside": true,
+        "kind": "agency",
+        "why": "A federal agency or a law's name."
+      },
+      {
+        "text": "P.O. Box",
+        "inside": true,
+        "kind": "ordinary words",
+        "why": "Page wording, no name."
+      },
+      {
+        "text": "P.O. Drawer 159",
+        "inside": true,
+        "kind": "ordinary words",
+        "why": "Page wording, no name."
+      },
+      {
+        "text": "waters of the U.S. Designed",
+        "inside": true,
+        "kind": "ordinary words",
+        "why": "Page wording, no name."
+      },
+      {
+        "text": "Request for Voter Registration Applications",
+        "inside": true,
+        "kind": "ordinary words",
+        "why": "Page wording, no name."
+      },
+      {
+        "text": "Directory Employment F.A.Q.s",
+        "inside": true,
+        "kind": "ordinary words",
+        "why": "Page wording, no name."
+      },
+      {
+        "text": "Education F.A.Q.s",
+        "inside": true,
+        "kind": "ordinary words",
+        "why": "Page wording, no name."
+      },
+      {
+        "text": "Amber Alert - Amber Alert Redirection",
+        "inside": true,
+        "kind": "ordinary words",
+        "why": "Page wording, no name."
+      },
+      {
+        "text": "TAX APPLICATION for PEDDLERS",
+        "inside": true,
+        "kind": "ordinary words",
+        "why": "Page wording, no name."
+      },
+      {
+        "text": "MS Word Format",
+        "inside": true,
+        "kind": "ordinary words",
+        "why": "Page wording, no name."
+      },
+      {
+        "text": "B. Unless you are seeking",
+        "inside": true,
+        "kind": "ordinary words",
+        "why": "Page wording, no name."
+      },
+      {
+        "text": "C. All Public Records Request Forms",
+        "inside": true,
+        "kind": "ordinary words",
+        "why": "Page wording, no name."
+      }
+    ],
+    "projects/gap-map/workers/api/src/data/city-electric.json": [
+      {
+        "text": "Clyde Light & Power",
+        "kind": "utility",
+        "why": "The electric utility of the city of Clyde, Ohio (EIA utility number 3824)."
+      }
+    ]
+  }
+}

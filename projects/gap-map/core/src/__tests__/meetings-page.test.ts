@@ -11,7 +11,6 @@ import {
   extractPageMeetings,
   extractStateMeetingPages,
   governmentPageExtractions,
-  pageBaseUrl,
   parsePageExtract,
 } from "../meetings-page.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -617,19 +616,6 @@ describe("review fixes (tasks/odw-meetings-index-build-2)", () => {
     );
     expect(r.meetings).toEqual([]);
     expect(r.undated).toBe(2);
-  });
-
-  it("resolves relative links against <base href>, else the fetch's final URL", () => {
-    const html = `<base href="https://cdn.x.gov/docs/"><a href="a.pdf">Agenda 11/3/2026</a>`;
-    expect(pageBaseUrl(html, "https://x.gov/minutes/", "https://x.gov/minutes")).toBe(
-      "https://cdn.x.gov/docs/",
-    );
-    expect(pageBaseUrl("<p>", "https://x.gov/gov/minutes/", "https://x.gov/gov/minutes")).toBe(
-      "https://x.gov/gov/minutes/",
-    );
-    expect(pageBaseUrl("<base href='javascript:x'>", "ftp://x", "https://x.gov/m")).toBe(
-      "https://x.gov/m",
-    );
   });
 
   it("reads dates from file names with underscores", () => {

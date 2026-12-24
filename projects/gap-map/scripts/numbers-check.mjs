@@ -9,7 +9,8 @@
 //            reader gets this folder, nothing else. --reader defaults to D/blind.
 //            --local checks a card whose data ships as a file before it is deployed: no api. The
 //            two files are the ones load-grants.mjs build takes. A card that reads its file from
-//            R2 also needs --stored wastewater=DIR/wastewater.json.
+//            R2 also needs --stored wastewater=DIR/wastewater.json. --only PREFIX asks only the kinds
+//            that start with it: --only HUD for the HUD lines of the grants card.
 //   compare  --dir D [--reader R] [--out docs/audits/<folder>/sample.json]
 //            Reads R/answers.json: [{n, answer}], a value, "missing" or "unreadable". First
 //            changes every right answer and requires all of them to fail; then compares. Exit 1
@@ -182,6 +183,7 @@ async function draw() {
   const unknown = datasets.filter((d) => !NUMBER_CHECKS[d]);
   if (!datasets.length || unknown.length)
     fail(`--datasets: ${unknown.join(", ") || "none"}; known: ${Object.keys(NUMBER_CHECKS)}`);
+  const only = option(args, "only", "");
   const { raw, names } = officialFiles();
   // Without them the README lists the cards' source links, and a link can name the record we matched.
   if (args.includes("--local") && !raw.length) fail("--local needs --files RAW1,RAW2");
@@ -195,10 +197,10 @@ async function draw() {
   const sample = [];
   const sources = {};
   for (const d of datasets) {
-    const { rows, rows_read } = await admin(
-      "GET",
-      `/admin/numbers-check/draw?dataset=${d}&seed=${seed}`,
-    );
+    const drawn = await admin("GET", `/admin/numbers-check/draw?dataset=${d}&seed=${seed}`);
+    const { rows_read } = drawn;
+    const rows = drawn.rows.filter((r) => r.stratum.startsWith(only));
+    if (!rows.length) fail(`${d} has no kind that starts with "${only}"`);
     const ids = [...new Set(rows.map((r) => r.government_id))];
     const shown = {};
     for (let i = 0; i < ids.length; i += IDS_PER_REQUEST) {
@@ -212,7 +214,7 @@ async function draw() {
     sample.push(...numbersSample(d, rows, shown, sample.length + 1));
     const per = {};
     for (const r of rows) per[r.stratum] = (per[r.stratum] ?? 0) + 1;
-    for (const s of NUMBER_CHECKS[d].strata)
+    for (const s of NUMBER_CHECKS[d].strata.filter((x) => x.id.startsWith(only)))
       if ((per[s.id] ?? 0) < s.n) out(`${d}: only ${per[s.id] ?? 0} of ${s.n} "${s.id}" exist`);
     out(`${d}: ${rows.length} governments drawn (${rows_read ?? "?"} rows read)`);
   }

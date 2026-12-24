@@ -363,12 +363,12 @@ describe("proposing a site research already has a candidate for (real SQL)", () 
 describe("external fetches robots.txt did not allow", () => {
   const bucket = { put: () => Promise.resolve(null) } as unknown as R2Bucket;
   // A blocked candidate of an unresolved government: the external checker's ordinary work.
-  const blockedCandidate = async () => {
+  const silentCandidate = async () => {
     const { db, sqlite } = await setup();
     sqlite
       .prepare(
-        `UPDATE website_candidates SET verdict = 'inconclusive', verified_at = ?,
-           reasons = '["blocked:http_403","via:worker"]' WHERE id = 7`,
+        `UPDATE website_candidates SET verdict = 'unreachable', verified_at = ?,
+           reasons = '["network:timeout","via:worker"]' WHERE id = 7`,
       )
       .all(ago(2));
     return { db, sqlite };
@@ -430,7 +430,7 @@ describe("external fetches robots.txt did not allow", () => {
   });
 
   it("logs the block with why and where, leaves the verdict, and skips the candidate for a week", async () => {
-    const { db, sqlite } = await blockedCandidate();
+    const { db, sqlite } = await silentCandidate();
     expect((await externalQueue(db, 0, 10, NOW)).map((q) => q.id)).toEqual([7]);
     const summary = await recordExternalPages(
       db,
@@ -463,7 +463,7 @@ describe("external fetches robots.txt did not allow", () => {
     ]);
     expect(
       sqlite.prepare(`SELECT verdict FROM website_candidates WHERE id = 7`).get()?.verdict,
-    ).toBe("inconclusive");
+    ).toBe("unreachable");
     expect(await externalQueue(db, 0, 10, NOW)).toEqual([]);
     const later = new Date(NOW.getTime() + 8 * day);
     expect((await externalQueue(db, 0, 10, later)).map((q) => q.id)).toEqual([7]);

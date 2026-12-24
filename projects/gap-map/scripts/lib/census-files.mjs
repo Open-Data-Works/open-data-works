@@ -79,6 +79,18 @@ export async function mailCities(path) {
   return cities;
 }
 
+/** Per government id: its place or county subdivision code, and its population. */
+export async function placesAndPeople(path) {
+  const all = new Map();
+  await eachRecord(path, ["CENSUS_ID_PID6", "FIPS_PLACE", "POPULATION"], (get) =>
+    all.set(get("CENSUS_ID_PID6").padStart(6, "0"), {
+      fips_place: get("FIPS_PLACE"),
+      population: Number(get("POPULATION")) || null,
+    }),
+  );
+  return all;
+}
+
 /** Per government id: the other counties (state + county FIPS) its city extends into. */
 export async function cityReaches(path, statesPath) {
   const counties = new Map();
