@@ -77,8 +77,10 @@ stored copy and fit 300 characters.
 **The description.** Labels (technology, kind of tax break, company) are read from the title only. When
 the title names none, `build` lists what the item's own description names in `described.json` in the
 working folder. Read each one: the words may be a board's name, a question or the history of a plan.
-Put what the record says in `read_outcomes` (`{"on": date, "detail": {"technology": "..."}}`), or `null`
-when it says nothing; the row then leaves the list. Never let a program write these: on 2026-12-24 the
+Record the answer in the topic's `read_outcomes`, by row id, with the list's own `on`:
+`{"on": "2026-05-01", "detail": {"technology": "Drones"}}`, or `{"technology": null}` inside `detail`
+when the record names none. The row then leaves the list, until a later meeting changes its date.
+Never let a program write these: on 2026-12-24 the
 description alone matched the title's own label for only 85% of surveillance rows and 91% of tax rows.
 
 An item on a consent agenda that passed reads "approved with the consent agenda"; when the record

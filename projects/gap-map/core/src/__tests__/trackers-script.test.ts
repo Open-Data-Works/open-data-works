@@ -664,8 +664,28 @@ describe("an item's own description", () => {
     expect(left({ technology: "Plate readers" })).toEqual([]);
     expect(left({ kind: "Abatement" })).toHaveLength(1);
   });
+  it("is listed again when the reading was of an earlier meeting", () => {
+    const old = { on: "2026-04-01", detail: { technology: "Plate readers" } };
+    const { rows, described } = run(answer("Buys plate readers"), { read_outcomes: { "dm-0001": old } }); // prettier-ignore
+    expect(rows[0].detail.technology).toBeUndefined();
+    expect(described).toMatchObject([{ on: "2026-05-01", value: "Plate readers" }]);
+  });
+  it("shows every place, also after a board's name, with entities decoded", () => {
+    const far = "x ".repeat(300);
+    const [d] = run(answer(`The Drone Board met. ${far} Buys Acme&rsquo;s drones`)).described;
+    expect(d.words).toMatch(/Drone Board.* \.\.\. .*Acme's drones/);
+  });
+  it("finds an item whose name has a list pasted into it", () => {
+    const ds = t.descriptionsOf(JSON.stringify({ agendaObjectItemName: `${title}<ul><li>a</li></ul>`, agendaObjectItemDescription: "Drones" })); // prettier-ignore
+    expect(t.descriptionOf(ds, title)).toBe("Drones");
+  });
+  it("renames the row when a person adds the technology", () => {
+    const by = { on: "2026-05-01", detail: { technology: "Plate readers" } };
+    expect(run(answer("Buys plate readers"), { read_outcomes: { "dm-0001": by } }).rows[0].title).toMatch(/^Plate readers: /); // prettier-ignore
+  });
   it("is left alone when two items share the title, or the answer is not JSON", () => {
     expect(run(answer("Buys plate readers", "Buys drones")).described).toEqual([]);
+    expect(run(answer("Buys plate readers", "")).described).toEqual([]);
     expect(run(answer("Buys plate readers", "Buys plate readers")).described).toHaveLength(1);
     expect(t.descriptionsOf("<html>")).toEqual([]);
     expect(t.descriptionOf(undefined, title)).toBeNull();
