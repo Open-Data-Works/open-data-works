@@ -29,7 +29,7 @@ import {
 import type { VendorCategory } from "./vendors.js";
 import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
-import { quorumNoticeSql } from "./meeting-notices.js";
+import { CALENDAR_ENTRY_KINDS, calendarEntryKind, quorumNoticeSql } from "./meeting-notices.js";
 import { screenMeetingName } from "./name-screen.js";
 import { MEETING_FUTURE_DAYS, withPublishDecisions } from "./meetings-links.js";
 import { governmentPageExtractions } from "./meetings-page.js";
@@ -499,15 +499,24 @@ const TITLE_SQL = publicTextSql("meeting", "m", "title");
 const MEETING_COLUMNS = `m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}) AS body, ${TITLE_SQL} AS title,
   m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform, m.meeting_time time`;
 
+/** Rows ahead looked through for the next meeting, past closed days and events. */
+const NEXT_MEETING_ROWS = 10;
+
 /** A meeting's body on the page, which always prints one. */
 const shownBody = (body: string | null): string => screenMeetingName(body) ?? "Meeting";
 
-/** A meeting's body and title as shown (screen-mode.ts). */
+/** A meeting's body and title as shown (screen-mode.ts), and its label when it is no meeting. */
 function screenMeetingRow<R extends Row>(r: R): R {
   const text = (v: unknown) => (typeof v === "string" ? v : null);
   const out: Row = { ...r };
   if ("body" in r) out["body"] = shownBody(text(r["body"]));
   if ("title" in r) out["title"] = screenMeetingName(text(r["title"]));
+  out["entry"] = calendarEntryKind({
+    body: text(r["body"]),
+    title: text(r["title"]),
+    agenda_url: text(r["agenda_url"]),
+    minutes_url: text(r["minutes_url"]),
+  });
   return out as R;
 }
 
@@ -708,8 +717,8 @@ export async function governmentProfile(
     db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
     db
       .prepare(
-        `SELECT m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}, 'Meeting') AS body ${MEETINGS_FROM}
-             AND m.meeting_date > ?2 ORDER BY m.meeting_date, m.id LIMIT 1`,
+        `SELECT ${MEETING_COLUMNS} ${MEETINGS_FROM}
+             AND m.meeting_date > ?2 ORDER BY m.meeting_date, m.id LIMIT ${NEXT_MEETING_ROWS}`,
       )
       .bind(id, today),
     ...numberStatements(db, place),
@@ -816,8 +825,11 @@ export async function governmentProfile(
   const meetingRows = shownMeetings(rowsOf<Row & { upcoming: number }>(mRows)).map(
     screenMeetingRow,
   );
-  const next = rowsOf<{ date: string; body: string }>(mNext)[0];
-  const nextMeeting = next ? screenMeetingRow(next) : null;
+  // "Next:" names a meeting, so a day the offices are closed is passed over (it stays listed).
+  const nextMeeting =
+    rowsOf<Row & { date: string; body: string }>(mNext)
+      .map(screenMeetingRow)
+      .find((r) => r["entry"] === null) ?? null;
   const summary = summarizeMeetings(
     rowsOf<MeetingGroupRow>(mGroups).map((g) => ({ ...g, body: shownBody(g.body) })),
     meetingSources,
@@ -833,7 +845,7 @@ export async function governmentProfile(
       : "Meeting platforms",
     day(total?.read_at),
     meetingRows,
-    "No meetings on a platform we read (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings).",
+    "No meetings on a platform we read (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings, iQM2).",
     {
       total: total?.n ?? 0,
       all_url: platform?.portal_url ?? null,
@@ -1307,6 +1319,10 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       {
         name: "time",
         description: "Start time as listed (HH:MM, local), when the platform gives one.",
+      },
+      {
+        name: "entry",
+        description: `${CALENDAR_ENTRY_KINDS.join(" or ")} when the platform's calendar lists something that is not a meeting; empty for a meeting.`,
       },
     ],
   },
