@@ -17,6 +17,7 @@
 // Exactly one invocation advances a run at a time: the step takes a lease with a conditional R2
 // write (`etagMatches`), so overlapping cron ticks and the admin route cannot both work. A step
 // that dies leaves its lease to expire (LEASE_MS) and the next tick resumes from the saved state.
+import type { NightlyResult } from "./site-events.js";
 import { createHash, type Hash } from "node:crypto";
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { ByteWriter, ParquetWriter, schemaFromColumnData } from "hyparquet-writer";
@@ -453,7 +454,12 @@ export async function runNightlyStep(
       await release(true);
       return { status: "step", stage: "pack", detail, done: false };
     }
-    const again = await recollectRemovals(deps, state);
+    const again = await recollectRemovals(deps, state).catch((err: unknown) => {
+      // The files are ready and only this list is missing: ask again every minute, and do not drop
+      // the run after a few tries. The daily report says it waits.
+      state.attempts = 0;
+      throw err;
+    });
     if (again.length > 0) {
       await release(true);
       const detail = `a name was removed since the start: ${again.join(", ")} again`;
@@ -944,7 +950,16 @@ async function recollectRemovals(
     state.files = state.files.filter((f) => f.pack !== pack.id);
     again.push(pack.id);
   }
-  if (again.length > 0) state.stage = "collect";
+  if (again.length > 0) {
+    state.stage = "collect";
+    // An earlier try at publishing may have written the manifest, which makes the folder readable,
+    // or removed the zips of a build that said nothing new.
+    await deps.bucket.delete(`${state.date}/${NIGHTLY_MANIFEST}`);
+    const there = await Promise.all(
+      state.files.map((f) => deps.bucket.head(`${state.date}/${f.name}`)),
+    );
+    state.files = state.files.filter((_, i) => there[i]);
+  }
   return again;
 }
 
@@ -1094,6 +1109,31 @@ export interface NightlyStatus {
   };
   latest: { date: string; built_at: string } | null;
   manifest_files: number | null;
+}
+
+/** Today's file job for the daily report, read from the bucket: a run that stopped wrote no row. */
+export async function nightlyResult(bucket: R2Bucket, now: Date): Promise<NightlyResult> {
+  const day = now.toISOString().slice(0, 10);
+  const latest = await getJson<{ date: string; built_at: string }>(bucket, "latest.json");
+  const last = latest ? `the files of ${latest.date} are up` : "no files are up";
+  if (latest?.date === day) {
+    const m = await getJson<NightlyManifest>(bucket, `${day}/${NIGHTLY_MANIFEST}`);
+    const old = (m?.not_rebuilt ?? []).map(
+      (p) => `${p.pack}: ${p.files_from ? `files of ${p.files_from}` : "no files"}`,
+    );
+    if (old.length === 0) return { status: "published", note: day, problem: false };
+    return { status: "published, with packs not rebuilt", note: old.join(", "), problem: true };
+  }
+  const held = await readWork(bucket);
+  if (held) {
+    const { stage, last_error: error } = held.state;
+    const why = error ? `, last error: ${error.slice(0, 200)}` : "";
+    return { status: "NOT FINISHED", note: `at ${stage}${why}; ${last}`, problem: true };
+  }
+  const checked = (await getJson<{ checked_at?: string }>(bucket, "state.json"))?.checked_at;
+  if (checked?.slice(0, 10) === day)
+    return { status: "nothing changed", note: last, problem: false };
+  return { status: "NOT BUILT TODAY", note: `see the logs; ${last}`, problem: true };
 }
 
 export async function nightlyStatus(bucket: R2Bucket): Promise<NightlyStatus> {
