@@ -15,6 +15,7 @@ import {
   isStrictPlatform,
   remembersRefusals,
   strictRobotsFailure,
+  unsettledRefusalsLine,
   urlMatchesTenant,
 } from "../../core/dist/index.js";
 
@@ -103,10 +104,7 @@ export async function endRefusals(refusals, api, outDir) {
   const unsettled = refusals.drop();
   const stopped = refusals.platforms();
   for (const [p, n] of Object.entries(unsettled))
-    if (!stopped.includes(p))
-      process.stdout.write(
-        `${p}: ${n} refusals at the end of the run with no answer after them: not recorded, still due\n`,
-      );
+    if (!stopped.includes(p)) process.stdout.write(`${unsettledRefusalsLine(p, n)}\n`);
   for (const p of stopped) {
     const list = refusals.refusals(p);
     process.stdout.write(

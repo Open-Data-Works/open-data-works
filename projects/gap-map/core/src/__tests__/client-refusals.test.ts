@@ -9,6 +9,7 @@ import {
   parseClientRefusal,
   recordClientRefusal,
   releaseClients,
+  unsettledRefusalsLine,
 } from "../client-refusals.js";
 import { listDueMeetingSources } from "../meetings-reload.js";
 import { listMeetingSources } from "../meetings.js";
@@ -398,5 +399,15 @@ describe("a run on a shared host", () => {
     expect(s.stopped("legistar")).toBe(true);
     // Not this run's stop: nothing to record at its end.
     expect(s.platforms()).toEqual([]);
+  });
+});
+
+describe("unsettledRefusalsLine", () => {
+  it("does not call the work of a closed website due", () => {
+    const own = unsettledRefusalsLine("agendacenter", 4);
+    expect(own).toContain("agendacenter: 4 refusals");
+    expect(own).toContain("closed for 30 days");
+    expect(own).not.toContain("still due");
+    expect(unsettledRefusalsLine("escribe", 1)).toContain("not recorded, still due");
   });
 });
