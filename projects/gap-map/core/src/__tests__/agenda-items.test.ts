@@ -7867,3 +7867,158 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
     });
   });
 });
+
+// tasks/odw-loader-headings-as-items: a heading stored as an agenda item, over rows that carry the
+// business. Its text stays on the page as their section; when unsure the row stays an item.
+describe("CivicClerk headings over rows of business", () => {
+  type Row = {
+    name: string;
+    n?: string | null;
+    file?: string | null;
+    kids?: Row[];
+    more?: Record<string, unknown>;
+  };
+  const read = (rows: Row[], section: Record<string, unknown> = {}) => {
+    let id = 100;
+    const node = (r: Row): Record<string, unknown> => ({
+      id: ++id,
+      agendaObjectItemName: r.name,
+      agendaObjectItemOutlineNumber: r.n ?? null,
+      agendaObjectItemNumber: r.file === undefined ? `2026-${id}` : r.file,
+      childItems: (r.kids ?? []).map(node),
+      ...r.more,
+    });
+    const parsed = parseCivicClerkAgenda(
+      JSON.stringify({
+        items: [
+          {
+            id: 1,
+            agendaObjectItemName: "NEW BUSINESS",
+            agendaObjectItemOutlineNumber: "6.",
+            isSection: 1,
+            childItems: rows.map(node),
+            ...section,
+          },
+        ],
+      }),
+    );
+    return parsed.items.map((i) => ({ title: i.title, section: i.section, outcome: i.outcome }));
+  };
+  const titles = (rows: Row[]) => read(rows).map((i) => i.title);
+  const paving: Row = { name: "Approve the paving contract for Main Street", n: "1." };
+
+  it.each([
+    "Consider the following special event permits:",
+    "Consider Requests for Amendments to the Budget, as Follows:",
+    "Consider and take appropriate action regarding the following:",
+    "Consent Items (9.B.1. - 9.B.14.)",
+    "All Consent Items (ACTION ITEM)",
+    "Report from the Public Works and Grounds Committee",
+  ])("takes %j as the section of the numbered rows under it", (name) => {
+    expect(read([{ name, n: "a.", kids: [paving] }])).toEqual([
+      { title: paving.name, section: name, outcome: null },
+    ]);
+  });
+
+  it("takes a short name printed after its own mark as a heading (Adams Co CO's '1. Renewals')", () => {
+    const kid = { name: "a) Renewal application for a retail liquor store license" };
+    expect(titles([{ name: "1. Renewals", kids: [kid] }])).toEqual([kid.name]);
+  });
+
+  it.each([
+    ["a motion", { minutesItemVotes: [{ passFail: 1, voteResults: [] }] }],
+    ["a result", { passFail: 1 }],
+    ["a description", { agendaObjectItemDescription: "Staff recommends approval." }],
+    ["a file", { attachmentsList: [{ id: 9, attachmentFileName: "memo.pdf", isPublished: true }] }],
+  ])("keeps a lead-in with %s of its own an item", (_what, more) => {
+    const name = "Consider the following special event permits:";
+    expect(titles([{ name, n: "a.", kids: [paving], more }])).toEqual([name, paving.name]);
+  });
+
+  it.each([
+    "Resolution 2026-24: placing a levy on the ballot",
+    "Approve the 2026 street plan and the following budget",
+    "Traffic signal plan for the downtown area:",
+    "Report of the Finance Director on reserves",
+    "Report from the Planning Commission on the zoning map",
+    "Consent Item: Approve the paving contract",
+    "Consent Agenda Item 4 - Paving contract (pulled)",
+    "Authorize the Mayor to sign a contract with the following firm:",
+    "Approve 3 permits for the following events:",
+  ])("keeps %j an item over its parts", (name) => {
+    expect(titles([{ name, n: "a.", kids: [paving] }])).toEqual([name, paving.name]);
+  });
+
+  it("keeps a lead-in an item when the rows under it name only offices", () => {
+    const name = "Consider approval for the following budget amendments:";
+    const kids = [
+      { name: "Clerk", n: "1." },
+      { name: "Building Inspections", n: "2." },
+    ];
+    expect(titles([{ name, n: "a.", kids }])).toEqual([name, "Clerk", "Building Inspections"]);
+  });
+
+  it("lists the unnumbered business under a section name, dropped before", () => {
+    const kids = [
+      { name: "Ordinance No. 1068: An Ordinance Amending Section 10.92" },
+      { name: "Franchise Agreement: Example Fiber" },
+    ];
+    expect(read([{ name: "Other – Consent", n: "b.", kids }])).toEqual(
+      kids.map((k) => ({ title: k.name, section: "Other – Consent", outcome: null })),
+    );
+  });
+
+  it("gives those rows the consent motion their heading was decided by", () => {
+    const kids = [{ name: "Regular City Council Meeting: April 27, 2026" }];
+    const items = read([{ name: "Minutes", n: "a.", kids }], {
+      agendaObjectItemName: "Approval of Consent Docket",
+      minutesItemVotes: [
+        { motionName: "approve the consent docket as presented", passFail: 1, voteResults: [] },
+      ],
+    });
+    expect(items.find((i) => i.title === kids[0]!.name)).toMatchObject({
+      section: "Minutes",
+      outcome: "passed",
+    });
+  });
+
+  it.each([
+    ["Signs and handouts", "Coordinated with the arts office on materials"],
+    ["Public Comment", "Speakers have three minutes each"],
+    ["Applicant Presentation", "Applicant Comments"],
+    ["Public Hearings", "Staff Presentation"],
+    ["Budget", "Presentation slides"],
+    ["Budget", "Exhibit A"],
+    ["Budget", "Exhibit"],
+    ["Resolutions", "Please see the packet for the full text"],
+  ])("keeps %j an item over an unnumbered note", (name, note) => {
+    expect(titles([{ name, n: "a.", kids: [{ name: note }] }])).toEqual([name]);
+  });
+
+  it("keeps a heading with nothing under it, so its text is never lost", () => {
+    expect(titles([{ name: "Bills & Claims", n: "a." }])).toEqual(["Bills & Claims"]);
+    const deleted = { ...paving, more: { isDeleted: true } };
+    expect(titles([{ name: "Bills & Claims", n: "a.", kids: [deleted] }])).toEqual([
+      "Bills & Claims",
+    ]);
+  });
+
+  it.each([
+    ["1. Zoning Variance", { name: "Exhibit", n: "a." }],
+    ["1. Zoning Variance", { name: "a. Staff report", file: null }],
+    ["Consider the following special event permits:", { name: "Exhibit", n: "1." }],
+  ])("keeps %j an item when nothing under it is one, so its text is never lost", (name, kid) => {
+    const kept = titles([{ name, n: "a.", kids: [kid] }]);
+    expect(kept[0]).toContain(name.replace("1. ", ""));
+  });
+
+  it("keeps a section name an item over a mix of numbered and unnumbered rows", () => {
+    const kids = [paving, { name: "Warrant Register: April payments" }];
+    expect(titles([{ name: "Bills & Claims", n: "a.", kids }])).toContain("Bills & Claims");
+  });
+
+  it("keeps a section name an item over a row that has rows of its own", () => {
+    const kids = [{ name: "Warrant Register: April payments", kids: [paving] }];
+    expect(titles([{ name: "Bills & Claims", n: "a.", kids }])).toContain("Bills & Claims");
+  });
+});

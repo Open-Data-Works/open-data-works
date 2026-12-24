@@ -2847,6 +2847,7 @@ function civicClerkGroupRow(x: Record<string, unknown>, kids: unknown[]): boolea
   if (plainText(x.agendaObjectItemDescription) || plainText(x.agendaObjectItemHtmlContent))
     return false;
   const live = kids.map(obj).filter((k) => k.isDeleted !== true);
+  if (civicClerkHeadsLooseRows(x, live)) return true;
   // Every row under it is numbered: an outline number, or a name that starts with an outline
   // mark (Grove City's "a. Electric Service Technician"). A file number alone is no proof: rows
   // under an item that carry only one are its labels (Huerfano Co's "Applicant Comments").
@@ -2859,10 +2860,99 @@ function civicClerkGroupRow(x: Record<string, unknown>, kids: unknown[]): boolea
     )
   )
     return false;
-  const name = civicClerkName(x.agendaObjectItemName) ?? "";
+  // "1. Renewals" (Adams Co CO): the mark is the row's, not a number in its name.
+  const printed = civicClerkName(x.agendaObjectItemName) ?? "";
+  const name = printed.replace(OUTLINE_MARK_NAME_RE, "");
+  // Over nothing but file labels the row would vanish with its text: it stays an item.
+  if (name === "" || (name !== printed && !live.some(becomesItem))) return false;
   return (
     looksLikeHeading(name) ||
-    (name !== "" && !/\d/.test(name) && name.split(/\s+/).length <= MAX_HEADING_WORDS)
+    (!/\d/.test(name) && name.split(/\s+/).length <= MAX_HEADING_WORDS) ||
+    // A longer name that can only head a list. One of the rows under it must be an item with
+    // nothing below, so the name stays on the page as that item's section, and say what it is
+    // about: "a. Administration" under "the following budget amendments:" means nothing alone.
+    (GROUP_LEAD_RE.test(name) &&
+      live.some(
+        (k) =>
+          becomesItem(k) &&
+          (civicClerkName(k.agendaObjectItemName) ?? "").split(/\s+/).length > MAX_LABEL_WORDS,
+      ))
+  );
+}
+
+/**
+ * A name of more than MAX_HEADING_WORDS words that heads the rows under it: "Consent Agenda (Items
+ * 1-9)", "Report from the Public Safety Committee", "Consider the following special event permits:".
+ * One act is no list: "Consent Item: Approve ...", "Consent Agenda Item 4 - ...", "with the
+ * following firm:".
+ */
+const GROUP_LEAD_RE =
+  /^(?:all )?(?:consent (?:agenda|calendar|items)\b(?! item\b)|reports? (?:from|of) (?:the )?(?:[a-z&,-]+ ){1,5}(?:committee|commission|board)$)|^[^\d]*\b(?:following(?:\b[^\d.;]*s)?|as follows) ?:$/i;
+
+/** Under a lead-in, a row of at most this many words may be only an office's name. */
+const MAX_LABEL_WORDS = 3;
+
+/** A row with nothing under it that the walk lists as an item: named, filed or numbered, no label. */
+function becomesItem(k: Record<string, unknown>): boolean {
+  const name = civicClerkName(k.agendaObjectItemName);
+  const own = str(k.agendaObjectItemOutlineNumber, 24);
+  const kids = Array.isArray(k.childItems) ? k.childItems : [];
+  return (
+    typeof k.id === "number" &&
+    name !== null &&
+    (own !== null || str(k.agendaObjectItemNumber, 100) !== null) &&
+    kids.length === 0 &&
+    !(k.isSection === 1 || k.isSection === true) &&
+    !civicClerkFileLabel(k, name, own ? numberStem(own) : null) &&
+    !civicClerkBlankRow(k, name) &&
+    !civicClerkTemplateHeading(k) &&
+    !isAgendaPlaceholder(name)
+  );
+}
+
+/** What a section of loose rows is called: a kind of business, or the office that brings it. */
+const LOOSE_SECTION_WORD =
+  "(?:minutes|bills|claims|resolutions|ordinances|proclamations|appointments|re-?appointments|" +
+  "petitions|communications|correspondence|contracts|agreements|bids|grants|permits|licenses|" +
+  "renewals|public hearings|presentations|personnel|policy|legislation|finance|budget|engineering|" +
+  "public works|streets|utilities|parks|recreation|planning|zoning|community development|" +
+  "public safety|administration|human resources|(?:city|town|village|county|deputy (?:city|town)) " +
+  "(?:clerk|manager|attorney|administrator))";
+
+/**
+ * A closed list, not any short name: under "Safety/pedestrian traffic signals" or "Signs and
+ * handouts" an unnumbered row was a note on the matter (read by hand, 2026-12-24).
+ */
+const LOOSE_HEADING_RE = new RegExp(
+  "^(?:(?:any )?other(?: items| business)?(?: ?[-–—] ?consent)?|consent(?: agenda| calendar| items)?|" +
+    "(?:new|old|unfinished|additional|general) business|" +
+    "from the (?:mayor|council|board|city manager|town manager|village manager|administrator)|" +
+    "(?:mayor|county executive|county board chair|board chair)['’]s appointments?|" +
+    `${LOOSE_SECTION_WORD}(?:(?:, and |, | and | & )${LOOSE_SECTION_WORD})*):?$`,
+  "i",
+);
+
+/** An unnumbered row that explains, instructs or names a paper instead of naming business. */
+const LOOSE_NOTE_RE =
+  /^(?:notes?\b|notice\b|in accordance|pursuant|please|the public|members of|public comment|this |if you |(?:applicant|staff) (?:comments?|presentation|report)$|presentation slides?$|exhibit \w{1,3}$)/i;
+
+/**
+ * A short heading over rows with a file number and no outline number: "Other –
+ * Consent" over "Ordinance No. 1068: ...", "Bills & Claims" over "Warrant Register: ...". Taken for
+ * an item, it made the parser drop those rows as its labels, and the real business with them.
+ */
+function civicClerkHeadsLooseRows(
+  x: Record<string, unknown>,
+  live: Record<string, unknown>[],
+): boolean {
+  const name = civicClerkName(x.agendaObjectItemName) ?? "";
+  if (!LOOSE_HEADING_RE.test(name.replace(OUTLINE_MARK_NAME_RE, "")) || live.length === 0)
+    return false;
+  return live.every(
+    (k) =>
+      str(k.agendaObjectItemOutlineNumber, 24) === null &&
+      becomesItem(k) &&
+      !LOOSE_NOTE_RE.test(civicClerkName(k.agendaObjectItemName) ?? ""),
   );
 }
 
