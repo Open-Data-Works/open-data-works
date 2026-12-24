@@ -635,6 +635,43 @@ describe("planJudgements", () => {
   });
 });
 
+describe("an item's own description", () => {
+  const facets = {
+    technology: { many: true, values: [{ value: "Plate readers", pattern: "plate reader" }, { value: "Drones", pattern: "drone" }] }, // prettier-ignore
+    kind: { values: [{ value: "Not named", pattern: "incentive" }, { value: "Abatement", pattern: "abatement" }], vague: ["Not named"] }, // prettier-ignore
+    share: { capture: "(\\d+%)" },
+  };
+  const own = { ...topic, facets };
+  const title = "Agreement with Acme for an incentive";
+  const answer = (...texts: string[]) =>
+    JSON.stringify({ items: texts.map((x) => ({ agendaObjectItemName: `<p>${title}</p>`, agendaObjectItemDescription: `<b>${x}</b>` })) }); // prettier-ignore
+  const run = (body: string, o: object = {}) =>
+    build([item({ title })], { topic: { ...own, ...o }, stored: () => ({ source_url: null, sha256: "x", text: t.answerText(body), descriptions: t.descriptionsOf(body) }) }); // prettier-ignore
+
+  it("is listed for a reader, and never written into the row", () => {
+    const { rows, described } = run(answer("Buys plate readers with an abatement of 5%"));
+    expect(rows[0].status).toBe("shown");
+    expect(rows[0].detail).toEqual({ kind: "Not named" });
+    expect(described.map((d: any) => [d.id, d.facet, d.value])).toEqual([["dm-0001", "technology", "Plate readers"], ["dm-0001", "kind", "Abatement"]]); // prettier-ignore
+    expect(described[0].words).toContain("Buys plate readers");
+  });
+  it("is not listed once a person has read it, whatever they found", () => {
+    const read = (detail: object) => ({
+      read_outcomes: { "dm-0001": { on: "2026-05-01", detail } },
+    });
+    const left = (detail: object) => run(answer("Buys plate readers"), read(detail)).described;
+    expect(left({ technology: null })).toEqual([]);
+    expect(left({ technology: "Plate readers" })).toEqual([]);
+    expect(left({ kind: "Abatement" })).toHaveLength(1);
+  });
+  it("is left alone when two items share the title, or the answer is not JSON", () => {
+    expect(run(answer("Buys plate readers", "Buys drones")).described).toEqual([]);
+    expect(run(answer("Buys plate readers", "Buys plate readers")).described).toHaveLength(1);
+    expect(t.descriptionsOf("<html>")).toEqual([]);
+    expect(t.descriptionOf(undefined, title)).toBeNull();
+  });
+});
+
 describe("small readers", () => {
   it("does not take a street or a zone for thousands and millions", () => {
     expect(t.dollarAmounts("$500,000 K Street, $250,000 M-1 zoning")).toEqual([500_000, 250_000]);
