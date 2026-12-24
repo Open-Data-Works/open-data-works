@@ -33,6 +33,37 @@ describe("the day's coverage counts", () => {
     expect(await tick("2026-12-24T06:43:00Z")).toBe(false);
   });
 
+  it("names both counts of meetings, the own-website one from the last published files", async () => {
+    const { tick, bucket, objects } = setup(yesterday);
+    objects.set("latest.json", '{"date":"2026-12-24"}');
+    const tables = [
+      { table: "meetings", rows: 9, governments: 2 },
+      { table: "meeting_pages", rows: 8, governments: 6416 },
+    ];
+    objects.set("2026-12-24/manifest.json", JSON.stringify({ files: [{ tables }] }));
+    await tick("2026-12-24T05:43:00Z");
+    const items = (await storedCoverage(bucket))!.items;
+    const at = items.findIndex((i) => i.key === "meetings");
+    expect(items[at]!.label).toBe("with meetings read from a meeting platform");
+    expect(items[at + 1]).toEqual({
+      key: "meetings_own_site",
+      label: "with meetings read from their own website, some of them also on a platform",
+      count: 6416,
+    });
+  });
+
+  it("leaves that count out when no published file says it", async () => {
+    for (const manifest of [undefined, "{", '{"files":[{"tables":[{"table":"meetings"}]}]}']) {
+      const { tick, bucket, objects } = setup(yesterday);
+      objects.set("latest.json", '{"date":"2026-12-24"}');
+      if (manifest) objects.set("2026-12-24/manifest.json", manifest);
+      expect(await tick("2026-12-24T05:43:00Z")).toBe(true);
+      const keys = (await storedCoverage(bucket))!.items.map((i) => i.key);
+      expect(keys).toContain("meetings");
+      expect(keys).not.toContain("meetings_own_site");
+    }
+  });
+
   it("keeps the older count when counting fails, and tries again an hour later", async () => {
     const { tick, first, objects } = setup(yesterday);
     first.mockRejectedValueOnce(new Error("D1 DB is overloaded"));
