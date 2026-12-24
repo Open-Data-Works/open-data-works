@@ -64,12 +64,15 @@
 // once, for the platform, the rest stays pending and the script exits 1. A meeting's own refusal is
 // recorded only once the platform has answered another after it, and until then its city's other
 // meetings wait. One refusing city never trips it.
+// An AgendaCenter site is a government's own website: one that refused any reader of ours (crawl, page
+// check, ...) is left out before the first request, and its meetings stay due (lib/refusing-sites.mjs).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { adminClient, option } from "./lib/admin.mjs";
+import { adminClient, hasAdmin, option } from "./lib/admin.mjs";
 import { onStopSignal } from "./lib/proxy-relaunch.mjs";
 import { isOverloaded, logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
 import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
+import { refusingSites } from "./lib/refusing-sites.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
@@ -362,6 +365,29 @@ async function fetchRaw(url, accept, post, binary = false) {
   }
 }
 
+/** AgendaCenter: may we not ask this address, as its site refused one of our readers? */
+let siteRefuses = () => false;
+
+/**
+ * The rows less those of an AgendaCenter site that refused one of our readers. Before any site is
+ * asked. Without a key no AgendaCenter site is asked at all (startRefusals).
+ */
+async function withoutRefusingSites(rows) {
+  const own = rows.filter((m) => m.platform === "agendacenter");
+  if (own.length === 0 || !hasAdmin(args)) return rows;
+  const urls = (m) => [m.tenant, m.agendaUrl].filter(Boolean);
+  siteRefuses = await refusingSites(args, {
+    governmentIds: own.map((m) => m.governmentId).filter(Boolean),
+    urls: own.flatMap(urls),
+  });
+  const closed = new Set(own.filter((m) => urls(m).some(siteRefuses)));
+  if (closed.size > 0)
+    process.stdout.write(
+      `${closed.size} left out, still due: ${new Set([...closed].map((m) => siteOf(m.tenant))).size} AgendaCenter sites refused one of our readers\n`,
+    );
+  return rows.filter((m) => !closed.has(m));
+}
+
 async function robotsFor(origin, p) {
   if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
   if (!robotsByHost.has(origin)) {
@@ -371,7 +397,9 @@ async function robotsFor(origin, p) {
       // Another host's queue may have met the last refusal during the wait.
       (at) => (refusals.stopped(p) ? null : fetchRaw(at, "text/plain,*/*;q=0.5")),
       turn,
+      siteRefuses,
     );
+    if (r?.leftAlone) return r;
     // No answer is a request too: the next one, here or at the vendor's next city, waits for it.
     lastHitByHost.set(siteOf(origin), Date.now());
     if (!r) return null;
@@ -438,6 +466,7 @@ async function askOnce(p, req, accept, binary, isLeftAlone) {
   const origin = new URL(req.url).origin;
   const robots = await robotsFor(origin, p);
   if (!robots) return { failure: refusals.stopped(p) ? "left_alone" : "no_answer" };
+  if (robots.leftAlone) return { failure: "left_alone" };
   if (robots.robotsRefused) return robots;
   if (robots.unreachable) return { failure: "robots_unreachable" };
   if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
@@ -926,7 +955,7 @@ async function loadMeeting(m) {
 async function meetingsToLoad() {
   if (dryRun) {
     mkdirSync(outDir, { recursive: true });
-    const tenants = readFileSync(tenantsFile, "utf8")
+    const listed = readFileSync(tenantsFile, "utf8")
       .split("\n")
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith("#"))
@@ -936,6 +965,7 @@ async function meetingsToLoad() {
         return { platform: p, tenant };
       })
       .filter((t) => !platform || t.platform === platform);
+    const tenants = await withoutRefusingSites(listed);
     const all = [];
     for (const t of tenants) {
       const { meetings, failure } = await listingMeetings(t.platform, t.tenant);
@@ -950,7 +980,7 @@ async function meetingsToLoad() {
     }
     return all.slice(0, limit);
   }
-  const rows = [];
+  let rows = [];
   let afterId = startAfterId;
   // Meetings read at or after this time are done (a resumed re-read).
   const doneSince = notReadSince === undefined ? null : Date.parse(notReadSince);
@@ -994,6 +1024,7 @@ async function meetingsToLoad() {
     afterId = page.next_after_id ?? null;
     if (span && afterId !== null) await sleep(SPAN_PAUSE_MS);
   }
+  rows = await withoutRefusingSites(rows);
   if (firstOnly) rows.sort((a, b) => b.meetingDate.localeCompare(a.meetingDate));
   if (catchUp)
     rows.sort(
