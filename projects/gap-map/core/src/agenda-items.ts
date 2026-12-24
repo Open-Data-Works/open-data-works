@@ -27,6 +27,7 @@ import { clientOpenSql } from "./client-refusals.js";
 import { consentMotionsFor } from "./consent-motions.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { PLATFORM_REFUSAL_FLOW } from "./platform-refusal.js";
 import { MAX_MEETING_RESPONSE_BYTES } from "./meeting-limits.js";
 import type { MeetingPlatform } from "./meetings.js";
 import { CIVICCLERK_VOTE_LISTS, normalizeVote } from "./vote-values.js";
@@ -4450,6 +4451,8 @@ export interface AgendaMeetingRow {
   agendaUrl: string | null;
   /** Last time this meeting's items were loaded (flow agenda_items_load), or null. */
   itemsLoadedAt: string | null;
+  /** The government's people, for a run that reads the biggest first. */
+  population: number | null;
 }
 
 export interface AgendaMeetingsQuery {
@@ -4479,6 +4482,13 @@ export interface AgendaMeetingsQuery {
   maxPopulation?: number;
   /** Only governments with no current agenda item, on any platform. */
   withoutItems?: boolean;
+  /**
+   * Only meetings with an agenda link whose agenda no run has had an answer for, whatever it was; a
+   * server error (5xx) is none until the third day of them. Only on active sources, and not of a client that
+   * stopped its platform (platform-refusal.ts) in the last NEVER_ASKED_REFUSED_DAYS: the run would ask
+   * it first again, and stop again.
+   */
+  neverAsked?: boolean;
   afterId: number;
   /** Last meeting id to look at, so one query covers a slice of the table. Omitted = no bound. */
   throughId?: number;
@@ -4492,6 +4502,11 @@ export interface AgendaMeetingsQuery {
 export const AGENDA_PDF_REFUSALS_STAND: Readonly<Record<string, readonly string[]>> = {
   "agenda-pdf/2026-12-24.5": ["agenda-pdf/2026-12-24.1", "agenda-pdf/2026-12-24.4"],
 };
+
+/** neverAsked: a meeting the server failed on this many days is left alone. */
+export const NEVER_ASKED_MAX_ERRORS = 3;
+export const NEVER_ASKED_REFUSED_DAYS = 30;
+const SERVER_ERROR = `(f.status = 'fetch_failed' AND COALESCE(f.failure_reason, '') LIKE 'http_5%')`;
 
 /**
  * Meetings whose items the loader should read: on an agenda-item platform, held between since
@@ -4528,6 +4543,24 @@ export async function listAgendaMeetings(
     ? `AND NOT EXISTS (SELECT 1 FROM agenda_items i
                         WHERE i.government_id = m.government_id AND i.superseded_at IS NULL)`
     : "";
+  const neverAsked = q.neverAsked
+    ? `AND m.agenda_url IS NOT NULL AND s.status = 'active'
+         AND NOT EXISTS (SELECT 1 FROM flow_runs f WHERE f.flow = ?1
+                         AND f.subject_id = 'meeting:' || m.id AND f.method = 'items'
+                         AND NOT ${SERVER_ERROR})
+         AND (SELECT COUNT(DISTINCT substr(f.ran_at, 1, 10)) FROM flow_runs f WHERE f.flow = ?1
+                AND f.subject_id = 'meeting:' || m.id AND f.method = 'items')
+             < ${NEVER_ASKED_MAX_ERRORS}
+         AND NOT EXISTS (SELECT 1 FROM flow_runs p, json_each(p.detail, '$.refusals') r
+                         WHERE p.flow = '${PLATFORM_REFUSAL_FLOW}' AND p.subject_id = m.platform
+                           AND p.ran_at > ${param(
+                             new Date(
+                               (q.now ?? new Date()).getTime() -
+                                 NEVER_ASKED_REFUSED_DAYS * 86_400_000,
+                             ).toISOString(),
+                           )}
+                           AND json_extract(r.value, '$.tenant') = s.tenant)`
+    : "";
   // Another parser's refusal says nothing about what this one will read: no gap for it.
   const refusals =
     q.pdfParser === undefined
@@ -4547,7 +4580,7 @@ export async function listAgendaMeetings(
   const { results } = await db
     .prepare(
       `SELECT m.id meeting_id, m.government_id, m.platform, s.tenant, m.vendor_event_id,
-              m.meeting_date, m.agenda_url,
+              m.meeting_date, m.agenda_url, g.population,
               (SELECT MAX(f.ran_at) FROM flow_runs f
                WHERE f.flow = ?1 AND f.subject_id = 'meeting:' || m.id AND f.status = 'loaded'
                  AND f.method = 'items') items_loaded_at
@@ -4573,6 +4606,7 @@ export async function listAgendaMeetings(
          ${pdfDone}
          ${small}
          ${without}
+         ${neverAsked}
          ${slice}
          ${gap}
        ORDER BY m.id LIMIT ?7`,
@@ -4597,6 +4631,7 @@ export async function listAgendaMeetings(
       meeting_date: string;
       agenda_url: string | null;
       items_loaded_at: string | null;
+      population: number | null;
     }>();
   return results.map((r) => ({
     meetingId: r.meeting_id,
@@ -4607,6 +4642,7 @@ export async function listAgendaMeetings(
     meetingDate: r.meeting_date,
     agendaUrl: r.agenda_url,
     itemsLoadedAt: r.items_loaded_at,
+    population: r.population,
   }));
 }
 

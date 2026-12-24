@@ -26,6 +26,10 @@
 //       --max-minutes leaves the newest; Legistar, one host, keeps one of the --hosts slots)
 //       [--progress-minutes 3]   (a line saying how far the run is, this often)
 //       [--ids meeting-ids.txt]   (only these meetings: one id per line, e.g. a pilot sample)
+//       [--catch-up --platform civicclerk]   (meetings with an agenda link that no run has asked
+//       about yet, from 2026 up to the daily re-read's window unless --since/--until say otherwise,
+//       the biggest governments first. All of the vendor's city hosts are asked as one server, and
+//       the first refusal, or the first time the database is busy, ends the run with exit 1)
 //   AgendaCenter is read only with --platform agendacenter (its agendas are PDFs, packets to 20 MB).
 //       [--reader ai --budget-usd 1.5]  read the PDFs with the AI reader (core/src/agenda-ai.ts,
 //       .claude/rules/ai-readers.md) instead of the rule reader: needs the admin key even in a dry
@@ -64,7 +68,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { onStopSignal } from "./lib/proxy-relaunch.mjs";
-import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
+import { isOverloaded, logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
 import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
@@ -77,6 +81,7 @@ import {
   USER_AGENT,
 } from "./lib/polite.mjs";
 import { agendaCenterPace } from "./lib/agendacenter-pace.mjs";
+import { serverPace } from "./lib/server-pace.mjs";
 import { shareServers } from "./lib/shared-servers.mjs";
 import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import {
@@ -87,7 +92,9 @@ import {
   MAX_AGENDA_PDF_POST_ITEMS,
   MAX_LISTING_PAGES,
   MAX_MEETING_RESPONSE_BYTES,
+  REREAD_ID_SPAN,
   agendaItemsUrl,
+  catchUpWindow,
   civicClerkWindowUrl,
   isAgendaItemPlatform,
   legistarVotesUrl,
@@ -126,15 +133,22 @@ const tenantsFile = option(args, "tenants", undefined);
 const outDir = option(args, "out", undefined);
 const platform = option(args, "platform", undefined);
 const state = option(args, "state", undefined)?.toUpperCase();
-const since = option(args, "since", new Date(Date.now() - 60 * DAY).toISOString().slice(0, 10));
-const until = option(args, "until", new Date(Date.now() + 30 * DAY).toISOString().slice(0, 10));
+const catchUp = args.includes("--catch-up");
+const window = catchUp
+  ? catchUpWindow(new Date())
+  : {
+      since: new Date(Date.now() - 60 * DAY).toISOString().slice(0, 10),
+      until: new Date(Date.now() + 30 * DAY).toISOString().slice(0, 10),
+    };
+const since = option(args, "since", window.since);
+const until = option(args, "until", window.until);
 const limit = Number(option(args, "limit", "100000"));
 const maxVotes = Number(option(args, "max-votes", "60"));
 const hostSlots = Number(option(args, "hosts", "6"));
 const perTenant = Number(option(args, "per-tenant", "3"));
 const pending = args.includes("--pending");
 const backoff = args.includes("--backoff");
-const span = option(args, "span", undefined);
+const span = option(args, "span", catchUp ? String(REREAD_ID_SPAN) : undefined);
 const oldestFirst = args.includes("--oldest-first");
 const firstOnly = args.includes("--first-only");
 const maxPopulation = option(args, "max-population", undefined);
@@ -151,6 +165,8 @@ const startedAt = Date.now();
 const dryRun = outDir !== undefined;
 /** The signal that asked this run to stop, if one did. */
 let stopSignal = null;
+/** --catch-up: the api said the database is overloaded. */
+let databaseBusy = false;
 
 const fail = (msg) => {
   process.stderr.write(`${msg}\n`);
@@ -180,6 +196,12 @@ if (reader !== "ai" && budgetUsd !== undefined) fail("--budget-usd goes with --r
 const ledger = reader === "ai" ? new AiSpendLedger(Number(budgetUsd)) : null;
 if (backoff && !pending) fail("--backoff goes with --pending");
 if (firstOnly && oldestFirst) fail("--first-only reads the newest first: not with --oldest-first");
+if (catchUp && (dryRun || pending || firstOnly || oldestFirst))
+  fail(
+    "--catch-up picks its own meetings: not with --out, --pending, --first-only, --oldest-first",
+  );
+if (catchUp && (platform === undefined || platform === "agendacenter"))
+  fail("--catch-up needs --platform civicclerk, legistar or escribe");
 if (maxPopulation !== undefined && !/^[1-9]\d{0,8}$/.test(maxPopulation))
   fail("--max-population must be a positive integer");
 if (dryRun && (firstOnly || maxPopulation !== undefined))
@@ -204,7 +226,16 @@ const onlyIds =
       );
 
 const admin = dryRun && reader !== "ai" ? null : adminClient(args);
-const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
+const api = async (method, path, body) => {
+  try {
+    return await withRetry(`${method} ${path}`, () => admin(method, path, body), {
+      retryOverloaded: !catchUp,
+    });
+  } catch (err) {
+    if (catchUp && isOverloaded(err)) databaseBusy = true;
+    throw err;
+  }
+};
 await (admin === null ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
 // A stopped run finishes the meetings in hand, then prints its totals and gives the marker back. A
 // second signal ends it at once.
@@ -221,9 +252,13 @@ const robotsByHost = new Map();
 const lastHitByHost = new Map();
 /** The longest delay a site's robots.txt asked for: kept before its other robots.txt files too. */
 const delayBySite = new Map();
-/** The other platforms' city hosts are one vendor's, paced as before. */
+/** --catch-up goes on for hours: all of the vendor's city hosts take turns, whatever their addresses. */
+const vendorTurns = catchUp
+  ? serverPace({ minDelayMs: MIN_DELAY_MS, resolve: () => ["vendor"] })
+  : null;
+/** Otherwise the other platforms' city hosts are paced as before. */
 const pace =
-  platform === "agendacenter"
+  platform === "agendacenter" || catchUp
     ? agendaCenterPace({ minDelayMs: MIN_DELAY_MS, share: await shareServers(args) })
     : null;
 /**
@@ -240,6 +275,8 @@ async function turn(url, delayMs = MIN_DELAY_MS) {
   lastHitByHost.set(site, at);
   if (at > now) await sleep(at - now);
   await pace?.turn(new URL(url).hostname);
+  // Last, so that nothing (a slow look-up) comes between this turn and the request.
+  await vendorTurns?.turn(new URL(url).hostname);
 }
 const requestsByHost = new Map();
 
@@ -328,7 +365,12 @@ async function robotsFor(origin, p) {
   if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
   if (!robotsByHost.has(origin)) {
     // After a refused robots.txt it is asked for again: no sooner than any other request.
-    const r = await askRobots(origin, (at) => fetchRaw(at, "text/plain,*/*;q=0.5"), turn);
+    const r = await askRobots(
+      origin,
+      // Another host's queue may have met the last refusal during the wait.
+      (at) => (refusals.stopped(p) ? null : fetchRaw(at, "text/plain,*/*;q=0.5")),
+      turn,
+    );
     // No answer is a request too: the next one, here or at the vendor's next city, waits for it.
     lastHitByHost.set(siteOf(origin), Date.now());
     if (!r) return null;
@@ -370,7 +412,9 @@ async function fetchFor(p, tenant, req, accept, binary = false) {
   const r = await politeFetch(p, req, accept, binary, () => leftAlone(p, tenant));
   if (r.failure === "left_alone") return r;
   if (r.robotsRefused) refusedClients.add(`${p}|${tenant}`);
-  refusals.note(p, tenant, r.page ? null : (refusalOf(p, r) ?? r.failure));
+  // --catch-up: one refusal closes the platform.
+  const failure = r.page ? null : (refusalOf(p, r) ?? r.failure);
+  refusals.note(p, tenant, failure, catchUp ? 1 : undefined);
   await refusals.settle();
   return r;
 }
@@ -392,7 +436,7 @@ async function politeFetch(p, req, accept, binary = false, isLeftAlone = () => f
 async function askOnce(p, req, accept, binary, isLeftAlone) {
   const origin = new URL(req.url).origin;
   const robots = await robotsFor(origin, p);
-  if (!robots) return { failure: "no_answer" };
+  if (!robots) return { failure: refusals.stopped(p) ? "left_alone" : "no_answer" };
   if (robots.robotsRefused) return robots;
   if (robots.unreachable) return { failure: "robots_unreachable" };
   if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
@@ -631,8 +675,25 @@ function leave(m) {
  */
 const LEFT = "left";
 
+/** --catch-up: a city that gave no answer this often in a run is not waited for again in it. */
+const MAX_SILENCES = 2;
+const silent = new Map();
+
 /** Records a meeting's failed read (`url` null: only counts it). A refusal waits for that. */
 async function failMeeting(m, reason, url) {
+  if (catchUp && reason === "no_answer") silent.set(m.tenant, (silent.get(m.tenant) ?? 0) + 1);
+  // --catch-up asks for a meeting once, so what says nothing about this meeting is not held against
+  // it: its city's listing or robots.txt that did not come. A refusal goes on to be settled below.
+  if (
+    catchUp &&
+    !/^wall_/.test(reason) &&
+    (reason === m.listingFailure || reason === "robots_unreachable")
+  ) {
+    countFailure(reason);
+    totals.meetings--;
+    leave(m);
+    return LEFT;
+  }
   const count = () => {
     countFailure(reason);
     totals.meetingsFailed++;
@@ -687,7 +748,6 @@ async function loadMeeting(m) {
   // the agenda. Recorded as the meeting's failure, so --backoff widens its gap too.
   if (!m.agendaRef && m.listingFailure) return failMeeting(m, m.listingFailure, m.listingUrl);
   if (!m.agendaRef) {
-    totals.noAgenda++;
     // Recorded once the meeting has settled, so --backoff asks for it less and less often. Before
     // that, an agenda not out yet says nothing.
     if (!dryRun && m.noAgendaReason && m.meetingDate <= settledBy)
@@ -697,6 +757,7 @@ async function loadMeeting(m) {
         url: m.listingUrl,
         failure: m.noAgendaReason,
       });
+    totals.noAgenda++;
     return;
   }
   const pdf = m.platform === "agendacenter";
@@ -892,8 +953,8 @@ async function meetingsToLoad() {
   let afterId = startAfterId;
   // Meetings read at or after this time are done (a resumed re-read).
   const doneSince = notReadSince === undefined ? null : Date.parse(notReadSince);
-  // --first-only needs every meeting listed before it can take the newest.
-  const most = firstOnly ? Infinity : limit;
+  // --first-only and --catch-up need every meeting listed before they can take the newest or biggest.
+  const most = firstOnly || catchUp ? Infinity : limit;
   while (afterId !== null && rows.length < most && stopSignal === null) {
     const q = new URLSearchParams({
       since,
@@ -911,8 +972,12 @@ async function meetingsToLoad() {
       q.set("parser", AGENDA_PDF_PARSER_VERSION);
     if (maxPopulation) q.set("max_population", maxPopulation);
     if (firstOnly) q.set("without_items", "1");
+    if (catchUp) q.set("never_asked", "1");
     if (span) q.set("span", span);
     const page = await api("GET", `/admin/agenda-items/meetings?${q.toString()}`);
+    // An api older than this script ignores never_asked and would list every meeting.
+    if (catchUp && page.items.some((m) => m.population === undefined))
+      throw new Error("--catch-up needs the api of the same version: deploy it first");
     rows.push(
       ...page.items.filter(
         (m) =>
@@ -929,6 +994,11 @@ async function meetingsToLoad() {
     if (span && afterId !== null) await sleep(SPAN_PAUSE_MS);
   }
   if (firstOnly) rows.sort((a, b) => b.meetingDate.localeCompare(a.meetingDate));
+  if (catchUp)
+    rows.sort(
+      (a, b) =>
+        (b.population ?? 0) - (a.population ?? 0) || b.meetingDate.localeCompare(a.meetingDate),
+    );
   rows.splice(limit);
   for (const m of rows) {
     if (m.platform === "agendacenter") m.agendaRef = m.agendaUrl;
@@ -980,7 +1050,9 @@ process.stdout.write(
 let stopped = 0;
 let lastDone = 0;
 const timeUp = () =>
-  stopSignal !== null || (maxMinutes > 0 && Date.now() - startedAt > maxMinutes * 60_000);
+  databaseBusy ||
+  stopSignal !== null ||
+  (maxMinutes > 0 && Date.now() - startedAt > maxMinutes * 60_000);
 /** Governments an agenda was loaded for in this run (--first-only). */
 const gained = new Set();
 /** Meetings of a city that refused, until the platform answers another: read after the rest. */
@@ -995,6 +1067,7 @@ async function readOne(m) {
     return leave(m);
   }
   if (refusals.stopped(m.platform) || refusals.refused(m.platform, m.tenant)) return leave(m);
+  if ((silent.get(m.tenant) ?? 0) >= MAX_SILENCES) return leave(m);
   if (refusals.waits(m.platform, m.tenant)) return last ? leave(m) : void postponed.push(m);
   try {
     await findAgendaRef(m);
@@ -1005,6 +1078,11 @@ async function readOne(m) {
       return leave(m);
     if ((await loadMeeting(m)) === LEFT) return;
   } catch (err) {
+    // Not recorded, so still due.
+    if (databaseBusy && isOverloaded(err)) {
+      totals.meetings--;
+      return leave(m);
+    }
     countFailure("script_error");
     m.failed = true;
     process.stderr.write(
@@ -1061,7 +1139,7 @@ const refusedBy = await endRefusals(refusals, dryRun ? null : api, outDir);
 clearInterval(progress);
 if (stopped > 0)
   process.stdout.write(
-    `stopped ${stopSignal === null ? `after ${maxMinutes} min` : `by ${stopSignal}`} with ${stopped} meetings left: resume with the same --not-read-since\n`,
+    `stopped ${databaseBusy ? "because the database is busy" : stopSignal === null ? `after ${maxMinutes} min` : `by ${stopSignal}`} with ${stopped} meetings left: ${catchUp ? "the same command goes on" : "resume with the same --not-read-since"}\n`,
   );
 const requests = Object.fromEntries(requestsByHost);
 if (dryRun)
@@ -1070,7 +1148,7 @@ if (dryRun)
     JSON.stringify({ since, until, totals, requests, summary }, null, 1),
   );
 process.stdout.write(
-  `done ${JSON.stringify({ ...totals, refusedBy, leftAlone: refusals.leftAlone(), requests: [...requestsByHost.values()].reduce((a, b) => a + b, 0) })}\n`,
+  `done ${JSON.stringify({ ...totals, ...(databaseBusy ? { databaseBusy } : {}), refusedBy, leftAlone: refusals.leftAlone(), requests: [...requestsByHost.values()].reduce((a, b) => a + b, 0) })}\n`,
 );
-if (refusedBy.length > 0) process.exitCode = 1;
+if (refusedBy.length > 0 || databaseBusy) process.exitCode = 1;
 if (stopSignal !== null) process.exitCode = 130;

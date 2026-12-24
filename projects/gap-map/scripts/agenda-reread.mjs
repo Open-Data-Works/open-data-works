@@ -12,7 +12,10 @@
 // 2. agenda-items-load.mjs --pending --backoff on the window (core rereadWindow), politely as ever,
 //    the oldest meetings first, with a line on how far it is every few minutes,
 //    stopping a platform that refuses us (core platform-refusal.ts). AgendaCenter is not read.
-// 3. agenda-name-screen.mjs --apply, whatever the load did: a new title is hidden until it is
+// 3. agenda-items-load.mjs --catch-up, for at most CATCH_UP_MAX_MINUTES of what is left of the time:
+//    eScribe and CivicClerk meetings older than the window that no run has asked about, as a
+//    newly listed government brings. Not when step 2 ended badly.
+// 4. agenda-name-screen.mjs --apply, whatever the load did: a new title is hidden until it is
 //    screened, and the nightly export refuses to publish while one waits.
 //
 // Resume: run it again, the same day or the next. A meeting leaves the list once it is read.
@@ -25,6 +28,8 @@ import { logUncaught, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker, underRunMarker } from "./lib/run-marker.mjs";
 import { serverUseGroup } from "./lib/shared-servers.mjs";
 import {
+  CATCH_UP_MAX_MINUTES,
+  CATCH_UP_PLATFORMS,
   MAX_AGENDA_MEETINGS_PAGE,
   REREAD_ID_SPAN,
   REREAD_KILL_MINUTES,
@@ -131,15 +136,40 @@ const load = await run(
   ],
   REREAD_KILL_MINUTES,
 );
-const doneLine = load.stdout.split("\n").findLast((l) => l.startsWith("done {"));
+const totalsOf = ({ stdout }) => {
+  const line = stdout.split("\n").findLast((l) => l.startsWith("done {"));
+  return line ? parse(line.slice("done ".length)) : null;
+};
+// The older meetings: one time limit for all their platforms, inside this run's own.
+const catchUpEnd = Math.min(
+  Date.now() + CATCH_UP_MAX_MINUTES * 60_000,
+  now.getTime() + maxMinutes * 60_000,
+);
+const catchUp = {};
+for (const p of load.code === 0 ? CATCH_UP_PLATFORMS : []) {
+  const left = (catchUpEnd - Date.now()) / 60_000;
+  if (left <= 0 || (platform !== undefined && platform !== p)) continue;
+  const older = await run(
+    "agenda-items-load.mjs",
+    [
+      ...["--catch-up", "--platform", p, "--hosts", "3", "--max-minutes", String(left)],
+      ...(progressMinutes === undefined ? [] : ["--progress-minutes", progressMinutes]),
+    ],
+    left + REREAD_KILL_MINUTES - REREAD_MAX_MINUTES,
+  );
+  catchUp[p] = totalsOf(older);
+  // One platform's refusal is not the other's. A busy database, or a run that broke, is.
+  if (catchUp[p] === null || catchUp[p].databaseBusy) break;
+}
 const screened = await run("agenda-name-screen.mjs", ["--apply"], REREAD_SCREEN_MINUTES);
 const s = parse(screened.stdout);
 
 const { line, problem } = rereadReport({
   now,
   minutes: (Date.now() - now.getTime()) / 60_000,
-  loader: doneLine ? parse(doneLine.slice("done ".length)) : null,
+  loader: totalsOf(load),
   loaderExit: load.code,
+  catchUp,
   screen: s ? { screened: s.screened, pending: s.status.pending } : null,
 });
 process.stdout.write(`${line}\n`);
