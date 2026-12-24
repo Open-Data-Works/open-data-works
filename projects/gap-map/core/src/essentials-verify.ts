@@ -21,6 +21,7 @@ import {
 } from "./essentials-detect.js";
 import type { EssentialVerdict } from "./essentials-crawl.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { slowSiteDelayMs } from "./platform-refusal.js";
 import {
   QUEUE_PAGE,
   type SiteAnswers,
@@ -1731,6 +1732,9 @@ export interface VerifyQueueItem {
  *
  * `reader` is who will ask. A session (the default) never gets a page of a site or a vendor that
  * refused us; the cron gets them marked `refused` and settles them without asking.
+ *
+ * Pages on a server that asks for a longer Crawl-delay than a pass can wait go only to a session that
+ * asks for them (`slowSites`), and it gets nothing else: anyone else would call them unreadable.
  */
 export async function verifyQueue(
   db: D1Database,
@@ -1741,6 +1745,8 @@ export async function verifyQueue(
     /** Leave out budget pages the cron held for the browser (`render_held`, last 7 days): it cannot judge them. */
     skipRenderHeld?: boolean;
     reader?: SiteReader;
+    /** Only the pages of a vendor that asks for a long Crawl-delay (slowSiteDelayMs); else none. */
+    slowSites?: boolean;
     now?: Date;
   } = {},
 ): Promise<VerifyQueueItem[]> {
@@ -1791,6 +1797,7 @@ export async function verifyQueue(
     for (const r of results) {
       if (out.length === limit) break;
       if (refusedUrl(r.url) !== null) continue;
+      if ((slowSiteDelayMs(r.url) !== null) !== (opts.slowSites ?? false)) continue;
       const refused = isWorkerBlocked(r.url) || answers.refusal(r.url, reader, now) !== null;
       if (!refused) out.push(r);
       else if (reader === "worker") out.push({ ...r, refused: true });

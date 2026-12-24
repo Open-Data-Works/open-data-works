@@ -238,6 +238,13 @@ records are not guarded: a county's office legitimately serves its towns. The re
 over confirmed locations is `scripts/wrong-government-scan.mjs` (same name logic); it only finds
 candidates, a person judges each (precision 88%, docs/audits/2026-12-wrong-government.md).
 
+**Pages that ask for a minute between requests (iQM2).** Its robots.txt lets us in at one request a
+minute, more than the 30 s a pass waits. The cron and every ordinary pass are never given such a page
+(`slowSiteDelayMs`, `core/src/platform-refusal.ts`), so it stays pending until a session opens it:
+`essentials-verify.mjs --slow-sites --category meetings` (one queue for the whole vendor, 2 to 4 minutes a
+page; the first refusal ends the run). Dry run first: `--slow-sites --locations FILE --out FILE`. To check
+them again: `essentials-requeue.mjs IDS_FILE --reason <slug>`, then that command.
+
 What it measures: that the page _serves_ the category, not that it is the _best_ page (BZA minutes
 confirm "meetings"). On the pilot's readable pages: 85% of the hand-checked pages confirm, 50%
 of the detector's judged-wrong picks still confirm. A later layer (research, or a preference for
@@ -704,7 +711,8 @@ document text; local-government copyright varies by state.
    so Legistar runs are slow by design; `--hosts N` reads up to N AgendaCenter sites side by side
    (each Legistar, CivicClerk and eScribe platform stays one queue, core `meetingLoadQueue`), one
    request at a time per site — 8 AgendaCenter sites took 118 s at 1 and 23 s at 4 on
-   2026-12-10), and posts each raw response to `POST
+   2026-12-10; many share a server, which gets at most one request every 2 s however many of its sites
+   are read, `scripts/lib/agendacenter-pace.mjs`), and posts each raw response to `POST
 /admin/meetings/responses`: stored in R2 under `sources/meetings_<platform>/` + `source_snapshots`,
    then parsed into `meetings` rows. A wall, robots refusal (an unreachable robots.txt counts as
    one), HTTP error or redirect off the tenant is posted as a failure (`flow_runs` flow
@@ -1234,6 +1242,8 @@ chief's go-ahead and a hand check per the rule.
    HTTP errors are posted as failures (`flow_runs` flow `agenda_items_load`, subject
    `meeting:<id>`); never worked around. Different hosts are read side by side (`--hosts`), one
    request at a time per host; Legistar is one host, so it is the slow part (2 s a request).
+   Many AgendaCenter sites share a server (524 of 2,249 one address, 2026-12-24): each server also
+   gets at most one request every 2 s, and one vendor's block about 60 a minute (`scripts/lib/agendacenter-pace.mjs`).
    **Re-reads in chunks** (background jobs stop at 2 h): `--not-read-since <ISO time>` (the
    re-read's own start) skips meetings whose items were loaded since, `--max-minutes 110` stops
    starting new meetings in time and prints `stopped ... resume with the same --not-read-since`,

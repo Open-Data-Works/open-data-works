@@ -9,6 +9,7 @@ import type { BridgeBundle } from "./nbi.js";
 import type { ElectricBundle } from "./city-electric.js";
 import type { HudBundle } from "./hud-allocations.js";
 import type { LibraryBundle } from "./libraries.js";
+import type { PensionBundle } from "./pensions.js";
 import type { PropertyTaxBundle } from "./property-tax.js";
 import type { TurnoutBundle } from "./voter-turnout.js";
 import { STATE_NAMES } from "./website-assess.js";
@@ -24,6 +25,7 @@ export interface BundledFiles {
   libraries?: LibraryBundle;
   electric?: ElectricBundle;
   property_tax?: PropertyTaxBundle;
+  pensions?: PensionBundle;
   /** A line on the Federal grants card, not a card of its own. */
   hud?: HudBundle;
   /** Read from R2 (stored-files.ts): absent until its file is stored, and then nothing is shown. */
@@ -159,6 +161,7 @@ export const SECTION_IDS = [
   "public_libraries",
   "electric_utility",
   "property_tax",
+  "pensions",
 ] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
@@ -210,6 +213,7 @@ export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
   public_libraries: "read",
   electric_utility: "read",
   property_tax: "read",
+  pensions: "read",
 };
 
 /** What a section is not, where a reader could take it for something else (Section.not_from). */
@@ -230,6 +234,7 @@ export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   public_libraries: "From a federal survey of public libraries, not the library's own reports.",
   electric_utility: "From a federal survey of electric utilities, not the utility's own reports.",
   property_tax: "From the state's file of local property taxes, not the government's own budget.",
+  pensions: "From the state's file of local pensions, not the plans' own reports.",
 };
 
 interface Rows<T> {

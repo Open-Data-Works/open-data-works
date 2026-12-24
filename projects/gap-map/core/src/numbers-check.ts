@@ -14,6 +14,7 @@ import { readNumbers, type NumberCard, type NumberDataset, type NumberPlace } fr
 import type { BundledFiles, Cell, Row } from "./profile-section.js";
 import { displayName } from "./public-site.js";
 import { ELECTRIC_KEYS, electricFacts } from "./city-electric.js";
+import { pensionFacts } from "./pensions.js";
 import { TAX_STATES, taxJumped, type TaxState } from "./property-tax.js";
 import { hudFacts } from "./hud-allocations.js";
 import { libraryFacts, plainName } from "./libraries.js";
@@ -142,6 +143,10 @@ const exactDetail =
   (label: string) =>
   (c: NumberCard): string | undefined =>
     c.details.find((d) => d.label === label)?.value ?? undefined;
+const PENSION_ASKS = [
+  num("Promised", "Total pension liability over every plan of this government, whole dollars"),
+  num("Set aside", "Plan assets over every plan of this government, whole dollars"),
+];
 const GRANT_ASKS = [
   num("Awarded, net of cuts", "Direct federal grants awarded in the year, net of cuts (dollars)"),
   num("Grants with a change in the year", "How many different grants had an action in the year"),
@@ -675,6 +680,53 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "Texas: a city in several counties has one row for each in DETAIL; its total is its row in SUMMARY. Iowa: the Total City Levy line, not the farm land one. Connecticut: the town's own row, real and personal property, not a district's row.",
       "Texas counties: skip a year whose total counts one part of the rate twice, and use the year before it. The signs: the total is over 1.35 times the voter-approval rate, and the FMFC rate (alone, or with road and bridge) equals the general fund rate, or the general fund's M&O and I&S rates are equal.",
       "Two places can share a name in one state. Use the kind and the county the question gives; the file's county can be another one that a city reaches into.",
+    ],
+  },
+  pensions: {
+    frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') state,
+        json_extract(j.value, '$[1]') plans
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    frameInput: ({ pensions }) =>
+      JSON.stringify(
+        Object.fromEntries(
+          // Only a year with every amount is on the card.
+          Object.keys(pensions?.governments ?? {}).flatMap((id) => {
+            const facts = pensions && pensionFacts(pensions, id);
+            const now = facts?.years[0];
+            return facts && now ? [[id, [facts.state, now.plans.length]]] : [];
+          }),
+        ),
+      ),
+    context: ["year"],
+    strata: [
+      { id: "PA, one plan", when: "state = 'PA' AND plans = 1", n: 16, asks: PENSION_ASKS },
+      { id: "PA, several plans", when: "state = 'PA' AND plans > 1", n: 22, asks: PENSION_ASKS },
+      { id: "CT", when: "state = 'CT'", n: 20, asks: PENSION_ASKS },
+      {
+        id: "CA",
+        when: "state = 'CA'",
+        n: 22,
+        asks: [
+          {
+            value: "Difference",
+            question:
+              "Net pension liability minus net pension asset over the governmental, enterprise and internal service funds, whole dollars; negative when the assets are larger",
+            kind: "number",
+            // The page says which way round in words; the reader answers with a sign.
+            shown: (c) => {
+              const m = /^(\$[\d,]+)(?: more (promised|set aside))?$/.exec(
+                exactDetail("Difference")(c) ?? "",
+              );
+              return m ? `${m[2] === "set aside" ? "-" : ""}${m[1]}` : undefined;
+            },
+          },
+        ],
+      },
+    ],
+    rules: [
+      "Use the state's own file: Pennsylvania Auditor General Table 1 of the report year, California's Net Pension Liability by city, Connecticut's municipal pension plans. Add up every plan of this government in that year, whatever its size.",
+      "Leave out separate bodies such as authorities, regional police and councils of governments, even when they carry the government's name.",
+      "Two places can share a name in one state. Use the kind and the county the question gives.",
     ],
   },
   electric: {

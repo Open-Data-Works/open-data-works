@@ -200,7 +200,7 @@ describe("GET /receipts/meeting/:id", () => {
     expect(body).toContain('href="/receipts/snapshot/9"');
     expect(body).toContain('href="/receipts/snapshot/9?bytes=0-65535"');
     expect(body).toContain("c".repeat(64));
-    expect(body).toContain("not in a hand-check sample");
+    expect(body).toContain("not in a sample we checked");
     expect(body).toContain("Report a problem");
   });
 

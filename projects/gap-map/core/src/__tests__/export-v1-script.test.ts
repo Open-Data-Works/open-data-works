@@ -55,6 +55,17 @@ beforeAll(async () => {
   db = await seeded();
   // Not in the seed: export-rules.test.ts records a hash of its rows.
   await db.prepare("UPDATE agenda_items SET sequence = id").run();
+  const sizes = ["1", "2", "3_4", "5p"];
+  await db
+    .prepare(
+      `UPDATE src_census_bps SET population = 900, months_reported = 12, ${sizes
+        .map((n) => `rep_bldgs_${n} = 2, rep_units_${n} = 3, rep_value_${n} = 5000000000`)
+        .join(", ")}`, // more dollars than 32 bits hold
+    )
+    .run();
+  await db
+    .prepare("UPDATE src_epa_water_systems SET population_served = 800, service_connections = 300")
+    .run();
   const tree = buildScriptTree();
   script = join(tree.scripts, "export-v1.mjs");
   cleanup = tree.cleanup;

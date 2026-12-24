@@ -668,6 +668,8 @@ export {
   accuracyBenchmarksOf,
   renderTrustPage,
   v1ExportPage,
+  v1ParquetColumns,
+  v1ParquetMismatch,
   v1ExportCount,
 } from "./release-v1.js";
 export {
@@ -1731,6 +1733,29 @@ export type {
   TaxRow,
   TaxStateCode,
 } from "./property-tax.js";
+// Local pensions from states' own files (the same script).
+export {
+  PENSIONS_ROWS_SOURCE,
+  PENSIONS_SOURCE,
+  PENSION_STATES,
+  isPensionHeader,
+  isPensionState,
+  parseCaPensions,
+  parseCtPensions,
+  parsePaPensions,
+  pensionEntries,
+  pensionFacts,
+  pensionNearMisses,
+  pensionRowPlace,
+} from "./pensions.js";
+export type {
+  PensionBundle,
+  PensionFacts,
+  PensionPlan,
+  PensionRow,
+  PensionStateCode,
+  PensionYear,
+} from "./pensions.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,
@@ -2352,9 +2377,11 @@ export type { ScreenMode } from "./screen-mode.js";
 export { publicTextSql } from "./public-title.js";
 export {
   MAX_TAKEDOWN_WORDS,
+  SITE_TAKEDOWN_FLOW,
   TAKEDOWN_FLOW,
   TAKEDOWN_MASK,
   TakedownInputError,
+  withSiteTakedowns,
   addTakedown,
   liftTakedown,
   listTakedowns,
@@ -2366,10 +2393,11 @@ export {
   parseTakedownRecord,
   recordKeysTakenDown,
   removeWords,
+  takedownName,
   takedownsToCheck,
   withTakedownsSql,
 } from "./takedowns.js";
-export type { TakedownRecordKind, TakedownTarget } from "./takedowns.js";
+export type { TakedownCheck, TakedownRecordKind, TakedownTarget } from "./takedowns.js";
 export {
   ACCEPTED_NAME_SCREENS,
   ADDRESS_MASK,
@@ -2617,6 +2645,7 @@ export {
 export type { OfficialTermState, StoredOfficial } from "./officials-public.js";
 export { REREAD_REASON, rereadWork } from "./meetings-reread.js";
 export type { RereadWork } from "./meetings-reread.js";
+export { PAGE_BODY_CHECK, publicPageBody, publicPageTitle } from "./page-meeting-names.js";
 export { readStoredFile, storedFileReader, storedFileState } from "./stored-files.js";
 export type { FileCache, StoredFile, StoredFilePin, StoredFileState } from "./stored-files.js";
 export {
@@ -2664,3 +2693,5 @@ export {
   loadSiteAnswers,
   siteHostOf,
 } from "./site-refusals.js";
+export { MAX_SERVER_HOSTS, UNKNOWN_SERVER, serverKey, serversOf } from "./server-lookup.js";
+export type { ServerLookup } from "./server-lookup.js";
