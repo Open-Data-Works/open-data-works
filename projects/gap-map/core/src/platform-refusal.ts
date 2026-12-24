@@ -59,6 +59,12 @@ export function platformDelayMs(platform: string, robotsDelayMs: number): number
   return Math.max(robotsDelayMs, ONE_REFUSAL_PLATFORMS.get(platform) ?? 0);
 }
 
+/** The one platform with a single host for all its clients (client-refusals.ts). */
+export const SHARED_API_PLATFORM = "legistar" satisfies MeetingPlatform;
+export const isSharedApiPlatform = (platform: string): boolean => platform === SHARED_API_PLATFORM;
+/** Different clients of a shared host that may refuse in one run before it is the vendor's refusal. */
+export const CLIENTS_TO_STOP = 5;
+
 /** Whether the first refusal closes the platform. */
 export const isStrictPlatform = (platform: string): boolean => ONE_REFUSAL_PLATFORMS.has(platform);
 
@@ -88,6 +94,17 @@ interface PlatformState {
   /** Clients that refused while the platform answered others. */
   own: Set<string>;
   closed: boolean;
+  /** Shared hosts only: every client that refused in this run, and those that usually answer. */
+  clients: Set<string>;
+  /** Clients of a shared host not asked again in this run: `clients`, and those behind a wall page. */
+  turnedAway: Set<string>;
+  usual: Set<string>;
+}
+
+/** What a run does the moment a shared host refuses: writes it down (client-refusals.ts). */
+export interface RefusalHooks {
+  onClient: (platform: string, client: string, reason: string) => Promise<void>;
+  onStop: (platform: string) => Promise<void>;
 }
 
 /**
@@ -95,15 +112,31 @@ interface PlatformState {
  * One city that refuses never stops the others: its second refusal in a row adds nothing, and any
  * page the platform answers starts the count again. Kept per platform, not per host, because
  * CivicClerk and eScribe give every client a host of its own.
+ *
+ * On a shared host (SHARED_API_PLATFORM) a client that refuses is asked nothing more, and
+ * CLIENTS_TO_STOP of them in the run, a 429 or a refused robots.txt stop the platform.
  */
 export class RefusalStop {
   private readonly platformStates = new Map<string, PlatformState>();
   private ready: Waiting[] = [];
+  /** Not to be asked from the start: refused an earlier run. `<platform>` or `<platform>|<client>`. */
+  private readonly before = new Set<string>();
+
+  constructor(private readonly hooks: RefusalHooks | null = null) {}
 
   private state(platform: string): PlatformState {
     let s = this.platformStates.get(platform);
     if (!s) {
-      s = { row: new Map(), share: 0, waiting: [], own: new Set(), closed: false };
+      s = {
+        row: new Map(),
+        share: 0,
+        waiting: [],
+        own: new Set(),
+        closed: false,
+        clients: new Set(),
+        turnedAway: new Set(),
+        usual: new Set(),
+      };
       this.platformStates.set(platform, s);
     }
     return s;
@@ -118,11 +151,15 @@ export class RefusalStop {
   note(platform: string, tenant: string, failure: string | null, limit = REFUSALS_TO_STOP): void {
     const s = this.state(platform);
     if (failure !== null && isRefusal(platform, failure)) {
+      const wasClosed = s.closed;
+      if (isSharedApiPlatform(platform)) this.noteShared(s, platform, tenant, failure, limit);
       // One that refused while the platform answered others shows nothing by refusing again.
       if (!s.row.has(tenant) && !s.own.has(tenant)) s.share += 1 / limit;
       if (!s.row.has(tenant)) s.row.set(tenant, failure);
       // Ten tenths fall just short of 1.
       if (ONE_REFUSAL_PLATFORMS.has(platform) || s.share > 0.999) s.closed = true;
+      if (s.closed && !wasClosed && isSharedApiPlatform(platform))
+        this.now(platform, () => this.hooks?.onStop(platform));
     } else if (failure === null || !/^(no_answer|robots|http_5)/.test(failure)) {
       // An answer still on its way when the platform was closed changes nothing.
       if (s.closed) return;
@@ -132,6 +169,56 @@ export class RefusalStop {
       this.ready.push(...s.waiting);
       s.waiting = [];
     }
+  }
+
+  private now(tenant: string, settle: () => Promise<void> | undefined): void {
+    this.ready.push({ tenant, settle: async () => settle(), drop: () => {} });
+  }
+
+  private noteShared(
+    s: PlatformState,
+    platform: string,
+    tenant: string,
+    failure: string,
+    limit: number,
+  ): void {
+    if (/^robots_|429$/.test(failure)) {
+      s.closed = true;
+      return;
+    }
+    const client = tenant.toLowerCase();
+    s.turnedAway.add(client);
+    // Only a 401 or 403 is the client's own answer, for 30 days. A challenge page is one for this run.
+    if (!isClientRefusal(failure)) return;
+    if (limit === REFUSALS_TO_STOP) s.usual.add(client);
+    if (s.clients.has(client)) return;
+    s.clients.add(client);
+    this.now(tenant, () => this.hooks?.onClient(platform, tenant, failure));
+    if (s.clients.size >= CLIENTS_TO_STOP) s.closed = true;
+  }
+
+  /** Leaves a platform, or one client of it, alone from the start. */
+  leave(platform: string, client?: string): void {
+    this.before.add(client === undefined ? platform : `${platform}|${client.toLowerCase()}`);
+  }
+
+  /** Whether this client may not be asked again: it refused this run or an earlier one. */
+  refused(platform: string, tenant: string): boolean {
+    const client = tenant.toLowerCase();
+    return (
+      this.before.has(`${platform}|${client}`) ||
+      (this.platformStates.get(platform)?.turnedAway.has(client) ?? false)
+    );
+  }
+
+  /**
+   * After a stop: the clients that only passed on the vendor's refusal, so are not closed
+   * themselves. Several in a row, with no answer between them, that let us in before.
+   */
+  passedOn(platform: string): string[] {
+    const s = this.state(platform);
+    const row = [...s.row.keys()].filter((t) => s.usual.has(t.toLowerCase()));
+    return s.closed && row.length >= REFUSALS_TO_STOP ? row : [];
   }
 
   /**
@@ -173,9 +260,24 @@ export class RefusalStop {
   }
 
   stopped(platform: string): boolean {
-    return this.platformStates.get(platform)?.closed ?? false;
+    return this.before.has(platform) || (this.platformStates.get(platform)?.closed ?? false);
   }
 
+  /** What an earlier refusal kept this run from asking: a platform, or how many of its clients. */
+  leftAlone(): string[] {
+    const clients = new Map<string, number>();
+    const out: string[] = [];
+    for (const key of this.before) {
+      const [platform, client] = key.split("|") as [string, string?];
+      if (client === undefined) out.push(platform);
+      else clients.set(platform, (clients.get(platform) ?? 0) + 1);
+    }
+    for (const [platform, n] of clients)
+      if (!out.includes(platform)) out.push(`${platform} (${n} clients)`);
+    return out.sort();
+  }
+
+  /** The platforms this run stopped asking (not those left alone from the start). */
   platforms(): string[] {
     return [...this.platformStates].flatMap(([p, s]) => (s.closed ? [p] : [])).sort();
   }
@@ -185,6 +287,9 @@ export class RefusalStop {
     return [...this.state(platform).row].map(([tenant, reason]) => ({ tenant, reason }));
   }
 }
+
+/** Whether a refusal is one client's own answer, on a host shared by many. */
+export const isClientRefusal = (reason: string): boolean => /^wall_40[13]$/.test(reason);
 
 /** `flow_runs`: one row per run that stopped asking a platform; subject_id is the platform. */
 export const PLATFORM_REFUSAL_FLOW = "platform_refusal";
@@ -197,11 +302,13 @@ export interface PlatformRefusalInput {
   platform: MeetingPlatform;
   script: string;
   refusals: Refusal[];
+  /** Clients of a shared host that only passed on its refusal (RefusalStop.passedOn). */
+  passedOn: string[];
 }
 
 /** The request body, or why it is none. */
 export function parsePlatformRefusal(body: unknown): PlatformRefusalInput | { error: string } {
-  const { platform, script, refusals } = (body ?? {}) as Record<string, unknown>;
+  const { platform, script, refusals, passed_on } = (body ?? {}) as Record<string, unknown>;
   if (typeof platform !== "string" || !isMeetingPlatform(platform))
     return { error: "platform is not one we read" };
   if (typeof script !== "string" || !/^[\w.-]{1,60}$/.test(script))
@@ -217,7 +324,10 @@ export function parsePlatformRefusal(body: unknown): PlatformRefusalInput | { er
       return { error: "each reason must be wall_<status>, robots_wall_<status> or a robots rule" };
     out.push({ tenant, reason });
   }
-  return { platform, script, refusals: out };
+  const passedOn = passed_on ?? [];
+  if (!Array.isArray(passedOn) || passedOn.some((t) => !out.some((r) => r.tenant === t)))
+    return { error: "passed_on must name tenants of refusals" };
+  return { platform, script, refusals: out, passedOn: passedOn as string[] };
 }
 
 /** Records that a run stopped asking a platform. No source, meeting or document is touched. */

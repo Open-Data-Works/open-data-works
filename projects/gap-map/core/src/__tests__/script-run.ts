@@ -6,8 +6,9 @@ import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterAll, beforeAll } from "vitest";
+import { afterAll, beforeAll, beforeEach } from "vitest";
 import { endRunMarker, holdRunMarker, parseRunMarker, type RunMarkerInput } from "../run-marker.js";
+import type { ClientRefusals } from "../client-refusals.js";
 import { copyCoreBuild } from "./script-tree.js";
 import { migratedD1 } from "./sqlite-d1.js";
 
@@ -48,6 +49,11 @@ export interface ScriptRig {
    * tests: a script that ends without giving the marker back stops the next one here.
    */
   answersRunMarker: (req: IncomingMessage, res: ServerResponse) => boolean;
+  /**
+   * Who may not be asked (core client-refusals.ts), as answersRunMarker tells a script, and the
+   * refusals it was sent. Emptied before each test.
+   */
+  refusals: ClientRefusals & { sent: Record<string, unknown>[] };
 }
 
 /** Registers the file's setup and teardown. */
@@ -61,8 +67,25 @@ export function scriptRig(): ScriptRig {
     markers = await migratedD1();
   }, 60_000);
   afterAll(() => rmSync(TREE, { recursive: true, force: true }));
+  const refusals: ScriptRig["refusals"] = { closed: [], clients: [], sent: [] };
+  beforeEach(() => void Object.assign(refusals, { closed: [], clients: [], sent: [] }));
 
   const answersRunMarker = (req: IncomingMessage, res: ServerResponse): boolean => {
+    if (req.url === "/admin/meetings/client-refusals") {
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ closed: refusals.closed, clients: refusals.clients }));
+      return true;
+    }
+    if (req.url === "/admin/meetings/client-refusal") {
+      let sent = "";
+      req.on("data", (d: Buffer) => (sent += d.toString()));
+      req.on("end", () => {
+        refusals.sent.push(JSON.parse(sent) as Record<string, unknown>);
+        res.setHeader("content-type", "application/json");
+        res.end('{"recorded":true}');
+      });
+      return true;
+    }
     if (!req.url?.startsWith("/admin/run-marker")) return false;
     const { db } = markers;
     let text = "";
@@ -80,5 +103,5 @@ export function scriptRig(): ScriptRig {
     });
     return true;
   };
-  return { TREE, SCRIPTS, markers: () => markers, answersRunMarker };
+  return { TREE, SCRIPTS, markers: () => markers, answersRunMarker, refusals };
 }

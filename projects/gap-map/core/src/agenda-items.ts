@@ -13,6 +13,7 @@
 // it later, and it is not published.
 import type { PassedGate, SectionChange } from "./reshape-gate.js";
 import { AI_CONFIDENCE, isAiEvidence, isAiReaderVersion, type AiEvidence } from "./ai-reader.js";
+import { clientOpenSql } from "./client-refusals.js";
 import { consentMotionsFor } from "./consent-motions.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
@@ -4283,6 +4284,7 @@ export interface AgendaMeetingRow {
 }
 
 export interface AgendaMeetingsQuery {
+  now?: Date;
   platform: AgendaItemPlatform | null;
   state: string | null;
   since: string;
@@ -4386,6 +4388,7 @@ export async function listAgendaMeetings(
        LEFT JOIN meeting_details d ON d.meeting_id = m.id
        WHERE m.platform IN (${platforms.map((_, i) => `?${i + 8}`).join(", ")})
          AND s.status != 'shared' AND m.cancelled = 0 AND d.withdrawn_at IS NULL
+         AND ${clientOpenSql("s", q.now ?? new Date())}
          AND (m.platform != 'agendacenter' OR m.agenda_url IS NOT NULL)
          AND m.meeting_date >= ?2 AND m.meeting_date <= ?3
          AND (?4 IS NULL OR g.state = ?4)
@@ -4501,7 +4504,7 @@ export async function listPendingRollcalls(
        WHERE i.platform = 'legistar' AND i.outcome IS NOT NULL AND i.superseded_at IS NULL
          -- A result read from the action text (no pass flag) has no roll call to fetch.
          AND (i.outcome_raw IS NULL OR i.outcome_raw NOT LIKE 'action:%')
-         AND s.status != 'shared' AND i.id > ?2
+         AND s.status != 'shared' AND i.id > ?2 AND ${clientOpenSql("s", now)}
          AND (?3 IS NULL OR g.state = ?3)
          AND (?4 IS NULL OR m.meeting_date >= ?4)
          AND (?5 IS NULL OR m.meeting_date <= ?5)

@@ -64,7 +64,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
-import { endRefusals, refusalOf, robotsRefusal, pageServed } from "./lib/platform-refusal.mjs";
+import {
+  endRefusals,
+  pageServed,
+  refusalOf,
+  robotsRefusal,
+  startRefusals,
+} from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
@@ -85,7 +91,6 @@ import {
   MAX_AGENDA_PDF_POST_ITEMS,
   MAX_LISTING_PAGES,
   MAX_MEETING_RESPONSE_BYTES,
-  RefusalStop,
   agendaItemsUrl,
   civicClerkWindowUrl,
   isAgendaItemPlatform,
@@ -337,12 +342,15 @@ async function robotsFor(origin, p) {
   return robotsByHost.get(origin);
 }
 
-const refusals = new RefusalStop();
+const refusals = await startRefusals(args);
 
 /** Clients whose robots.txt was refused: left alone for the rest of the run. */
 const refusedClients = new Set();
 const leftAlone = (p, tenant) =>
-  refusals.stopped(p) || refusals.waits(p, tenant) || refusedClients.has(`${p}|${tenant}`);
+  refusals.stopped(p) ||
+  refusals.refused(p, tenant) ||
+  refusals.waits(p, tenant) ||
+  refusedClients.has(`${p}|${tenant}`);
 
 /**
  * politeFetch for one client of a platform, counted toward the platform's stop. {failure:
@@ -978,7 +986,7 @@ async function readOne(m) {
     stopped++;
     return leave(m);
   }
-  if (refusals.stopped(m.platform)) return leave(m);
+  if (refusals.stopped(m.platform) || refusals.refused(m.platform, m.tenant)) return leave(m);
   if (refusals.waits(m.platform, m.tenant)) return last ? leave(m) : void postponed.push(m);
   try {
     await findAgendaRef(m);
@@ -1054,6 +1062,6 @@ if (dryRun)
     JSON.stringify({ since, until, totals, requests, summary }, null, 1),
   );
 process.stdout.write(
-  `done ${JSON.stringify({ ...totals, refusedBy, requests: [...requestsByHost.values()].reduce((a, b) => a + b, 0) })}\n`,
+  `done ${JSON.stringify({ ...totals, refusedBy, leftAlone: refusals.leftAlone(), requests: [...requestsByHost.values()].reduce((a, b) => a + b, 0) })}\n`,
 );
 if (refusedBy.length > 0) process.exitCode = 1;

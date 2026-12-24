@@ -40,6 +40,7 @@ import { dirname, join, relative, resolve, isAbsolute, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
 import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
+import { clientRefusals } from "./lib/platform-refusal.mjs";
 import { serviceOf, stopList } from "./lib/stop-list.mjs";
 import {
   CHECK_TYPES,
@@ -350,6 +351,7 @@ async function fetchAll() {
     ...(s.type === "packet_minutes" ? { maxBytes: MAX_PACKET_BYTES } : {}),
     serviceOf,
     stopList: refusals,
+    shared: clientRefusals(args),
   });
   const readOne = async (url) => {
     const got = await politeFetch(url);
