@@ -667,6 +667,17 @@ describe("checkPage", () => {
     expect(checkPage(wall({ status: 403, body: "" }))).toEqual(confirmed);
     expect(checkPage(wall({ access: "blocked_waf", status: 0, body: "" }))).toEqual(confirmed);
     expect(checkPage(wall({ access: "blocked_robots", status: 0, body: "" }))).toEqual(confirmed);
+    // Not asked now, since it refused us before: the same, unless a redirect led to another site.
+    const unasked = {
+      access: "blocked_waf" as const,
+      status: 403,
+      body: "",
+      notAsked: true as const,
+    };
+    expect(checkPage(wall(unasked))).toEqual(confirmed);
+    expect(checkPage(wall({ ...unasked, finalUrl: "https://parked.example/" })).verdict).toBe(
+      "unreadable",
+    );
     // Not without the government's own link, not for a bare vendor homepage, not for a 404 or a
     // timeout, and a tax lookup never.
     expect(checkPage(wall({ ownSiteLink: false, status: 403, body: "" })).verdict).toBe(
@@ -1370,24 +1381,209 @@ describe("vendor walls", () => {
     return { ...s, linked, bare: insert("vendor_link", "https://library.municode.com/") };
   }
 
-  it("confirms a vendor_link portal by address when the vendor walls us, and logs why", async () => {
-    const { db, sqlite, linked } = await seededVendor();
-    expect(await recordVerifications(db, mockBucket().bucket, [walled(linked)], "c")).toMatchObject(
-      {
-        checked: 1,
-        confirmed: 1,
+  const CRAWLED = "2026-10-13T08:00:00.000Z";
+  const PREFIX = "essentials/1/11/20261013T080000Z/";
+  /** The crawl that found every vendor link so far, and its stored pages: address to HTML. */
+  function crawled(
+    sqlite: Seeded["sqlite"],
+    pages: Record<string, string>,
+    status = 200,
+    landed: Record<string, string> = {},
+  ) {
+    const crawl = sqlite
+      .prepare(
+        `INSERT INTO essential_crawls (government_id, website_candidate_id, site_access, pages_fetched,
+           evidence_r2_prefix, crawled_at) VALUES ('1', 11, 'ok', 2, ?, ?) RETURNING id`,
+      )
+      .get(PREFIX, CRAWLED) as { id: number };
+    sqlite
+      .prepare(
+        `UPDATE essential_locations SET crawl_id = ?, found_on_url = 'https://union.gov/code'
+         WHERE method = 'vendor_link'`,
+      )
+      .all(crawl.id);
+    const objects = Object.keys(pages).map((_, i) => ({ key: `${PREFIX}${i}.html` }));
+    const puts: string[] = [];
+    const bucket = {
+      put: (key: string) => Promise.resolve(void puts.push(key)),
+      list: ({ prefix }: { prefix: string }) =>
+        Promise.resolve({ objects: objects.filter((o) => o.key.startsWith(prefix)) }),
+      get: (key: string) => {
+        const [url, body] = Object.entries(pages)[objects.findIndex((o) => o.key === key)]!;
+        return Promise.resolve({
+          customMetadata: { url, final_url: landed[url] ?? url, http_status: String(status) },
+          text: () => Promise.resolve(body),
+        });
       },
-    );
-    expect(
-      sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(linked),
-    ).toEqual({ verdict: "confirmed" });
-    expect(
+    } as unknown as R2Bucket;
+    return { bucket, puts };
+  }
+  type Seeded = Awaited<ReturnType<typeof seededVendor>>;
+  const website = (sqlite: Seeded["sqlite"]) =>
+    sqlite.prepare("SELECT website_url FROM government_websites WHERE candidate_id = 11").get()![
+      "website_url"
+    ] as string;
+  const linkTo = (...urls: string[]) => urls.map((u) => `<a href="${u}">Code</a>`).join("");
+  const MUNICODE = "https://library.municode.com/oh/union/codes/code_of_ordinances";
+  const row = (sqlite: Seeded["sqlite"], id: number) =>
+    sqlite
+      .prepare("SELECT verdict, verified_at, evidence_r2_key FROM essential_locations WHERE id = ?")
+      .get(id);
+  const logged = (sqlite: Seeded["sqlite"]) =>
+    JSON.parse(
       sqlite
         .prepare(
-          `SELECT json_extract(detail, '$.reason') reason FROM flow_runs WHERE flow = 'essentials_verify'`,
+          "SELECT detail FROM flow_runs WHERE flow = 'essentials_verify' ORDER BY id DESC LIMIT 1",
         )
-        .get(),
-    ).toEqual({ reason: "vendor_page_blocked" });
+        .get()!["detail"] as string,
+    ) as Record<string, unknown>;
+
+  it.each([
+    ["walled now", {}],
+    ["not asked, refused before", { status: 403, notAsked: true as const }],
+    ["a wall with a page of its own", { status: 403, body: "<title>Denied</title>" }],
+  ])("confirms a vendor's portal by the stored page that links to it: %s", async (_, over) => {
+    const { db, sqlite, linked } = await seededVendor();
+    const { bucket, puts } = crawled(sqlite, {
+      "https://union.gov/": linkTo(MUNICODE),
+      "https://union.gov/code": linkTo(`${MUNICODE}/`),
+    });
+    expect(
+      await recordVerifications(db, bucket, [{ ...walled(linked), ...over }], "cron"),
+    ).toMatchObject({ checked: 1, confirmed: 1 });
+    // Dated by our reading of the government's page; the vendor's page has no stored copy.
+    expect(row(sqlite, linked)).toEqual({
+      verdict: "confirmed",
+      verified_at: CRAWLED,
+      evidence_r2_key: null,
+    });
+    expect(puts).toEqual([]);
+    expect(logged(sqlite)).toMatchObject({
+      reason: "vendor_page_blocked",
+      link_page: { key: `${PREFIX}1.html`, url: "https://union.gov/code", readAt: CRAWLED },
+    });
+  });
+
+  it("confirms nothing without that page: no crawl, no such link, or an error page", async () => {
+    for (const [pages, status] of [
+      [{}, 200],
+      [{ "https://union.gov/code": linkTo("https://library.municode.com/oh/other/codes") }, 200],
+      [{ "https://union.gov/code": linkTo(MUNICODE) }, 404],
+    ] as const) {
+      const { db, sqlite, linked } = await seededVendor();
+      const { bucket } = crawled(sqlite, pages, status);
+      await recordVerifications(db, bucket, [walled(linked)], "cron");
+      expect(row(sqlite, linked)).toMatchObject({ verdict: "unreadable" });
+      expect(logged(sqlite)).toMatchObject({ reason: "blocked" });
+    }
+    const { db, sqlite, linked } = await seededVendor();
+    await recordVerifications(db, mockBucket().bucket, [walled(linked)], "cron");
+    expect(row(sqlite, linked)).toMatchObject({ verdict: "unreadable" });
+  });
+
+  it("takes no page the site redirected to somebody else's, but its frames and its new address", async () => {
+    const county = { "https://union.gov/code": "https://county.example/code" };
+    const clerk = { "https://union.gov/code": "https://clerk.union.gov/code" };
+    const moved = { ...county, "https://union.gov/": "https://county.example/" };
+    for (const [page, landed, verdict] of [
+      ["https://union.gov/code", county, "unreadable"],
+      ["https://union.gov/code", moved, "confirmed"],
+      ["https://union.gov/code", clerk, "confirmed"],
+      ["https://frame.example/main.html", {}, "confirmed"],
+    ] as const) {
+      const { db, sqlite, linked } = await seededVendor();
+      // The candidate's address is not where the website is.
+      sqlite.exec(
+        "UPDATE website_candidates SET url = 'union.gov/government/page.php' WHERE id = 11",
+      );
+      const { bucket } = crawled(
+        sqlite,
+        { [website(sqlite)]: "<p>Home</p>", [page]: linkTo(MUNICODE) },
+        200,
+        landed,
+      );
+      await recordVerifications(db, bucket, [walled(linked)], "cron");
+      expect(row(sqlite, linked), page).toMatchObject({ verdict });
+    }
+  });
+
+  it("uses the website's latest crawl for a link the standard check found", async () => {
+    const { db, sqlite, linked } = await seededVendor();
+    const { bucket } = crawled(sqlite, { "https://union.gov/code": linkTo(MUNICODE) });
+    // A later crawl that got no page says nothing.
+    sqlite.exec(`UPDATE essential_locations SET crawl_id = NULL;
+      INSERT INTO essential_crawls (government_id, website_candidate_id, site_access, pages_fetched,
+        evidence_r2_prefix, crawled_at) VALUES ('1', 11, 'unreachable', 0, 'essentials/1/11/x/', '2026-12-01')`);
+    await recordVerifications(db, bucket, [walled(linked)], "cron");
+    expect(row(sqlite, linked)).toMatchObject({ verdict: "confirmed", verified_at: CRAWLED });
+  });
+
+  it("rejudges by the last check, and not where a redirect led to another site", async () => {
+    const { db, sqlite, linked } = await seededVendor();
+    const { bucket } = crawled(sqlite, { "https://union.gov/code": linkTo(MUNICODE) });
+    const parked = { ...walled(linked), notAsked: true as const };
+    await recordVerifications(
+      db,
+      bucket,
+      [{ ...parked, finalUrl: "https://parked.example/" }],
+      "cron",
+    );
+    expect(await rejudgeWalledVendorLocations(db, bucket, { reason: "r" })).toMatchObject({
+      confirmed: 0,
+    });
+    const log = (reason: string) =>
+      sqlite
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at) VALUES ('essentials_verify',
+             '1', 'unreadable', json_object('location_id', ?, 'reason', ?), '2026-12-24')`,
+        )
+        .all(linked, reason);
+    log("blocked");
+    log("empty_page");
+    expect(await rejudgeWalledVendorLocations(db, bucket, { reason: "r" })).toMatchObject({
+      confirmed: 0,
+    });
+    log("blocked");
+    expect(await rejudgeWalledVendorLocations(db, bucket, { reason: "r" })).toMatchObject({
+      confirmed: 1,
+    });
+  });
+
+  it("a recheck never holds an opened page by its address alone", async () => {
+    const { db, sqlite, linked } = await seededVendor();
+    sqlite
+      .prepare(
+        `INSERT INTO governments (id, name, gov_type, state, county_name, snapshot_id, population,
+           updated_at) SELECT '9', 'COUNTY OF ADAMS', 'county', state, 'ADAMS', 1, 30000, '2026-10-01'
+         FROM governments WHERE id = '1'`,
+      )
+      .all();
+    const { bucket } = crawled(sqlite, {});
+    sqlite
+      .prepare(
+        `UPDATE essential_locations SET url = 'https://library.municode.com/in/adams_county/codes/code',
+           verdict = 'confirmed', verified_at = '2026-10-20', evidence_r2_key = 'own.html' WHERE id = ?`,
+      )
+      .all(linked);
+    await requeueLocations(db, [linked], "rule_change");
+    await recordVerifications(db, bucket, [{ ...walled(linked), notAsked: true }], "cron");
+    expect(row(sqlite, linked)).toEqual({
+      ...{ verdict: "confirmed", verified_at: "2026-10-20", evidence_r2_key: "own.html" },
+    });
+  });
+
+  it("a recheck that meets the wall leaves a page we once opened as it was", async () => {
+    const { db, sqlite, linked } = await seededVendor();
+    const { bucket } = crawled(sqlite, { "https://union.gov/code": linkTo(MUNICODE) });
+    const before = { verdict: "confirmed", verified_at: "2026-10-20", evidence_r2_key: "own.html" };
+    sqlite
+      .prepare(
+        "UPDATE essential_locations SET verdict = 'confirmed', verified_at = '2026-10-20', evidence_r2_key = 'own.html' WHERE id = ?",
+      )
+      .all(linked);
+    await requeueLocations(db, [linked], "rule_change");
+    await recordVerifications(db, bucket, [{ ...walled(linked), notAsked: true }], "cron");
+    expect(row(sqlite, linked)).toEqual(before);
   });
 
   it("writes the refusal down although the page cannot be kept", async () => {
@@ -1404,7 +1600,7 @@ describe("vendor walls", () => {
 
   it("keeps the page it called a block, named in the log and never as the evidence", async () => {
     const { db, sqlite, linked } = await seededVendor();
-    const { bucket, puts } = mockBucket();
+    const { bucket, puts } = crawled(sqlite, { "https://union.gov/code": linkTo(MUNICODE) });
     const page = `<title>Portal</title><div class="captcha"></div>${"x".repeat(MAX_WALL_BODY_CHARS)}`;
     const parsed = parseVerifyReports({
       via: "container",
@@ -1423,7 +1619,7 @@ describe("vendor walls", () => {
     if (!parsed.ok) throw new Error(parsed.error);
     await recordVerifications(db, bucket, parsed.reports, "container");
     expect(puts).toHaveLength(1);
-    expect(puts[0]!.key).toMatch(/\/verify\/20261014T050000Z\/\d+-[0-9a-f]{24}\.wall\.html$/);
+    expect(puts[0]!).toMatch(/\/verify\/20261014T050000Z\/\d+-[0-9a-f]{24}\.wall\.html$/);
     expect(
       sqlite
         .prepare(`SELECT verdict, evidence_r2_key FROM essential_locations WHERE id = ?`)
@@ -1431,7 +1627,7 @@ describe("vendor walls", () => {
     ).toEqual({ verdict: "confirmed", evidence_r2_key: null });
     const stored = {
       get: (key: string) =>
-        Promise.resolve(key === puts[0]!.key ? { text: () => Promise.resolve("as stored") } : null),
+        Promise.resolve(key === puts[0]! ? { text: () => Promise.resolve("as stored") } : null),
     } as unknown as R2Bucket;
     expect(await readStoredLocation(db, stored, linked)).toMatchObject({
       id: linked,
@@ -1484,9 +1680,11 @@ describe("vendor walls", () => {
       contentType: null,
       body: "",
     });
-    const { bucket } = mockBucket();
+    const { bucket } = crawled(sqlite, { "https://union.gov/code": linkTo(url) });
     await recordVerifications(db, bucket, [closed("https://parked.example/")], "cron");
-    expect(await rejudgeWalledVendorLocations(db, { reason: "r" })).toMatchObject({ confirmed: 0 });
+    expect(await rejudgeWalledVendorLocations(db, bucket, { reason: "r" })).toMatchObject({
+      confirmed: 0,
+    });
     // The vendor's own address closed: the government's link still stands for it.
     sqlite.prepare(`UPDATE essential_locations SET verdict = 'pending' WHERE id = ?`).all(linked);
     expect(await recordVerifications(db, bucket, [closed(url)], "cron")).toMatchObject({
@@ -1506,18 +1704,30 @@ describe("vendor walls", () => {
         )
         .all(id);
     }
+    const { bucket } = crawled(sqlite, { "https://union.gov/code": linkTo(MUNICODE) });
+    expect(await rejudgeWalledVendorLocations(db, bucket, { reason: "r", dryRun: true })).toEqual({
+      confirmed: 1,
+      skipped: 1,
+      next: null,
+    });
+    expect(row(sqlite, linked)).toMatchObject({ verdict: "unreadable" });
     // Paged one row at a time: the portal naming the government qualifies; the bare vendor homepage
     // is offered once and stays; the meetings location is not a vendor_link and is never offered.
-    const first = await rejudgeWalledVendorLocations(db, { reason: "vendor_wall_rule", limit: 1 });
+    const first = await rejudgeWalledVendorLocations(db, bucket, {
+      reason: "vendor_wall_rule",
+      limit: 1,
+    });
     expect(first).toEqual({ confirmed: 1, skipped: 0, next: linked });
-    const second = await rejudgeWalledVendorLocations(db, {
+    expect(row(sqlite, linked)).toMatchObject({ verdict: "confirmed", verified_at: CRAWLED });
+    expect(logged(sqlite)).toMatchObject({ asked: false, link_page: { readAt: CRAWLED } });
+    const second = await rejudgeWalledVendorLocations(db, bucket, {
       reason: "vendor_wall_rule",
       afterId: linked,
       limit: 1,
     });
     expect(second).toEqual({ confirmed: 0, skipped: 1, next: bare });
     expect(
-      await rejudgeWalledVendorLocations(db, {
+      await rejudgeWalledVendorLocations(db, bucket, {
         reason: "vendor_wall_rule",
         afterId: bare,
         limit: 1,
@@ -1564,7 +1774,10 @@ describe("vendor walls", () => {
          VALUES ('essentials_verify', '1', 'unreadable', json_object('location_id', ?, 'reason', 'blocked'), '2026-10-14')`,
       )
       .all(id);
-    expect(await rejudgeWalledVendorLocations(db, { reason: "r" })).toMatchObject({
+    const { bucket } = crawled(sqlite, {
+      "https://union.gov/code": linkTo("https://library.municode.com/in/adams_county/codes/code"),
+    });
+    expect(await rejudgeWalledVendorLocations(db, bucket, { reason: "r" })).toMatchObject({
       confirmed: 0,
       skipped: 1,
     });
@@ -1593,7 +1806,12 @@ describe("vendor walls", () => {
          VALUES ('essentials_verify', '1', 'unreadable', json_object('location_id', ?, 'reason', 'blocked'), '2026-10-14')`,
       )
       .all(login);
-    await rejudgeWalledVendorLocations(db, { reason: "vendor_wall_rule" });
+    const stored = crawled(sqlite, {
+      "https://union.gov/code": linkTo(
+        "https://ecode360.com/login/confirmed/jane.doe@example.net/UN1234",
+      ),
+    });
+    await rejudgeWalledVendorLocations(db, stored.bucket, { reason: "vendor_wall_rule" });
     expect(
       sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(login),
     ).toEqual({ verdict: "unreadable" });

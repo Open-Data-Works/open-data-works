@@ -92,8 +92,12 @@ A code, records or meetings vendor that walls our honest User-Agent (Municode, e
 answer 403) says nothing about the government: when the government's own site linked a portal that
 names it (`method vendor_link`, a subdomain, path or id) the published link is the evidence and the
 location is confirmed with reason `vendor_page_blocked` (a 404 still rejects, a timeout stays a
-no-answer). Nothing is worked around. Locations already stuck `unreadable` behind such a wall are
-confirmed once by `essentials-requeue.mjs --rejudge-walled --reason <slug>` (no fetch; paged).
+no-answer). Nothing is worked around. A vendor that refused us before is not asked again
+(`site-refusals.ts`): the cron confirms its new pages by the same rule without a request. Each needs a
+stored crawl page that has the link (`storedLinkTo`; the log's `link_page`), its date is that page's, and
+the town page says "linked from the government's own website; we did not open it". Without one it stays
+`unreadable`. Locations already stuck `unreadable` behind such a wall are confirmed by
+`essentials-requeue.mjs --rejudge-walled --reason <slug>` (no fetch; paged).
 The page a check called a block is kept (`.wall.html` in R2, `wall_r2_key` in the log row) and is never
 a location's evidence. To see whether a block was real or our own word check, read
 `GET /admin/essentials/stored-pages/<location id>` (`page`, `blocked`); do not ask the site again.

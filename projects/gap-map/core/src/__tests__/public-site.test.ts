@@ -37,6 +37,7 @@ import type { PensionBundle } from "../pensions.js";
 import type { PropertyTaxBundle } from "../property-tax.js";
 import type { TurnoutBundle } from "../voter-turnout.js";
 import type { BridgeBundle } from "../nbi.js";
+import { UNOPENED_NOTE } from "../essentials-link-evidence.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import { buildZip, crc32, ZipError } from "../zip.js";
 import { PAGE_EXTRACTOR_VERSION } from "../meetings-page.js";
@@ -651,6 +652,38 @@ describe("governmentProfile", () => {
       date: "2026-10-28",
     });
     expect(map.rows.filter((r) => r["status"] === "not_found")).toHaveLength(6);
+  });
+
+  it("says when it links to a vendor's page that we did not open", async () => {
+    const { db, sqlite } = await seeded();
+    const meetings = async () =>
+      (await governmentProfile(db, "1"))!.sections
+        .find((s) => s.id === "site_map")!
+        .rows.find((r) => r["category"] === "Meetings");
+    run(
+      sqlite,
+      `UPDATE essential_locations SET method = 'vendor_link', evidence_r2_key = 'own.html'`,
+    );
+    expect(await meetings()).not.toHaveProperty("note");
+    // No stored copy of the page: dated by the page that links to it.
+    run(sqlite, `UPDATE essential_locations SET evidence_r2_key = NULL, crawl_id = NULL`);
+    expect(await meetings()).toMatchObject({ status: "found", note: UNOPENED_NOTE });
+    run(
+      sqlite,
+      `INSERT INTO essential_crawls (id, government_id, website_candidate_id, site_access, crawled_at)
+       VALUES (77, '1', 1, 'ok', '2026-10-20T01:00:00Z')`,
+    );
+    run(sqlite, `UPDATE essential_locations SET crawl_id = 77`);
+    expect(await meetings()).toMatchObject({ date: "2026-10-20" });
+    // Opened once, then walled: that is what its date says.
+    run(
+      sqlite,
+      `INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at) SELECT 'essentials_verify', '1',
+         'confirmed', json_object('location_id', id, 'reason', 'vendor_page'), '2026-10-25T01:00:00Z'
+       FROM essential_locations`,
+    );
+    expect(await meetings()).toMatchObject({ date: "2026-10-25" });
+    expect(await meetings()).not.toHaveProperty("note");
   });
 
   it("says a site blocks us instead of calling the page verified", async () => {

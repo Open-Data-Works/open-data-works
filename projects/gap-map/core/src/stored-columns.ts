@@ -233,6 +233,7 @@ export const STORED_COLUMNS: readonly StoredColumn[] = [
   ["src_opioid_payments","settlement","TEXT",true,null,""],
   ["src_opioid_payments","snapshot_id","INTEGER",true,"source_snapshots.id",""],
   ["src_opioid_payments","state","TEXT",true,null,""],
+  ["website_candidates","reasons","TEXT",false,null,"JSON array of why it was accepted or rejected"],
   ["website_candidates","source","TEXT",true,null,"census | cisa_dotgov | wikidata | guess | ai | manual"],
   ["website_candidates","verified_at","TEXT",false,null,""],
 ];

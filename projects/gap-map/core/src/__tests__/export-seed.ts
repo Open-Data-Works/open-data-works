@@ -2,6 +2,7 @@
 // from it. Used by export-rules.test.ts (a changed rule changes a version) and
 // export-v1-script.test.ts (the export script writes what the gates let through).
 import { AGENDA_PDF_CHECKED_PARSERS } from "../agenda-crosscheck.js";
+import { REFUSED_WORKER } from "../site-refusals.js";
 import { PAGE_EXTRACTOR_VERSION, listPageExtractions } from "../meetings-page.js";
 import { MEETINGS_LINK_CHECK_FLOW, withPublishDecisions } from "../meetings-links.js";
 import { MEETINGS_DOC_TEXT_FLOW } from "../meetings-doc-text.js";
@@ -40,6 +41,11 @@ export async function seeded() {
     { id: "3", name: "City of Three", state: "TX" },
     { id: "4", name: "City of Four", state: "TX", status: "no_website" },
     { id: "5", name: "City of Five", state: "TX", status: "found" }, // on a platform we do not read
+    // One found website per value of `website_check` other than page_read (website-check.ts).
+    { id: "6", name: "City of Six", state: "TX", status: "found" },
+    { id: "7", name: "City of Seven", state: "TX", status: "found" },
+    { id: "8", name: "City of Eight", state: "TX", status: "found" },
+    { id: "9", name: "City of Nine", state: "TX", status: "found" },
   ]);
   sqlite.exec(`
     INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
@@ -51,6 +57,16 @@ export async function seeded() {
              (12, '1', 'https://old.example/', 'manual', '2026-09-01', 'rejected', '2026-10-02'),
              (22, '2', 'https://two.example/', 'manual', '2026-10-01', 'accepted', '2026-10-02'),
              (55, '5', 'https://five.example/', 'manual', '2026-10-01', 'accepted', '2026-10-02');
+    INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at,
+                                    reasons, http_status)
+      VALUES (66, '6', 'https://six.example/', 'manual', '2026-10-01', 'accepted', '2026-10-02',
+              '["registry_owner","blocked:http_403"]', 403),
+             (77, '7', 'https://seven.example/', 'manual', '2026-10-01', 'accepted', '2026-10-02',
+              '["registry_owner","blocked:http_403"]', NULL),
+             (88, '8', 'https://eight.example/', 'manual', '2026-10-01', 'accepted', '2026-10-02',
+              '["name_match","blocked:http_403"]', 403),
+             (99, '9', 'https://nine.example/', 'manual', '2026-10-01', 'accepted', '2026-10-02',
+              '["name_match","${REFUSED_WORKER}"]', 200);
     UPDATE government_websites SET candidate_id = CAST(government_id AS INTEGER) * 11,
       website_url = 'https://site.example/' || government_id WHERE status = 'found';
     INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,

@@ -9,6 +9,7 @@
 // in a row must be a plain http(s) URL with no user info, so a mailto: or an embedded login can
 // never reach the files (checkReleaseRow).
 
+import { WEBSITE_CHECKS, websiteCheck } from "./website-check.js";
 import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { ESSENTIAL_STATUSES } from "./essentials-crawl.js";
 import {
@@ -75,6 +76,8 @@ export const ANSWER_COLUMNS = [
 
 /** The platform the government's meetings are on (meeting-platforms.ts), empty when not known. */
 export const MEETINGS_PLATFORM_COLUMN = "meetings_platform";
+/** What the check behind the website did (WEBSITE_CHECKS, website-check.ts); set when found. */
+export const WEBSITE_CHECK_COLUMN = "website_check";
 
 /** The release file's columns, in order. Essentials columns follow ESSENTIAL_CATEGORIES. */
 export const RELEASE_COLUMNS: readonly string[] = [
@@ -82,6 +85,7 @@ export const RELEASE_COLUMNS: readonly string[] = [
   ...ESSENTIAL_CATEGORIES.flatMap(essentialColumns),
   ...ANSWER_COLUMNS,
   MEETINGS_PLATFORM_COLUMN,
+  WEBSITE_CHECK_COLUMN,
 ];
 
 const INTEGER_COLUMNS: ReadonlySet<string> = new Set(["population", "is_active"]);
@@ -116,6 +120,8 @@ export interface ReleaseGovernmentRow {
   candidate_source: string | null;
   candidate_verdict: string | null;
   candidate_verified_at: string | null;
+  candidate_reasons: string | null;
+  candidate_http_status: number | null;
   /** The latest counting not_found run (directory-answers.ts), when there is one. */
   not_found_run_id: number | null;
   /** When that search ran (the record's searched_at, else the run's time). */
@@ -222,6 +228,10 @@ export function shapeReleaseRows(
         ? receiptPath("search", g.not_found_run_id)
         : null;
     row[MEETINGS_PLATFORM_COLUMN] = found ? (platforms.get(g.government_id) ?? null) : null;
+    row[WEBSITE_CHECK_COLUMN] =
+      found && g.candidate_verdict !== null
+        ? websiteCheck({ reasons: g.candidate_reasons, http_status: g.candidate_http_status })
+        : null;
     return row;
   });
 }
@@ -240,6 +250,7 @@ function checkUrl(v: ReleaseValue | undefined, where: string): void {
 }
 
 const WEBSITE_STATUS_SET: ReadonlySet<string> = new Set(WEBSITE_STATUSES);
+const WEBSITE_CHECK_SET: ReadonlySet<string> = new Set(WEBSITE_CHECKS);
 const ANSWER_SET: ReadonlySet<string> = new Set(DIRECTORY_ANSWERS);
 const SEARCH_RECORD_RE = /^\/receipts\/search\/\d{1,10}$/;
 const ESSENTIAL_STATUS_SET: ReadonlySet<string> = new Set(RELEASE_ESSENTIAL_STATUSES);
@@ -316,6 +327,12 @@ export function checkReleaseRow(row: unknown, where: string): ReleaseRow {
   const platform = out[MEETINGS_PLATFORM_COLUMN];
   if (platform !== null && (out.website_status !== "found" || !isMeetingPlatformId(platform)))
     throw new ReleaseExportError(`${at}: meetings_platform ${String(platform)} is not valid here`);
+  // Set with the date it explains: both come from the website's candidate.
+  const check = out[WEBSITE_CHECK_COLUMN];
+  if (check === null ? out.website_last_verified !== null : !WEBSITE_CHECK_SET.has(String(check)))
+    throw new ReleaseExportError(`${at}: website_check ${String(check)} is not valid here`);
+  if (check !== null && out.website_status !== "found")
+    throw new ReleaseExportError(`${at}: website_check must be empty when no website is found`);
   return out;
 }
 
@@ -496,7 +513,8 @@ export async function releaseExportPage(
               g.fips_state, g.fips_county, g.fips_place, g.population, g.is_active,
               COALESCE(w.status, 'unresolved') website_status,
               w.website_url, c.source candidate_source, c.verdict candidate_verdict,
-              c.verified_at candidate_verified_at, nf.run_id not_found_run_id,
+              c.verified_at candidate_verified_at, c.reasons candidate_reasons,
+              c.http_status candidate_http_status, nf.run_id not_found_run_id,
               COALESCE(json_extract(f.detail, '$.searched_at'), f.ran_at) not_found_searched_at
        FROM governments g
        LEFT JOIN government_websites w ON w.government_id = g.id

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
+import { REFUSED_WORKER } from "../site-refusals.js";
 import { ESSENTIAL_STATUSES } from "../essentials-crawl.js";
 import {
   ANSWER_COLUMNS,
@@ -38,6 +39,8 @@ const gov = (over: Partial<ReleaseGovernmentRow> = {}): ReleaseGovernmentRow => 
   candidate_source: "cisa_dotgov",
   candidate_verdict: "accepted",
   candidate_verified_at: "2026-10-02T03:04:05Z",
+  candidate_reasons: '["name_match"]',
+  candidate_http_status: 200,
   not_found_run_id: null,
   not_found_searched_at: null,
   ...over,
@@ -50,9 +53,13 @@ describe("RELEASE_COLUMNS", () => {
         expect.arrayContaining([`${c}_status`, `${c}_url`, `${c}_last_verified`]),
       );
     expect(new Set(RELEASE_COLUMNS).size).toBe(RELEASE_COLUMNS.length);
-    expect(RELEASE_COLUMNS.length).toBe(15 + 3 * ESSENTIAL_CATEGORIES.length + 3 + 1);
+    expect(RELEASE_COLUMNS.length).toBe(15 + 3 * ESSENTIAL_CATEGORIES.length + 3 + 2);
     // New columns go last, so every earlier column keeps its place.
-    expect(RELEASE_COLUMNS.slice(-4)).toEqual([...ANSWER_COLUMNS, "meetings_platform"]);
+    expect(RELEASE_COLUMNS.slice(-5)).toEqual([
+      ...ANSWER_COLUMNS,
+      "meetings_platform",
+      "website_check",
+    ]);
   });
 
   it("carries no private provenance or contact columns", () => {
@@ -128,6 +135,22 @@ describe("shapeReleaseRows", () => {
     expect(row?.website_last_verified).toBeNull();
     for (const c of ESSENTIAL_CATEGORIES) expect(row?.[`${c}_status`]).toBeNull();
     expect(() => checkReleaseRow(row, "r")).not.toThrow();
+  });
+
+  it("says what the check behind the website did, and nothing without a website", () => {
+    const check = (over: Partial<ReleaseGovernmentRow>) => {
+      const [row] = shapeReleaseRows([gov(over)], []);
+      expect(() => checkReleaseRow(row, "r")).not.toThrow();
+      return row?.website_check;
+    };
+    expect(check({})).toBe("page_read");
+    const blocked = '["registry_owner","blocked:http_403"]';
+    expect(check({ candidate_reasons: blocked, candidate_http_status: 403 })).toBe("site_blocks");
+    expect(check({ candidate_reasons: blocked, candidate_http_status: null })).toBe("not_opened");
+    expect(check({ candidate_reasons: '["name_match","blocked:http_403"]' })).toBe("kept_unread");
+    const refused = JSON.stringify(["name_match", REFUSED_WORKER]);
+    expect(check({ candidate_reasons: refused })).toBe("read_blocks");
+    expect(check({ website_status: "none_found" })).toBeNull();
   });
 
   it("reports a found website whose candidate is not accepted", () => {
