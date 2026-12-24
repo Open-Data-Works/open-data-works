@@ -228,6 +228,8 @@ while (going) {
       `${file}.unreached`,
       "--servers",
       serversFile,
+      "--refusals",
+      join(work, "refusals.jsonl"),
       "--concurrency",
       String(concurrency),
       "--host-deadline",
