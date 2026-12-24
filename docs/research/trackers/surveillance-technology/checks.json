@@ -1026,6 +1026,27 @@
           ]
         }
       ]
+    },
+    "first_reading": {
+      "on": "2026-12-24",
+      "n": 120,
+      "right": 107,
+      "why": "our readers had been given only part of the stored record: some rows came without any, others without the consent list or a vote stored elsewhere in the file.",
+      "wrong": {
+        "st-0655": "topic unconfirmed: \"Regional Crime Center\" grant names no surveillance technology or real-time center",
+        "st-0583": "outcome_text says a report was approved; record shows only \"Approve\", cancellation was possible",
+        "st-0511": "consent-agenda claim not shown in stored record",
+        "st-0007": "outcome \"approved with the consent agenda\": stored record shows no approval or result mark",
+        "st-0476": "consent-agenda claim not shown in stored record",
+        "st-0780": "consent-agenda claim unshown; system consent mark is 0",
+        "st-0854": "consent-agenda claim not shown in stored record",
+        "st-0494": "outcome passed not shown: record has only a proposed approval, no vote or mark",
+        "st-0027": "kind: response to grand jury oversight report, not other resolution; consent claim unshown",
+        "st-0605": "\"vote rescinded at the same meeting\" is not in this item's record",
+        "st-0858": "resident_words flag: record shows only \"Discussion Request\", no resident",
+        "st-0788": "outcome and 5 to 0 vote appear nowhere in stored record",
+        "st-0572": "consent-agenda claim not shown in stored record"
+      }
     }
   }
 }

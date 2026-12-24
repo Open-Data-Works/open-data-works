@@ -1741,6 +1741,26 @@
           "right": 108
         }
       ]
+    },
+    "first_reading": {
+      "on": "2026-12-24",
+      "n": 120,
+      "right": 108,
+      "why": "our readers had been given only part of the stored record: some rows came without any, others without the consent list or a vote stored elsewhere in the file.",
+      "wrong": {
+        "dc-0922": "consent agenda claim not shown anywhere in the record",
+        "dc-0564": "resolution directing staff to align agencies; no study, statement, committee or discussion named",
+        "dc-0854": "record shows no approval, only a plan to place it on consent",
+        "dc-0025": "record holds no title or text; kind and quote cannot be confirmed",
+        "dc-0134": "record holds no title or text; kind, quote and Passed outcome cannot be confirmed",
+        "dc-0099": "record holds no title or text; adoption, quote and outcome cannot be confirmed",
+        "dc-0568": "\"adopt\" not in record; only a consent agenda Pass mark shown",
+        "dc-0389": "record has no vote or result; passed and 5-2 unsupported",
+        "dc-0642": "consent agenda claim not shown anywhere in the record",
+        "dc-0247": "record holds no title or text; quote and 8-7 vote cannot be confirmed",
+        "dc-0140": "record holds no title or text; kind and quote cannot be confirmed",
+        "dc-0068": "outcome says Withdrawn; record action is Tabled"
+      }
     }
   }
 }

@@ -1123,6 +1123,20 @@ export function startSecondCheck(checks, { on, seed, sha, why, seen = [] }) {
   };
 }
 
+/**
+ * Records a reading of the second check that was made on incomplete packets, before the same rows
+ * are read again. Once only; the page tells it, with `why`.
+ */
+export function incompleteReading(checks, { on, accuracy, why }) {
+  const second = checks.second_check;
+  if (!second || checks.accuracy.seed === second.seed) throw new Error("no second check is open");
+  if (second.first_reading) throw new Error("these rows were read again once: that reading stands");
+  if (accuracy.seed !== second.seed) throw new Error("not the second check's seed");
+  if (!why) throw new Error("say what the packets lacked: the page tells it");
+  const { n, right, wrong } = accuracy;
+  return { second_check: { ...second, first_reading: { on, n, right, why, wrong } } };
+}
+
 /** A topic that needed more rounds than this passes only with a confirming round on the same rows. */
 export const ROUNDS_BEFORE_CONFIRMING = 2;
 
@@ -1207,6 +1221,7 @@ function methodOfFullRead(checks) {
   const said = [
     `Every row was read against the meeting record, by AI readers, then ${a.n} were checked again by others, ${a.right} right.`,
     ...(second ? [`That is the second check. The first, counted again after its corrections, gave ${second.first.right} of ${second.first.n} right${addedThen.length ? `, and ${addedThen.join(" and ")} for the rows added after it,` : ""} and did not pass: ${second.why} We corrected this in every row, then other readers checked rows that no earlier check of this file had drawn.`] : []), // prettier-ignore
+    ...(second?.first_reading ? [`Those rows were read twice. The first reading found ${second.first_reading.right} of ${second.first_reading.n} right, but ${second.first_reading.why} Two new readers then read the same rows with the full record; where they disagreed and the record did not settle it, the row counts as wrong.`] : []), // prettier-ignore
     `The first reading of ${f.read} rows found ${f.wrong} wrong; each was corrected against the record or left out before the check, which drew its rows at random.`,
     "That record is the meeting system's own; the final minutes can differ.",
   ];

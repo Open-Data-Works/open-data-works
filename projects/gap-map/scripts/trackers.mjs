@@ -19,6 +19,7 @@
 //   $T recheck    --dir D --topic T --seed S --why W --on YYYY-MM-DD
 //                 the one second check of a failed full read, when the chief allows it: fixes the
 //                 file and the seed; commit that, then sample --seed S --n 120 and tally
+//                 tally --incomplete WHY records a reading whose packets lacked part of the record
 //   build --extra F   also takes items the nightly files leave out for an unmatched agenda
 //   $T probe      --dir D --topic T --seed S     a sample of near items the search did not pick
 //   $T missed     --dir D --topic T --seed S --found K --on YYYY-MM-DD   scores that sample
@@ -47,7 +48,8 @@ import {
   wilson,
 } from "../core/dist/index.js";
 import { AGENDA_NOT_MATCHED, checkedAddition, startAddition, accuracyOf, assertNewRound, correctedAfter, startFullRead,
-  startSecondCheck, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+  startSecondCheck,
+  incompleteReading, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { maskItem, fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -419,6 +421,11 @@ function tally() {
   if (nowSha !== drawn.rows_sha256) fail("rows.json changed since the sample was drawn: tally before correcting rows"); // prettier-ignore
   const accuracy = accuracyOf(verdicts, { seed, on: dayOf(), pool: drawn.pool, interval: wilson(correct, ids.length) }); // prettier-ignore
   Object.assign(accuracy, { data_sha256: nowSha }); // prettier-ignore
+  if (args.includes("--incomplete")) {
+    writeChecks(topic, (old) => incompleteReading(old, { on: dayOf(), accuracy, why: option(args, "incomplete", "") })); // prettier-ignore
+    say(`${topic.id}: ${correct} of ${ids.length} right on incomplete packets: recorded, not a result`); // prettier-ignore
+    return;
+  }
   if (args.includes("--added")) {
     writeChecks(topic, (old) => checkedAddition(old, accuracy));
     say(`${topic.id}: added rows, ${correct} of ${ids.length} right, ${accuracy.percent}% (${accuracy.ci_low} to ${accuracy.ci_high}), ${accuracy.passed ? "passed" : "not passed: take them out again"}`); // prettier-ignore

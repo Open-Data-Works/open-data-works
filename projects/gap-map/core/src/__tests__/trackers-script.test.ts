@@ -737,6 +737,13 @@ describe("the confirming round", () => {
     const made = { ...fixed, accuracy: { ...failed, seed: 2, right: 117, passed: true, wrong: {}, data_sha256 } }; // prettier-ignore
     expect(t.methodOf(made)).toMatch(/117 right\. That is the second check\. The first, counted again after its corrections, gave 111 of 120 right, and 108 of 120 for the rows added after it, and did not pass: some labels were guesses\./); // prettier-ignore
     expect(t.checkBlock(made, text)).toMatchObject({ passed: true, right: 117 });
+    // A reading on incomplete packets is told, never counted, and happens once.
+    const partly = { on: "d", accuracy: { seed: 2, n: 120, right: 108, wrong: { "dm-9": "x" } }, why: "part of the record was missing." }; // prettier-ignore
+    const read = { ...fixed, ...t.incompleteReading(fixed, partly) };
+    expect(read.accuracy.right).toBe(111);
+    expect(() => t.incompleteReading(read, partly)).toThrow(/read again once/);
+    expect(() => t.incompleteReading(checks, partly)).toThrow(/no second check/);
+    expect(t.methodOf({ ...read, accuracy: made.accuracy })).toContain("The first reading found 108 of 120 right, but part of the record was missing."); // prettier-ignore
     expect(() => t.assertNewRound(made, 3)).toThrow(/second check was made/);
     expect(() => t.startSecondCheck(made, { ...ask, seed: 3 })).toThrow(/had its second check/);
   });
