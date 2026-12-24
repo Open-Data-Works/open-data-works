@@ -1253,7 +1253,10 @@ function methodOfFullRead(checks) {
     "That record is the meeting system's own; the final minutes can differ.",
   ];
   if (f.again) said.push(`That check replaces an earlier one, because we had changed a rule for every row: ${f.again}`); // prettier-ignore
-  if (f.earlier.length)
+  if (f.afresh) said.push(`The topic had failed its check, so we read every row again from the start, and this check could draw rows that an earlier one had drawn. ${f.afresh}`); // prettier-ignore
+  if (f.afresh && f.earlier.length)
+    said.push(`All the checks before this read, none of which counts here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
+  else if (f.earlier.length)
     said.push(`Earlier files of this topic ${f.again ? `were made another way${f.earlier.some((e) => (100 * e.right) / e.n < PASS_BAR) ? `, and some fell short of our bar of ${PASS_BAR}%` : ""}` : "did not hold up"}, so none of these figures count here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
   // A second check drew from all rows, added ones too.
   const done = second ? [] : (checks.additions ?? []).filter((x) => x.accuracy);
@@ -1276,8 +1279,15 @@ function methodOfFullRead(checks) {
  * Starts a topic again after every row was read: a new file made a new way. The rounds of the old
  * files become the "earlier" list, and the next sample is drawn from all rows, read before or not.
  */
-export function startFullRead(checks, { on, read, wrong, reread = [], again = null }) {
-  if (checks.full_read && (!again || checks.full_read.again))
+export function startFullRead(
+  checks,
+  { on, read, wrong, reread = [], again = null, afresh = null },
+) {
+  // After a failed second check the whole topic may be read once more, and gets one check: the last.
+  const failed = checks.second_check && checks.accuracy?.seed === checks.second_check.seed && !checks.accuracy.passed; // prettier-ignore
+  if (afresh && (!failed || checks.full_read.afresh))
+    throw new Error("only a topic whose second check failed is read afresh, and once");
+  if (!afresh && checks.full_read && (!again || checks.full_read.again))
     throw new Error("this file was already made by a full read: one check only (--again WHY once, when the chief allows a new one after a rule changed the rows)"); // prettier-ignore
   const rounds = [
     ...(checks.earlier ?? []),
@@ -1288,7 +1298,9 @@ export function startFullRead(checks, { on, read, wrong, reread = [], again = nu
   ];
   const earlier = rounds.map(({ seed, n, right }) => ({ seed, n, right }));
   return {
-    full_read: { on, read, wrong, earlier, ...(again ? { again } : {}) },
+    full_read: { on, read, wrong, earlier, ...(again ? { again } : {}), ...(afresh ? { afresh } : {}) }, // prettier-ignore
+    second_check: undefined,
+    ...(afresh ? { before_afresh: checks.second_check } : {}),
     earlier: rounds,
     additions: undefined,
     settled: undefined,

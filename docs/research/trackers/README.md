@@ -95,3 +95,22 @@ kinds mean:
 - "Study, statement, committee or discussion" includes an update, a presentation, a survey, a
   hearing and a communication to the body. A bare subject ("Data Centers") names none of them.
 - "Kind not named in the record" is right only when no other kind in the list is named.
+
+## How a surveillance row is read (fixed 2026-12-24, before the full read)
+
+The definition is the one in `topics.json`. The label rule above holds, and for this topic:
+
+- On the topic: the record ties the technology to police, a sheriff, another law enforcement body or
+  public safety, or calls the program "drone as first responder", or sets local rules on
+  surveillance technology. A program that the record gives to a fire department is not.
+- "New contract or purchase": also a request for proposals, a trial and an equipment buy.
+- "Grant, budget or payment": applying for or accepting a grant, a budget change, forfeiture funds,
+  a payment.
+- "Audit, report or oversight": an audit, a report on use, an answer to a grand jury or an auditor,
+  the work of an oversight board.
+- "Policy or rules": an ordinance, policy or standard on use, data or retention.
+- When the record names several kinds, any one of them is right.
+- Outcome: what the record says of this item at this meeting. "The file itself is marked ..." tells
+  the status of the matter's file, which is not tied to the meeting; it is right when the record
+  shows that status and no result of the meeting.
+- A company is named only when the record names it. A technology is never taken from a company.

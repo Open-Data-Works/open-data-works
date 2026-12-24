@@ -758,6 +758,16 @@ describe("the confirming round", () => {
     const partly = { on: "d", accuracy: { seed: 2, n: 120, right: 108, wrong: { "dm-9": "x" } }, why: "part of the record was missing." }; // prettier-ignore
     const read = { ...fixed, ...t.incompleteReading(fixed, partly) };
     expect(read.accuracy.right).toBe(111);
+    // Its second check failed: the whole topic may be read afresh, once, and has one check again.
+    const lost = { ...read, accuracy: { ...made.accuracy, right: 112, passed: false } };
+    const anew = { on: "d", read: 633, wrong: 9, afresh: "It counted 112 of 120." };
+    expect(() => t.startFullRead({ ...read, accuracy: made.accuracy }, anew)).toThrow(
+      /second check failed/,
+    );
+    const fresh = { ...lost, ...t.startFullRead(lost, anew) };
+    expect(fresh.second_check).toBeUndefined();
+    expect(() => t.startFullRead(fresh, anew)).toThrow(/and once/);
+    expect(t.methodOf({ ...fresh, accuracy: made.accuracy })).toContain("It counted 112 of 120.");
     // A row settled under the first check is not told of the second one.
     const later = { ...read, accuracy: made.accuracy, corrected_after: { rows: [] } };
     expect(t.methodOf({ ...later, settled: { "dm-77": "x" } })).not.toContain("second look");

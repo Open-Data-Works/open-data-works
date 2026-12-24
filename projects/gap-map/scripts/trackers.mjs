@@ -354,7 +354,7 @@ function fullRead() {
     return Number.isInteger(n) && n >= 0 ? n : fail(`--${name} must be a whole number`);
   };
   const reread = option(args, "reread", null);
-  const change = { on: dayOf(), read: number("read"), wrong: number("wrong"), reread: reread ? readJson(reread) : [], again: option(args, "again", null) }; // prettier-ignore
+  const change = { on: dayOf(), read: number("read"), wrong: number("wrong"), reread: reread ? readJson(reread) : [], again: option(args, "again", null), afresh: option(args, "afresh", null) }; // prettier-ignore
   writeChecks(topic, (old) => startFullRead(old, change));
   say(`${topic.id}: every row read, ${change.wrong} of ${change.read} wrong and dealt with; draw its one check`); // prettier-ignore
 }

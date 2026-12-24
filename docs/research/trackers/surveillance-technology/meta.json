@@ -2,7 +2,7 @@
   "format": "odw-tracker-meta/1",
   "topic": "surveillance-technology",
   "title": "Police surveillance technology",
-  "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, and local rules on surveillance technology. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
+  "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, on programs called “drone as first responder” (a drone sent ahead to an emergency call), and local rules on surveillance technology. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
   "as_of": "2026-12-24",
   "publishable": false,
   "searched": {
@@ -112,9 +112,9 @@
       "SD": 1
     },
     "by_outcome": {
-      "none_recorded": 342,
+      "none_recorded": 343,
       "passed": 184,
-      "other": 96,
+      "other": 95,
       "failed": 11
     },
     "by_evidence": {
@@ -122,26 +122,7 @@
     },
     "with_amount": 131
   },
-  "accuracy": {
-    "data_sha256": "bf387d2e76f57eba9129a92d66bd9345c838498e89f302f490c46240be67e9ff",
-    "checked_at": "2026-12-24",
-    "seed": 924513607,
-    "n": 120,
-    "right": 112,
-    "ci_low": 87.4,
-    "ci_high": 96.6,
-    "private_names_found": 0,
-    "checks": [
-      "the topic and the kind of item",
-      "the government",
-      "the outcome and the amounts",
-      "the quote, word for word",
-      "the link to the record",
-      "the names of private people, masked in the data file"
-    ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 112 right. That is the second check. The first, counted again after its corrections, gave 111 of 120 right and did not pass: some labels for the kind of item were our guess, not named in the record. We corrected this in every row, then other readers checked rows that no earlier check of this file had drawn. Those rows were read twice. The first reading found 107 of 120 right, but our readers had been given only part of the stored record: some rows came without any, others without the consent list or a vote stored elsewhere in the file. Two new readers then read the same rows with the full record; where they disagreed and the record did not settle it, the row counts as wrong. The first reading of 760 rows found 100 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. That check replaces an earlier one, because we had changed a rule for every row: a technology is shown only when the record names it, never guessed from a company's name. The label changed on 94 rows, so the earlier check (115 of 120 right) no longer stands. Earlier files of this topic were made another way, and some fell short of our bar of 95%, so none of these figures count here: 50 of 60, 56 of 60, 58 of 60, 54 of 60, 55 of 60, 116 of 120, 113 of 120, 115 of 120, 100 of 107 right. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
-    "passed": false
-  },
+  "accuracy": null,
   "missed": {
     "note": "We read 100 of 1,443 items that use nearby words and that our search did not pick: 1 belonged here. So we may miss up to about 78 items, and at least 3.",
     "checked_on": "2026-12-23",

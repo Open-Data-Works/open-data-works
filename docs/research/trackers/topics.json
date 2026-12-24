@@ -2853,7 +2853,7 @@
       "id": "surveillance-technology",
       "prefix": "st",
       "title": "Police surveillance technology",
-      "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, and local rules on surveillance technology. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
+      "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, on programs called “drone as first responder” (a drone sent ahead to an emergency call), and local rules on surveillance technology. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
       "categories": {
         "contract_new": "New contract or purchase",
         "contract_renewal": "Renewal or amendment",
@@ -3183,9 +3183,23 @@
         "st-0028": { "on": "2026-10-28", "category": "oversight_review" },
         "st-0204": {
           "on": "2026-11-10",
-          "outcome": "other",
-          "outcome_text": "no vote recorded at this meeting; the file's status is Adopted",
-          "outcome_basis": "platform"
+          "outcome_text": "no result recorded for this meeting; the file itself is marked Adopted"
+        },
+        "st-0252": {
+          "on": "2026-01-28",
+          "outcome_text": "no result recorded for this item; it was on the consent agenda; the file itself is marked Remanded to the Committee on Government Efficiency"
+        },
+        "st-0254": {
+          "on": "2026-02-25",
+          "outcome_text": "no result recorded for this meeting; the file itself is marked Approved as Amended"
+        },
+        "st-0336": {
+          "on": "2026-07-21",
+          "outcome_text": "no result recorded for this meeting; the file itself is marked Filed"
+        },
+        "st-0360": {
+          "on": "2026-03-10",
+          "outcome_text": "no result recorded for this meeting; the file itself is marked Passed"
         },
         "st-0583": { "on": "2026-08-26", "outcome_text": "Approve" },
         "st-0858": { "on": "2026-11-12", "resident_words": null },
