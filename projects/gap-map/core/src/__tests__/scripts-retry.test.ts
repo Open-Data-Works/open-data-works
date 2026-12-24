@@ -26,6 +26,7 @@ interface RetryModule {
   }): <T>(label: string, fn: () => Promise<T>) => Promise<T>;
   BusyStopError: new () => Error;
   OVERLOADED_TRIES: number;
+  withoutExportWait<T>(fn: () => Promise<T>): Promise<T>;
   EXPORT_PAUSE_MS: number;
   EXPORT_MAX_WAIT_MS: number;
 }
@@ -42,9 +43,11 @@ describe("scripts/lib/admin.mjs during an export", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
   type Call = (method: string, path: string) => Promise<unknown>;
   const client = async (waitExport?: boolean) => {
+    vi.stubEnv("NODE_USE_ENV_PROXY", "1"); // behind a proxy the import would start the test again
     const url = pathToFileURL(join(SCRIPTS, "lib/admin.mjs")).href;
     const { adminClient } = (await import(url)) as {
       adminClient: (args: string[], opts?: { waitExport?: boolean }) => Call;
@@ -80,6 +83,16 @@ describe("scripts/lib/admin.mjs during an export", () => {
     await vi.advanceTimersByTimeAsync(4 * r.EXPORT_PAUSE_MS);
     expect(await inside).toEqual({ ok: true });
     expect(again).toHaveBeenCalledTimes(5);
+  });
+
+  it("does not wait in the background, with or without withRetry", async () => {
+    const r = await load();
+    const call = await client();
+    const fetch = answers(100);
+    await expect(r.withoutExportWait(() => call("POST", "/x"))).rejects.toThrow("db_exporting");
+    const retried = () => r.withRetry("t", () => call("POST", "/x"));
+    await expect(r.withoutExportWait(retried)).rejects.toThrow("db_exporting");
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("does not repeat a call that may not be", async () => {
@@ -175,6 +188,18 @@ describe("scripts/lib/retry.mjs", () => {
     const forever = await run(1000, () => Promise.resolve("never"));
     expect(forever.out).toContain("db_exporting");
     expect(forever.waited).toBeLessThanOrEqual(8 * 60_000);
+    // One allowance for the whole call: a hiccup in between does not start it over.
+    const mixed = [exporting, exporting, exporting, exporting, exporting, HICCUP];
+    let n = 0;
+    let waited = 0;
+    await expect(
+      r.withRetry("t", () => Promise.reject(mixed[n++ % mixed.length]!), {
+        pauseMs: 0,
+        random: () => 1,
+        pause: (ms) => ((waited += ms), Promise.resolve()),
+      }),
+    ).rejects.toBe(exporting);
+    expect(waited).toBe(r.EXPORT_MAX_WAIT_MS);
     // busyStop does not count it as a busy answer.
     expect(r.isOverloaded(exporting)).toBe(false);
   });

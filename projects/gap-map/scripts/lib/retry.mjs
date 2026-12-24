@@ -80,18 +80,29 @@ export const EXPORT_MAX_WAIT_MS = 8 * 60_000;
 const waiting = new AsyncLocalStorage();
 
 /**
- * Runs `fn`, and again while the database is being exported. adminClient calls it for every request;
- * inside withRetry only withRetry waits, because its deadline is per attempt.
+ * For work in the background (a run marker's refresh): `fn` does not wait an export out, because a
+ * wait would keep a script that is done from ending. The next refresh makes up for it.
  */
-export async function waitOutExport(label, fn, { random = Math.random, pause = sleep } = {}) {
+export const withoutExportWait = (fn) => waiting.run(true, fn);
+
+/**
+ * Runs `fn`, and again while the database is being exported. adminClient calls it for every request;
+ * inside withRetry only withRetry waits, because its deadline is per attempt. `spent` carries the
+ * time waited over to the caller's next try.
+ */
+export async function waitOutExport(
+  label,
+  fn,
+  { random = Math.random, pause = sleep, spent = { ms: 0 } } = {},
+) {
   if (waiting.getStore()) return fn();
-  for (let waited = 0; ; ) {
+  for (;;) {
     try {
       return await waiting.run(true, fn);
     } catch (err) {
-      if (!isExporting(err) || waited >= EXPORT_MAX_WAIT_MS) throw err;
+      if (!isExporting(err) || spent.ms >= EXPORT_MAX_WAIT_MS) throw err;
       const ms = Math.round(EXPORT_PAUSE_MS * (0.5 + random() / 2));
-      waited += ms;
+      spent.ms += ms;
       process.stderr.write(
         `${label}: the database is being exported for its backup, waiting ${Math.round(ms / 1000)} s\n`,
       );
@@ -113,11 +124,12 @@ export async function withRetry(
     pause = sleep,
   } = {},
 ) {
+  const spent = { ms: 0 };
   for (let attempt = 1; ; attempt++) {
     try {
       // An export does not use up the tries.
       const once = () => withDeadline(fn(), attemptMs, label);
-      return await waitOutExport(label, once, { random, pause });
+      return await waitOutExport(label, once, { random, pause, spent });
     } catch (err) {
       const limit = isOverloaded(err) ? Math.max(tries, OVERLOADED_TRIES) : tries;
       const last =
