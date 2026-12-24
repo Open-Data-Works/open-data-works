@@ -560,6 +560,25 @@ describe("the confirming round", () => {
     expect(text).toContain("not shown: 4 (1: the meeting's full item list");
     expect(text).toContain("1: no longer in our public files; 2: did not hold up");
   });
+  it("allows a full read one second check, fixed before the draw and told with the first", () => {
+    const failed = { seed: 1, n: 120, right: 107, passed: false, data_sha256: "a" };
+    const checks = { full_read: { on: "2026-12-24", read: 261, wrong: 33, earlier: [] }, accuracy: failed, corrected_after: { rows: [{ row: "x-1" }] } }; // prettier-ignore
+    const ask = { on: "2026-12-24", seed: 2, sha: "a", why: "some labels were guesses." };
+    expect(() => t.assertNewRound(checks, 2)).toThrow(/one check/);
+    expect(() => t.startSecondCheck(checks, { ...ask, sha: "b" })).toThrow(/corrections first/);
+    expect(() => t.startSecondCheck(checks, { ...ask, seed: 1 })).toThrow(/new seed/);
+    expect(() => t.startSecondCheck(checks, { ...ask, why: "" })).toThrow(/why/);
+    expect(() => t.startSecondCheck({ ...checks, accuracy: { ...failed, passed: true } }, ask)).toThrow(/passed/); // prettier-ignore
+    const fixed = { ...checks, ...t.startSecondCheck(checks, ask) };
+    expect(() => t.assertNewRound(fixed, 3)).toThrow(/seed is fixed: 2/);
+    expect(() => t.assertNewRound(fixed, 2)).not.toThrow();
+    // Not told as a second check until it was made.
+    expect(t.methodOf(fixed)).not.toMatch(/second check/);
+    const made = { ...fixed, corrected_after: undefined, accuracy: { seed: 2, n: 120, right: 117, passed: true, data_sha256: "a" } }; // prettier-ignore
+    expect(t.methodOf(made)).toMatch(/117 right\. That is the second check\. The first gave 107 of 120 right and did not pass: some labels were guesses\./); // prettier-ignore
+    expect(() => t.assertNewRound(made, 3)).toThrow(/second check was made/);
+    expect(() => t.startSecondCheck(made, { ...ask, seed: 3 })).toThrow(/had its second check/);
+  });
   it("starts again after a full read: one check, told with every earlier figure", () => {
     const wilsonOf = () => ({ low: 90, high: 99 });
     const round = (seed: number, right: number) => ({ seed, n: 60, right, wrong: {}, private_names_found: 0, passed: right > 56 }); // prettier-ignore

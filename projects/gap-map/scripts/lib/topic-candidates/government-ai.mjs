@@ -16,7 +16,7 @@ const BUY =
 /** The words each kind's label stands on: without them the title does not name the kind. */
 const NAMED = {
   policy: /polic(y|ies)|strateg|\brules?\b|ordinance|\bbill\b|guideline|governance|framework|code of ethics|regulat|prohibit|\bSOG\b/i,
-  purchase: /agreement|contract|purchas|procure|subscription|pilot|\bgrant(s|ed)?\b|\bbid\b|renewal|licen[sc]|memorandum of understanding/i,
+  purchase: /agreement|contract|purchas|procure|subscription|\bpilot|\bgrant(s|ed)?\b|\bbid\b|renewal|licen[sc]|memorandum of understanding/i,
   discussion: /(?<!\bas )discuss|\bpresent(ation|ed|ing)?\b|\breports?\b|training|\bcourse\b|\bupdates?\b|overview|workshop|(?<!requiring board )\breview\b/i,
 }; // prettier-ignore
 

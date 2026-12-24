@@ -80,7 +80,7 @@ changed is asked again.
    against its stored record by AI readers (packets of about 70, one reader each), and every wrong
    row is corrected or held. Then `$T fullread --read N --wrong M --on DAY` ends the old rounds, `$T sample --n 120` draws
    from all rows, and **different** readers who see only the row and its record check it: 95% or the
-   topic stays off, one check only (the script refuses a second). The build wants every wrong row in `corrected_after` or, with a reason, in `settled`. Mend what it finds with `correct --after`. On 2026-12-23 the
+   topic stays off, one check only (the script refuses a second). The build wants every wrong row in `corrected_after` or, with a reason, in `settled`. Mend what it finds with `correct --after`. When the check fails for a cause that was then corrected in **all** rows, the chief may allow one second check: `$T recheck --seed S --why "..."` fixes the file and seed, commit that, then `sample` draws from rows not checked before. The page tells both figures; there is no third. On 2026-12-23 the
    first reading found 8 to 14% of rows wrong after many rounds of 60; the four checks after it gave
    115 to 117 of 120.
 8. The readers need the whole context in the packet: every motion on the item with its vote, the

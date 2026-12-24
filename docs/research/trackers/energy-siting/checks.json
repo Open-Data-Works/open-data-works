@@ -11,10 +11,10 @@
     "seed": 24122404,
     "rows_to_draw_from": 266,
     "n": 120,
-    "right": 106,
-    "percent": 88.3,
-    "ci_low": 81.4,
-    "ci_high": 92.9,
+    "right": 99,
+    "percent": 82.5,
+    "ci_low": 74.7,
+    "ci_high": 88.3,
     "bar": 95,
     "passed": false,
     "private_names_found": 0,
@@ -32,9 +32,16 @@
       "es-0240": "counted wrong later: the technology stood only in a company's name",
       "es-0242": "counted wrong later: the technology stood only in a company's name",
       "es-0244": "counted wrong later: the technology stood only in a company's name",
-      "es-0246": "counted wrong later: the technology stood only in a company's name"
+      "es-0246": "counted wrong later: the technology stood only in a company's name",
+      "es-0082": "counted wrong later: the label did not say what the title says",
+      "es-0102": "counted wrong later: the label did not say what the title says",
+      "es-0127": "counted wrong later: the label did not say what the title says",
+      "es-0133": "counted wrong later: the label did not say what the title says",
+      "es-0139": "counted wrong later: the label did not say what the title says",
+      "es-0187": "counted wrong later: the label did not say what the title says",
+      "es-0234": "counted wrong later: the label did not say what the title says"
     },
-    "data_sha256": "4ecbc4e3d2c333f03daac6b223b2dfcf5491dab520c7c39d1caa7b5ec3fe48bd"
+    "data_sha256": "109169239a5f569f64cfb516ff960e975f4b08ba80e5d08a63b2b47ff85cd892"
   },
   "checked_ids": [
     "es-0004",
@@ -161,7 +168,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "1caaa352f4b6711a4796b15804ef143f649e9cd27592bc84a383f46e42805261",
-    "to_sha256": "4ecbc4e3d2c333f03daac6b223b2dfcf5491dab520c7c39d1caa7b5ec3fe48bd",
+    "to_sha256": "109169239a5f569f64cfb516ff960e975f4b08ba80e5d08a63b2b47ff85cd892",
     "right_before": 117,
     "rows": [
       {
@@ -391,7 +398,844 @@
           "title",
           "detail"
         ]
+      },
+      {
+        "row": "es-0009",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "project",
+          "title": "Solar; Battery storage: project: review, permit or agreement",
+          "detail": {
+            "technology": "Solar; Battery storage"
+          }
+        },
+        "now": {
+          "category": "discussion",
+          "title": "Solar; Energy storage: presentation, report or discussion",
+          "detail": {
+            "technology": "Solar; Energy storage"
+          }
+        }
+      },
+      {
+        "row": "es-0052",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Solar; Battery storage: moratorium",
+          "detail": {
+            "technology": "Solar; Battery storage"
+          }
+        },
+        "now": {
+          "title": "Solar; Energy storage: moratorium",
+          "detail": {
+            "technology": "Solar; Energy storage"
+          }
+        }
+      },
+      {
+        "row": "es-0069",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Battery storage: zoning or siting rules",
+          "detail": {
+            "technology": "Battery storage"
+          }
+        },
+        "now": {
+          "title": "Energy storage: zoning or siting rules",
+          "detail": {
+            "technology": "Energy storage"
+          }
+        }
+      },
+      {
+        "row": "es-0070",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Solar; Wind; Battery storage: zoning or siting rules",
+          "detail": {
+            "technology": "Solar; Wind; Battery storage"
+          }
+        },
+        "now": {
+          "title": "Solar; Wind; Energy storage: zoning or siting rules",
+          "detail": {
+            "technology": "Solar; Wind; Energy storage"
+          }
+        }
+      },
+      {
+        "row": "es-0081",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Solar; Battery storage: zoning or siting rules",
+          "detail": {
+            "technology": "Solar; Battery storage"
+          }
+        },
+        "now": {
+          "title": "Solar; Energy storage: zoning or siting rules",
+          "detail": {
+            "technology": "Solar; Energy storage"
+          }
+        }
+      },
+      {
+        "row": "es-0082",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Solar; Battery storage: zoning or siting rules",
+          "detail": {
+            "technology": "Solar; Battery storage"
+          }
+        },
+        "now": {
+          "title": "Solar; Energy storage: zoning or siting rules",
+          "detail": {
+            "technology": "Solar; Energy storage"
+          }
+        }
+      },
+      {
+        "row": "es-0091",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Battery storage: project: review, permit or agreement",
+          "detail": {
+            "technology": "Battery storage"
+          }
+        },
+        "now": {
+          "title": "Energy storage: project: review, permit or agreement",
+          "detail": {
+            "technology": "Energy storage"
+          }
+        }
+      },
+      {
+        "row": "es-0102",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "discussion",
+          "title": "Solar: presentation, report or discussion"
+        },
+        "now": {
+          "category": "not_named",
+          "title": "Solar: kind of item not named in the record"
+        }
+      },
+      {
+        "row": "es-0114",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Solar; Battery storage: moratorium",
+          "detail": {
+            "technology": "Solar; Battery storage"
+          }
+        },
+        "now": {
+          "title": "Solar; Wind; Battery storage: moratorium",
+          "detail": {
+            "technology": "Solar; Wind; Battery storage"
+          }
+        }
+      },
+      {
+        "row": "es-0120",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Solar: zoning or siting rules",
+          "detail": {
+            "technology": "Solar"
+          }
+        },
+        "now": {
+          "title": "Solar; Battery storage: zoning or siting rules",
+          "detail": {
+            "technology": "Solar; Battery storage"
+          }
+        }
+      },
+      {
+        "row": "es-0127",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Battery storage: zoning or siting rules",
+          "detail": {
+            "technology": "Battery storage"
+          }
+        },
+        "now": {
+          "title": "Energy storage: zoning or siting rules",
+          "detail": {
+            "technology": "Energy storage"
+          }
+        }
+      },
+      {
+        "row": "es-0128",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Solar: project: review, permit or agreement",
+          "detail": {
+            "technology": "Solar"
+          }
+        },
+        "now": {
+          "title": "Project: review, permit or agreement",
+          "detail": {
+            "technology": "not named in the record"
+          }
+        }
+      },
+      {
+        "row": "es-0133",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Battery storage: project: review, permit or agreement",
+          "detail": {
+            "technology": "Battery storage"
+          }
+        },
+        "now": {
+          "title": "Project: review, permit or agreement",
+          "detail": {
+            "technology": "not named in the record"
+          }
+        }
+      },
+      {
+        "row": "es-0139",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Battery storage: presentation, report or discussion",
+          "detail": {
+            "technology": "Battery storage"
+          }
+        },
+        "now": {
+          "title": "Energy storage: presentation, report or discussion",
+          "detail": {
+            "technology": "Energy storage"
+          }
+        }
+      },
+      {
+        "row": "es-0149",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Battery storage: project: review, permit or agreement",
+          "detail": {
+            "technology": "Battery storage"
+          }
+        },
+        "now": {
+          "title": "Energy storage: project: review, permit or agreement",
+          "detail": {
+            "technology": "Energy storage"
+          }
+        }
+      },
+      {
+        "row": "es-0187",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Battery storage: moratorium",
+          "detail": {
+            "technology": "Battery storage"
+          }
+        },
+        "now": {
+          "title": "Energy storage: moratorium",
+          "detail": {
+            "technology": "Energy storage"
+          }
+        }
+      },
+      {
+        "row": "es-0234",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "project",
+          "title": "Battery storage: project: review, permit or agreement"
+        },
+        "now": {
+          "category": "discussion",
+          "title": "Battery storage: presentation, report or discussion"
+        }
+      },
+      {
+        "row": "es-0237",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Solar: project: review, permit or agreement",
+          "detail": {
+            "technology": "Solar"
+          }
+        },
+        "now": {
+          "title": "Project: review, permit or agreement",
+          "detail": {
+            "technology": "not named in the record"
+          }
+        }
+      },
+      {
+        "row": "es-0272",
+        "why": "the label did not say what the title says",
+        "was": {
+          "title": "Battery storage: moratorium",
+          "detail": {
+            "technology": "Battery storage"
+          }
+        },
+        "now": {
+          "title": "Energy storage: moratorium",
+          "detail": {
+            "technology": "Energy storage"
+          }
+        }
       }
     ]
+  },
+  "second_check": {
+    "on": "2026-12-24",
+    "seed": 24122414,
+    "rows_sha256": "109169239a5f569f64cfb516ff960e975f4b08ba80e5d08a63b2b47ff85cd892",
+    "why": "some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that.",
+    "first": {
+      "seed": 24122404,
+      "n": 120,
+      "right": 99,
+      "corrected": [
+        {
+          "row": "es-0065",
+          "why": "a project, not a rule",
+          "was": {
+            "category": "rules",
+            "title": "Solar: zoning or siting rules"
+          },
+          "now": {
+            "category": "project",
+            "title": "Solar: project: review, permit or agreement"
+          }
+        },
+        {
+          "row": "es-0174",
+          "why": "a hearing on a local law is about rules",
+          "was": {
+            "category": "discussion",
+            "title": "Battery storage: presentation, report or discussion"
+          },
+          "now": {
+            "category": "rules",
+            "title": "Battery storage: zoning or siting rules"
+          }
+        },
+        {
+          "row": "es-0251",
+          "why": "setbacks for other buildings, not siting",
+          "change": "taken out"
+        },
+        {
+          "row": "es-0252",
+          "why": "setbacks for other buildings, not siting",
+          "change": "taken out"
+        },
+        {
+          "row": "es-0253",
+          "why": "setbacks for other buildings, not siting",
+          "change": "taken out"
+        },
+        {
+          "row": "es-0254",
+          "why": "setbacks for other buildings, not siting",
+          "change": "taken out"
+        },
+        {
+          "row": "es-0015",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0033",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "es-0055",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "es-0064",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0066",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0077",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0079",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0080",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0083",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0086",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "es-0104",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "es-0107",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0108",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "es-0113",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0118",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "es-0121",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0172",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0219",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "es-0240",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0242",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0244",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0245",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0246",
+          "why": "the technology stood only in a company's name",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "es-0009",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "project",
+            "title": "Solar; Battery storage: project: review, permit or agreement",
+            "detail": {
+              "technology": "Solar; Battery storage"
+            }
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Solar; Energy storage: presentation, report or discussion",
+            "detail": {
+              "technology": "Solar; Energy storage"
+            }
+          }
+        },
+        {
+          "row": "es-0052",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Solar; Battery storage: moratorium",
+            "detail": {
+              "technology": "Solar; Battery storage"
+            }
+          },
+          "now": {
+            "title": "Solar; Energy storage: moratorium",
+            "detail": {
+              "technology": "Solar; Energy storage"
+            }
+          }
+        },
+        {
+          "row": "es-0069",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Battery storage: zoning or siting rules",
+            "detail": {
+              "technology": "Battery storage"
+            }
+          },
+          "now": {
+            "title": "Energy storage: zoning or siting rules",
+            "detail": {
+              "technology": "Energy storage"
+            }
+          }
+        },
+        {
+          "row": "es-0070",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Solar; Wind; Battery storage: zoning or siting rules",
+            "detail": {
+              "technology": "Solar; Wind; Battery storage"
+            }
+          },
+          "now": {
+            "title": "Solar; Wind; Energy storage: zoning or siting rules",
+            "detail": {
+              "technology": "Solar; Wind; Energy storage"
+            }
+          }
+        },
+        {
+          "row": "es-0081",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Solar; Battery storage: zoning or siting rules",
+            "detail": {
+              "technology": "Solar; Battery storage"
+            }
+          },
+          "now": {
+            "title": "Solar; Energy storage: zoning or siting rules",
+            "detail": {
+              "technology": "Solar; Energy storage"
+            }
+          }
+        },
+        {
+          "row": "es-0082",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Solar; Battery storage: zoning or siting rules",
+            "detail": {
+              "technology": "Solar; Battery storage"
+            }
+          },
+          "now": {
+            "title": "Solar; Energy storage: zoning or siting rules",
+            "detail": {
+              "technology": "Solar; Energy storage"
+            }
+          }
+        },
+        {
+          "row": "es-0091",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Battery storage: project: review, permit or agreement",
+            "detail": {
+              "technology": "Battery storage"
+            }
+          },
+          "now": {
+            "title": "Energy storage: project: review, permit or agreement",
+            "detail": {
+              "technology": "Energy storage"
+            }
+          }
+        },
+        {
+          "row": "es-0102",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "discussion",
+            "title": "Solar: presentation, report or discussion"
+          },
+          "now": {
+            "category": "not_named",
+            "title": "Solar: kind of item not named in the record"
+          }
+        },
+        {
+          "row": "es-0114",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Solar; Battery storage: moratorium",
+            "detail": {
+              "technology": "Solar; Battery storage"
+            }
+          },
+          "now": {
+            "title": "Solar; Wind; Battery storage: moratorium",
+            "detail": {
+              "technology": "Solar; Wind; Battery storage"
+            }
+          }
+        },
+        {
+          "row": "es-0120",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Solar: zoning or siting rules",
+            "detail": {
+              "technology": "Solar"
+            }
+          },
+          "now": {
+            "title": "Solar; Battery storage: zoning or siting rules",
+            "detail": {
+              "technology": "Solar; Battery storage"
+            }
+          }
+        },
+        {
+          "row": "es-0127",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Battery storage: zoning or siting rules",
+            "detail": {
+              "technology": "Battery storage"
+            }
+          },
+          "now": {
+            "title": "Energy storage: zoning or siting rules",
+            "detail": {
+              "technology": "Energy storage"
+            }
+          }
+        },
+        {
+          "row": "es-0128",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Solar: project: review, permit or agreement",
+            "detail": {
+              "technology": "Solar"
+            }
+          },
+          "now": {
+            "title": "Project: review, permit or agreement",
+            "detail": {
+              "technology": "not named in the record"
+            }
+          }
+        },
+        {
+          "row": "es-0133",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Battery storage: project: review, permit or agreement",
+            "detail": {
+              "technology": "Battery storage"
+            }
+          },
+          "now": {
+            "title": "Project: review, permit or agreement",
+            "detail": {
+              "technology": "not named in the record"
+            }
+          }
+        },
+        {
+          "row": "es-0139",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Battery storage: presentation, report or discussion",
+            "detail": {
+              "technology": "Battery storage"
+            }
+          },
+          "now": {
+            "title": "Energy storage: presentation, report or discussion",
+            "detail": {
+              "technology": "Energy storage"
+            }
+          }
+        },
+        {
+          "row": "es-0149",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Battery storage: project: review, permit or agreement",
+            "detail": {
+              "technology": "Battery storage"
+            }
+          },
+          "now": {
+            "title": "Energy storage: project: review, permit or agreement",
+            "detail": {
+              "technology": "Energy storage"
+            }
+          }
+        },
+        {
+          "row": "es-0187",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Battery storage: moratorium",
+            "detail": {
+              "technology": "Battery storage"
+            }
+          },
+          "now": {
+            "title": "Energy storage: moratorium",
+            "detail": {
+              "technology": "Energy storage"
+            }
+          }
+        },
+        {
+          "row": "es-0234",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "project",
+            "title": "Battery storage: project: review, permit or agreement"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Battery storage: presentation, report or discussion"
+          }
+        },
+        {
+          "row": "es-0237",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Solar: project: review, permit or agreement",
+            "detail": {
+              "technology": "Solar"
+            }
+          },
+          "now": {
+            "title": "Project: review, permit or agreement",
+            "detail": {
+              "technology": "not named in the record"
+            }
+          }
+        },
+        {
+          "row": "es-0272",
+          "why": "the label did not say what the title says",
+          "was": {
+            "title": "Battery storage: moratorium",
+            "detail": {
+              "technology": "Battery storage"
+            }
+          },
+          "now": {
+            "title": "Energy storage: moratorium",
+            "detail": {
+              "technology": "Energy storage"
+            }
+          }
+        }
+      ]
+    }
   }
 }

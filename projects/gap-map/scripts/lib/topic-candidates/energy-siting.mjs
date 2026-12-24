@@ -3,8 +3,9 @@ import { NOT_NAMED, withoutCompanies } from "./steps.mjs";
 // Topic 4: where solar, wind, batteries and power lines may go. A government's own rooftop panels,
 // power purchases and equipment are not siting; "transmission" is often a water main.
 const SOLAR = /\bsolar\b|photovoltaic|agrivoltaic/i;
-const WIND = /solar, wind|\bwind( ?\/ ?| and | & )solar|\bwind (energy|farms?|turbines?|power|projects?|facilit\w+|conversion|generat\w+)|(solar|battery)( and |\/| & )wind\b/i; // prettier-ignore
-const BATTERY = /batter(y|ies)[- ](energy )?storage|energy storage|\bBESS\b|battery energy/i;
+const WIND = /solar, wind|\bwind, and solar|\bwind( ?\/ ?| and | & )solar|\bwind (energy|farms?|turbines?|power|projects?|facilit\w+|conversion|generat\w+)|(solar|battery)( and |\/| & )wind\b/i; // prettier-ignore
+const BATTERY =
+  /batter(y|ies)[- ](energy )?storage|energy storage|\bBESS\b|battery energy|solar ?\/ ?battery/i;
 const LINE = /\b(\d+ ?-?kV|kilovolt|electric\w*|power|high[- ]voltage|overhead)\b[^.;]{0,60}\btransmission\b|\btransmission\b[^.;]{0,40}\b(\d+ ?-?kV|kilovolt|electric\w*|power line|grid)\b|\btransmission lines?\b/i; // prettier-ignore
 const TECH = [
   ["Solar", SOLAR],
@@ -38,6 +39,8 @@ const NAMED = {
   position: /oppos|support|letter|position|comment|\burg(e|ing)\b|interven|lobby|complaint/i,
   discussion: /discuss|presentation|\breports?\b|\bupdates?\b|overview|work ?(shop|session)/i,
 }; // prettier-ignore
+/** "Energy storage" is not always a battery: the cell keeps the record's own word. */
+const SAYS_BATTERY = /batter(y|ies)|\bBESS\b/i;
 const NO_TECHNOLOGY = "not named in the record";
 
 export const KINDS = {
@@ -86,7 +89,14 @@ export default {
     if (OWN_USE.test(title) && !permitted) return null;
     const said = withoutCompanies(covers);
     const technology = found.filter(([, re]) => re.test(said) || /agrivoltaic/i.test(said));
-    const detail = { technology: technology.map(([n]) => n).join("; ") || NO_TECHNOLOGY };
+    const detail = {
+      technology:
+        technology
+          .map(([n]) =>
+            n === "Battery storage" && !SAYS_BATTERY.test(said) ? "Energy storage" : n,
+          )
+          .join("; ") || NO_TECHNOLOGY,
+    };
     const focus = MORATORIUM.test(title) ? MORATORIUM : found[0][1];
     const kind = MORATORIUM.test(title)
       ? "moratorium"

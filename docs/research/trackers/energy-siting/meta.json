@@ -51,12 +51,12 @@
     "first_date": "2026-01-05",
     "last_date": "2026-12-22",
     "by_category": {
-      "project": 135,
+      "project": 133,
       "rules": 61,
       "moratorium": 36,
       "position": 14,
-      "discussion": 10,
-      "not_named": 6
+      "discussion": 11,
+      "not_named": 7
     },
     "by_state": {
       "NY": 47,
@@ -102,13 +102,13 @@
     "with_amount": 4
   },
   "accuracy": {
-    "data_sha256": "4ecbc4e3d2c333f03daac6b223b2dfcf5491dab520c7c39d1caa7b5ec3fe48bd",
+    "data_sha256": "109169239a5f569f64cfb516ff960e975f4b08ba80e5d08a63b2b47ff85cd892",
     "checked_at": "2026-12-24",
     "seed": 24122404,
     "n": 120,
-    "right": 106,
-    "ci_low": 81.4,
-    "ci_high": 92.9,
+    "right": 99,
+    "ci_low": 74.7,
+    "ci_high": 88.3,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -118,7 +118,7 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 106 right. The first reading of 287 rows found 48 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 99 right. The first reading of 287 rows found 48 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
     "passed": false
   },
   "missed": null,

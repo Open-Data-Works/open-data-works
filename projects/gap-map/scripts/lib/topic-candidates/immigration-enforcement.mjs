@@ -24,7 +24,7 @@ const NAMED = {
   limits: /polic(y|ies)|ordinance|prohibit|restrict|\blimit|\blaw\b|by-?law|sanctuary|(municipal|administrative) code|regulations/i,
   report: /\breports?\b|forum/i,
   position: /resolution|letter|statement|position|\burg(e|ing)\b|support|oppos|condemn|denounc|express/i,
-  discussion: /discuss|\bpresentation|\breports?\b|\bupdates?\b|overview|workshop/i,
+  discussion: /discuss|\bbriefing\b|\bpresentation|\breports?\b|\bupdates?\b|overview|workshop/i,
 }; // prettier-ignore
 /** "Resolution requesting the discontinuance of ..." asks for a policy; it is not one. */
 const ASKS_IN_A_RESOLUTION =

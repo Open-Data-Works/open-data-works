@@ -253,7 +253,7 @@ item_id,title_key,hash,decision,category,by,reason
 867095,3b6ab46c24940f1d,68a41646d148,keep,discussion,rule,
 868417,7267b42e3334920b,7991434f1836,keep,purchase,rule,
 869449,35b569b31a9731a7,729e985efce2,keep,discussion,rule,
-869531,0a27ce80f227e979,c4b1ce97a392,keep,purchase,rule,
+869531,0a27ce80f227e979,c4b1ce97a392,keep,not_named,rule,
 869681,3d9856a94929bbdf,aed0a42312aa,keep,purchase,rule,
 871084,685c275f500a59bc,5b411ac6c1e5,keep,purchase,rule,
 873634,7d8d2c0e3c767b87,1b9f3809f19a,keep,not_named,rule,

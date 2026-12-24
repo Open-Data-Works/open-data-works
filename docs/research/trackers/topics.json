@@ -2537,6 +2537,26 @@
         "ai-0191": {
           "on": "2026-04-28",
           "quote": "... C. Presentation and discussion regarding an Artificial Intelligence (AI) Strategy and Roadmap. ..."
+        },
+        "ai-0259": {
+          "on": "2026-12-10",
+          "category": "discussion"
+        },
+        "ai-0167": {
+          "on": "2026-11-18",
+          "category": "not_named"
+        },
+        "ai-0024": {
+          "on": "2026-03-19",
+          "category": "not_named"
+        },
+        "ai-0180": {
+          "on": "2026-09-15",
+          "category": "discussion"
+        },
+        "ai-0192": {
+          "on": "2026-05-26",
+          "category": "discussion"
         }
       },
       "withheld_names": [
@@ -2984,6 +3004,39 @@
         "es-0263": {
           "on": "2026-11-10",
           "quote": "Application CSUP-26-4 of Carver Solar 1, LLC ... for an amendment to conditional use permit CUP-06-22 for a 71 megawatt utility-scale solar energy generation facility and substation on 637 acres ... for the purpose of extending the validity of the permit for an additional year"
+        },
+        "es-0102": {
+          "on": "2026-05-05",
+          "category": "not_named"
+        },
+        "es-0009": {
+          "on": "2026-05-13",
+          "category": "discussion"
+        },
+        "es-0234": {
+          "on": "2026-05-20",
+          "category": "discussion"
+        },
+        "es-0133": {
+          "on": "2026-02-17",
+          "title": "Project: review, permit or agreement",
+          "detail": {
+            "technology": "not named in the record"
+          }
+        },
+        "es-0128": {
+          "on": "2026-08-04",
+          "title": "Project: review, permit or agreement",
+          "detail": {
+            "technology": "not named in the record"
+          }
+        },
+        "es-0237": {
+          "on": "2026-06-23",
+          "title": "Project: review, permit or agreement",
+          "detail": {
+            "technology": "not named in the record"
+          }
         }
       },
       "withheld_names": [
@@ -3047,6 +3100,38 @@
         "im-0238": {
           "on": "2026-02-24",
           "quote": "Approval of a Resolution Calling for an End to Dangerous Immigration Enforcement Tactics by U.S. Immigration and Customs Enforcement and U.S. Customs and Border Protection, Urging Protection of Constitutional Rights, and Requiring Meaningful Guardrails on Department of Homeland Security Funding"
+        },
+        "im-0064": {
+          "on": "2026-12-18",
+          "category": "discussion"
+        },
+        "im-0240": {
+          "on": "2026-03-18",
+          "category": "discussion"
+        },
+        "im-0237": {
+          "on": "2026-01-26",
+          "category": "discussion"
+        },
+        "im-0008": {
+          "on": "2026-11-16",
+          "category": "discussion"
+        },
+        "im-0188": {
+          "on": "2026-04-13",
+          "category": "discussion"
+        },
+        "im-0118": {
+          "on": "2026-03-02",
+          "category": "not_named"
+        },
+        "im-0115": {
+          "on": "2026-04-21",
+          "category": "not_named"
+        },
+        "im-0067": {
+          "on": "2026-08-25",
+          "category": "grant"
         }
       }
     },

@@ -169,6 +169,13 @@ describe("a label is named in the record, or the cell says it is not", () => {
     expect(technology("Special use permit for a solar farm by Example Energy, LLC")).toBe("Solar");
     expect(technology("Special use permit for the Sample BESS by Example Solar, LLC")).toBe("Battery storage"); // prettier-ignore
   });
+  it("keeps the record's word for storage, and finds each technology it lists", () => {
+    const technology = (title: string) => call("energy-siting", title).detail.technology;
+    expect(technology("Energy Storage Systems Ordinance")).toBe("Energy storage");
+    expect(technology("Battery Energy Storage Systems Ordinance")).toBe("Battery storage");
+    expect(technology("Moratorium on all Wind, and Solar Energy Generation Operations")).toBe("Solar; Wind"); // prettier-ignore
+    expect(technology("Solar / Battery Regulation")).toBe("Solar; Battery storage");
+  });
   it("leaves an unnamed technology out of the row's heading", () => {
     const [row] = build({ ...TOPICS.get("energy-siting"), step_of: stepBeyond, advises }, [
       item({ title: "Road Use Agreement with Example Solar Farm, LLC" }),

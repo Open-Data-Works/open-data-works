@@ -11,10 +11,10 @@
     "seed": 24122405,
     "rows_to_draw_from": 222,
     "n": 120,
-    "right": 101,
-    "percent": 84.2,
-    "ci_low": 76.6,
-    "ci_high": 89.6,
+    "right": 98,
+    "percent": 81.7,
+    "ci_low": 73.8,
+    "ci_high": 87.6,
     "bar": 95,
     "passed": false,
     "private_names_found": 0,
@@ -37,9 +37,12 @@
       "im-0172": "counted wrong later: the label was not named in the record",
       "im-0228": "counted wrong later: the label was not named in the record",
       "im-0234": "counted wrong later: the label was not named in the record",
-      "im-0244": "counted wrong later: the label was not named in the record"
+      "im-0244": "counted wrong later: the label was not named in the record",
+      "im-0008": "counted wrong later: the label did not say what the title says",
+      "im-0115": "counted wrong later: the label did not say what the title says",
+      "im-0240": "counted wrong later: the label did not say what the title says"
     },
-    "data_sha256": "ace27e463c0cbf17f4f720eb4ab155eb3f1f0b02e263b4c78038f058f4726fd3"
+    "data_sha256": "5846ee2d6fa912c1888799a6b96a555e272793d919e351c039c5653d797030f2"
   },
   "checked_ids": [
     "im-0001",
@@ -166,7 +169,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "d729c02b02aadafc6aa1d0187402f6d6ecd7d8124f42de10a7fc63f541e67c0a",
-    "to_sha256": "ace27e463c0cbf17f4f720eb4ab155eb3f1f0b02e263b4c78038f058f4726fd3",
+    "to_sha256": "5846ee2d6fa912c1888799a6b96a555e272793d919e351c039c5653d797030f2",
     "right_before": 116,
     "rows": [
       {
@@ -462,7 +465,506 @@
           "category",
           "title"
         ]
+      },
+      {
+        "row": "im-0008",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "report",
+          "title": "Report or forum on contact with ICE"
+        },
+        "now": {
+          "category": "discussion",
+          "title": "Presentation, report or discussion"
+        }
+      },
+      {
+        "row": "im-0064",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "agreement",
+          "title": "Agreement with a federal immigration agency"
+        },
+        "now": {
+          "category": "discussion",
+          "title": "Presentation, report or discussion"
+        }
+      },
+      {
+        "row": "im-0067",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "not_named",
+          "title": "Kind of item not named in the record"
+        },
+        "now": {
+          "category": "grant",
+          "title": "Grant or money for enforcement"
+        }
+      },
+      {
+        "row": "im-0115",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "limits",
+          "title": "Local policy on enforcement"
+        },
+        "now": {
+          "category": "not_named",
+          "title": "Kind of item not named in the record"
+        }
+      },
+      {
+        "row": "im-0118",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "position",
+          "title": "Resolution, letter or statement"
+        },
+        "now": {
+          "category": "not_named",
+          "title": "Kind of item not named in the record"
+        }
+      },
+      {
+        "row": "im-0188",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "limits",
+          "title": "Local policy on enforcement"
+        },
+        "now": {
+          "category": "discussion",
+          "title": "Presentation, report or discussion"
+        }
+      },
+      {
+        "row": "im-0237",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "limits",
+          "title": "Local policy on enforcement"
+        },
+        "now": {
+          "category": "discussion",
+          "title": "Presentation, report or discussion"
+        }
+      },
+      {
+        "row": "im-0240",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "limits",
+          "title": "Local policy on enforcement"
+        },
+        "now": {
+          "category": "discussion",
+          "title": "Presentation, report or discussion"
+        }
       }
     ]
+  },
+  "second_check": {
+    "on": "2026-12-24",
+    "seed": 24122415,
+    "rows_sha256": "5846ee2d6fa912c1888799a6b96a555e272793d919e351c039c5653d797030f2",
+    "why": "some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that.",
+    "first": {
+      "seed": 24122405,
+      "n": 120,
+      "right": 98,
+      "corrected": [
+        {
+          "row": "im-0043",
+          "why": "the committee supported the request",
+          "was": {
+            "outcome": null,
+            "outcome_text": null,
+            "outcome_basis": null
+          },
+          "now": {
+            "outcome": "other",
+            "outcome_text": "Approved supporting the request for a Select Committee (a committee's vote)",
+            "outcome_basis": "platform"
+          }
+        },
+        {
+          "row": "im-0044",
+          "why": "an agency was masked as a name",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "im-0170",
+          "why": "the cut left out the ban",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "im-0211",
+          "why": "an agency was masked as a name",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "im-0230",
+          "why": "a group's comment, not the government's own item",
+          "change": "taken out"
+        },
+        {
+          "row": "im-0231",
+          "why": "a group's comment, not the government's own item",
+          "change": "taken out"
+        },
+        {
+          "row": "im-0238",
+          "why": "agencies were masked as names",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "im-0011",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0033",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0045",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0046",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0065",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0067",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0079",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0081",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0085",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0086",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0087",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0089",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0090",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0091",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0093",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0097",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0099",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0102",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0103",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0105",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0108",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0111",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0122",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0123",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0125",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0172",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0186",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0228",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0234",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0244",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "im-0008",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "report",
+            "title": "Report or forum on contact with ICE"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Presentation, report or discussion"
+          }
+        },
+        {
+          "row": "im-0064",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "agreement",
+            "title": "Agreement with a federal immigration agency"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Presentation, report or discussion"
+          }
+        },
+        {
+          "row": "im-0067",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "not_named",
+            "title": "Kind of item not named in the record"
+          },
+          "now": {
+            "category": "grant",
+            "title": "Grant or money for enforcement"
+          }
+        },
+        {
+          "row": "im-0115",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "limits",
+            "title": "Local policy on enforcement"
+          },
+          "now": {
+            "category": "not_named",
+            "title": "Kind of item not named in the record"
+          }
+        },
+        {
+          "row": "im-0118",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "position",
+            "title": "Resolution, letter or statement"
+          },
+          "now": {
+            "category": "not_named",
+            "title": "Kind of item not named in the record"
+          }
+        },
+        {
+          "row": "im-0188",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "limits",
+            "title": "Local policy on enforcement"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Presentation, report or discussion"
+          }
+        },
+        {
+          "row": "im-0237",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "limits",
+            "title": "Local policy on enforcement"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Presentation, report or discussion"
+          }
+        },
+        {
+          "row": "im-0240",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "limits",
+            "title": "Local policy on enforcement"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Presentation, report or discussion"
+          }
+        }
+      ]
+    }
   }
 }

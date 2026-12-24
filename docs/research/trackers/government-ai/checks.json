@@ -11,10 +11,10 @@
     "seed": 24122401,
     "rows_to_draw_from": 252,
     "n": 120,
-    "right": 107,
-    "percent": 89.2,
-    "ci_low": 82.3,
-    "ci_high": 93.6,
+    "right": 105,
+    "percent": 87.5,
+    "ci_low": 80.4,
+    "ci_high": 92.3,
     "bar": 95,
     "passed": false,
     "private_names_found": 0,
@@ -31,9 +31,11 @@
       "ai-0139": "counted wrong later: the label was not named in the record",
       "ai-0160": "counted wrong later: the label was not named in the record",
       "ai-0213": "counted wrong later: the label was not named in the record",
-      "ai-0246": "counted wrong later: the label was not named in the record"
+      "ai-0246": "counted wrong later: the label was not named in the record",
+      "ai-0024": "counted wrong later: the label did not say what the title says",
+      "ai-0259": "counted wrong later: the label did not say what the title says"
     },
-    "data_sha256": "9f2abb5cd801b4e56794c78811419046670af9e95aaa2816c50b365772d5b23e"
+    "data_sha256": "3404e3f9b0f638e01da797c37074e5237faf488a19577f1241664c5df255b25c"
   },
   "checked_ids": [
     "ai-0002",
@@ -160,7 +162,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "dd9a851e2599280ec6767ad802e3be2119486fd17363cdc34f521758baed0af2",
-    "to_sha256": "9f2abb5cd801b4e56794c78811419046670af9e95aaa2816c50b365772d5b23e",
+    "to_sha256": "3404e3f9b0f638e01da797c37074e5237faf488a19577f1241664c5df255b25c",
     "right_before": 117,
     "rows": [
       {
@@ -418,7 +420,420 @@
           "category",
           "title"
         ]
+      },
+      {
+        "row": "ai-0024",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "policy",
+          "title": "Policy, rules or strategy"
+        },
+        "now": {
+          "category": "not_named",
+          "title": "Kind of item not named in the record"
+        }
+      },
+      {
+        "row": "ai-0081",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "purchase",
+          "title": "Contract, purchase, grant or pilot"
+        },
+        "now": {
+          "category": "not_named",
+          "title": "Kind of item not named in the record"
+        }
+      },
+      {
+        "row": "ai-0167",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "policy",
+          "title": "Policy, rules or strategy"
+        },
+        "now": {
+          "category": "not_named",
+          "title": "Kind of item not named in the record"
+        }
+      },
+      {
+        "row": "ai-0180",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "policy",
+          "title": "Policy, rules or strategy"
+        },
+        "now": {
+          "category": "discussion",
+          "title": "Presentation, report, training or discussion"
+        }
+      },
+      {
+        "row": "ai-0192",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "purchase",
+          "title": "Contract, purchase, grant or pilot"
+        },
+        "now": {
+          "category": "discussion",
+          "title": "Presentation, report, training or discussion"
+        }
+      },
+      {
+        "row": "ai-0259",
+        "why": "the label did not say what the title says",
+        "was": {
+          "category": "policy",
+          "title": "Policy, rules or strategy"
+        },
+        "now": {
+          "category": "discussion",
+          "title": "Presentation, report, training or discussion"
+        }
       }
     ]
+  },
+  "second_check": {
+    "on": "2026-12-24",
+    "seed": 24122411,
+    "rows_sha256": "3404e3f9b0f638e01da797c37074e5237faf488a19577f1241664c5df255b25c",
+    "why": "some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that.",
+    "first": {
+      "seed": 24122401,
+      "n": 120,
+      "right": 105,
+      "corrected": [
+        {
+          "row": "ai-0002",
+          "why": "a department was masked as a name",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "ai-0189",
+          "why": "passed with the consent agenda",
+          "was": {
+            "outcome": "other",
+            "outcome_text": "so moved"
+          },
+          "now": {
+            "outcome": "passed",
+            "outcome_text": "so moved (with the consent agenda)"
+          }
+        },
+        {
+          "row": "ai-0191",
+          "why": "a word was masked as a name",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "ai-0178",
+          "why": "a job title was masked as a name",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "ai-0230",
+          "why": "a job title was masked as a name",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "ai-0043",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0046",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0048",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0079",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0092",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0098",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0115",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0132",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0135",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0139",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0140",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0145",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0156",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0157",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0160",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0169",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0171",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0184",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0206",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0208",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0210",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0213",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0233",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0237",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0245",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0246",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0260",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0024",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "policy",
+            "title": "Policy, rules or strategy"
+          },
+          "now": {
+            "category": "not_named",
+            "title": "Kind of item not named in the record"
+          }
+        },
+        {
+          "row": "ai-0081",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "purchase",
+            "title": "Contract, purchase, grant or pilot"
+          },
+          "now": {
+            "category": "not_named",
+            "title": "Kind of item not named in the record"
+          }
+        },
+        {
+          "row": "ai-0167",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "policy",
+            "title": "Policy, rules or strategy"
+          },
+          "now": {
+            "category": "not_named",
+            "title": "Kind of item not named in the record"
+          }
+        },
+        {
+          "row": "ai-0180",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "policy",
+            "title": "Policy, rules or strategy"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Presentation, report, training or discussion"
+          }
+        },
+        {
+          "row": "ai-0192",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "purchase",
+            "title": "Contract, purchase, grant or pilot"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Presentation, report, training or discussion"
+          }
+        },
+        {
+          "row": "ai-0259",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "policy",
+            "title": "Policy, rules or strategy"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Presentation, report, training or discussion"
+          }
+        }
+      ]
+    }
   }
 }

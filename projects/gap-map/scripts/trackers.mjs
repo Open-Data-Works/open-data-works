@@ -10,6 +10,7 @@
 //   $T correct    --dir D --topic T --before F --reasons F --seed S --on YYYY-MM-DD
 //                 records rows corrected since the passing round and fixes the confirming seed
 //   $T tally ... --confirms   joins that seed's round with the passing one: the published figure
+//   $T recheck    --dir D --topic T --seed S --why "..." --on YYYY-MM-DD   (a full read's one second check)
 //   $T fullread   --dir D --topic T --read N --wrong M --on YYYY-MM-DD [--reread F]
 //                 every row was read: ends the old rounds; the next sample draws from all rows
 //   $T probe      --dir D --topic T --seed S     a sample of near items the search did not pick
@@ -41,7 +42,7 @@ import {
   repoText,
   wilson,
 } from "../core/dist/index.js";
-import { RAW, REASON_CODES, freeWords, accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, withoutTitleKey, TITLES_PUBLISHED_ONLY, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, notesOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { RAW, REASON_CODES, freeWords, accuracyOf, assertNewRound, correctedAfter, startFullRead, startSecondCheck, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, withoutTitleKey, TITLES_PUBLISHED_ONLY, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, notesOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { COMMON_LIMITS, advises, readMotion, stepBeyond } from "./lib/topic-candidates/steps.mjs";
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 import { packetOf } from "./lib/trackers-packets.mjs";
@@ -384,6 +385,14 @@ function fullRead() {
   say(`${topic.id}: every row read, ${change.wrong} of ${change.read} wrong and dealt with; draw its one check`); // prettier-ignore
 }
 
+/** The one second check of a full read: fixes the file and the seed before anything is drawn. */
+function recheck() {
+  const topic = topicOf();
+  const change = { on: dayOf(), seed: seedOf(), sha: shaOfRows(join(HOME, topic.id, "rows.json")), why: option(args, "why", "") }; // prettier-ignore
+  writeChecks(topic, (old) => startSecondCheck(old, change));
+  say(`${topic.id}: second check fixed: seed ${change.seed}, rows ${change.sha}`);
+}
+
 function sample() {
   const topic = topicOf();
   const seed = seedOf();
@@ -397,6 +406,8 @@ function sample() {
   const n = Number(option(args, "n", "60"));
   const drawn = drawSeeded(pool, { kind: "lcg1", seed, n, idOf: drawId });
   const rowsSha = createHash("sha256").update(readFileSync(join(HOME, topic.id, "rows.json"))).digest("hex"); // prettier-ignore
+  const frozen = known.second_check?.rows_sha256;
+  if (frozen && frozen !== rowsSha) fail("rows.json changed since the second check was fixed");
   const file = join(dir, topic.id, `sample-${seed}.json`);
   writeFileSync(file, JSON.stringify({ seed, pool: pool.length, rows_sha256: rowsSha, rows: drawn }, null, 1)); // prettier-ignore
   say(`${topic.id}: ${drawn.length} of ${pool.length} rows drawn with seed ${seed}`);
@@ -505,7 +516,7 @@ async function packets() {
   say(`${topic.id}: ${all.length} rows in ${files} packet files`);
 }
 
-const commands = { candidates, packets, judge, build, correct, fullread: fullRead, sample, tally, probe, missed, fetch: async () => {
+const commands = { candidates, packets, judge, build, correct, fullread: fullRead, recheck, sample, tally, probe, missed, fetch: async () => {
   const m = await fetchExport(dir, { day: option(args, "day", "latest") });
   say(`files of ${m.build_date}`);
 } }; // prettier-ignore

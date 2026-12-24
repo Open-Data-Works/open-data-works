@@ -1226,11 +1226,31 @@ export function accuracyOf(verdicts, { seed, on, pool, interval }) {
 
 /** Throws when the check asked for was made before: a second try must not replace the first. */
 export function assertNewRound(checks, seed) {
-  if (checks.full_read && checks.accuracy)
-    throw new Error("a full read gets one check, and it was made");
+  if (checks.full_read && checks.accuracy) {
+    const again = checks.second_check;
+    if (!again) throw new Error("a full read gets one check, and it was made");
+    if (checks.accuracy.seed === again.seed)
+      throw new Error("the second check was made too: only a new full read starts again");
+    if (again.seed !== seed) throw new Error(`the second check's seed is fixed: ${again.seed}`);
+  }
   const seeds = [checks.accuracy, ...(checks.earlier ?? [])].filter(Boolean).flatMap((a) => [a.seed, ...(a.rounds ?? []).map((r) => r.seed)]); // prettier-ignore
   if (seeds.includes(seed))
     throw new Error(`the check with seed ${seed} was made: take a new seed`);
+}
+
+/**
+ * Allows a full read's one other check, after the first failed and its causes were corrected in all
+ * rows. The file and the seed are written down before the draw; `why` is told on the page.
+ */
+export function startSecondCheck(checks, { on, seed, sha, why }) {
+  const { full_read: read, accuracy: a, second_check: again } = checks;
+  if (!read || !a) throw new Error("only a full read with a check that failed gets a second one");
+  if (again) throw new Error("this topic had its second check: only a new full read starts again");
+  if (a.passed) throw new Error("the check passed: there is nothing to check again");
+  if (a.data_sha256 !== sha) throw new Error("record the corrections first (correct --after)");
+  if (a.seed === seed) throw new Error("take a new seed");
+  if (!why) throw new Error("say why there is a second check: the page tells it");
+  return { second_check: { on, seed, rows_sha256: sha, why, first: { seed: a.seed, n: a.n, right: a.right, corrected: checks.corrected_after?.rows ?? [] } } }; // prettier-ignore
 }
 
 /** A topic that needed more rounds than this passes only with a confirming round on the same rows. */
@@ -1307,9 +1327,11 @@ const count = (n) => ["no", "one", "two", "three", "four", "five", "six", "seven
  * check of the corrected file by others, and every earlier round with its figure.
  */
 function methodOfFullRead(checks) {
-  const { accuracy: a, full_read: f, corrected_after: after } = checks;
+  const { accuracy: a, full_read: f, corrected_after: after, second_check: again } = checks;
+  const second = again && a.seed === again.seed ? again : null;
   const said = [
     `Every row was read against the meeting record, by AI readers, then ${a.n} were checked again by others, ${a.right} right.`,
+    ...(second ? [`That is the second check. The first gave ${second.first.right} of ${second.first.n} right and did not pass: ${second.why} We corrected this in every row, then other readers checked rows that the first check had not drawn.`] : []), // prettier-ignore
     `The first reading of ${f.read} rows found ${f.wrong} wrong; each was corrected against the record or left out before the check, which drew its rows at random.`,
     "That record is the meeting system's own; the final minutes can differ.",
   ];
