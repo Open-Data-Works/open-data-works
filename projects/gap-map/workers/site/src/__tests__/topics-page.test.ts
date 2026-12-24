@@ -420,7 +420,7 @@ describe("names, notes and the way in", () => {
     ])] }; // prettier-ignore
     const url = `https://site.test${PATH}`;
     const h = await (await serveTopics(new Request(url), new URL(url), { file }))!.text();
-    expect(h.match(/not named in the record/g)).toHaveLength(1);
+    expect(h.match(/not named in the title/g)).toHaveLength(1);
     expect(h).toContain(RESIDENT_WORDS_NOTE);
     expect(h.match(/class="sm tnote"/g)).toHaveLength(1);
   });

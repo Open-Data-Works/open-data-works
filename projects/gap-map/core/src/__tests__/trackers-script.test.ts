@@ -143,6 +143,7 @@ describe("private names never reach the repository", () => {
   });
   it("puts an approved phrase back at the end of a sentence", () => {
     const text = t.answerText(JSON.stringify([{ a: "Signs that are Free Standing." }, { a: "Next item" }])); // prettier-ignore
+    expect(() => t.unmask("By [name withheld] now", "by x now", ["[name withheld] and [name withheld]"])).toThrow(/one mask/); // prettier-ignore
     const by = (q: string) => t.unmask(q, "motion by councilmembers quorvath and voss on cameras", ["Councilmembers [name withheld]"]).text; // prettier-ignore
     expect(by("Motion by [name withheld] and Voss on cameras")).toBe("Motion by Councilmembers [name withheld] and Voss on cameras"); // prettier-ignore
     expect(by("[name withheld] and Voss on cameras")).toBe("[name withheld] and Voss on cameras");
@@ -614,7 +615,7 @@ describe("the confirming round", () => {
     const seen = facets("surveillance-technology");
     const companies = seen.vendor.values.map((v: { value: string }) => v.value);
     const products = ["Flock cameras", "Clearview AI", "ShotSpotter", "Fusus", "Peregrine", "DroneSense", "Vigilant Solutions", "BRINC", "Skydio", "Amarillo Regional Crime Center"]; // prettier-ignore
-    for (const name of [...companies.filter((c: string) => c !== "Insight LPR"), ...products])
+    for (const name of [...companies, ...products])
       expect(t.facetsOf(seen, `Agreement with ${name}`).technology, name).toBeUndefined();
     // A company is shown under the name the record uses, not under its owner's.
     for (const v of seen.vendor.values)
@@ -638,6 +639,9 @@ describe("the confirming round", () => {
     // An earlier drop by the same rule does not stand.
     const drop = { ...plan.settled.get(1), decision: "drop", category: "" };
     expect(t.planJudgements(own, [i], new Map([[1, drop]])).settled.get(1).decision).toBe("keep");
+    // Nor does an earlier keep as another kind, or without the resident's mark.
+    const open = { ...plan.settled.get(1), reason: "old" };
+    expect(t.planJudgements(own, [i], new Map([[1, open]])).settled.get(1).reason).toBe(t.RESIDENT_WORDS); // prettier-ignore
     const text = t.answerText(JSON.stringify([{ EventItemTitle: i.title }]));
     const { rows } = t.buildRows(own, { mask: repoText, maskBody: repoMeetingName, kept: [i], judgements: plan.settled, previous: [], stored: () => ({ text, sha256: "a", source_url: null }), asOf: "2026-12-24" }); // prettier-ignore
     expect(rows[0]).toMatchObject({ status: "shown", resident_words: true });

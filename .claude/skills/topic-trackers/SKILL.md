@@ -92,7 +92,7 @@ the wrong words, a quote that starts inside a company's name.
 
 A technology, a kind of tax break or a settlement is shown only when the record names it, never
 guessed from a company or product name: "Flock" alone is a company, not plate readers. A row without
-one reads "not named in the record". `trackers-script.test.ts` fails when a facet pattern in
+one reads "not named in the title": only the title is searched. `trackers-script.test.ts` fails when a facet pattern in
 `topics.json` matches a company alone; do the same for a `detail` mended by hand. (On 2026-12-24
 this was the largest cause of wrong rows: 28 of 104.)
 

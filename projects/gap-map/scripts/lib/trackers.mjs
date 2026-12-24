@@ -583,6 +583,8 @@ export function unmask(text, stored, known) {
   const parts = String(text).split(NAME_MASK);
   if (parts.length === 1) return { text, hidden: [] };
   const found = maskedWords(parts.map(wordsOf), stored);
+  const twice = known.find((k) => k.split(NAME_MASK).length > 2);
+  if (twice) throw new Error(`not_names: one mask at most in "${twice}"`);
   const around = known.filter((k) => k.includes(NAME_MASK)).map((k) => [k, ...k.split(NAME_MASK).map(wordsOf)]); // prettier-ignore
   const byWords = new Map(
     known.filter((k) => !k.includes(NAME_MASK)).map((k) => [wordsOf(k).replace(/\.$/, ""), k]),
@@ -1001,7 +1003,9 @@ export function planJudgements(topic, items, judgements) {
     const j = judgements.get(Number(i.item_id));
     // A reader's call beats a rule. Any other call is tried on today's rules again, so a new rule
     // reaches items judged before it, and an item a removed rule had dropped is read.
-    const stands = j && j.hash === contentHash(i) && (j.by === "hand" || (j.by === "rule" ? j.decision === ruled(ruleOf(i)).decision : !ruleOf(i))); // prettier-ignore
+    const now = ruled(ruleOf(i));
+    const sameRule = j?.decision === now.decision && (now.decision !== "keep" || (j.category === now.category && j.reason === ruleOf(i).reason)); // prettier-ignore
+    const stands = j && j.hash === contentHash(i) && (j.by === "hand" || (j.by === "rule" ? sameRule : !ruleOf(i))); // prettier-ignore
     if (stands) {
       settled.set(Number(i.item_id), { ...j, title_key: key(i) });
       if (j.by !== "rule" && (!byTitle.has(key(i)) || j.by === "hand")) byTitle.set(key(i), j);
@@ -1175,9 +1179,9 @@ function methodOfFullRead(checks) {
     `The first reading of ${f.read} rows found ${f.wrong} wrong; each was corrected against the record or left out before the check, which drew its rows at random.`,
     "That record is the meeting system's own; the final minutes can differ.",
   ];
-  if (f.again) said.push(`We then changed a rule for every row, so the whole file was checked anew: ${f.again}`); // prettier-ignore
+  if (f.again) said.push(`That check replaces an earlier one, because we had changed a rule for every row: ${f.again}`); // prettier-ignore
   if (f.earlier.length)
-    said.push(`Earlier files of this topic ${f.again ? "were made another way" : "did not hold up"}, so none of these figures count here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
+    said.push(`Earlier files of this topic ${f.again ? `were made another way${f.earlier.some((e) => (100 * e.right) / e.n < PASS_BAR) ? `, and some fell short of our bar of ${PASS_BAR}%` : ""}` : "did not hold up"}, so none of these figures count here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
   const done = (checks.additions ?? []).filter((x) => x.accuracy);
   for (const [n, { accuracy: b, ...x }] of done.entries()) {
     const rows = x.ids.length - (x.joined?.length ?? 0);

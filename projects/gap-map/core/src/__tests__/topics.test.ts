@@ -387,10 +387,17 @@ describe("the pages' own privacy guard", () => {
     expect(isResidentComment("opposition to it", "Public comment opposing the project")).toBe(true);
     expect(isResidentComment("the site", "Project raised in public comment")).toBe(true);
     expect(isResidentComment("City code", "Code changes to protect residents")).toBe(false);
-    const s = shape(row(), row({ id: "st-0002", quote: "A resident asked for a ban" }));
+    const s = shape(
+      row(),
+      row({ id: "st-0002", quote: "A resident asked for a ban", resident_words: true }),
+    );
     const notes = Object.fromEntries(s.rows.map((r) => [r.id, topicRowNotes(r)]));
     expect(notes).toEqual({ "st-0001": [], "st-0002": [RESIDENT_WORDS_NOTE] });
     expect(s).toMatchObject({ resident: ["st-0002"], file_rows: 2 });
+    // Without the mark nothing is said on the page, and the build fails: a reader decides.
+    const plain = shape(row({ quote: "Ban on cameras that residents opposed" }));
+    expect(plain).toMatchObject({ resident: [], unmarked: ["st-0001"] });
+    expect(topicRowNotes(plain.rows[0]!)).toEqual([]);
     // A reader's mark counts too, where the words alone do not show it.
     const marked = shape(row({ resident_words: true, label: "agenda_not_matched" })).rows[0]!;
     expect(topicRowNotes(marked)).toHaveLength(2);
@@ -607,6 +614,7 @@ describe("fillNames", () => {
   });
   it("lets the cut take in a mask at the quote's own start or end, once the title fits", () => {
     expect(fillNames(`... ${M} asks for cameras`, "Then Acme asks for cameras")).toBe("... asks for cameras"); // prettier-ignore
+    expect(fillNames(`... ${M}, appeared`, "Then Acme, appeared")).toBe("... appeared");
     const t = "First. Avery spoke. Acme asked. Birch left. Then more";
     expect(fillNames(`... ${M} spoke. ${M} asked. ${M} ...`, t)).toBe("... spoke. Acme asked. ...");
   });

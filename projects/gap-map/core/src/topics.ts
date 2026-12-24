@@ -201,7 +201,7 @@ export function fillNames(quote: string, title: string): string {
   const text = foldMarks(title);
   // Words, masks and cuts in turn; the spaces around a cut belong to it.
   const inner = quote
-    .replace(/^\.\.\.\s*\[name withheld\]\s*(?=[^\s.])/, "... ")
+    .replace(/^\.\.\.\s*\[name withheld\][\s,:;]*(?=[^\s.])/, "... ")
     .replace(/(?<=[^\s.]\.?)\s*\[name withheld\]\s*\.\.\.$/, " ...");
   const parts = inner.split(/(\[name withheld\]|\s*\.\.\.\s*)/).filter((p) => p !== "");
   const isCut = (p: string | undefined) => p?.trim() === "...";
@@ -470,6 +470,8 @@ export interface ShapedTopic {
   matters: number;
   /** Ids of the rows that only report a resident's words, and say so. */
   resident: string[];
+  /** Rows that read like a resident's words without the mark: a reader decides, never the page. */
+  unmarked: string[];
   /** Contact details in the file, as "id: what": the topic must not be built. */
   contacts: string[];
   /** Ids of quotes over TOPIC_QUOTE_MAX: the topic must not be built. */
@@ -503,6 +505,7 @@ export function shapeTopicRows(
     file_rows: 0,
     matters: 0,
     resident: [],
+    unmarked: [],
     contacts: [],
     long: [],
     masked: [],
@@ -570,8 +573,9 @@ export function shapeTopicRows(
     const { resident_words } = r;
     if (resident_words !== undefined && resident_words !== true)
       throw fail("resident_words must be true or absent");
-    const resident = resident_words === true || isResidentComment(quote, title);
+    const resident = resident_words === true;
     if (resident) out.resident.push(id);
+    else if (isResidentComment(quote, title)) out.unmarked.push(id);
     if (texts.some((t) => show(t) !== foldMarks(t))) out.masked.push(id);
     matters.add(matter_key);
     out.rows.push({
@@ -660,6 +664,8 @@ export async function buildTopicsFile(
     if (reason !== null) out.left_out.push({ id, reason });
     else if (found.contacts.length)
       out.failed.push({ id, reason: `the data holds ${found.contacts.join(", ")}` });
+    else if (found.unmarked.length)
+      out.failed.push({ id, reason: `rows that read like a resident's words, not marked: ${found.unmarked.join(", ")}` }); // prettier-ignore
     else if (found.long.length)
       out.failed.push({ id, reason: `${tooLong}: ${found.long.join(", ")}` });
     else out.file.topics.push(data);
@@ -764,7 +770,7 @@ export function topicFacets(topic: TrackerTopic, meta: TopicMeta): TopicFacet[] 
             key: facet,
             label: meta.detail_labels[facet] ?? facet,
             values: (r: TopicRow) => (r.detail[facet] ?? "").split(";").map((v) => v.trim()),
-            words: (v: string) => v || "Not named in the record",
+            words: (v: string) => v || "Not named in the title",
           },
         ]
       : []),

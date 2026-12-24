@@ -5,7 +5,8 @@
 //   phone     a phone number
 //   name      a person-like name (core's screenTitle) that nobody has reviewed
 //   comment   a quote that records what a resident said or wrote. One exception: a tracker row that
-//             says so itself (`resident_words: true`) and leaves no name in the quote
+//             says so itself (`resident_words: true`); every capitalised word in it is then
+//             a `name` until somebody has read it
 //   excerpt   a stored excerpt holding more than the row's own quote (the text around a quote can
 //             name speakers), or one no row uses
 //
@@ -85,20 +86,18 @@ export function parseCsv(text) {
   return rows;
 }
 
+const MASK = "[name withheld]";
 /** Tracker rows may carry a resident's words when the row says so: the page then prints a note. */
-const TRACKER_ROWS = /^trackers\/[^/]+\/rows\.json$/;
-const NAME = "\\p{Lu}[\\p{L}.'’-]*(?: \\p{Lu}[\\p{L}.'’-]*){1,3}";
-/** Where a speaker's name stands in minutes and speaker lists: the name screen misses many there. */
-const NAMED_SPEAKER = new RegExp(
-  `${NAME},? (?:did not appear|appeared|spoke|expressed|voiced|commented|urged|asked|to appear|to address|regarding|letter)\\b|\\bfrom ${NAME}|\\((?!In Person\\))${NAME}\\)|(?:^\\W*|\\d ?[ap]m\\W+)${NAME} ?(?:-|–|:|and \\p{Lu})`,
-  "u",
-);
-/** A resident's words that name nobody: the row is marked, and neither rule finds a name. */
-export const isMarkedAndNameless = (file, row, text, screen) =>
-  TRACKER_ROWS.test(file) &&
-  row?.resident_words === true &&
-  !screen(text).flagged &&
-  !NAMED_SPEAKER.test(text);
+const isResidentRow = (file, row) =>
+  /^trackers\/[^/]+\/rows\.json$/.test(file) && row?.resident_words === true;
+/**
+ * Every run of capitalised words in a resident's row, names or not. The name screen misses many
+ * speakers ("5:45 pm: ..."), so here a person reads each run once and records it with `--review`.
+ */
+export const capitalisedRuns = (text) =>
+  text
+    .replaceAll(MASK, "|")
+    .match(/\p{Lu}[\p{L}\p{M}\d.'’-]*(?:\s+\p{Lu}[\p{L}\p{M}\d.'’-]*)*/gu) ?? [];
 
 /** Every text of a file as {at, col, text}; `at` is a row id or a line number. */
 export function textsOf(file, content) {
@@ -134,7 +133,6 @@ export function textsOf(file, content) {
   return content.split("\n").map((text, n) => ({ at: `line ${n + 1}`, col: "", text }));
 }
 
-const MASK = "[name withheld]";
 /** The spans screenTitle masked, read back by aligning the masked text with the original. */
 export function maskedSpans(text, masked) {
   const parts = masked.split(MASK);
@@ -164,8 +162,13 @@ export function scanFile(file, content, screen, reviewed) {
     if ((text.match(EMAIL_RE) ?? []).some((a) => !isAllowedEmail(a))) hit("email");
     if (/^https?:\S+$/.test(text)) continue;
     if (PHONE_RE.test(phoneText(text))) hit("phone");
-    if (RECORD_COL.test(col) && isComment(text) && !isMarkedAndNameless(file, row, text, screen))
-      hit("comment");
+    const resident = RECORD_COL.test(col) && isResidentRow(file, row);
+    if (RECORD_COL.test(col) && isComment(text) && !resident) hit("comment");
+    if (resident)
+      for (const run of capitalisedRuns(text)) {
+        const key = reviewKey(file, run);
+        if (!reviewed.has(key)) hit("name", key);
+      }
     const r = OFFICIALS_FILE.test(file) ? { flagged: false } : screen(text);
     if (!r.flagged) continue;
     for (const span of maskedSpans(text, r.masked)) {

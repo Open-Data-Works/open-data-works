@@ -46,7 +46,8 @@ wordings only, and reads columns that hold a quote or title. A person still read
 The pre-commit hook runs the same check when a file there changes.
 A phone number or email has no exception; an official text that cites residents
 ("WHEREAS, residents ...") is not a comment. A comment has one exception: a row of
-`trackers/<topic>/rows.json` marked `resident_words: true` whose quote has no name left in it.
+`trackers/<topic>/rows.json` marked `resident_words: true`. The name screen misses many speakers, so in
+such a row every run of capitalised words is a `name` until somebody has read it and run `--review`.
 
 ## Export rule numbers
 

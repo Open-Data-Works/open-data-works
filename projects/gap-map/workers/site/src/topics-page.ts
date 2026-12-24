@@ -184,9 +184,9 @@ function item(topic: TrackerTopic, data: TopicData, r: TopicRow): string {
       : "";
   const facts = [
     outcomeWords(r),
-    // The record named no technology, or no kind of tax break: say so, never guess it from a company.
+    // The title names no technology, or no kind of tax break: say so, never guess it from a company.
     topic.facet && !r.detail[topic.facet]
-      ? `${detail_labels[topic.facet] ?? topic.facet}: not named in the record`
+      ? `${detail_labels[topic.facet] ?? topic.facet}: not named in the title`
       : "",
     ...topicDetailKeys(data)
       .filter((k) => k !== topic.facet && r.detail[k])

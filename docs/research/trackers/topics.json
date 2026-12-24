@@ -2863,7 +2863,7 @@
           "values": [
             {
               "value": "License plate readers",
-              "pattern": "licen[sc]e[ -]?(plate|tag)|\\bA?LPRs?\\b|plate reader|license reader"
+              "pattern": "licen[sc]e[ -]?(plate|tag)|(?<!insight )\\bA?LPRs?\\b|plate reader|license reader"
             },
             {
               "value": "Facial recognition",
