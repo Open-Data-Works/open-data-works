@@ -4496,11 +4496,18 @@ export interface AgendaMeetingsQuery {
 }
 
 /**
- * AgendaCenter parser versions that read what an earlier one read and only refuse more: what the
- * earlier one refused stays refused, so those PDFs are not downloaded again.
+ * What an AgendaCenter parser version cannot read either of what an earlier one refused, so those
+ * PDFs are not downloaded again: every refusal of these versions but the ones whose reason starts
+ * with `except`. 2026-12-24.6 reads more layouts; a scan, a list of documents or minutes it refuses
+ * like the ones before it, and of 285 PDFs with no numbered items it read none.
  */
-export const AGENDA_PDF_REFUSALS_STAND: Readonly<Record<string, readonly string[]>> = {
-  "agenda-pdf/2026-12-24.5": ["agenda-pdf/2026-12-24.1", "agenda-pdf/2026-12-24.4"],
+export const AGENDA_PDF_REFUSALS_STAND: Readonly<
+  Record<string, { parsers: readonly string[]; except: string }>
+> = {
+  "agenda-pdf/2026-12-24.6": {
+    parsers: ["agenda-pdf/2026-12-24.1", "agenda-pdf/2026-12-24.4", "agenda-pdf/2026-12-24.5"],
+    except: "layout not read",
+  },
 };
 
 /** neverAsked: a meeting the server failed on this many days is left alone. */
@@ -4525,7 +4532,13 @@ export async function listAgendaMeetings(
   let pdfDone = "";
   if (q.pdfParser !== undefined) {
     const { version } = q.pdfParser;
-    const refusers = [version, ...(AGENDA_PDF_REFUSALS_STAND[version] ?? [])].map(param).join(", ");
+    const stand = AGENDA_PDF_REFUSALS_STAND[version];
+    const parser = "json_extract(f.detail, '$.parser')";
+    const earlier = stand
+      ? ` OR (${parser} IN (${stand.parsers.map(param).join(", ")})
+                               AND substr(COALESCE(f.failure_reason, ''), 1, ${stand.except.length}) <> ${param(stand.except)})`
+      : "";
+    const refused = `(${parser} = ${param(version)}${earlier})`;
     const recent = param(
       new Date(q.pdfParser.now.getTime() - AGENDA_PDF_RECHECK_DAYS * 86_400_000).toISOString(),
     );
@@ -4533,7 +4546,7 @@ export async function listAgendaMeetings(
                SELECT 1 FROM flow_runs f WHERE f.flow = ?1 AND f.subject_id = 'meeting:' || m.id
                  AND f.method = 'items'
                  AND (f.status = 'loaded' OR (f.status = 'parse_failed'
-                        AND json_extract(f.detail, '$.parser') IN (${refusers})))
+                        AND ${refused}))
                  AND json_extract(f.detail, '$.url') = substr(m.agenda_url, 1, 500)
                  AND (substr(f.ran_at, 1, 10) > date(m.meeting_date, '+1 day') OR f.ran_at > ${recent})))`;
   }
