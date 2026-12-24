@@ -571,4 +571,5 @@ export async function scheduled(
   await run;
 }
 
+export { SiteRefusals } from "./site-refusals.js";
 export default { fetch: app.fetch, scheduled } satisfies ExportedHandler<Env>;

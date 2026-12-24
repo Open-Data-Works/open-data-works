@@ -17,23 +17,27 @@
 // --per-government N (1 or 2) picks by government instead of by row: up to N documents for each
 // government none of whose documents was ever opened (core documentsByGovernment), so a run adds
 // governments, not more meetings of one.
-// --dry-run stores and posts nothing: it reads each document in memory, judges it locally with
+// --dry-run stores and posts nothing but a refusal it meets: it reads each document in memory, judges it locally with
 // core classifyDocText against its row and government, and writes everything to --out (the
 // projection before the api routes are deployed).
 //
 // Etiquette, never relaxed (scripts/lib/polite.mjs): our real User-Agent; robots.txt honoured on
 // every redirect hop; at least 2 s, or the site's Crawl-delay, between two requests to one host;
-// a wall is recorded not_read/blocked_waf and never worked around; the WHOLE run stops at the
+// a site that refused any of our readers before is not asked; a wall is recorded
+// not_read/blocked_waf, written down for every reader and never worked around; the WHOLE run stops at the
 // first 429 from any host (answers so far are kept); a file over 10 MB is not read past the cap;
 // the run also stops when the api says the storage budget is spent (507).
 import { readFileSync, writeFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, apiBase, adminSecret, option } from "./lib/admin.mjs";
+import { metRefusal } from "./lib/polite-request.mjs";
+import { dryRunWrote, refusalsRecorded, refusingSites } from "./lib/refusing-sites.mjs";
 import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
 import {
   USER_AGENT,
   allowed,
   get,
   isWall,
+  leaveAlone,
   parseRobots,
   robotsAnswer,
   sleep,
@@ -48,7 +52,9 @@ import {
   MEETING_DOCUMENT_TYPES,
   classifyDocText,
   documentsByGovernment,
+  isSiteRefusal,
   meetingDocumentKind,
+  siteHostOf,
 } from "../core/dist/index.js";
 import { pdfPageOneText } from "../core/dist/pdf-text.js";
 import { wordPageOneText } from "../core/dist/word-text.js";
@@ -211,6 +217,15 @@ process.stdout.write(
     `${planned.size} documents to read${dryRun ? " (dry run)" : ""}\n`,
 );
 
+// A site that refused one of our readers is not asked by another (core/src/site-refusals.ts): its
+// documents are left out and nothing is recorded about them. One that refuses this run is closed
+// for the rest of it, and for every reader.
+const refuses = await refusingSites(args, {
+  governmentIds: [...planned.values()].flat().map((p) => p.row.government_id),
+  urls: [...planned.keys()],
+});
+leaveAlone(refuses);
+
 // ── Polite fetching (as scripts/meetings-link-sweep.mjs) ────────────────────────────────────
 const stop = { reason: null };
 const robotsByOrigin = new Map();
@@ -219,8 +234,13 @@ function robotsFor(origin) {
     robotsByOrigin.set(
       origin,
       (async () => {
-        const page = await get(`${origin}/robots.txt`, { timeoutMs: REQUEST_TIMEOUT_MS });
-        if (page === null) return { unreachable: true };
+        const page = await get(`${origin}/robots.txt`, {
+          timeoutMs: REQUEST_TIMEOUT_MS,
+          refusals: true,
+        });
+        // It is kept on a site that refused us: its rules are not known, and nothing is said of it.
+        if (page?.refused === "site_refused") return { siteRefused: true };
+        if (page === null || page.refused) return { unreachable: true };
         if (page.status === 429) return { rateLimited: true };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { wall: true };
@@ -237,19 +257,21 @@ function claimSlot(host, delayMs) {
   return slot - Date.now();
 }
 async function politeTurn(url) {
-  const { origin, hostname } = new URL(url);
+  const { origin } = new URL(url);
+  const site = siteHostOf(url);
   if (stop.reason) return { stop: "stopped" };
   if (!robotsByOrigin.has(origin)) {
-    const wait = claimSlot(hostname, MIN_DELAY_MS);
+    const wait = claimSlot(site, MIN_DELAY_MS);
     if (wait > 0) await sleep(wait);
     if (stop.reason) return { stop: "stopped" }; // a 429 elsewhere while waiting
   }
   const robots = await robotsFor(origin);
   if (robots.rateLimited) return { stop: "rate_limited" };
+  if (robots.siteRefused) return { stop: "site_refused" };
   if (robots.unreachable) return { stop: "no_answer" };
   if (robots.wall) return { stop: "wall" };
   if (!allowed(robots, url) || robots.delayMs > MAX_CRAWL_DELAY_MS) return { stop: "robots" };
-  const wait = claimSlot(hostname, Math.max(robots.delayMs, MIN_DELAY_MS));
+  const wait = claimSlot(site, Math.max(robots.delayMs, MIN_DELAY_MS));
   if (wait > 0) await sleep(wait);
   if (stop.reason) return { stop: "stopped" }; // the whole run stops at the first 429
   return {};
@@ -320,7 +342,11 @@ const pageOne = async (kind, bytes) =>
 async function fetchDocument(url) {
   let at = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (refuses(at)) return { status: "not_read", reason: "site_refused" };
     const turn = await politeTurn(at);
+    // Refused while this one waited for its turn, or its robots.txt is on a site that refused us.
+    if (turn.stop === "site_refused" || (!turn.stop && refuses(at)))
+      return { status: "not_read", reason: "site_refused" };
     if (turn.stop === "stopped") return { status: "not_read", reason: "rate_limited" };
     if (turn.stop === "rate_limited") {
       stop.reason ??= `429 from ${new URL(at).hostname} (robots.txt)`;
@@ -331,6 +357,10 @@ async function fetchDocument(url) {
     if (turn.stop === "robots") return { status: "not_read", reason: "blocked_robots" };
     const r = await fetchOnce(at);
     if (r === null) return { status: "not_read", reason: "no_answer" };
+    const start = new TextDecoder().decode((r.bytes ?? new Uint8Array()).subarray(0, 32_000));
+    const wall = r.bytes !== null && isWall({ status: r.status, body: start });
+    if (isSiteRefusal({ status: r.status, contentType: r.contentType ?? null, body: start }))
+      metRefusal(at, { status: r.status, body: start });
     if (r.status === 429) {
       stop.reason ??= `429 from ${new URL(at).hostname}`;
       return { status: "not_read", reason: "rate_limited" };
@@ -351,9 +381,7 @@ async function fetchDocument(url) {
     }
     if (r.tooLarge) return { status: "not_read", reason: "too_large" };
     const body = r.bytes ?? new Uint8Array();
-    const start = new TextDecoder().decode(body.subarray(0, 32_000));
-    if (isWall({ status: r.status, body: start }))
-      return { status: "not_read", reason: "blocked_waf" };
+    if (wall) return { status: "not_read", reason: "blocked_waf" };
     if (r.status < 200 || r.status >= 300) return { status: "not_read", reason: "http_error" };
     const kind = meetingDocumentKind(body);
     if (!kind) return { status: "unreadable", reason: "not_pdf" };
@@ -387,13 +415,21 @@ async function storeDocument(url, bytes, kind) {
 // ── Run: hosts in parallel, one host's documents one at a time ──────────────────────────────
 const byHost = new Map();
 for (const url of planned.keys()) {
-  const host = new URL(url).hostname;
+  const host = siteHostOf(url);
   byHost.set(host, [...(byHost.get(host) ?? []), url]);
 }
 const hosts = [...byHost.values()];
 const answers = [];
 const buffer = [];
-const totals = { read: 0, unreadable: 0, not_read: 0, notReached: 0, posted: 0, failedPosts: 0 };
+const totals = {
+  read: 0,
+  unreadable: 0,
+  not_read: 0,
+  notReached: 0,
+  siteRefused: 0,
+  posted: 0,
+  failedPosts: 0,
+};
 const heartbeat = startHeartbeat(() => ({ done: answers.length, of: planned.size }));
 let postChain = Promise.resolve();
 function flush(all = false) {
@@ -426,6 +462,10 @@ await Promise.all(
         if (got.reason === "rate_limited") {
           totals.notReached += group.length - i;
           break; // not recorded: a 429 is no answer about the document
+        }
+        if (got.reason === "site_refused") {
+          totals.siteRefused++; // not asked, so there is nothing to record
+          continue;
         }
         const answer = {
           url,
@@ -478,6 +518,7 @@ await Promise.all(
 for (const group of hosts) totals.notReached += group.length; // never started (stopped)
 flush(true);
 await postChain;
+await refusalsRecorded();
 heartbeat.stop();
 
 // ── Local verdicts: what the gate will say about each sampled row ───────────────────────────
@@ -570,4 +611,5 @@ if (outFile) {
 process.stdout.write(
   `done ${JSON.stringify({ states, dryRun, stopped: stop.reason, ...totals, verdicts, byReason, rowsSampled: judged.length, rowsTouched, rowsDropped, rowsPublishable })}\n`,
 );
-process.exit(totals.failedPosts > 0 || stop.reason ? 1 : 0);
+if (dryRun) process.stdout.write(`${await dryRunWrote()}\n`);
+process.exit(totals.failedPosts > 0 || stop.reason ? 1 : (process.exitCode ?? 0));
