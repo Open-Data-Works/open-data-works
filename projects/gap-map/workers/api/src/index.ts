@@ -16,6 +16,7 @@ import {
   autoRequeueBatchSize,
   autoRequeueEssentials,
   isAutoRequeueTick,
+  tickServers,
   verifyWebsiteCandidates,
   type Mailer,
 } from "@gap-map/core";
@@ -485,9 +486,13 @@ export async function scheduled(
   }
   const minute = new Date(controller.scheduledTime).getUTCMinutes();
   await exploreExports(env, minute);
+  const { serverOf, stats } = tickServers();
   const essentialsLimit = essentialsVerifyBatchSize(env);
   if (essentialsLimit > 0 && isEssentialsVerifyTick(controller.scheduledTime)) {
-    const job = verifyEssentialsBatch(env.GAPMAP_DB, env.SOURCES, { limit: essentialsLimit })
+    const job = verifyEssentialsBatch(env.GAPMAP_DB, env.SOURCES, {
+      limit: essentialsLimit,
+      serverOf,
+    })
       .then((summary) => {
         if (summary.outage) {
           log.warn("essentials verify tick: outage, nothing reported", {
@@ -495,7 +500,7 @@ export async function scheduled(
             error_kind: "essentials_verify_outage",
           });
         } else if (summary.queued > 0) {
-          log.info("essentials verify tick", { ...summary, count: summary.checked });
+          log.info("essentials verify tick", { ...summary, ...stats, count: summary.checked });
         }
         return summary.queued;
       })
@@ -515,6 +520,7 @@ export async function scheduled(
     limit,
     recheckStale,
     quickClaim: !recheckStale,
+    serverOf,
   })
     .then((summary) => {
       if (
@@ -523,7 +529,7 @@ export async function scheduled(
         summary.blockedByRobots > 0 ||
         summary.outOfTime > 0
       ) {
-        log.info("website verify tick", { ...summary, count: summary.checked });
+        log.info("website verify tick", { ...summary, ...stats, count: summary.checked });
       }
       if (summary.held > 0) {
         log.warn("website withdrawals held for review: the day's cap is spent", {
