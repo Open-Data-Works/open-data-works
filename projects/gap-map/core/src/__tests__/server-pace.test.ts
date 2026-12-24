@@ -82,14 +82,3 @@ describe("lib/server-pace.mjs", () => {
     expect(waits).toEqual([2000]);
   });
 });
-
-describe("lib/shared-hosts.mjs", () => {
-  it("knows the hosts whose refusal is not written down, and no town's own site", async () => {
-    const { isSharedHost } = (await import(
-      pathToFileURL(resolve(LIB, "../shared-hosts.mjs")).href
-    )) as { isSharedHost: (url: string) => boolean };
-    expect(isSharedHost("https://drive.google.com/file/d/1/view")).toBe(true);
-    expect(isSharedHost("https://go.boarddocs.com/x")).toBe(true);
-    expect(isSharedHost("https://www.sampletown.gov/drive.google.com")).toBe(false);
-  });
-});

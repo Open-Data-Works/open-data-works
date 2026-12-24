@@ -37,7 +37,7 @@ import { refusalsRecorded, refusingSites } from "./lib/refusing-sites.mjs";
 import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
 import { serverPace } from "./lib/server-pace.mjs";
-import { FILE_STORES, NOT_ASKED } from "./lib/shared-hosts.mjs";
+import { NOT_ASKED } from "./lib/shared-hosts.mjs";
 import {
   USER_AGENT,
   allowed,
@@ -366,8 +366,6 @@ await Promise.all(
         // A wall is that host's answer to us, not to one link.
         if (reason === "blocked_waf") {
           const { hostname } = new URL(seen.finalUrl ?? url);
-          // That file is closed, not the host.
-          if (FILE_STORES.has(hostname) && [401, 403].includes(seen.httpStatus)) continue;
           refusedHosts.add(hostname);
           await pace.refused(hostname);
           metRefusal(seen.finalUrl ?? url);
