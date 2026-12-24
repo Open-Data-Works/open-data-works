@@ -5,7 +5,7 @@
 // published rows come from the public nightly file and their links by row id: no scan of D1.
 //
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-link-recheck.mjs
-//       [--labelled [--day YYYY-MM-DD]] [--plan FILE] [--public URL] [--concurrency 10]
+//       [--labelled [--day YYYY-MM-DD]] [--plan FILE] [--public URL] [--concurrency 40]
 //
 // Without --labelled, only rows whose document was read (`reading` = document_read). The labelled
 // rows say when their links were checked and may be older (LABELLED_LINK_MAX_AGE_DAYS): --labelled,
@@ -34,7 +34,7 @@ const site = option(args, "public", "https://opendataworks.org").replace(/\/$/, 
 const labelled = args.includes("--labelled");
 const day = option(args, "day", new Date().toISOString().slice(0, 10));
 if (labelled) inRecheckSlice("", "", day); // a mistyped day fails before anything is fetched
-const concurrency = option(args, "concurrency", "10");
+const concurrency = option(args, "concurrency", "40");
 const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const FILE = "odw-meetings-csv.zip";
 

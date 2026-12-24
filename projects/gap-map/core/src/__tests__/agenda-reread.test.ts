@@ -5,6 +5,7 @@ import {
   REREAD_KILL_MINUTES,
   REREAD_MAX_MINUTES,
   REREAD_SCREEN_MINUTES,
+  catchUpWindow,
   lastAgendaWrite,
   rereadReport,
   rereadWindow,
@@ -18,6 +19,13 @@ describe("rereadWindow", () => {
       until: "2026-12-09",
     });
     expect(rereadWindow(new Date("2027-01-05T00:00:00Z")).until).toBe("2026-12-22");
+  });
+
+  it("the catch-up ends the day before it starts", () => {
+    expect(catchUpWindow(new Date("2026-12-23T19:20:00Z"))).toEqual({
+      since: "2026-01-01",
+      until: "2026-11-10",
+    });
   });
 
   it("fits in the two hours a background command may take", () => {
@@ -105,6 +113,31 @@ describe("rereadReport", () => {
     expect(r.line).toMatch(/^PROBLEM \(/);
     expect(r.line).toMatch(why);
     expect(r.line).not.toContain("\n");
+  });
+
+  it("says what the catch-up read, and why it stopped", () => {
+    const c = { ...loader, due: 500, meetings: 90, meetingsFailed: 0, left: 410, items: 700 };
+    const report = (over: Partial<LoaderTotals>) =>
+      rereadReport({
+        ...run,
+        catchUp: { escribe: { ...c, due: 0 }, civicclerk: { ...c, ...over } },
+      });
+    // Its old meetings are no ageing backlog.
+    const fine = report({ oldestLeft: "2026-01-05" });
+    expect(fine.problem).toBe(false);
+    expect(fine.line).toContain("| civicclerk catch-up: 89 read, 700 items, 410 left |");
+    expect(fine.line).not.toContain("escribe");
+    expect(report({ refusedBy: ["civicclerk"] }).line).toMatch(
+      /refused in the civicclerk catch-up/,
+    );
+    expect(report({ databaseBusy: true }).line).toMatch(/database was busy; stopped the civic/);
+    expect(report({ meetingsFailed: 30 }).line).toMatch(/30 of 90 reads failed in the civicclerk/);
+    expect(report({ meetings: 0, noAnswer: 0, failures: { http_500: 9 } }).line).toMatch(
+      /nothing could be read in the civicclerk catch-up/,
+    );
+    expect(rereadReport({ ...run, catchUp: { escribe: null } }).line).toMatch(
+      /escribe catch-up ended without a summary/,
+    );
   });
 
   it("a few failures on a small day are no problem", () => {

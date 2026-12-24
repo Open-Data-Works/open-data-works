@@ -274,6 +274,13 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
     expect(refused).toEqual([]);
   });
 
+  it("meetings-link-sweep: asks no site on a server where nearly all refused us", async () => {
+    const urls = join(TREE, "server.json");
+    writeFileSync(urls, JSON.stringify(["https://69.16.237.9/m", "https://a.example/m"]));
+    await run("meetings-link-sweep.mjs", ["--urls", urls], {});
+    expect(asked()).toEqual(["https://a.example/robots.txt", "https://a.example/m"]);
+  });
+
   it("another script's refusal by a shared host is written down as any other", async () => {
     const url = "https://drive.google.com/file/d/1/view";
     const rows = [[1, "1", 10, "elections", url, ""]];

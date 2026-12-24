@@ -798,12 +798,17 @@ document text; local-government copyright varies by state.
      for the marker. Any other run that holds it is waited for: `meetings-load.mjs`, or a run that
      starts the agenda load itself (`agenda-reread.mjs`, `meetings-discover.mjs`) and gives the
      marker its own name. For the first check of a new batch of links (tens of thousands) use
-     `meetings-link-rounds.mjs --urls FILE --work DIR`, which keeps all of this: rounds of 20,000,
-     at most 700 a site, 2 s between requests to one server however many sites it holds
+     `meetings-link-rounds.mjs --urls FILE --work DIR`, which keeps all of this: rounds of 2,000 (about ten minutes),
+     at most 60 a site, one link of each site first; 10 s between requests to one site, 200 requests a
+     minute in all (every link sweep), and 2 s between requests to one server however many sites it holds
      (`scripts/lib/server-pace.mjs`: without that, on 2026-12-23, 118 towns' shared server and
      Squarespace began to refuse us; neighbouring addresses count as one server, and one that
      refuses by a second of its sites is left for another day), recorded under the marker (`--beside-agenda-load` for the exception), a
-     5-minute pause when the database is busy and the end at the third, nothing from 03:35 UTC. Start
+     5-minute pause when the database is busy and the end at the third, nothing from 03:35 UTC. Sites
+     never asked before (`--asked FILE` names the others) come 25 to a round, one link each until they
+     answer; when 5 sites refuse in one round the run ends for that day (exit 7): read `refusals.jsonl`
+     before the next. (2026-12-23/24: 251 sites answered one to three quick requests and then refused;
+     18 of 181 new sites refused at the first.) Start
      it only when the nightly export has published; the same command resumes it. The
      sweep keeps the proof of every refusal (marker, size, WAF header, the page's first 64 KB) in
      `refusals.jsonl` in DIR (`--refusals`), so a page misread as a wall is found without asking again.
@@ -1102,7 +1107,7 @@ clients need a token (NYC: `wall_403`). CivicClerk `<tenant>.api.civicclerk.com/
 minutes up for approval. AgendaCenter's `/AgendaCenter` page shows each board's latest year only;
 ids and dates come from the file URL `_MMDDYYYY-<id>`. Small CivicPlus sites serve AgendaCenter over
 http only (their https handshake fails): when https gives no answer at all, the loader reads the
-page once over http (`agendaCenterHttpUrl`; never after a 4xx or wall, never for Legistar or
+page once over http (`plainHttpUrl`; never after a 4xx or wall, never for Legistar or
 CivicClerk, TLS checks never relaxed, no cookies or credentials) and stores it under the http URL.
 An http page that redirects to a broken https one stays unreadable (Deerfield NH). eScribe
 (`<tenant>.escribemeetings.com`, tenant e.g. `pub-hollister`): `POST
@@ -1118,7 +1123,8 @@ benchmark `meetings-iqm2-2026-12-24.json`; the first check did not pass). One pa
 (`/Citizens/Calendar.aspx?From=&To=`), each meeting with the platform's own id; its status says when
 it is cancelled. robots.txt asks for 60 s between requests: the loader waits that long here
 between any two of its sites too (`vendorPace`; 30 s elsewhere is the most) and stops at the first refusal. A video has no
-address of its own there. We read listings only: its documents are not fetched in bulk.
+address of its own there. A town whose https gives no answer is asked once over http
+(`plainHttpUrl`), a minute later, never after a refusal or a certificate of another host. We read listings only: its documents are not fetched in bulk.
 
 **Municode Meetings** (`<place>-<st>.municodemeetings.com`, tenant e.g. `clearlake-ca`; allowed by the
 chief 2026-12-23): the portal's listing table (`parseMunicodeMeetings`), 25 meetings a page, newest
@@ -1467,6 +1473,17 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    that CivicClerk keeps listing with no agenda (`no_agenda`) or not at all (`not_listed`; both logged with status `no_agenda`, not as failures), is
    asked for again after 1, 2, 4, 8, then 16 days (`--backoff`). `--count` lists what is due and
    asks no platform. The rules are in `core/src/agenda-reread.ts`.
+   **Catch-up**: the window ends 42 days back, so the past meetings of a government listed for the
+   first time were never read (12,433 on CivicClerk at 175 governments on 2026-12-24, listed after
+   the first load of early December). When the daily load ends well, the same command now gives up
+   to `CATCH_UP_MAX_MINUTES` (30) to `agenda-items-load.mjs --catch-up`, first `--platform escribe`,
+   then `--platform civicclerk`: meetings since 2026-01-01, older than the window, with an agenda
+   link and never asked about, the biggest governments first. For a large backlog run it by itself
+   with `--max-minutes`; repeating it goes on where it stopped. All of a platform's cities are asked
+   as one server (one request every 2 s), and the first refusal or the first "database is
+   overloaded" ends it (exit 1). The client that refused is left out for 30 days, so the next run
+   gets past it; a server error is tried on three days, any other answer counts as asked. Legistar
+   has the same gap (3,656 meetings) and is left out: it refused us on 2026-12-23 (chief).
    The same scheduled session then runs `agenda-crosscheck.mjs` (item 10 below): a re-read makes a
    meeting's verdict stale, and nothing else compares new meetings with their agendas. None ran from
    2026-12-06 to 2026-12-23 and 5,334 meetings were waiting. Its last line is a report too.
