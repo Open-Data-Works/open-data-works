@@ -2560,6 +2560,7 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
   const data = obj(parseJson(text));
   if (!Array.isArray(data.items)) throw new AgendaParseError("CivicClerk meeting must have items");
   const items: ParsedAgendaItem[] = [];
+  const headings = new Map<ParsedAgendaItem, Heading | null>();
   const notItems: string[] = [];
   let dropped = 0;
   // Some boards build the whole agenda as numbered section rows with nothing under them (Parker
@@ -2621,12 +2622,13 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
     consentMotionsFor(ms, (m) => str(obj(m).motionName), section, numbers, decidedBelow);
   const walk = (
     list: unknown[],
-    section: string | null,
+    heading: Heading | null,
     outline: string | null,
     inherited: Inherited,
     underItem: boolean,
   ): void => {
     // The letters this list's rows already print ("b" of "b."): a row's run-on lines never take one.
+    const section = heading?.name ?? null;
     const siblingStems = new Set(
       list
         .map((raw) => str(obj(raw).agendaObjectItemOutlineNumber, 24))
@@ -2690,17 +2692,17 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
             ? civicClerkLetteredLines(x.agendaObjectItemName, ownStem, siblingStems)
             : null;
         const title = split?.title ?? name;
-        items.push(
-          civicClerkItem(
-            x,
-            id,
-            title,
-            fileNo,
-            number,
-            section,
-            itsMotions.length > 0 ? itsMotions : inherited(number),
-          ),
+        const item = civicClerkItem(
+          x,
+          id,
+          title,
+          fileNo,
+          number,
+          section,
+          itsMotions.length > 0 ? itsMotions : inherited(number),
         );
+        items.push(item);
+        headings.set(item, heading);
         // The lines the row's name folds in (tasks/odw-agenda-lettered-lines): each its own item,
         // with no file, attachments or motion of its own (the row's motion stays the row's). Lines
         // under the row's own text are its children ("9." over "9.a"), and take a consent motion
@@ -2721,17 +2723,18 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
           const lineRow = { sortOrder: x.sortOrder };
           for (const line of split.lines) {
             if (items.length >= MAX_AGENDA_ITEMS) break;
-            items.push(
-              civicClerkItem(
-                lineRow,
-                `${id}:${line.letter}`,
-                line.title,
-                null,
-                lineNumber(line.letter),
-                split.under ? stripPlatformTokens(title) || title : section,
-                lineMotions(lineNumber(line.letter)),
-              ),
+            const lineItem = civicClerkItem(
+              lineRow,
+              `${id}:${line.letter}`,
+              line.title,
+              null,
+              lineNumber(line.letter),
+              split.under ? stripPlatformTokens(title) || title : section,
+              lineMotions(lineNumber(line.letter)),
             );
+            items.push(lineItem);
+            // Lines under the row's text have the row as their section, and it is listed.
+            if (!split.under) headings.set(lineItem, heading);
           }
         }
       }
@@ -2743,12 +2746,46 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
           mine.length > 0
             ? inheritFrom(mine, number, numbersUnder(kids, number), decidedUnder(kids))
             : inherited;
-        walk(kids, name ?? section, number, from, !isSection);
+        walk(kids, name ? { name, id, outer: heading } : heading, number, from, !isSection);
       }
     }
   };
   walk(data.items, null, null, () => [], false);
-  return { items: inAgendaOrder(items), dropped, recognized: true, notItems };
+  return {
+    items: inAgendaOrder(withOuterHeadings(items, headings)),
+    dropped,
+    recognized: true,
+    notItems,
+  };
+}
+
+/** A row that heads others, and the one it sits under. */
+interface Heading {
+  name: string;
+  id: string | null;
+  outer: Heading | null;
+}
+
+/**
+ * One section name is kept per item, the nearest. Where that leaves an outer heading's text nowhere
+ * in the meeting ("Liquor Licenses" over "1. Renewals" over the renewals), the section reads both,
+ * in the source's own words: "Liquor Licenses: 1. Renewals" (chief's ruling, 2026-12-24).
+ */
+function withOuterHeadings(
+  items: ParsedAgendaItem[],
+  headings: ReadonlyMap<ParsedAgendaItem, Heading | null>,
+): ParsedAgendaItem[] {
+  const ids = new Set(items.map((i) => i.vendorItemId));
+  const shown = new Set(items.flatMap((i) => [i.title, i.section]));
+  return items.map((item) => {
+    let section = item.section;
+    for (let h = headings.get(item)?.outer; h && section !== null; h = h.outer) {
+      const name = h.name.slice(0, MAX_TEXT);
+      if ((h.id !== null && ids.has(h.id)) || shown.has(name)) continue;
+      section = `${name.replace(/[\s:]+$/, "")}: ${section}`;
+    }
+    return section === item.section ? item : { ...item, section };
+  });
 }
 
 /**
@@ -2759,8 +2796,7 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
  * its place in the agenda (1, 2, 3 ...), so sorting by sequence gives the answer's own order. Where
  * the platform gives two rows of one heading the same sortOrder, that is the order it lists them in,
  * which their printed numbers can contradict (11 of those answers).
- */
-function inAgendaOrder(items: ParsedAgendaItem[]): ParsedAgendaItem[] {
+ */ function inAgendaOrder(items: ParsedAgendaItem[]): ParsedAgendaItem[] {
   const rises = items.every((it, i) => {
     const before = i === 0 ? -Infinity : (items[i - 1]?.sequence ?? null);
     return it.sequence !== null && before !== null && it.sequence > before;

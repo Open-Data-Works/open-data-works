@@ -5547,12 +5547,12 @@ describe("agenda-items audit 2026-12 (parser fixes)", () => {
     const p = civicclerk("civicclerk-stlucie-meeting.json");
     expect(p.items.map((i) => [i.vendorItemId, i.itemNumber, i.section])).toEqual([
       ["109943", "9.A", "APPROVAL OF MINUTES"],
-      ["109892", "10.A.1", "WARRANTS"],
-      ["109895", "10.C.1", "AIRPORT"],
-      ["109912", "11.A.1", "PLANNING & DEVELOPMENT SERVICES"],
-      ["109913", "11.A.2", "PLANNING & DEVELOPMENT SERVICES"],
-      ["109924", "11.B.1", "PUBLIC SAFETY"],
-      ["109555", "11.C.1", "PUBLIC WORKS"],
+      ["109892", "10.A.1", "CONSENT AGENDA: WARRANTS"],
+      ["109895", "10.C.1", "CONSENT AGENDA: AIRPORT"],
+      ["109912", "11.A.1", "PUBLIC HEARINGS: PLANNING & DEVELOPMENT SERVICES"],
+      ["109913", "11.A.2", "PUBLIC HEARINGS: PLANNING & DEVELOPMENT SERVICES"],
+      ["109924", "11.B.1", "PUBLIC HEARINGS: PUBLIC SAFETY"],
+      ["109555", "11.C.1", "PUBLIC HEARINGS: PUBLIC WORKS"],
       // A lettered row with nothing under it is still an item.
       ["109951", "14.A", "UPCOMING MEETINGS"],
     ]);
@@ -5562,12 +5562,12 @@ describe("agenda-items audit 2026-12 (parser fixes)", () => {
     const p = civicclerk("civicclerk-grovecity-meeting.json");
     expect(p.items.map((i) => [i.vendorItemId, i.itemNumber, i.section])).toEqual([
       ["4261", "B.1", "APPROVAL OF MINUTES"],
-      ["4263", null, "City of Grove City"],
-      ["4264", null, "City of Grove City"],
-      ["4265", null, "City of Grove City"],
-      ["4266", null, "City of Grove City"],
-      ["4267", null, "City of Grove City"],
-      ["4268", null, "City of Grove City"],
+      ["4263", null, "NEW ITEMS: City of Grove City"],
+      ["4264", null, "NEW ITEMS: City of Grove City"],
+      ["4265", null, "NEW ITEMS: City of Grove City"],
+      ["4266", null, "NEW ITEMS: City of Grove City"],
+      ["4267", null, "NEW ITEMS: City of Grove City"],
+      ["4268", null, "NEW ITEMS: City of Grove City"],
       ["4270", "D.1", "OPEN DISCUSSION"],
     ]);
   });
@@ -7916,7 +7916,7 @@ describe("CivicClerk headings over rows of business", () => {
     "Report from the Public Works and Grounds Committee",
   ])("takes %j as the section of the numbered rows under it", (name) => {
     expect(read([{ name, n: "a.", kids: [paving] }])).toEqual([
-      { title: paving.name, section: name, outcome: null },
+      { title: paving.name, section: `NEW BUSINESS: ${name}`, outcome: null },
     ]);
   });
 
@@ -7964,7 +7964,7 @@ describe("CivicClerk headings over rows of business", () => {
       { name: "Franchise Agreement: Example Fiber" },
     ];
     expect(read([{ name: "Other – Consent", n: "b.", kids }])).toEqual(
-      kids.map((k) => ({ title: k.name, section: "Other – Consent", outcome: null })),
+      kids.map((k) => ({ title: k.name, section: "NEW BUSINESS: Other – Consent", outcome: null })),
     );
   });
 
@@ -7977,7 +7977,7 @@ describe("CivicClerk headings over rows of business", () => {
       ],
     });
     expect(items.find((i) => i.title === kids[0]!.name)).toMatchObject({
-      section: "Minutes",
+      section: "Approval of Consent Docket: Minutes",
       outcome: "passed",
     });
   });
@@ -8020,5 +8020,28 @@ describe("CivicClerk headings over rows of business", () => {
   it("keeps a section name an item over a row that has rows of its own", () => {
     const kids = [{ name: "Warrant Register: April payments", kids: [paving] }];
     expect(titles([{ name: "Bills & Claims", n: "a.", kids }])).toContain("Bills & Claims");
+  });
+
+  // Chief's ruling 2026-12-24: an outer section's name is never lost from the meeting.
+  describe("an outer section over another", () => {
+    const sections = (rows: Row[]) => read(rows).map((i) => i.section);
+    const section = { isSection: 1 };
+
+    it("reads both names, in the source's words, when no other item shows the outer one", () => {
+      const kids = [{ name: "1. Renewals", kids: [{ name: "a) Renewal of a store license" }] }];
+      expect(sections([{ name: "Liquor Licenses:", kids, more: section }])).toEqual([
+        "NEW BUSINESS: Liquor Licenses: 1. Renewals",
+      ]);
+    });
+
+    it("keeps the inner name alone when an item sits right under the outer one", () => {
+      const inner = { name: "Public Works", n: "b.", kids: [paving], more: section };
+      expect(sections([{ ...paving, n: "a." }, inner])).toEqual(["NEW BUSINESS", "Public Works"]);
+    });
+
+    it("keeps the inner name alone when the outer row is an item itself", () => {
+      const outer = "Resolution 2026-24: placing a levy on the ballot";
+      expect(sections([{ name: outer, n: "a.", kids: [paving] }])).toEqual(["NEW BUSINESS", outer]);
+    });
   });
 });

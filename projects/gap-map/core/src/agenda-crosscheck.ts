@@ -791,12 +791,15 @@ function previousNumber(n: string | null): string | null {
 /**
  * Whether a PDF line is the section's name, exactly (case and punctuation aside), or that name
  * after a time printed in front of it ("8:30 AM  COUNTY CLERK"). "PUBLIC HEARINGS CONTINUED FROM
- * OCTOBER" is not "Public Hearings".
+ * OCTOBER" is not "Public Hearings". A section may hold an outer name before its own ("Liquor
+ * Licenses: 1. Renewals", withOuterHeadings in agenda-items.ts): the PDF prints its own on the line.
  */
 function isSectionLine(text: string, section: string): boolean {
-  const name = normalizeAgendaText(section);
   const line = normalizeAgendaText(text.replace(/^\s*\d{1,2}:\d{2}\s*(?:[ap]\.?m\.?)?/i, ""));
-  return name !== "" && line === name;
+  const parts = section.split(": ");
+  return (
+    line !== "" && parts.some((_, i) => normalizeAgendaText(parts.slice(i).join(": ")) === line)
+  );
 }
 
 /**

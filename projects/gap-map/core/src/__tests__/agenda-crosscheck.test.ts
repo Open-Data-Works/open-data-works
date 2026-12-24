@@ -491,6 +491,12 @@ describe("crosscheckAgenda v2: printing styles (matcher-v2)", () => {
       ["E", "F"],
     );
     expect(ok.verdict).toBe("match");
+    // An outer name before the section's own (withOuterHeadings): the PDF line prints its own.
+    const joined = (section: string) =>
+      check([{ itemNumber: "E.1", title: "Consideration of the Minutes", section }], lines, ["E"])
+        .missing;
+    expect(joined("REGULAR AGENDA: COUNTY CLERK - TERI STEPHENSON")).toEqual([]);
+    expect(joined("COUNTY CLERK - TERI STEPHENSON: PLANNING")).toHaveLength(1);
     // Filed under the wrong section in the tree: the nearest heading above is not its section, and
     // nothing else names it.
     const wrong = check(
