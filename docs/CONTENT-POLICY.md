@@ -36,7 +36,8 @@ Anyone can ask us to remove their name (below). We then replace it with "[name r
 wherever the site shows that item or meeting and in every file built after that. The list of these
 requests is not public. Older builds stay until newer ones replace them (30 are kept), and a copy
 someone downloaded, a Zenodo version already deposited, and the government's own record do not
-change.
+change. We keep the government's links as they are: a name in a link's address (a file called after a
+person) stays, and the document it opens still shows the name.
 
 Files we keep in this code repository (the topic pages' data, evidence quotes, reports of our
 checks) leave private people's names out, so a topic page can show "[name withheld]".
