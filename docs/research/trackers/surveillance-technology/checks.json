@@ -640,7 +640,8 @@
             "title"
           ]
         }
-      ]
+      ],
+      "first_counted": 114
     },
     "first_reading": {
       "on": "2026-12-24",
@@ -663,5 +664,238 @@
         "st-0572": "consent-agenda claim not shown in stored record"
       }
     }
+  },
+  "accuracy": {
+    "checked_at": "2026-12-24",
+    "seed": 738150264,
+    "rows_to_draw_from": 623,
+    "n": 120,
+    "right": 117,
+    "percent": 97.5,
+    "ci_low": 92.9,
+    "ci_high": 99.1,
+    "bar": 95,
+    "passed": true,
+    "private_names_found": 0,
+    "wrong": {
+      "st-0523": "off topic, names no technology and no police",
+      "st-0056": "off topic, names the company only",
+      "st-0165": "kind: it opposes the use, it does not end it"
+    },
+    "data_sha256": "8fb40887b03e8d7f6c961ed214b33f7a608909be9257d4fcb0ff02431756b7b9"
+  },
+  "checked_ids": [
+    "st-0015",
+    "st-0017",
+    "st-0019",
+    "st-0048",
+    "st-0050",
+    "st-0052",
+    "st-0054",
+    "st-0056",
+    "st-0058",
+    "st-0060",
+    "st-0085",
+    "st-0087",
+    "st-0089",
+    "st-0122",
+    "st-0124",
+    "st-0130",
+    "st-0161",
+    "st-0163",
+    "st-0165",
+    "st-0167",
+    "st-0169",
+    "st-0192",
+    "st-0194",
+    "st-0196",
+    "st-0198",
+    "st-0200",
+    "st-0202",
+    "st-0204",
+    "st-0231",
+    "st-0237",
+    "st-0266",
+    "st-0268",
+    "st-0270",
+    "st-0272",
+    "st-0274",
+    "st-0276",
+    "st-0301",
+    "st-0303",
+    "st-0307",
+    "st-0311",
+    "st-0313",
+    "st-0336",
+    "st-0342",
+    "st-0344",
+    "st-0346",
+    "st-0348",
+    "st-0373",
+    "st-0375",
+    "st-0377",
+    "st-0379",
+    "st-0381",
+    "st-0383",
+    "st-0385",
+    "st-0410",
+    "st-0412",
+    "st-0418",
+    "st-0445",
+    "st-0447",
+    "st-0455",
+    "st-0457",
+    "st-0482",
+    "st-0486",
+    "st-0490",
+    "st-0517",
+    "st-0523",
+    "st-0525",
+    "st-0529",
+    "st-0554",
+    "st-0593",
+    "st-0595",
+    "st-0597",
+    "st-0599",
+    "st-0601",
+    "st-0626",
+    "st-0628",
+    "st-0630",
+    "st-0632",
+    "st-0636",
+    "st-0638",
+    "st-0661",
+    "st-0663",
+    "st-0665",
+    "st-0667",
+    "st-0669",
+    "st-0671",
+    "st-0673",
+    "st-0698",
+    "st-0700",
+    "st-0702",
+    "st-0706",
+    "st-0708",
+    "st-0710",
+    "st-0733",
+    "st-0735",
+    "st-0739",
+    "st-0741",
+    "st-0743",
+    "st-0745",
+    "st-0770",
+    "st-0772",
+    "st-0778",
+    "st-0780",
+    "st-0782",
+    "st-0809",
+    "st-0811",
+    "st-0813",
+    "st-0815",
+    "st-0817",
+    "st-0842",
+    "st-0844",
+    "st-0850",
+    "st-0852",
+    "st-0854",
+    "st-0877",
+    "st-0881",
+    "st-0883",
+    "st-0885",
+    "st-0887",
+    "st-0889",
+    "st-0914"
+  ],
+  "corrected_after": {
+    "on": "2026-12-24",
+    "from_sha256": "2724536ed2abc0db62df45c545add673a00dfcdb831cb88acb6b919311ebec41",
+    "to_sha256": "8fb40887b03e8d7f6c961ed214b33f7a608909be9257d4fcb0ff02431756b7b9",
+    "right_before": 117,
+    "rows": [
+      {
+        "row": "st-0047",
+        "why": "off topic, the record names the company or product and no technology",
+        "fields": [
+          "detail",
+          "outcome_text",
+          "amount_usd",
+          "amounts",
+          "quote",
+          "status",
+          "hold_reason"
+        ]
+      },
+      {
+        "row": "st-0051",
+        "why": "off topic, the record names the company or product and no technology",
+        "fields": [
+          "detail",
+          "outcome_text",
+          "amount_usd",
+          "amounts",
+          "quote",
+          "status",
+          "hold_reason"
+        ]
+      },
+      {
+        "row": "st-0056",
+        "why": "off topic, the record names the company or product and no technology",
+        "fields": [
+          "detail",
+          "outcome_text",
+          "amount_usd",
+          "amounts",
+          "quote",
+          "status",
+          "hold_reason"
+        ]
+      },
+      {
+        "row": "st-0165",
+        "why": "kind: the resolution opposes the use, it does not end it",
+        "was": {
+          "category": "ban_or_end",
+          "title": "License plate readers: ban, pause or end of use"
+        },
+        "now": {
+          "category": "other_resolution",
+          "title": "License plate readers: other resolution"
+        }
+      },
+      {
+        "row": "st-0386",
+        "why": "off topic, the record names the company or product and no technology",
+        "fields": [
+          "detail",
+          "outcome_text",
+          "amount_usd",
+          "amounts",
+          "quote",
+          "status",
+          "hold_reason"
+        ]
+      },
+      {
+        "row": "st-0523",
+        "why": "off topic, the record names no technology and no police",
+        "fields": [
+          "quote",
+          "status",
+          "hold_reason"
+        ]
+      },
+      {
+        "row": "st-0814",
+        "why": "off topic, the record names the company or product and no technology",
+        "fields": [
+          "detail",
+          "outcome_text",
+          "quote",
+          "status",
+          "hold_reason"
+        ]
+      }
+    ]
   }
 }

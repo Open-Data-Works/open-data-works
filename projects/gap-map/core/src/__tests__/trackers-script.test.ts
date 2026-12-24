@@ -767,7 +767,12 @@ describe("the confirming round", () => {
     const fresh = { ...lost, ...t.startFullRead(lost, anew) };
     expect(fresh.second_check).toBeUndefined();
     expect(() => t.startFullRead(fresh, anew)).toThrow(/and once/);
-    expect(t.methodOf({ ...fresh, accuracy: made.accuracy })).toContain("It counted 112 of 120.");
+    const told = t.methodOf({ ...fresh, accuracy: made.accuracy });
+    expect(told).toContain("It counted 112 of 120.");
+    // The figures it had at first are told too.
+    expect(told).toContain("on records that were not complete, gave 108 of 120.");
+    fresh.before_afresh.first.first_counted = 114;
+    expect(t.methodOf({ ...fresh, accuracy: made.accuracy })).toContain("The check with 111 of 120 had passed with 114 at first"); // prettier-ignore
     // A row settled under the first check is not told of the second one.
     const later = { ...read, accuracy: made.accuracy, corrected_after: { rows: [] } };
     expect(t.methodOf({ ...later, settled: { "dm-77": "x" } })).not.toContain("second look");

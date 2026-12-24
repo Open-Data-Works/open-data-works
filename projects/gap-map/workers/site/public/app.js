@@ -33,6 +33,7 @@ const HOME_TOPICS = [
   ["data-centers", "data centers"],
   ["tax-breaks", "tax breaks"],
   ["opioid-settlement-money", "opioid settlement money"],
+  ["police-surveillance-technology", "police surveillance technology"],
 ];
 const FADE_MS = 400;
 let stopFacts = () => {};

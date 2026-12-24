@@ -3186,6 +3186,19 @@
         "54cc60b85928193d"
       ],
       "read_outcomes": {
+        "st-0165": { "on": "2026-12-02", "category": "other_resolution" },
+        "st-0814": { "on": "2026-06-02", "hold": "wrong_topic" },
+        "st-0523": { "on": "2026-06-16", "hold": "wrong_topic" },
+        "st-0386": { "on": "2026-09-08", "hold": "wrong_topic" },
+        "st-0056": {
+          "on": "2026-04-07",
+          "outcome": "passed",
+          "outcome_text": "approved",
+          "outcome_basis": "platform",
+          "hold": "wrong_topic"
+        },
+        "st-0051": { "on": "2026-03-10", "hold": "wrong_topic" },
+        "st-0047": { "on": "2026-08-11", "hold": "wrong_topic" },
         "st-0459": { "on": "2026-08-05", "hold": "wrong_topic" },
         "st-0902": { "on": "2026-02-18", "detail": { "technology": "Surveillance cameras" } },
         "st-0911": { "on": "2026-08-25", "amounts": [50000, 85000], "amount_usd": 85000 },
@@ -3418,12 +3431,6 @@
           "on": "2026-03-19",
           "outcome": "other",
           "outcome_text": "Action to Withdrawal the Resolution was APPROVED"
-        },
-        "st-0056": {
-          "on": "2026-04-07",
-          "outcome": "passed",
-          "outcome_text": "approved",
-          "outcome_basis": "platform"
         },
         "st-0800": {
           "on": "2026-12-01",

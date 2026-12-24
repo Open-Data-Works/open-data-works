@@ -1256,7 +1256,13 @@ function methodOfFullRead(checks) {
   if (f.afresh) said.push(`The topic had failed its check, so we read every row again from the start, and this check could draw rows that an earlier one had drawn. ${f.afresh}`); // prettier-ignore
   if (f.afresh && f.earlier.length)
     said.push(`All the checks before this read, none of which counts here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
-  else if (f.earlier.length)
+  // The figures those checks had at first, before a recount or a second reading of the same rows.
+  const old = f.afresh ? checks.before_afresh : null;
+  if (old?.first.first_counted)
+    said.push(`The check with ${old.first.right} of ${old.first.n} had passed with ${old.first.first_counted} at first; it fell when we counted the rows we corrected later as wrong.`); // prettier-ignore
+  if (old?.first_reading)
+    said.push(`The last of those checks was read twice: the first reading, on records that were not complete, gave ${old.first_reading.right} of ${old.first_reading.n}.`); // prettier-ignore
+  if (!f.afresh && f.earlier.length)
     said.push(`Earlier files of this topic ${f.again ? `were made another way${f.earlier.some((e) => (100 * e.right) / e.n < PASS_BAR) ? `, and some fell short of our bar of ${PASS_BAR}%` : ""}` : "did not hold up"}, so none of these figures count here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
   // A second check drew from all rows, added ones too.
   const done = second ? [] : (checks.additions ?? []).filter((x) => x.accuracy);
