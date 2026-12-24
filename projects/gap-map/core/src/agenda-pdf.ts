@@ -38,7 +38,7 @@ export { MAX_AGENDA_PDF_BYTES };
  * the version before it in AGENDA_PDF_REFUSALS_STAND (agenda-items.ts), or every refused PDF is
  * downloaded again. (2026-12-24.2 and .3 were tried and never used: #179.)
  */
-export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-24.4";
+export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-24.5";
 
 const MAX_TITLE = 2000;
 /** A page's right margin is never taken to be left of this (points; a letter page is 612 wide). */
@@ -1298,17 +1298,17 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
   }
   // CivicPlus's outline of a meeting's files ("1. December 1, 2026 Council Meeting Agenda Packet",
   // "Documents: ...PDF"; Summit NJ, Brighton UT): the agenda is in a file it lists, not here.
-  const documents = kept.filter(
-    (k) =>
-      DOCUMENT_ITEM_RE.test(k.title) &&
-      !ACT_START_RE.test(k.title) &&
-      !NOT_DOCUMENT_ITEM_RE.test(k.title),
-  );
+  const documents = kept
+    .map((k) => k.title.replace(/_/g, " "))
+    .filter(
+      (t) => DOCUMENT_ITEM_RE.test(t) && !ACT_START_RE.test(t) && !NOT_DOCUMENT_ITEM_RE.test(t),
+    );
   // One item that is the agenda itself is enough: the others are its attachments (Coalville UT).
+  // An underscore is read as a space ("TC_AGENDA-10272026", Sparta NJ).
   if (
     sawDocuments &&
     kept.length > 0 &&
-    (documents.length * 2 >= kept.length || documents.some((k) => OWN_AGENDA_RE.test(k.title)))
+    (documents.length * 2 >= kept.length || documents.some((t) => OWN_AGENDA_RE.test(t)))
   ) {
     throw new AgendaParseError("a list of documents, not an agenda");
   }

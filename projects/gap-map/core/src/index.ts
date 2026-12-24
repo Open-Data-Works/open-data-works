@@ -2189,7 +2189,6 @@ export {
   EVENT_TYPE_NAMES,
   EXPORT_KINDS,
   FRUSTRATION_SIGNALS,
-  NIGHTLY_FLOW,
   REDACTED,
   REPORT_FLOW,
   REPORT_STATUSES,
@@ -2457,6 +2456,8 @@ export {
   passGate,
   reshapeGateOf,
   reshapeGateProblem,
+  reshapeIds,
+  MAX_RESHAPE_IDS,
   sectionMovesOf,
   storeReshapeGate,
 } from "./reshape-gate.js";
