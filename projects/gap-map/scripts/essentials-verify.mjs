@@ -106,7 +106,8 @@ async function robotsFor(origin) {
           refusals: true,
         });
         // `closed`: the site refused us, in this run or before, and was not asked.
-        if (page?.refused) return { unreachable: true, closed: true };
+        if (page?.refused)
+          return { unreachable: true, closed: bare(page.finalUrl) === bare(origin) };
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { wall: true };

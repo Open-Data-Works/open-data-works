@@ -75,7 +75,9 @@ async function crawl(site) {
   };
   const origin = new URL(site.url).origin;
   const deadline = Date.now() + SITE_DEADLINE_MS;
-  const sameSite = (url) => siteHostOf(url) === siteHostOf(site.url);
+  /** The site's host, and the vendor's it lands on when its pages are there. */
+  const ownHosts = new Set([siteHostOf(site.url)]);
+  const sameSite = (url) => ownHosts.has(siteHostOf(url));
   /** Waits `ms` unless the site's budget would run out first. */
   const wait = async (ms) => {
     if (Date.now() + ms > deadline) return false;
@@ -84,7 +86,8 @@ async function crawl(site) {
   };
   const robotsPage = await get(`${origin}/robots.txt`, { refusals: true });
   if (robotsPage === null) return null; // no answer: nothing to say about the site
-  if (robotsPage.refused) return undefined; // refused us in this run, so not asked
+  // Refused us in this run, so not asked; or it leads to a site that did.
+  if (robotsPage.refused) return sameSite(robotsPage.finalUrl) ? undefined : null;
   const robotsKind = robotsAnswer(robotsPage);
   const walledAt = (p) => ({
     ...base,
@@ -111,6 +114,7 @@ async function crawl(site) {
   const pages = [{ url: site.url, final_url: home.finalUrl, status: home.status, body: home.body }];
   // On a vendor origin the landing is the site (landedScope): its pages and links are there.
   const scope = landedScope(site.url, home.finalUrl);
+  if (scope?.kind === "site") ownHosts.add(siteHostOf(home.finalUrl));
   let partial = home.status !== 200;
   /** A wall came down mid-crawl: ask that site nothing more (no sitemap, no probes). */
   let walled = false;

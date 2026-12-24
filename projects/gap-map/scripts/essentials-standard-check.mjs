@@ -131,9 +131,13 @@ async function check(site) {
   const timeLeft = () => Date.now() < deadline;
 
   const origin = new URL(site.website_url).origin;
+  /** The site's host, and the vendor's it lands on when its pages are there. */
+  const ownHosts = new Set([siteHostOf(origin)]);
   await hostTurn(origin, MIN_DELAY_MS);
   const robotsPage = await get(`${origin}/robots.txt`, { refusals: true });
-  if (robotsPage?.refused) return undefined; // refused us in this run, so not asked
+  // Refused us in this run, so not asked; or it leads to a site that did.
+  if (robotsPage?.refused)
+    return ownHosts.has(siteHostOf(robotsPage.finalUrl)) ? undefined : bare("unreachable");
   if (robotsPage === null) return bare("unreachable");
   // A server error on robots.txt means "ask nothing for now" (RFC 9309 §2.3.1.4).
   if (robotsPage.status >= 500) return bare("unreachable");
@@ -171,14 +175,14 @@ async function check(site) {
     await hostTurn(url, r.delayMs);
     const p = await get(url, { refusals: true });
     if (p === null) return { noAnswer: true };
-    if (p.refused === "site_refused" && siteHostOf(p.finalUrl) === siteHostOf(url)) {
+    if (p.refused === "site_refused" && ownHosts.has(siteHostOf(p.finalUrl))) {
       walled = true; // another check met the wall
-      return { wall: true };
+      return { wall: true, notAsked: true };
     }
     if (p.refused === "site_refused") return { robots: true, elsewhere: true };
     if (p.refused) return { robots: true };
     if (isWall(p)) {
-      if (siteHostOf(p.finalUrl) !== siteHostOf(url)) return { robots: true, elsewhere: true };
+      if (!ownHosts.has(siteHostOf(p.finalUrl))) return { robots: true, elsewhere: true };
       walled = true;
       return { wall: true, status: p.status };
     }
@@ -186,6 +190,7 @@ async function check(site) {
   };
 
   const homeAnswer = await fetchOne(site.website_url);
+  if (homeAnswer.notAsked) return undefined;
   if (homeAnswer.wall) return bare("blocked_waf");
   if (homeAnswer.elsewhere) return bare("unreachable");
   if (homeAnswer.robots) return bare("blocked_robots");
@@ -193,6 +198,7 @@ async function check(site) {
   const home = homeAnswer.page;
   const scope = landedScope(site.website_url, home.finalUrl);
   if (!scope || scope.kind !== "site") return bare("page_scope");
+  ownHosts.add(siteHostOf(home.finalUrl));
   // Landed on another host that is not a vendor origin: the website on record is out of date
   // (lane A's to fix); the fixed paths would be asked of the wrong host.
   if (new URL(home.finalUrl).hostname.toLowerCase().replace(/^www\./, "") !== scope.host)

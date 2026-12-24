@@ -109,6 +109,55 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
     expect(r.stderr).toContain("1 not asked");
   });
 
+  it("a site whose robots.txt leads to one that refused is no answer, not left in the queue", async () => {
+    const sites = file("sites.tsv", [
+      ["1", 10, "https://b.example/"],
+      ["2", 20, "https://a.example/"],
+    ]);
+    const out = join(TREE, "crawl.json");
+    const answers = {
+      "https://b.example/": 403,
+      "https://a.example/robots.txt": "https://b.example/robots.txt",
+    };
+    const args = ["--sites", sites, "--out", out, "--concurrency", "1"];
+    const r = await run("essentials-crawl.mjs", args, answers);
+    expect(r.stderr).not.toContain("not asked");
+    const rows = ["b", "a"].map((h, i) => [
+      ...[i + 1, String(i + 1), 10, "elections", `https://${h}.example/`, `https://${h}.example/`],
+    ]);
+    const verify = ["--locations", file("locs.tsv", rows), "--no-render", "--concurrency", "1"];
+    const v = await run("essentials-verify.mjs", [...verify, "--out", out], answers);
+    expect(v.stderr).not.toContain("not asked");
+  });
+
+  it("essentials-crawl: the vendor's host a site lands on is the site's own", async () => {
+    const sites = file("sites.tsv", [["1", 10, "https://d.example/"]]);
+    const out = join(TREE, "crawl.json");
+    const vendor = "https://tx-town.civicplus.com";
+    await run("essentials-crawl.mjs", ["--sites", sites, "--out", out], {
+      "https://d.example/": `${vendor}/`,
+      "https://d.example/sitemap.xml": `${vendor}/sitemap.xml`,
+      [`${vendor}/sitemap.xml`]: 403,
+    });
+    expect(reportsOf(out)).toMatchObject([
+      { site_access: "partial", refused_url: `${vendor}/sitemap.xml` },
+    ]);
+  });
+
+  it("essentials-standard-check: a second website on the host is left out, not called blocked", async () => {
+    const site = (id: string, path: string) => ({
+      ...{ id, website_candidate_id: Number(id) * 10, categories: ["elections"] },
+      website_url: `https://c.example/${path}`,
+    });
+    const sites = file("sites.json", [[JSON.stringify([site("1", "one"), site("2", "two")])]]);
+    const out = join(TREE, "standard.json");
+    await run("essentials-standard-check.mjs", ["--sites", sites, "--out", out], {
+      "https://c.example/one": 403,
+    });
+    expect(reportsOf(out)).toMatchObject([{ government_id: "1", outcome: "blocked_waf" }]);
+    expect(asked().join()).not.toContain("/two");
+  });
+
   it("essentials-verify: another site's wall says nothing about the page's own site", async () => {
     const rows = ["go", "b"].map((p, i) => [
       ...[i + 1, "1", 10, "elections", `https://a.example/${p}`, "https://a.example/"],
