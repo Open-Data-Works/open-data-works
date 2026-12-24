@@ -1488,7 +1488,14 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    platform has answered another client after it. **Legistar** is one host for all its clients
    (`core/src/client-refusals.ts`): a client that answers 401 or 403 is written down at once and left
    alone by every reader for 30 days, and 5 different clients in one run, any 429 or a refused
-   robots.txt close the host to every reader for 24 hours. A client that refused the last time too is
+   robots.txt close the host to every reader for 30 days (chief, 2026-12-24). Only when the principal
+   has decided it, such as with the vendor's permission, `POST /admin/meetings/platform-reopen
+   {platform: "legistar", reason}` ends that early; never to try again. **After a closing**, once the
+   meetings reload has read the lists, read the agendas the daily window has passed by, once:
+   `agenda-items-load.mjs --platform legistar --pending --backoff --oldest-first --span 50000
+   --since <42 days before the closing> --until <43 days ago> --max-minutes 100` (closing of
+   2026-12-24: `--since 2026-11-10`); repeat until nothing is left, then
+   `agenda-name-screen.mjs --apply`. A client that refused the last time too is
    closed for 30 days again and does not count toward the 5. The queues leave them out, and each loader
    reads `GET /admin/meetings/client-refusals` first. **AgendaCenter** clients are read on their own
    websites, so each site speaks for itself (chief, 2026-12-24): any 401, 403, 429 or challenge, on a

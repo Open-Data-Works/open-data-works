@@ -1,14 +1,17 @@
 // One Legistar client that refuses us is left alone by every reader for 30 days, and the vendor's own
-// refusal closes the host for a day. A new queue of Legistar work belongs in QUEUES.
+// refusal closes the host as long. A new queue of Legistar work belongs in QUEUES.
 import { describe, expect, it } from "vitest";
 import { listAgendaMeetings, listPendingRollcalls } from "../agenda-items.js";
 import {
   CLIENT_REFUSAL_FLOW,
   CLIENT_REFUSAL_STATUSES,
+  VENDOR_REFUSAL_DAYS,
   loadClientRefusals,
   parseClientRefusal,
+  parsePlatformReopen,
   recordClientRefusal,
   releaseClients,
+  reopenPlatform,
   unsettledRefusalsLine,
 } from "../client-refusals.js";
 import { listDueMeetingSources } from "../meetings-reload.js";
@@ -16,6 +19,7 @@ import { listMeetingSources } from "../meetings.js";
 import { legistarRosterClients } from "../official-terms.js";
 import {
   CLIENTS_TO_STOP,
+  PLATFORM_REFUSAL_STATUSES,
   REFUSALS_TO_STOP_KNOWN,
   REFUSALS_TO_STOP_NEW,
   RefusalStop,
@@ -106,12 +110,23 @@ describe.each(Object.entries(QUEUES))("%s", (_, queue) => {
     expect(open).not.toContain("ShutTown");
     expect(await queue(db, later(31 * 24))).toContain("ShutTown");
   });
-  it("lists no Legistar client for a day after the vendor refused, and the others all the time", async () => {
+  it("lists no Legistar client for 30 days after the vendor refused, and the others all the time", async () => {
     const { db } = await clients();
     const others = (await queue(db, NOW)).filter((t) => t === "clerk");
     await vendorStop(db);
-    expect(await queue(db, later(23))).toEqual(others);
-    expect(await queue(db, later(25))).toContain("good");
+    expect(await queue(db, later(25))).toEqual(others);
+    expect(await queue(db, later(29 * 24))).toEqual(others);
+    expect(await queue(db, later(31 * 24))).toContain("good");
+  });
+  it("lists them again at once when the closing was ended, until the vendor refuses anew", async () => {
+    const { db } = await clients();
+    await vendorStop(db);
+    expect(await reopenPlatform(db, { platform: "legistar", reason: "a reason" }, later(1))).toBe(
+      true,
+    );
+    expect(await queue(db, later(2))).toContain("good");
+    await vendorStop(db);
+    expect(await queue(db, later(2))).not.toContain("good");
   });
 });
 
@@ -215,7 +230,7 @@ describe("the stored state", () => {
     });
     await vendorStop(db);
     expect((await loadClientRefusals(db, NOW)).closed).toEqual([
-      { platform: "legistar", until: later(24).toISOString() },
+      { platform: "legistar", until: later(30 * 24).toISOString() },
     ]);
   });
 
@@ -253,7 +268,10 @@ describe("the stored state", () => {
     await vendorStop(db, ["good"]);
     const { clients: closed } = await loadClientRefusals(db, NOW);
     expect(closed.map((c) => c.client)).toEqual(["shuttown"]);
-    expect(await QUEUES["listMeetingSources"]!(db, later(25))).toContain("good");
+    await reopenPlatform(db, { platform: "legistar", reason: "a reason" }, NOW);
+    const open = await QUEUES["listMeetingSources"]!(db, later(25));
+    expect(open).toContain("good");
+    expect(open).not.toContain("ShutTown");
     const statuses = sqlite
       .prepare("SELECT DISTINCT status FROM flow_runs WHERE flow = ? ORDER BY status")
       .all(CLIENT_REFUSAL_FLOW);
@@ -399,6 +417,44 @@ describe("a run on a shared host", () => {
     expect(s.stopped("legistar")).toBe(true);
     // Not this run's stop: nothing to record at its end.
     expect(s.platforms()).toEqual([]);
+  });
+});
+
+describe("reopenPlatform", () => {
+  const reason = "The vendor gave its permission; the principal decided";
+  it("keeps the refusal, and a client's own, on record", async () => {
+    const { db, sqlite } = await clients();
+    await refuse(db, "ShutTown");
+    expect(await reopenPlatform(db, { platform: "legistar", reason }, NOW)).toBe(false);
+    await vendorStop(db);
+    expect(await reopenPlatform(db, { platform: "legistar", reason }, NOW)).toBe(true);
+    const state = await loadClientRefusals(db, NOW);
+    expect(state.closed).toEqual([]);
+    expect(state.clients.map((c) => c.client)).toEqual(["shuttown"]);
+    const rows = sqlite
+      .prepare("SELECT status, note FROM flow_runs WHERE flow = 'platform_refusal' ORDER BY id")
+      .all();
+    expect(rows).toEqual([
+      { status: "refused", note: null },
+      { status: "reopened", note: reason },
+    ]);
+    expect(rows.map((r) => r["status"])).toEqual([...PLATFORM_REFUSAL_STATUSES]);
+  });
+  it("wants the shared host and a reason", () => {
+    expect(parsePlatformReopen({ platform: "legistar", reason })).toEqual({
+      platform: "legistar",
+      reason,
+    });
+    for (const bad of [
+      null,
+      { platform: "agendacenter", reason },
+      { platform: "legistar" },
+      { platform: "legistar", reason: "ok" },
+    ])
+      expect(parsePlatformReopen(bad)).toHaveProperty("error");
+  });
+  it("closes the host as long as a client", () => {
+    expect(VENDOR_REFUSAL_DAYS).toBe(30);
   });
 });
 

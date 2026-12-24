@@ -294,6 +294,24 @@ describe("POST /admin/meetings/platform-refusal", () => {
   });
 });
 
+describe("POST /admin/meetings/platform-reopen", () => {
+  it("needs the admin key and a reason, and writes nothing when the platform is open", async () => {
+    const e = env();
+    const post = (body: unknown, headers: Record<string, string> = AUTH) =>
+      app.request(
+        "/admin/meetings/platform-reopen",
+        { method: "POST", headers, body: JSON.stringify(body) },
+        e.env,
+      );
+    const ok = { platform: "legistar", reason: "The principal has the vendor's permission" };
+    expect((await post(ok, { "Content-Type": "application/json" })).status).toBe(401);
+    expect((await post({ platform: "legistar" })).status).toBe(400);
+    expect(e.sql).toEqual([]);
+    expect(await (await post(ok)).json()).toEqual({ reopened: false });
+    for (const s of e.sql) expect(s.text.trim()).toMatch(/^SELECT/);
+  });
+});
+
 describe("the clients of a shared host that refused us", () => {
   it("are read with the admin key", async () => {
     const e = env();
