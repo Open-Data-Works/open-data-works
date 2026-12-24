@@ -2182,6 +2182,58 @@ function keptRow(
     .bind(JSON.stringify(reasons), c.was?.verified_at ?? null, c.id);
 }
 
+/**
+ * Accepted results whose website write did nothing because another run gave the government a
+ * website after this run read it: ranked again, against the website that stands now. Parker AZ,
+ * 2026-11-28: its county's page took the website four seconds before the town's own site was
+ * accepted by an overlapping run, whose snapshot still said "no website", so the better-ranked
+ * site was never compared and the county's page stayed. Guarded on the website read here, so a
+ * third run's newer choice stands. Returns how many took the website.
+ */
+async function overtakeRacedWebsites(
+  db: D1Database,
+  unwritten: readonly CheckResult[],
+  before: ReadonlyMap<string, GovernmentRow>,
+  doneIso: string,
+): Promise<number> {
+  if (unwritten.length === 0) return 0;
+  const ids = [...new Set(unwritten.map((r) => r.candidate.government_id))];
+  const now = await loadGovernments(db, ids);
+  const best = new Map<string, { r: CheckResult; gov: GovernmentRow; rank: number }>();
+  for (const r of unwritten) {
+    const id = r.candidate.government_id;
+    const gov = now.get(id);
+    if (!gov || gov.website_candidate_id === null) continue;
+    // Unchanged since the snapshot: the write already compared them.
+    if (gov.website_candidate_id === (before.get(id)?.website_candidate_id ?? null)) continue;
+    const rank = acceptedRank(r, gov);
+    if (rank > Math.max(currentRank(gov), best.get(id)?.rank ?? -1)) best.set(id, { r, gov, rank });
+  }
+  if (best.size === 0) return 0;
+  const written = await db.batch(
+    [...best.values()].map(({ r, gov }) =>
+      db
+        .prepare(
+          `UPDATE government_websites SET website_url = ?, candidate_id = ?, checked_at = ?,
+             updated_at = ?
+           WHERE government_id = ? AND candidate_id = ? AND status = 'found'
+             AND EXISTS (SELECT 1 FROM website_candidates c
+                         WHERE c.id = ? AND c.verdict = 'accepted')`,
+        )
+        .bind(
+          websiteUrlFor(r.page, { url: r.candidate.url, gov }),
+          r.candidate.id,
+          doneIso,
+          doneIso,
+          gov.id,
+          gov.website_candidate_id,
+          r.candidate.id,
+        ),
+    ),
+  );
+  return written.filter((w) => (w.meta?.changes ?? 0) > 0).length;
+}
+
 /** Records each result: the candidate's verdict, the government's website, siblings, the log. */
 async function writeResults(
   db: D1Database,
@@ -2195,6 +2247,8 @@ async function writeResults(
   const stmts: D1PreparedStatement[] = [];
   // Indexes of the governments updates whose effect we count from the batch results.
   const foundAt: number[] = [];
+  // The accepted result each of those writes is for (overtakeRacedWebsites).
+  const foundFor: CheckResult[] = [];
   const withdrawnAt: number[] = [];
   // Other verdicts first (a withdrawal must land before a rival can take over), then the
   // accepted ones best-ranked first: of several accepted candidates of one government in this
@@ -2402,6 +2456,7 @@ async function writeResults(
           ),
       );
       foundAt.push(stmts.length - 1);
+      foundFor.push(r);
     } else if (withdrawsWebsite(a)) {
       // Decided in SQL (`candidate_id = ?`), not from `gov`: that snapshot was read when the run
       // claimed its batch, and another run may have made this candidate the website since. On
@@ -2514,6 +2569,12 @@ async function writeResults(
   const written = await db.batch(stmts);
   const changed = (i: number) => (written[i]?.meta?.changes ?? 0) > 0;
   summary.websitesFound += foundAt.filter(changed).length;
+  summary.websitesFound += await overtakeRacedWebsites(
+    db,
+    foundFor.filter((_, i) => !changed(foundAt[i]!)),
+    govs,
+    doneIso,
+  );
   summary.websitesWithdrawn += withdrawnAt.filter(changed).length;
   summary.websitesPromoted += promotedAt.filter(changed).length;
   summary.alternatesRechecked += recheckAt.filter(changed).length;
