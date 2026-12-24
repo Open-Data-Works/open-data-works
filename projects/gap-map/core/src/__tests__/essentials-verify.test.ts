@@ -193,6 +193,35 @@ describe("checkPage", () => {
     expect(checkPage(page({ category: "budget_finance" })).verdict).toBe("rejected");
   });
 
+  it("counts dated agendas and minutes listed in a drop-down", () => {
+    const filler = "Town public documents, grouped by calendar year and by category. ".repeat(4);
+    const list = (options: string[]) =>
+      `<title>County Public Documents System</title><p>${filler} Board Minutes</p><select>${options
+        .map((o) => `<option value="1">${o}</option>`)
+        .join("")}</select>`;
+    const url = "https://documents.county.gov/TownOfUnion/index.xhtml";
+    const verdict = (options: string[]) => checkPage(page({ url, body: list(options) }));
+    expect(
+      verdict(["October 2016 Minutes", "Sept 10, 2026 Mtg Agenda", "8/20/26 Board Minutes"]),
+    ).toEqual({ verdict: "confirmed", reason: "body_match" });
+    const none = { verdict: "rejected", reason: "no_category_content" };
+    // A filter's choices carry no date, one board's minutes are not the town's, a repeat is one.
+    expect(verdict(["Agendas", "Minutes", "Board Minutes", "Agendas and Minutes"])).toEqual(none);
+    expect(verdict(["2024", "2025", "2026"].map((y) => `Planning Board Minutes ${y}`))).toEqual(
+      none,
+    );
+    expect(verdict(["May 2026 Minutes", "May 2026 Minutes", "May 2026 Minutes"])).toEqual(none);
+    // Only meetings: the same page is not the budget.
+    const budget = checkPage(
+      page({
+        category: "budget_finance",
+        url,
+        body: list(["May 2026 Minutes", "June 2026 Minutes", "July 2026 Minutes"]),
+      }),
+    );
+    expect(budget.verdict).toBe("rejected");
+  });
+
   it("confirms by body mentions, or by address plus a mention", () => {
     const filler = "Residents may find information here about the township. ".repeat(6);
     const body = (text: string) => `<title>Documents</title><h1>Documents</h1><p>${text}</p>`;
