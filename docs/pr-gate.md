@@ -84,13 +84,13 @@ Some files hold public names the screen takes for private people, and cannot car
 `scripts/names-reviewed.json` lists, for each such file, the exact texts we read, with a kind and why
 (`scripts/pr-gate-reviewed.mjs`). A text passes in **the file it was reviewed for** and nowhere else:
 
-| File                                                        | What the texts may be                           |
-| ----------------------------------------------------------- | ----------------------------------------------- |
-| `voter-turnout.json` (the federal survey's row names)       | a place                                         |
-| `libraries.json` (library names, some named after a person) | a library                                       |
-| `essentials-verify-pilot.json` (text of government pages)   | an official, a place, an agency, ordinary words |
-| `city-electric.json` (names of electric utilities)          | a utility                                       |
-| `pensions.json` (names of governments' pension plans)       | a place                                         |
+| File                                                                          | What the texts may be                           |
+| ----------------------------------------------------------------------------- | ----------------------------------------------- |
+| `voter-turnout.json` (the federal survey's row names)                         | a place                                         |
+| `libraries.json` (library names, some named after a person)                   | a library                                       |
+| `essentials-verify-pilot.json` (text of government pages)                     | an official, a place, an agency, ordinary words |
+| `city-electric.json` (names of electric utilities)                            | a utility                                       |
+| `pensions.json`, `census-pensions.json` (names of governments' pension plans) | a place                                         |
 
 - A text passes as a whole string only. An entry marked `inside` may stand in a longer string: the
   gate takes it out and screens the rest again, so an official passes beside the office and in no

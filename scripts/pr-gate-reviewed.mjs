@@ -23,6 +23,7 @@ export const REVIEWED_FILES = {
   ],
   "projects/gap-map/workers/api/src/data/city-electric.json": ["utility"],
   "projects/gap-map/workers/api/src/data/pensions.json": ["place"],
+  "projects/gap-map/workers/api/src/data/census-pensions.json": ["place"],
 };
 
 /** The list by file; throws on a file or an entry that does not say what it is and why. */

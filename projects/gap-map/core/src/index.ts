@@ -1763,6 +1763,37 @@ export type {
   PensionStateCode,
   PensionYear,
 } from "./pensions.js";
+// How local pension money is invested (scripts/load-census-pensions.mjs).
+export {
+  CENSUS_PENSIONS,
+  CENSUS_PENSIONS_MAX_BYTES,
+  CENSUS_PENSIONS_ROWS_BUILD,
+  CENSUS_PENSIONS_ROWS_SOURCE,
+  CENSUS_PENSIONS_SOURCE,
+  INVESTMENT_ITEMS,
+  governmentWords,
+  investmentFacts,
+  investmentYear,
+  mergedYears,
+  planKind,
+  planWords,
+  withoutEmptyLines,
+  isFullCount,
+  namedOwner,
+  otherOwner,
+  planListRow,
+  reportedValue,
+  surveyPlans,
+} from "./census-pensions.js";
+export type {
+  CensusPensionBundle,
+  InvestmentFacts,
+  InvestmentPlan,
+  InvestmentTotal,
+  InvestmentYear,
+  PensionItem,
+  SurveyPlan,
+} from "./census-pensions.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,

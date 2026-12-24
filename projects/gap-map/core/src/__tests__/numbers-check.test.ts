@@ -23,6 +23,7 @@ import type { GrantTotals } from "../federal-grants.js";
 import type { StoredElectric } from "../city-electric.js";
 import type { StoredHud } from "../hud-allocations.js";
 import type { StoredLibrary } from "../libraries.js";
+import type { CensusPensionBundle, InvestmentYear } from "../census-pensions.js";
 import type { PensionBundle } from "../pensions.js";
 import type { PropertyTaxBundle } from "../property-tax.js";
 import type { TurnoutTuple } from "../voter-turnout.js";
@@ -207,6 +208,34 @@ const FILES: BundledFiles = {
         String(151_000 + i),
         ["CT", [2023, [["Town Plan", 90_000 + i * 100, 40_000 + i, null]]]],
       ]),
+    ),
+  },
+  census_pensions: {
+    source: "census_aspp",
+    files: [
+      {
+        filename: "u.dsv",
+        source_url: "https://example.gov/u",
+        fetched_at: "2026-12-24T05:00:00Z",
+        sha256: "0",
+      },
+    ],
+    latest: 2025,
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, CensusPensionBundle["governments"][string]] => {
+        const plan = (name: string, other: 0 | 1, assumed: number | null) => ({
+          name,
+          other,
+          years: [[2025, 90_000 + i, 10_000, 80_000 + i, 6.1, 512, assumed]] as [InvestmentYear],
+        });
+        const kinds = [
+          [plan("Town Plan", 0, 7)],
+          [plan("Town Plan", 0, null)],
+          [plan("Town Plan", 0, 7), plan("Police Plan", 0, 7)],
+          [plan("Town Hospital Plan", 1, 7)],
+        ];
+        return [String(151_000 + i), { plans: kinds[i % 4]! }];
+      }),
     ),
   },
   libraries: {

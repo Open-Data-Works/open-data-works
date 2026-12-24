@@ -74,3 +74,39 @@ export function serverPace({
   const stopped = async (host) => (refusals[await serverOf(host)] ?? []).length >= SERVER_REFUSALS;
   return { serverOf, turn, refused, stopped, refusals };
 }
+
+/**
+ * Hands out `items` in order, one of a server's at a time: a second one would only wait, and use up
+ * its own time limit. `next()` gives {item, host, done}, or null at the end; call `done()` after
+ * reading it. `hostOf(item)` is null when the item has no address.
+ */
+export async function serverQueue(items, hostOf, pace) {
+  const waiting = items.map((item) => ({ item, host: hostOf(item) }));
+  // Ten names are looked up at a time: the name server refuses a burst.
+  for (let i = 0; i < waiting.length; i += 10)
+    await Promise.all(
+      waiting.slice(i, i + 10).map(async (w) => {
+        w.server = w.host === null ? w : await pace.serverOf(w.host);
+      }),
+    );
+  const busy = new Set();
+  let freed = [];
+  const next = async () => {
+    while (waiting.length > 0) {
+      const i = waiting.findIndex((w) => !busy.has(w.server));
+      if (i >= 0) {
+        const [{ item, host, server }] = waiting.splice(i, 1);
+        busy.add(server);
+        const done = () => {
+          busy.delete(server);
+          freed.forEach((wake) => wake());
+          freed = [];
+        };
+        return { item, host, done };
+      }
+      await new Promise((wake) => freed.push(wake));
+    }
+    return null;
+  };
+  return { next };
+}
