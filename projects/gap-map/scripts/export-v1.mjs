@@ -49,6 +49,7 @@ import {
   V1_TABLES,
   V1ExportError,
   estimateCsvBytes,
+  refuseOwnMasks,
   shapeMeetingPageRows,
   v1CsvHeader,
   v1CsvLines,
@@ -250,6 +251,7 @@ async function exportTable(table) {
   const ids = new Set(rows.map((r) => unique.map((c) => r[c]).join("\u0000")));
   if (ids.size !== rows.length)
     throw new V1ExportError(`${table.name}: duplicate ${unique.join("+")}`);
+  refuseOwnMasks(table.name, table.columns[0].name, rows);
 
   const csv = Buffer.from(v1CsvHeader(table) + v1CsvLines(table, rows), "utf8");
   const parquet = parquetOf(table, rows);
