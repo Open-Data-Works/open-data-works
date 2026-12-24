@@ -31,7 +31,7 @@ const content = readFileSync(new URL(`../${TOPICS_FILE}`, import.meta.url), "utf
 const topics = topicsByLine(content);
 const left = new Set();
 content.split("\n").forEach((line, n) => {
-  for (const s of nameCandidates(line)) {
+  for (const s of nameCandidates(line, TOPICS_FILE)) {
     const r = screenTitle(s);
     if (!r.flagged) continue;
     for (const x of flaggedSpans(s, r.masked) ?? ["(cannot be lined up)"])

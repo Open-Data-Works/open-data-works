@@ -93,6 +93,40 @@ test("names: only in test, fixture and data files, and only in quoted strings or
   assert.deepEqual(nameCandidates('x("one"); y("two words here")'), ["two words here"]);
 });
 
+test("no quote before a name hides it: short and empty strings, apostrophes, escapes", () => {
+  const n = "Appeal of Gerald Voss"; // pr-gate: allow synthetic
+  for (const line of [
+    `{"1": "${n}"}`,
+    `{ id: "a", key: "", title: "${n}" },`,
+    `["x", 'y', '${n}']`,
+    `it's '${n}'`,
+    `"it's", "${n}"`,
+    `'say "${n}" now'`,
+    `x = "a \\"b\\" c"; y = "${n}";`,
+    "f('a', `" + n + "`)",
+  ])
+    assert.deepEqual(rules("core/src/__tests__/a.test.ts", line), ["name"], line);
+  assert.deepEqual(rules("data/a.sql", `INSERT INTO t VALUES (1, 'O''Hare', '${n}');`), ["name"]);
+  assert.ok(
+    nameCandidates("VALUES ('The O''Hare lease')", "a.sql").includes("The O\u2019Hare lease"),
+  );
+});
+
+test("a CSV row is read cell by cell, whatever else the row holds", () => {
+  const n = "Appeal of Gerald Voss"; // pr-gate: allow synthetic
+  for (const row of [
+    `1,${n},https://example.com/a?b=1`,
+    `1,no:2;yes:3,${n}`,
+    `1,"a ""b"" c",${n}`,
+    `1,"The ""big"" plan, ${n}"`,
+    `${n},1\r`,
+  ])
+    assert.deepEqual(rules("data/rows.csv", row), ["name"], row);
+  assert.deepEqual(rules("data/rows.tsv", `1\ta;b\t${n}`), ["name"]);
+  assert.ok(nameCandidates('1,"The ""big"" plan, now"', "a.csv").includes('The "big" plan, now'));
+  assert.deepEqual(nameCandidates('1,,x,"",three', "a.csv"), []);
+});
+
 test("the allow marker skips one line, and lockfiles are not read", () => {
   const line = `const t = "Appeal of Gerald Voss"; // pr-gate: allow synthetic`;
   assert.deepEqual(rules("core/src/__tests__/a.test.ts", line), []);
