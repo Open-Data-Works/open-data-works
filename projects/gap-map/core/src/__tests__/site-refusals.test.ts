@@ -760,10 +760,11 @@ describe("a refusal that was our own misreading", () => {
       status?: number,
       reader: "worker" | "outside" = "outside",
       wallKey: string | null = kept.page === undefined ? null : KEY,
+      byHeader = false,
     ) =>
       noteSiteAnswer(db, {
         ...{ url: URL_, reader, refused: true, at, status },
-        wallKey,
+        ...{ wallKey, byHeader },
       });
     await note(AT, kept.status);
     const rows = () =>
@@ -805,6 +806,16 @@ describe("a refusal that was our own misreading", () => {
     expect(await t.fix({ page })).toMatchObject({ ok: false });
     expect(await t.fix()).toMatchObject({ ok: true, proof: KEY });
     expect(await (await setup({ status: 200, page: WALL })).fix()).toMatchObject({ ok: false });
+  });
+
+  it("never lifts a challenge that a firewall's header named, whatever its page", async () => {
+    const t = await setup({ status: 200, page: LOGIN });
+    await t.note("2026-12-24T08:16:50.000Z", 200, "outside", null, true);
+    expect(t.rows()).toHaveLength(2);
+    expect(await t.fix()).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("header") as string,
+    });
   });
 
   it("keeps to what the link check calls a challenge too", async () => {

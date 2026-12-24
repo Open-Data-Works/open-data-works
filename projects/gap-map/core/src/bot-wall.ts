@@ -25,7 +25,7 @@ const SMALL_CHALLENGE_RE = /captcha/i;
 const EMPTY_SCRIPT_RE = /<script\b[^<>]*>\s*<\/script>/gi;
 const RECAPTCHA_SRC_RE =
   /\ssrc\s*=\s*["']?(?:https?:)?\/\/www\.(?:google|recaptcha)\.(?:com|net)\/recaptcha\/api\.js/i;
-const withoutRecaptchaLoader = (html: string): string =>
+export const withoutRecaptchaLoader = (html: string): string =>
   html.replace(EMPTY_SCRIPT_RE, (tag) => (RECAPTCHA_SRC_RE.test(tag) ? "" : tag));
 const SMALL_PAGE_CHARS = 10_000;
 

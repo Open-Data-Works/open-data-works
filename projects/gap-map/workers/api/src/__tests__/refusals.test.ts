@@ -93,9 +93,15 @@ describe("a refusal's page, and POST /admin/sites/misread-refusal", () => {
     const e = withBucket();
     const send = (more: object) =>
       post("/admin/sites/refused", { url: "https://a.example/x", ...more }, e.env);
-    for (const bad of [{ status: "200" }, { status: 0 }, { status: 200, body: 5 }])
-      expect((await send(bad)).status).toBe(400);
+    const no = [
+      { status: "200" },
+      { status: 0 },
+      { status: 200, body: 5 },
+      { challenge_header: 1 },
+    ];
+    for (const bad of no) expect((await send(bad)).status).toBe(400);
     await send({ status: 403, body: "<p>no</p>" });
+    await send({ status: 200, body: "<p>Welcome</p>", challenge_header: true });
     expect(e.kept).toEqual([]);
     await send({ status: 200, body: "<p>captcha</p>" });
     expect(e.kept).toEqual([expect.stringMatching(/^site-refusals\/a\.example\/\d{8}T\d{6}Z-/)]);

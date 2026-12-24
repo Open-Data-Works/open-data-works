@@ -53,7 +53,7 @@ export async function refusingSites(args, { governmentIds = [], urls = null } = 
     for (const s of got.sites) sites.add(s);
     i += MAX_REFUSING_GOVERNMENTS;
   } while (i < ids.length);
-  whenRefused((url, { status, body }) => {
+  whenRefused((url, { status, body, wafAction }) => {
     const site = siteHostOf(url);
     // On that host each client answers for itself (lib/platform-refusal.mjs clientRefusals).
     if (site === null || site === SHARED_API_HOST || sites.has(site)) return;
@@ -62,8 +62,10 @@ export async function refusingSites(args, { governmentIds = [], urls = null } = 
     process.stderr.write(
       `refused by ${site}${status ? ` (HTTP ${status})` : ""}: to be written down, dry run or not; none of our readers asks it for ${REFUSAL_RETRY_DAYS} days\n`,
     );
-    const page =
-      status && !isRefusalStatus(status) && body
+    // A challenge named by its header may show a harmless page: sent without it, as what it is.
+    const page = wafAction
+      ? { challenge_header: true }
+      : status && !isRefusalStatus(status) && body
         ? { body: String(body).slice(0, MAX_REFUSAL_PAGE_CHARS) }
         : {};
     sending.push(

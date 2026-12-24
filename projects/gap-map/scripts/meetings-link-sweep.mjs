@@ -407,11 +407,11 @@ await Promise.all(
           await pace.refused(hostname);
           metRefusal(
             seen.finalUrl ?? url,
-            // A challenge named by its header may show a harmless page: noted without one, so that
-            // the page is never taken as proof of a misreading.
-            seen.wafAction
-              ? {}
-              : (seen.robotsPage ?? { status: seen.httpStatus, body: seen.bodyStart }),
+            seen.robotsPage ?? {
+              status: seen.httpStatus,
+              body: seen.bodyStart,
+              wafAction: seen.wafAction,
+            },
           );
         }
       }
