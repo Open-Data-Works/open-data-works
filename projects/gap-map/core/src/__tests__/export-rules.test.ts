@@ -14,6 +14,7 @@ import {
 } from "../nightly-fingerprint.js";
 import { V1_TABLES } from "../release-v1.js";
 import { SCREEN_MODE } from "../screen-mode.js";
+import { WEBSITE_CHECKS } from "../website-check.js";
 import { sha256Hex } from "../sources.js";
 import { ACTIONS, OUTCOMES, exported, seeded } from "./export-seed.js";
 import lock from "./export-rules.lock.json";
@@ -52,7 +53,11 @@ describe("a changed export rule changes its pack's rule version", () => {
   it("seeds both sides of the gates, so a gate change shows", async () => {
     const db = await seeded();
     const count = async (t: string) => (await exported(db, t)).rows.length;
-    expect(await count("governments")).toBe(5);
+    const governments = (await exported(db, "governments")).rows as Record<string, unknown>[];
+    expect(governments).toHaveLength(9);
+    expect(new Set(governments.map((r) => r["website_check"]).filter((c) => c !== null))).toEqual(
+      new Set(WEBSITE_CHECKS),
+    );
     expect(await count("meetings")).toBe(9);
     expect(await count("meeting_pages")).toBe(2); // one read, one not opened
     expect(await count("agenda_items")).toBe(OUTCOMES.length * ACTIONS.length + 22);

@@ -1,8 +1,8 @@
 {
   "directory": {
-    "rules": "export_rules=1 meeting_platform_rule=1",
+    "rules": "export_rules=2 meeting_platform_rule=1",
     "tables": {
-      "governments": "092171bdc7d0c8be"
+      "governments": "1b1393e8241f0eb1"
     }
   },
   "meetings_names": {

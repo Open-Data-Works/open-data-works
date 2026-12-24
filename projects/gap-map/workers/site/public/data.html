@@ -270,6 +270,14 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
         <h3 id="file-changes">Changes to the files</h3>
         <ul class="ol">
           <li>
+            <b>December 25, 2026, Directory.</b> A new last column, <code>website_check</code>, says
+            what the check behind <code>website_last_verified</code> did. <code>page_read</code>: we
+            read the page. <code>site_blocks</code>: the site blocks automated visits.
+            <code>not_opened</code>: the site did not open for us. <code>kept_unread</code>: an
+            earlier check accepted it, and a later one could not read the page.
+            <code>read_blocks</code>: a check read the page, and the site blocks automated visits.
+          </li>
+          <li>
             <b>December 25, 2026, Meetings.</b> The agenda items file starts to hold items read from
             AgendaCenter agenda PDFs, with more added over the following days. Their
             <code>agenda_check</code> is <code>read_from_pdf</code>: these are the items we could
@@ -302,7 +310,7 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
             link. Some attachments have a name and no link, because the platform gives none.
           </li>
           <li>
-            <b>December 24, 2026, Directory.</b> A new last column, <code>meetings_platform</code>,
+            <b>December 24, 2026, Directory.</b> A new column, <code>meetings_platform</code>,
             names the platform a government's meetings are posted on, when it is one in the
             <a href="#meeting-platforms">table above</a>. It is not filled in for BoardDocs or HeyGov, so
             an empty value does not mean a government is on no platform.
