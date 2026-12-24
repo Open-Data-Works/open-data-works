@@ -20,6 +20,7 @@ import {
 } from "../numbers-check.js";
 import type { PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
+import type { TurnoutTuple } from "../voter-turnout.js";
 import type { BridgeTotals } from "../nbi.js";
 import { DRAFT_SECTION_IDS, type BundledFiles } from "../profile-section.js";
 import { migratedD1 } from "./sqlite-d1.js";
@@ -108,6 +109,25 @@ const FILES: BundledFiles = {
       ]),
     ),
     in_parts: Array.from({ length: 13 }, (_, i) => String(150_000 + i * 21)),
+  },
+  turnout: {
+    source: "eac_eavs",
+    source_url: "https://example.gov/eac_eavs",
+    election: "2024-11-05",
+    fetched_at: "2026-12-23T23:05:00Z",
+    files: [],
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, TurnoutTuple] => [
+        String(150_000 + i * 7),
+        [600 + i, 800 + i, 700, 100 + i, "blank", i % 3 ? ["X"] : ["X 01", "X 02"]],
+      ]),
+    ),
+    combined: {},
+    notes: {},
+    inside: {},
+    merged: {},
+    voted_2020: {},
+    held: { "150007": ["voted"] },
   },
   wastewater: {
     source: "epa_npdes",
@@ -302,7 +322,8 @@ describe("the draw", () => {
     for (const d of NUMBER_DATASETS)
       for (const s of NUMBER_CHECKS[d.id]!.strata) {
         if (d.id === "opioid" && s.id !== "MN") continue; // only Minnesota rows are seeded
-        if (s.id === "merged city and county") continue; // a fixed list; none is seeded
+        // Fixed lists of real governments; none is seeded.
+        if (["merged city and county", "own election board"].includes(s.id)) continue;
         expect(
           sample.some((r) => r.dataset === d.id && r.stratum === s.id),
           `${d.id}: ${s.id}`,
