@@ -1262,7 +1262,7 @@ chief's go-ahead and a hand check per the rule.
    agenda. Items a later successful read no longer lists are marked, never deleted (migration 0025: `superseded_at`, `superseded_reason` `not_listed`, `superseded_snapshot_id` = the read's snapshot); an item listed again is unmarked; a read listing nothing marks nothing. Every reader (status, any export) skips marked rows. After a parser fix, re-read the affected meetings (without `--pending`) so old rows get marked.
 4. **Outcomes and votes.** Legistar `EventItemPassedFlag` 1 → `passed` unless the action puts the item off (`isDeferralAction`: held, hold, tabled, continued, referred, ... → none; Milwaukee's flag-1 "HELD TO CALL OF THE CHAIR"), 0 → `failed`; with no flag, the action text decides (`outcomeFromAction`: "approved on the Consent Calendar" → `passed`, "denied" → `failed`; tabled, referred, withdrawn, received and filed → none; `outcome_raw` = `action: ...`; the roll-call pass skips these, Legistar recorded no vote on them); CivicClerk's
    minutes motions: `passFail` 1 → `passed`, any other non-zero → `other` (its meaning is not
-   verified); a consent motion on a section ("Approve Consent Agenda Items 4A through 4J") gives every item under it without a motion of its own that result and those named votes (other section motions, "Close the public hearing", are not passed down); eScribe's agenda view records none. **An outcome is the motion's, not the item's**: a passed motion to deny is stored `passed`. Never print it alone: use `outcomeSentence`, or `outcomeReading` before saying an item passed (`core/src/agenda-outcome.ts`; measured in `docs/audits/agenda-outcome-2026-12-23/`). Votes: `AGENDA_VOTE_VALUES` from the platform's
+   verified); a consent motion on a section ("Approve Consent Agenda Items 4A through 4J") gives every item under it without a motion of its own that result and those named votes (other section motions, "Close the public hearing", are not passed down; with several motions, or one that leaves items out, an item takes those that name it, else the one on the whole section, else none; a motion counts only when all its words are read, so a wording not known gives no result: add it, with a test, to `core/src/consent-motions.ts`); eScribe's agenda view records none. **An outcome is the motion's, not the item's**: a passed motion to deny is stored `passed`. Never print it alone: use `outcomeSentence`, or `outcomeReading` before saying an item passed (`core/src/agenda-outcome.ts`; measured in `docs/audits/agenda-outcome-2026-12-23/`). Votes: `AGENDA_VOTE_VALUES` from the platform's
    value (`vote_raw` keeps it); CivicClerk lists names per motion (`motion_seq`); a re-read replaces an item's CivicClerk votes
    (corrected minutes), and a Legistar roll-call post replaces that item's roll call (an empty one never erases it).
 
@@ -1320,7 +1320,7 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    re-read the platform for it. Measure first: replay stored answers old vs new parser (`GET
    /admin/agenda-items/snapshot/:id` returns one stored answer) and hand-read a random sample of
    the changes, counting per tenant the rows whose section is lost or moved. Then `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-reshape.mjs
-   [--platform legistar|civicclerk] [--samples FILE] [--keep-dropped] [--kept-ids FILE]` (dry run: meetings and rows that would change, sample rows) and with
+   [--platform legistar|civicclerk] [--samples FILE] [--keep-dropped] [--kept-ids FILE] [--ids FILE]` (dry run: meetings and rows that would change, sample rows) and with
    `--apply --gate FILE`. **The gate (every reshape):** the dry run returns every row whose section
    is lost, moved or gained and every row dropped or listed, prints them per tenant, and with `--gate FILE` writes them with a seeded
    sample of each kind (`RESHAPE_GATE` in `core/src/reshape-gate.ts`: 30 a kind, or all when fewer,
@@ -1331,6 +1331,8 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    at least 95% right, and stores it in R2 (`gates/agenda-reshape/<sha256>.json`). The write itself is
    gated: `dry_run: false` needs that `gate_id`, and a meeting with any section change, dropped or
    listed row the gate does not hold, row by row, is not written (409: dry-run and judge again).
+   `--ids FILE` (one meeting id a line) limits a run to those meetings: the gate keeps the list, and an apply
+   without the same list is refused.
    `flow_runs.detail.gate` names the gate of every reshaped meeting. Not gated: a row that changes
    only its number, title, tags or files. One wrong pattern in one tenant is a parser
    bug even when the gate passes: fix it and dry-run again. The reason: on 2026-12-21 a reshape took
@@ -1365,7 +1367,8 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    `platform_refusal`, subject the platform; no source gets a failure, a hold or a mark for it, and
    their pages keep their honest last-read date. A client's own refusal is recorded only once the
    platform has answered another client after it. A 401 or 403 on a vendor host's robots.txt is a
-   refusal too; for Legistar and AgendaCenter it is still read as "no rules", and each run prints how
+   refusal too; for Legistar and AgendaCenter it is still read as "no rules" (but `agenda-items-load.mjs` leaves such
+   an AgendaCenter site alone: `robots_refused`), and each run prints how
    robots.txt answered per platform and names the hosts that refused it but served the page. A meeting that keeps failing, or
    that CivicClerk keeps listing with no agenda (`no_agenda`) or not at all (`not_listed`; both logged with status `no_agenda`, not as failures), is
    asked for again after 1, 2, 4, 8, then 16 days (`--backoff`). `--count` lists what is due and
@@ -1486,7 +1489,7 @@ projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] 
     meeting. Nothing compares a new or re-read meeting by itself, so its items stay
     `not_checked`, and an unedited template among them is published, until the cross-check runs. `GET /admin/agenda-items/status?part=crosscheck`
     reports verdict counts and publishable items by platform under `crosscheck`. After a
-    CivicClerk re-read, run the cross-check again (pending picks up the changed trees). Publishing
+    CivicClerk re-read or reshape, run the cross-check again (pending picks up the changed trees). Publishing
     itself is the principal's decision.
 
 ## What not to do

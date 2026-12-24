@@ -244,6 +244,73 @@ describe(
   },
 );
 
+describe("agenda-items-load.mjs: an AgendaCenter site that refuses its robots.txt", () => {
+  it.each([
+    [403, "Forbidden", 1],
+    [200, "<html><title>Just a moment...</title>challenge-platform</html>", 1],
+    [404, "<html>Not found</html>", 3],
+  ])(
+    "robots.txt answers %i: %s",
+    async (status, answer, requests) => {
+      const seen: string[] = [];
+      const posted: { failure?: string }[] = [];
+      const site = createServer((req, res) => {
+        seen.push(req.url!);
+        res.writeHead(req.url === "/robots.txt" ? status : 404, { "content-type": "text/html" });
+        res.end(req.url === "/robots.txt" ? answer : "");
+      });
+      await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+      const origin = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+      const api = createServer((req, res) => {
+        if (answersRunMarker(req, res)) return;
+        let body = "";
+        req.on("data", (d: Buffer) => (body += d.toString()));
+        req.on("end", () => {
+          res.setHeader("content-type", "application/json");
+          if (req.method === "POST") posted.push(JSON.parse(body) as (typeof posted)[number]);
+          const items = [1, 2].map((id) => ({
+            meetingId: id,
+            governmentId: "1",
+            platform: "agendacenter",
+            tenant: origin,
+            vendorEventId: String(id),
+            meetingDate: "2026-12-01",
+            agendaUrl: `${origin}/AgendaCenter/${id}`,
+            itemsLoadedAt: null,
+          }));
+          res.end(JSON.stringify(req.method === "POST" ? {} : { items, next_after_id: null }));
+        });
+      });
+      await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+      try {
+        const r = await runNode(
+          [
+            join(SCRIPTS, "agenda-items-load.mjs"),
+            ...["--api", `http://127.0.0.1:${(api.address() as AddressInfo).port}`],
+            ...["--platform", "agendacenter"],
+          ],
+          TREE,
+          { ADMIN_SECRET: "test" },
+        );
+        // Its robots.txt is asked for once, and none of its agendas when it was refused.
+        expect(seen, r.stderr).toHaveLength(requests);
+        const failure = requests === 1 ? "robots_refused" : "http_404";
+        expect(posted.map((p) => p.failure)).toEqual([failure, failure]);
+        expect(r.stdout).toContain(`"${failure}":2`);
+        // One site's answer: the platform is not stopped for the others.
+        expect(r.stdout).not.toContain("PROBLEM");
+        expect(r.code, r.stderr).toBe(0);
+      } finally {
+        for (const s of [site, api]) {
+          s.closeAllConnections();
+          s.close();
+        }
+      }
+    },
+    60_000,
+  );
+});
+
 describe("agenda-items-load.mjs resume options (matcher-v2)", { timeout: 30_000 }, () => {
   let api: Server;
   let port = 0;

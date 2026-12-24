@@ -70,6 +70,7 @@ import {
   allowed,
   isWall,
   parseRobots,
+  robotsAnswer,
   sleep,
   MAX_CRAWL_DELAY_MS,
   MIN_DELAY_MS,
@@ -315,7 +316,12 @@ async function robotsFor(origin, p) {
     // Asked again next time, but counted as the refusal it is.
     const refused = robotsRefusal(p, r, origin);
     if (refused) return refused;
-    if (r.status >= 500) {
+    // An AgendaCenter site that refuses its robots.txt (401, 403, a challenge) told us no rules, not
+    // that there are none: nothing else is asked there (the chief, 2026-12-23, until one rule holds
+    // for every reader). A site's own answer: it says nothing about the other sites.
+    if (p === "agendacenter" && ([401, 403].includes(r.status) || robotsAnswer(r) === "wall")) {
+      robotsByHost.set(origin, { refused: true });
+    } else if (r.status >= 500) {
       robotsByHost.set(origin, { unreachable: true, until: Date.now() + 300_000 });
     } else {
       const text = r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? r.body : "";
@@ -372,6 +378,7 @@ async function askOnce(p, req, accept, binary, isLeftAlone) {
   const robots = await robotsFor(origin, p);
   if (!robots) return { failure: "no_answer" };
   if (robots.robotsRefused) return robots;
+  if (robots.refused) return { failure: "robots_refused" };
   if (robots.unreachable) return { failure: "robots_unreachable" };
   if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
   if (!allowed(robots, req.url)) return { failure: "robots" };

@@ -4811,7 +4811,11 @@ async function applyReshape(
   bucket: R2Bucket,
   opts: Omit<Parameters<typeof reshapeAgendaItems>[2], "dryRun" | "gate">,
 ) {
-  const run = { platform: opts.platform ?? "legistar", keepDropped: opts.keepDropped === true };
+  const run = {
+    platform: opts.platform ?? "legistar",
+    keepDropped: opts.keepDropped === true,
+    meetingIds: opts.meetingIds ?? null,
+  };
   const dry = await reshapeAgendaItems(db, bucket, {
     ...opts,
     afterId: 0,
@@ -5143,6 +5147,81 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
          WHERE method = 'reshape' AND json_extract(detail, '$.gate') = 'gate-1'`,
       ),
     ).toBe(1);
+  });
+
+  it("limited to a list of meetings, reads and writes no other", async () => {
+    const t = await spoiled();
+    // Two more meetings that would change in the same way.
+    const copy = (table: string, set: Record<string, string>, where: string) => {
+      const cols = (t.sqlite.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[])
+        .map((c) => c.name)
+        .filter((c) => c !== "id" || table === "meetings");
+      t.sqlite.exec(
+        `INSERT INTO ${table} (${cols.join(", ")})
+         SELECT ${cols.map((c) => set[c] ?? c).join(", ")} FROM ${table} WHERE ${where}`,
+      );
+    };
+    for (const id of [101, 102]) {
+      copy("meetings", { id: String(id), vendor_event_id: `'copy-${id}'` }, "id = 10");
+      copy("agenda_items", { meeting_id: String(id) }, "meeting_id = 10");
+      copy(
+        "flow_runs",
+        { subject_id: `'meeting:${id}'` },
+        "subject_id = 'meeting:10' AND method = 'items'",
+      );
+    }
+    const all = (meeting: number) =>
+      t.sqlite.prepare(`SELECT * FROM agenda_items WHERE meeting_id = ? ORDER BY id`).all(meeting);
+    const page = { afterId: 0, limit: 25, platform: "legistar" } as const;
+    const whole = await reshapeAgendaItems(t.db, t.b.r2, { ...page, dryRun: true });
+    expect(whole).toMatchObject({ limitedTo: null, meetingsChanged: 3 });
+    const before = { 10: all(10), 101: all(101), 102: all(102) };
+
+    const meetingIds = [101];
+    const dry = await reshapeAgendaItems(t.db, t.b.r2, { ...page, meetingIds, dryRun: true });
+    expect(dry).toMatchObject({ limitedTo: 1, scanned: 1, meetingsChanged: 1, nextAfterId: null });
+    expect(new Set(dry.sectionChanges.map((c) => c.meetingId))).toEqual(new Set([101]));
+    // Page by page, past the unlisted meeting between them.
+    const seen = [];
+    for (let afterId: number | null = 0; afterId !== null; ) {
+      const r = await reshapeAgendaItems(t.db, t.b.r2, {
+        ...page,
+        afterId,
+        limit: 1,
+        meetingIds: [10, 102],
+        dryRun: true,
+      });
+      seen.push(...new Set(r.sectionChanges.map((c) => c.meetingId)));
+      afterId = r.nextAfterId;
+    }
+    expect(seen).toEqual([10, 102]);
+    const run = { platform: "legistar", keepDropped: false, meetingIds };
+    const g = reshapeGateOf({ ...run, complete: true, seed: 1, rows: dry.sectionChanges });
+    const gate = passGate(
+      "gate-ids",
+      { ...g, sample: g.sample.map((x) => ({ ...x, verdict: "right" })) },
+      run,
+    );
+    if ("problem" in gate) throw new Error(gate.problem);
+    // Its gate opens no other meeting, whether the list is left out or another.
+    for (const other of [undefined, null, [102], [101, 102]])
+      await expect(
+        reshapeAgendaItems(t.db, t.b.r2, { ...page, meetingIds: other, dryRun: false, gate }),
+      ).rejects.toThrow(/limited to other meetings/);
+    expect({ 10: all(10), 101: all(101), 102: all(102) }).toEqual(before);
+
+    const done = await reshapeAgendaItems(t.db, t.b.r2, {
+      ...page,
+      meetingIds,
+      dryRun: false,
+      gate,
+    });
+    expect(done).toMatchObject({ meetingsChanged: 1, refused: null });
+    expect(all(101)).not.toEqual(before[101]);
+    expect({ 10: all(10), 102: all(102) }).toEqual({ 10: before[10], 102: before[102] });
+    expect(
+      t.sqlite.prepare(`SELECT subject_id FROM flow_runs WHERE method = 'reshape'`).all(),
+    ).toEqual([{ subject_id: "meeting:101" }]);
   });
 
   it("dry run: reports what today's parse changes and writes nothing", async () => {
@@ -5701,6 +5780,58 @@ describe("agenda-items audit 2026-12 (review fixes)", () => {
 // to the fields the parser reads: Bristol CT meeting 66611 (snapshot 139005), Clovis CA meeting
 // 380673 (snapshot 125811), Coral Gables FL Legistar events 5061 (snapshot 115585) and the Board of
 // Adjustment's (snapshot 115499).
+describe("the order of a CivicClerk agenda", () => {
+  const row = (id: number, sortOrder: number | null, number: string, kids?: unknown[]) => ({
+    id,
+    sortOrder,
+    agendaObjectItemOutlineNumber: number,
+    agendaObjectItemName: `Row ${id}`,
+    ...(kids ? { isSection: true, childItems: kids } : { agendaObjectItemNumber: `F-${id}` }),
+  });
+  const order = (items: unknown[]) =>
+    parseCivicClerkAgenda(JSON.stringify({ items })).items.map((i) => [i.vendorItemId, i.sequence]);
+
+  it("numbers the items by their place when sortOrder starts again under each heading", () => {
+    const items = [
+      row(1, 1, "1.", [row(11, 7, "A."), row(12, 9, "B.")]),
+      row(2, 2, "2.", [row(21, 1, "A."), row(22, 2, "B.")]),
+    ];
+    expect(order(items)).toEqual([
+      ["11", 1],
+      ["12", 2],
+      ["21", 3],
+      ["22", 4],
+    ]);
+  });
+
+  it("does so when two rows share a sortOrder or one has none", () => {
+    const of = (...s: (number | null)[]) =>
+      order([
+        row(
+          1,
+          1,
+          "1.",
+          s.map((v, i) => row(11 + i, v, `${i + 1}.`)),
+        ),
+      ]).map((x) => x[1]);
+    expect(of(4, 4, 6)).toEqual([1, 2, 3]);
+    expect(of(4, null, 6)).toEqual([1, 2, 3]);
+    expect(of(null, 5, 6)).toEqual([1, 2, 3]);
+  });
+
+  it("keeps a sortOrder that already follows the agenda", () => {
+    const items = [
+      row(1, 1, "1.", [row(11, 2, "A."), row(12, 5, "B.")]),
+      row(2, 6, "2.", [row(21, 7, "A.")]),
+    ];
+    expect(order(items)).toEqual([
+      ["11", 2],
+      ["12", 5],
+      ["21", 7],
+    ]);
+  });
+});
+
 describe("lettered lines folded into one CivicClerk row (tasks/odw-agenda-lettered-lines)", () => {
   const BRISTOL = fixture("civicclerk-bristol-meeting.json");
   const CLOVIS = fixture("civicclerk-clovis-meeting.json");
@@ -5725,9 +5856,10 @@ describe("lettered lines folded into one CivicClerk row (tasks/odw-agenda-letter
     expect(byNumber(p, "8.hh")!.title).toBe(
       "Resolution Authorizing the Issuance of Bonds or Notes in the Aggregate Amount of $1,600,000 to Finance the Appropriation for the Replacement of the Field Street Culvert",
     );
+    // The lines follow their row, before the next one.
+    expect(split.map((i) => i.sequence)).toEqual(LETTERS.map((_, k) => c.sequence! + 1 + k));
     for (const s of split) {
       expect(s.section).toBe(c.section);
-      expect(s.sequence).toBe(c.sequence);
       expect([s.matterFile, s.attachments, s.votes, s.outcome]).toEqual([null, [], [], null]);
     }
     // Every other row parses as before.

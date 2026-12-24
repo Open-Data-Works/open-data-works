@@ -1169,7 +1169,7 @@ describe("parseAgendaPdfLines: rules", () => {
           L(672 - i * 42, 108, `${t.toUpperCase()}.PDF`),
         ],
       );
-    for (const own of ["11.09.2026 City Council Agenda", "Agenda"]) {
+    for (const own of ["11.09.2026 City Council Agenda", "Agenda", "TC_AGENDA-10272026.W"]) {
       expect(() => parseAgendaPdfLines(outline(own))).toThrow("a list of documents");
     }
     for (const act of [

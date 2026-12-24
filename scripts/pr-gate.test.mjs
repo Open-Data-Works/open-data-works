@@ -11,6 +11,7 @@ import {
   scanAdded,
 } from "./pr-gate.mjs";
 import { reviewedKeys, topicNameKey, topicWaiver, TOPICS_FILE } from "./pr-gate-topics.mjs";
+import { reviewedPlaces, turnoutWaiver, TURNOUT_FILE } from "./pr-gate-turnout.mjs";
 
 // A stand-in for core's screenTitle: flags a title naming "Gerald Voss". // pr-gate: allow synthetic
 const screen = (s) => ({ flagged: /Gerald Voss/.test(s) });
@@ -190,4 +191,37 @@ test("topic file: an entry says what it is, and never a person", () => {
   assert.throws(() => reviewedKeys(entry(undefined)), /kind must be/);
   const list = JSON.parse(readFileSync(new URL("./topic-names-reviewed.json", import.meta.url), "utf8")); // prettier-ignore
   assert.equal(reviewedKeys(list).size, list.entries.length);
+});
+
+// ── the generated turnout file (pr-gate-turnout.mjs) ────────────────────────────────────────
+const placeList = (text, more = {}) => ({ entries: [{ text, kind: "place", why: "a town", ...more }] }); // prettier-ignore
+const PLACE = "TOWN OF Gerald Voss"; // pr-gate: allow synthetic
+function turnoutScan(name, { file = TURNOUT_FILE, more = "" } = {}) {
+  const isPlace = turnoutWaiver(reviewedPlaces(placeList(PLACE)));
+  const row = `"100001":[2,3,["${name}"]],${more}`;
+  return scanAdded([{ file, line: 1, text: row }], screen, null, isPlace).map((f) => f.rule);
+}
+
+test("turnout file: a reviewed place passes, letter for letter and in that file only", () => {
+  assert.deepEqual(turnoutScan(PLACE), []);
+  assert.deepEqual(turnoutScan(`${PLACE} JR`), ["name"]);
+  assert.deepEqual(turnoutScan(PLACE.slice(8)), ["name"]);
+  assert.deepEqual(turnoutScan(PLACE, { file: "projects/x/src/data/other.json" }), ["name"]);
+});
+
+test("turnout file: anything else flagged still fails, also beside a reviewed place", () => {
+  assert.deepEqual(turnoutScan("CALL Gerald Voss"), ["name"]); // pr-gate: allow synthetic
+  assert.deepEqual(turnoutScan(PLACE, { more: '"100002":["Gerald Voss"]' }), ["name"]); // pr-gate: allow synthetic
+  assert.deepEqual(turnoutScan(PLACE, { more: `"100002":["a@${"city"}.gov"]` }), ["email"]);
+  assert.deepEqual(turnoutScan(PLACE, { more: `"100002":["${"ab12".repeat(8)}"]` }), ["cf_id"]);
+});
+
+test("turnout file: every entry is a place and says why; the list holds the two read so far", () => {
+  assert.throws(() => reviewedPlaces(placeList(PLACE, { why: " " })), /why it is one/);
+  assert.throws(() => reviewedPlaces(placeList(PLACE, { kind: "person" })), /is a place/);
+  const list = JSON.parse(readFileSync(new URL("./turnout-places-reviewed.json", import.meta.url), "utf8")); // prettier-ignore
+  assert.deepEqual(
+    [...reviewedPlaces(list)],
+    ["REED PLT", "TOWN OF ERIN PRAIRIE - ST. CROIX COUNTY"], // pr-gate: allow two places
+  );
 });
