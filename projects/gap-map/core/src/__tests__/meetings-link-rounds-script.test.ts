@@ -23,21 +23,28 @@ import { runNode, scriptRig } from "./script-run.js";
 const { SCRIPTS, answersRunMarker, markers } = scriptRig();
 
 describe("nextLinkRound", () => {
-  const pending = ["a/1", "a/2", "www.a/3", "b/1", "c/1", "b/1"].map((u) => `https://${u}`);
-  it("takes links in order, few of one site, and keeps the order of the rest", () => {
-    expect(nextLinkRound(pending, { size: 3, perHost: 2 })).toEqual({
-      take: ["https://a/1", "https://a/2", "https://b/1"],
-      rest: ["https://www.a/3", "https://c/1"],
+  const urls = (...links: string[]) => links.map((u) => `https://${u}`);
+  const pending = urls("a/1", "a/2", "www.a/3", "b/1", "c/1", "b/1");
+  const asked = new Set(["a", "b", "c"]);
+  const o = { size: 9, perSite: 9, newSites: 2, asked };
+  it("takes one link of each site first, few of one, and keeps the order of the rest", () => {
+    expect(nextLinkRound(pending, { ...o, perSite: 2 })).toEqual({
+      take: urls("a/1", "b/1", "c/1", "a/2"),
+      rest: urls("www.a/3"),
     });
+    expect(nextLinkRound(pending, { ...o, size: 2 }).take).toEqual(urls("a/1", "b/1"));
   });
   it("leaves out the sites another run is asking", () => {
-    const { take, rest } = nextLinkRound(pending, {
-      size: 9,
-      perHost: 9,
-      leaveOut: new Set(["a"]),
-    });
-    expect(take).toEqual(["https://b/1", "https://c/1"]);
+    const { take, rest } = nextLinkRound(pending, { ...o, leaveOut: new Set(["a"]) });
+    expect(take).toEqual(urls("b/1", "c/1"));
     expect(rest).toHaveLength(3);
+  });
+  it("spreads a few sites never asked before over the round, one link each", () => {
+    const more = [...urls("n/1", "n/2", "m/1", "o/1"), ...pending];
+    const { take, rest } = nextLinkRound(more, { ...o, size: 6 });
+    expect(take).toEqual(urls("n/1", "a/1", "b/1", "m/1", "c/1", "a/2"));
+    expect(rest).toEqual(urls("n/2", "o/1", "www.a/3"));
+    expect(nextLinkRound(more, { ...o, asked: new Set() }).take).toEqual(urls("n/1", "m/1"));
   });
 });
 
@@ -246,6 +253,39 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
     await start([]); // the same day: not asked again
     expect(asked).toEqual([]);
     expect(left()).toEqual([urls[0]]);
+  });
+
+  it("ends for the day when five sites refuse in one round", async () => {
+    const urls = [41, 42, 43, 44, 45].map((n) => link(n, "/refused"));
+    const more = [...urls, link(46), link(46, "/b.pdf")];
+    const r = await start(more, ["--concurrency", "1"]);
+    expect(r.code, r.stderr).toBe(7);
+    expect(r.stderr).toContain("stopped: 5 sites refused us");
+    expect(asked.filter((a) => a.startsWith("127.0.0.46"))).toEqual([]);
+    expect(left().sort()).toEqual([link(46), link(46, "/b.pdf")]);
+    asked = [];
+    expect((await start([])).code).toBe(7);
+    expect(asked).toEqual([]);
+  });
+
+  it("asks a site it never asked for one link, and for more once it has answered", async () => {
+    const urls = [link(47), link(47, "/b.pdf"), link(48), link(48, "/b.pdf")];
+    writeFileSync(join(dir, "asked.json"), JSON.stringify(["127.0.0.48"]));
+    const r = await start(urls, ["--asked", join(dir, "asked.json")]);
+    expect(r.code, r.stderr).toBe(0);
+    expect(posts.map((p) => p.map((c) => c.url).sort())).toEqual([
+      [link(47), link(48), link(48, "/b.pdf")],
+      [link(47, "/b.pdf")],
+    ]);
+  });
+
+  it("keeps the site's own time between two requests to it", async () => {
+    const r = await start([link(49), link(49, "/b.pdf")], ["--new-sites", "1"], {
+      GAPMAP_LINK_SITE_DELAY_MS: "4000",
+    });
+    expect(r.code, r.stderr).toBe(0);
+    // Two rounds, each robots.txt and one link: 4 s in each, where the server's pace alone asks 2.
+    expect(r.ms).toBeGreaterThan(8_000);
   });
 
   it("starts no round shortly before the night stop, whatever --stop-at says", async () => {

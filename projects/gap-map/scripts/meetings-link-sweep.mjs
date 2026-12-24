@@ -26,13 +26,17 @@
 //
 // Etiquette, never relaxed (scripts/lib/polite.mjs): our real User-Agent; robots.txt honoured
 // on every redirect hop (a link it disallows is recorded unknown/blocked_robots, not fetched); at
-// least 2 s, or the site's Crawl-delay, between any two requests to one host (robots.txt included), and
-// 2 s between any two to one server, however many sites it has; a bot wall is recorded unknown/blocked_waf and
+// least 10 s, or the site's longer Crawl-delay, between any two requests to one site (robots.txt
+// included), 2 s between any two to one server, however many sites it has, and at most 200 requests a
+// minute in all (--per-minute); one link of each site comes first; a bot wall is recorded unknown/blocked_waf and
 // never worked around, and that host is asked no more in the run (its other links stay unchecked), nor
 // is its server once a second of its sites refuses; so is a bot challenge served with a 200 (core
 // classifyLinkCheck reads its markers and the WAF's cf-mitigated / x-amzn-waf-action header). Only
 // the headers and, for an HTML, plain-text or untyped answer, the first 64 KB are read. Hosts many
-// governments share: lib/shared-hosts.mjs.
+// governments share, and servers we do not ask: lib/shared-hosts.mjs.
+//
+// --refusals-stop N: when N sites have refused us nothing more is asked; the links left go to --unreached,
+// and the --servers file says "stopped".
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,7 +47,7 @@ import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retr
 import { holdRunMarker } from "./lib/run-marker.mjs";
 import { serverPace } from "./lib/server-pace.mjs";
 import { shareServers } from "./lib/shared-servers.mjs";
-import { NOT_ASKED } from "./lib/shared-hosts.mjs";
+import { NOT_ASKED, SERVERS_NOT_ASKED } from "./lib/shared-hosts.mjs";
 import {
   USER_AGENT,
   allowed,
@@ -60,7 +64,9 @@ import {
   MAX_LINK_CHECKS_POST,
   classifyLinkCheck,
   nothingNew,
+  oneOfEachSiteFirst,
   refusalMarker,
+  siteHostOf,
 } from "../core/dist/index.js";
 
 logUncaught();
@@ -80,6 +86,13 @@ const refusalsFile = option(
 );
 const limit = Number(option(args, "limit", "0"));
 const concurrency = Number(option(args, "concurrency", "6"));
+const perMinute = Number(option(args, "per-minute", "200"));
+const refusalsStop = Number(option(args, "refusals-stop", "0")) || Infinity;
+/**
+ * Between two requests to one site. With 2 s, 251 sites answered on 2026-12-23, most of them one to
+ * three times, and then refused us within seconds. The setting is for the tests.
+ */
+const SITE_DELAY_MS = Number(process.env.GAPMAP_LINK_SITE_DELAY_MS ?? 10_000);
 const HOST_DEADLINE_MS = Number(option(args, "host-deadline", "900")) * 1000;
 const REQUEST_TIMEOUT_MS = 20_000;
 const HTML_BYTES = 64_000;
@@ -95,6 +108,10 @@ if (state && !/^[A-Z]{2}$/.test(state)) {
 }
 if (!Number.isInteger(concurrency) || concurrency < 1 || !Number.isInteger(limit) || limit < 0) {
   process.stderr.write("--concurrency must be ≥ 1 and --limit ≥ 0\n");
+  process.exit(2);
+}
+if (!(perMinute > 0 && refusalsStop > 0)) {
+  process.stderr.write("--per-minute and --refusals-stop must be above 0\n");
   process.exit(2);
 }
 // Two sweeps at once would each keep their own pace with the same website. A script that started this
@@ -222,21 +239,41 @@ const pace = serverPace({
   share: await shareServers(args),
 });
 async function politeTurn(url) {
-  const { origin, hostname } = new URL(url);
+  const { origin } = new URL(url);
   if (!robotsByOrigin.has(origin)) {
     // robots.txt is a request to the host too: it takes a slot.
-    await pace.turn(hostname);
+    await turnFor(url);
   }
   const robots = await robotsFor(origin);
   if (robots.unreachable) return { stop: "no_answer" };
   if (robots.wall) return { stop: "wall", page: robots.wall };
   if (!allowed(robots, url) || robots.delayMs > MAX_CRAWL_DELAY_MS) return { stop: "robots" };
-  await pace.turn(hostname, robots.delayMs);
+  await turnFor(url, robots.delayMs);
   return {};
+}
+
+const sleepUntil = (at) => new Promise((done) => setTimeout(done, Math.max(0, at - Date.now())));
+let nextOfAll = 0;
+/** By site: www.x.gov and x.gov are one. */
+const nextOfSite = new Map();
+/** Waits for the turn of all requests together, then for the site's, then for its server's. */
+async function turnFor(url, delayMs = 0) {
+  const all = Math.max(Date.now(), nextOfAll);
+  nextOfAll = all + 60_000 / perMinute;
+  await sleepUntil(all);
+  const site = siteHostOf(url);
+  const wait = Math.max(delayMs, SITE_DELAY_MS);
+  const at = Math.max(Date.now(), nextOfSite.get(site) ?? 0);
+  nextOfSite.set(site, at + wait);
+  await sleepUntil(at);
+  await pace.turn(new URL(url).hostname, delayMs || undefined);
+  nextOfSite.set(site, Math.max(nextOfSite.get(site), Date.now() + wait));
 }
 
 /** Hosts that showed a wall in this run: asked no more, whichever link leads there. */
 const refusedHosts = new Set();
+/** Their sites (--refusals-stop). */
+const refusedSites = new Set();
 /** Sites that refused one of our readers before this run. */
 const refusedBefore = todo.length
   ? await refusingSites(args, { governmentIds: [...governmentIds], urls: todo })
@@ -250,6 +287,7 @@ async function check(url) {
     // Each hop, on any host, honours that host's robots.txt and delay.
     const { hostname } = new URL(at);
     if (refusedHosts.has(hostname) || NOT_ASKED.has(hostname) || refusedBefore(at)) return null;
+    if (SERVERS_NOT_ASKED.has(await pace.serverOf(hostname))) return null;
     if (await pace.stopped(hostname)) return "stopped";
     const turn = await politeTurn(at);
     if (turn.stop === "no_answer") return { ...base, finalUrl: at };
@@ -295,7 +333,7 @@ for (const url of todo) {
   if (group.length === 0) byServer.set(server, group);
   group.push(url);
 }
-const groups = [...byServer.values()];
+const groups = [...byServer.values()].map(oneOfEachSiteFirst);
 /** Links that got no turn before their server's time was up (--unreached FILE). */
 const unreached = [];
 const buffer = [];
@@ -369,7 +407,7 @@ await Promise.all(
           totals.tooLong++; // longer than the api stores: never checked, stays held
           continue;
         }
-        if (Date.now() > deadline) {
+        if (Date.now() > deadline || refusedSites.size >= refusalsStop) {
           unreached.push(...group.slice(i)); // left unchecked: still held
           totals.notReached += group.length - i;
           break;
@@ -404,6 +442,7 @@ await Promise.all(
           const { hostname } = new URL(seen.finalUrl ?? url);
           keepProof(answer, seen);
           refusedHosts.add(hostname);
+          refusedSites.add(siteHostOf(seen.finalUrl ?? url));
           await pace.refused(hostname);
           metRefusal(
             seen.finalUrl ?? url,
@@ -422,6 +461,10 @@ if (postFile) for (const a of JSON.parse(readFileSync(postFile, "utf8"))) keep(a
 flush(true);
 await postChain;
 heartbeat.stop();
+if (refusedSites.size >= refusalsStop) {
+  servers.stopped = true;
+  process.stderr.write(`stopped: ${refusedSites.size} sites refused us\n`);
+}
 if (serversFile) writeFileSync(serversFile, JSON.stringify(servers));
 if (unreachedFile) writeFileSync(unreachedFile, JSON.stringify(unreached));
 if (outFile) writeFileSync(outFile, JSON.stringify(answers, null, 1));
