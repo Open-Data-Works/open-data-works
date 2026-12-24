@@ -4,7 +4,8 @@
  *
  * Every SERVER_USE_BEAT_SECONDS a script says which servers it asked lately and hears which ones the
  * other runs ask (scripts/lib/shared-servers.mjs). It then waits as many times longer there as there
- * are runs. The cron only reads: a site on a server in use waits for a later tick, unasked.
+ * are runs. For the cron a site on a server in use waits for a later tick, unasked; after
+ * WAIT_HOURS the cron asks for its turn (cronTurns).
  *
  * One `flow_runs` row per run (flow SERVER_USE_FLOW), overwritten at each beat. It counts until
  * SERVER_USE_EXPIRY_SECONDS after the last beat, so a killed run frees its servers by itself, and the
@@ -60,7 +61,7 @@ export async function serversInUse(
   const { results } = await db
     .prepare(
       `SELECT detail FROM flow_runs
-       WHERE flow = '${SERVER_USE_FLOW}' AND subject_id = 'run' AND ran_at > ?1
+       WHERE flow = '${SERVER_USE_FLOW}' AND subject_id IN ('run', 'cron') AND ran_at > ?1
          AND json_extract(detail, '$.group') IS NOT ?2`,
     )
     .bind(cutoff(now), group)
@@ -104,7 +105,161 @@ export async function noteServerUse(
   return serversInUse(db, now, group);
 }
 
-/** For the cron, one read a tick: whether another run asks this server. None when it cannot be read. */
+/** Sites on a server that stays in use this long get their turn beside the runs that ask it. */
+export const WAIT_HOURS = 24;
+/** From the cron's word that it wants a server until every run has heard it (a beat, and some). */
+const HEARD_MS = 2 * SERVER_USE_BEAT_SECONDS * 1000;
+/** How long the cron then has the server too. Pages still left wait for the next turn. */
+const TURN_MS = 60 * 60_000;
+
+/** `since`: when a site there first had to wait. `wanted`: when the cron said it wants the server. */
+interface Wait {
+  since: string;
+  wanted?: string;
+}
+/** The cron's one row, overwritten; `servers` are the ones it wants, as in a run's row. */
+interface CronDetail {
+  group: "cron";
+  servers: string[];
+  waiting: Record<string, Wait>;
+  /** Look-ups since midnight UTC. */
+  day: string;
+  lookups: number;
+  failed: number;
+}
+interface CronRow {
+  id: number;
+  ran_at: string;
+  detail: CronDetail;
+}
+
+async function cronRow(db: D1Database): Promise<CronRow | null> {
+  const row = await db
+    .prepare(
+      `SELECT id, ran_at, detail FROM flow_runs
+       WHERE flow = '${SERVER_USE_FLOW}' AND subject_id = 'cron' ORDER BY id DESC LIMIT 1`,
+    )
+    .first<{ id: number; ran_at: string; detail: string }>();
+  return row ? { ...row, detail: JSON.parse(row.detail) as CronDetail } : null;
+}
+
+export interface CronTurns {
+  /** Whether another run asks this server and it is not the cron's turn yet: noted as waiting. */
+  busyServer: (server: string) => boolean;
+  /** How many other runs ask it: the cron waits as many times longer there. */
+  runsOn: (server: string) => number;
+  /** Writes the tick's row. Best effort, like all of this: it never rejects. */
+  finish: (stats: { serverLookups: number; serverLookupsFailed: number }) => Promise<void>;
+}
+
+/** The cron's side, for one tick: two small reads now, one row written by `finish`. */
+export async function cronTurns(db: D1Database, now: Date = new Date()): Promise<CronTurns> {
+  const at = now.getTime();
+  const [inUse, row] = await Promise.all([serversInUse(db, now, "cron"), cronRow(db)]).catch(
+    () => [new Map<string, number>(), null] as const,
+  );
+  const before = row?.detail.waiting ?? {};
+  // While its row had expired the runs did not know: it has to say so again.
+  const known = row !== null && row.ran_at > cutoff(now);
+  const isTurn = ({ wanted }: Wait) => {
+    const age = known && wanted ? at - Date.parse(wanted) : -1;
+    return age >= HEARD_MS && age < HEARD_MS + TURN_MS;
+  };
+  const waited = new Set<string>();
+  return {
+    busyServer: (server) => {
+      const key = serverKey(server);
+      if (!inUse.has(key)) return false;
+      const wait = before[key];
+      if (wait && isTurn(wait)) return false;
+      waited.add(key);
+      return true;
+    },
+    runsOn: (server) => inUse.get(serverKey(server)) ?? 0,
+    finish: async ({ serverLookups, serverLookupsFailed }) => {
+      // A server no longer in use is open to its sites again: nothing waits there.
+      const waiting: Record<string, Wait> = {};
+      for (const key of new Set([...Object.keys(before), ...waited])) {
+        if (!inUse.has(key)) continue;
+        let { since, wanted }: Wait = before[key] ?? { since: now.toISOString() };
+        if (wanted && at - Date.parse(wanted) >= HEARD_MS + TURN_MS) {
+          since = now.toISOString(); // it had its turn
+          wanted = undefined;
+        } else if (!known) wanted = undefined;
+        if (!wanted && at - Date.parse(since) >= WAIT_HOURS * 3_600_000) wanted = now.toISOString();
+        waiting[key] = wanted ? { since, wanted } : { since };
+      }
+      if (serverLookups === 0 && Object.keys(waiting).length === 0) return;
+      const day = now.toISOString().slice(0, 10);
+      const today = row?.detail.day === day ? row.detail : { lookups: 0, failed: 0 };
+      const detail: CronDetail = {
+        group: "cron",
+        servers: Object.keys(waiting).filter((key) => waiting[key]!.wanted),
+        waiting,
+        day,
+        lookups: today.lookups + serverLookups,
+        failed: today.failed + serverLookupsFailed,
+      };
+      const values = [JSON.stringify(detail), now.toISOString()];
+      await (
+        row
+          ? db
+              .prepare(`UPDATE flow_runs SET detail = ?1, ran_at = ?2 WHERE id = ?3`)
+              .bind(...values, row.id)
+          : db
+              .prepare(
+                `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+                 VALUES ('${SERVER_USE_FLOW}', 'cron', 'running', 'cron', ?1, ?2)`,
+              )
+              .bind(...values)
+      )
+        .run()
+        .catch(() => undefined);
+    },
+  };
+}
+
+export interface ServerUseStatus {
+  runs: { script: string; lastSeen: string; servers: number }[];
+  /** Null until the cron's first tick with a look-up. */
+  cron: {
+    lastSeen: string;
+    /** Look-ups of that UTC day, and those without an answer. */
+    day: string;
+    lookups: number;
+    failed: number;
+    /** Servers whose sites wait because another run asks them, the longest first. */
+    waiting: ({ server: string } & Wait)[];
+  } | null;
+}
+
+/** Who asks how many servers now, and what the cron waits for. */
+export async function serverUseStatus(db: D1Database, now: Date): Promise<ServerUseStatus> {
+  const { results: runs } = await db
+    .prepare(
+      `SELECT method AS script, ran_at AS lastSeen, json_array_length(detail, '$.servers') AS servers
+       FROM flow_runs WHERE flow = '${SERVER_USE_FLOW}' AND subject_id = 'run' AND ran_at > ?1`,
+    )
+    .bind(cutoff(now))
+    .all<ServerUseStatus["runs"][number]>();
+  const row = await cronRow(db);
+  if (!row) return { runs, cron: null };
+  const { day, lookups, failed, waiting } = row.detail;
+  return {
+    runs,
+    cron: {
+      lastSeen: row.ran_at,
+      day,
+      lookups,
+      failed,
+      waiting: Object.entries(waiting)
+        .map(([server, wait]) => ({ server, ...wait }))
+        .sort((a, b) => a.since.localeCompare(b.since)),
+    },
+  };
+}
+
+/** For one batch started by hand, one read: whether another run asks this server. None when it cannot be read. */
 export async function busyServers(
   db: D1Database,
   now: Date = new Date(),

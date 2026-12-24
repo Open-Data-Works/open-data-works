@@ -306,6 +306,17 @@ describe("PoliteGetter", () => {
     expect(lookups).toEqual(["a.gov", "b.gov", "c.gov"]);
   });
 
+  it("runsOn: waits as many times longer as there are runs on the server", async () => {
+    const getter = new PoliteGetter(web({}).fetchFn, {
+      clock: () => 0,
+      sleep: () => Promise.resolve(),
+      serverOf: () => Promise.resolve("192.0.2"),
+      runsOn: (server) => (server === "192.0.2" ? 1 : 0),
+    });
+    const turns = [await getter.turn("https://a.gov/", 0), await getter.turn("https://b.gov/", 0)];
+    expect(turns).toEqual([0, 4000]);
+  });
+
   it("serverOf: sites asked together never get the same turn", async () => {
     const starts: number[] = [];
     const waits: number[] = [];

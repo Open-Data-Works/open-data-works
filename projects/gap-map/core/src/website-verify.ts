@@ -202,6 +202,8 @@ export interface VerifyOptions {
   serverOf?: (host: string) => Promise<string>;
   /** A server another run is asking: its candidates are given back, for a later run. */
   busyServer?: (server: string) => boolean;
+  /** How many other runs ask a server (polite-get.ts). */
+  runsOn?: (server: string) => number;
   /** The polite getter's clock and budget, for tests. */
   polite?: Partial<PoliteOptions>;
   now?: () => Date;
@@ -1423,6 +1425,7 @@ export async function verifyWebsiteCandidates(
       (opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots, budgetMs: RUN_BUDGET_MS })),
     ...(opts.serverOf ? { serverOf: opts.serverOf } : {}),
     ...(opts.busyServer ? { busyServer: opts.busyServer } : {}),
+    ...(opts.runsOn ? { runsOn: opts.runsOn } : {}),
     closed: (url) => closed(url),
   });
   const started = now();
