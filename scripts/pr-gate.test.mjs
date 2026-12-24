@@ -11,6 +11,7 @@ import {
   scanAdded,
 } from "./pr-gate.mjs";
 import { reviewedKeys, topicNameKey, topicWaiver, TOPICS_FILE } from "./pr-gate-topics.mjs";
+import { ESSENTIALS_FILE, essentialsWaiver, reviewedTexts } from "./pr-gate-essentials.mjs";
 import { reviewedPlaces, turnoutWaiver, TURNOUT_FILE } from "./pr-gate-turnout.mjs";
 
 // A stand-in for core's screenTitle: flags a title naming "Gerald Voss". // pr-gate: allow synthetic
@@ -258,4 +259,34 @@ test("turnout file: every entry is a place and says why; the list holds the two 
     [...reviewedPlaces(list)],
     ["REED PLT", "TOWN OF ERIN PRAIRIE - ST. CROIX COUNTY"], // pr-gate: allow two places
   );
+});
+
+// ── the saved essentials pages (pr-gate-essentials.mjs) ─────────────────────────────────────
+const N = "Gerald Voss"; // pr-gate: allow synthetic
+const textList = (more = {}) => ({ entries: [{ text: `${N}, Town Clerk`, kind: "official", why: "the clerk", ...more }] }); // prettier-ignore
+function essentialsScan(text, { file = ESSENTIALS_FILE, more = {} } = {}) {
+  const waives = essentialsWaiver(reviewedTexts(textList(more)), screen);
+  return scanAdded([{ file, line: 1, text: `{"text":"${text}"}` }], screen, null, waives).map((f) => f.rule); // prettier-ignore
+}
+
+test("essentials pages: an official passes beside the office, in that file only", () => {
+  assert.deepEqual(essentialsScan(`Call ${N}, Town Clerk today`), []);
+  assert.deepEqual(essentialsScan(`Call ${N} today`), ["name"]);
+  assert.deepEqual(essentialsScan(`${N}, Town Clerk. Applicant: ${N}`), ["name"]);
+  assert.deepEqual(essentialsScan(`${N}, Town Clerk`, { file: "x/data/other.json" }), ["name"]);
+});
+
+test("essentials pages: a heading entry passes only as the whole text", () => {
+  const more = { text: N, alone: true };
+  assert.deepEqual(essentialsScan(N, { more }), []);
+  assert.deepEqual(essentialsScan(`Appeal of ${N}`, { more }), ["name"]);
+});
+
+test("essentials pages: every entry says what it is and why, and none is a private person", () => {
+  assert.throws(() => reviewedTexts(textList({ why: "" })), /and why/);
+  assert.throws(() => reviewedTexts(textList({ kind: "person" })), /a kind/);
+  const list = JSON.parse(readFileSync(new URL("./essentials-names-reviewed.json", import.meta.url), "utf8")); // prettier-ignore
+  const saved = readFileSync(new URL(`../${ESSENTIALS_FILE}`, import.meta.url), "utf8");
+  for (const e of reviewedTexts(list))
+    assert.ok(saved.includes(e.text), `not in the file: ${e.text}`);
 });

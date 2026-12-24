@@ -87,6 +87,15 @@ election survey's own row names, and the screen takes a few places for people. A
 place. A person is never entered. Anything else flagged there still stops the push, and secrets, ids
 and emails have no exception.
 
+## The saved essentials pages
+
+`core/src/__tests__/fixtures/essentials-verify-pilot.json` holds the text of real government pages,
+one page a line. Private people in it read `[Name]`. What the screen still flags passes in **that one
+file** only through `scripts/essentials-names-reviewed.json` (`scripts/pr-gate-essentials.mjs`): each
+entry is an exact text with its kind (official, place, agency, ordinary words) and why. The gate takes
+those texts out and screens the rest again, so an official passes beside the office and nowhere else.
+An entry marked `alone` passes only as a whole heading. A private person is never entered.
+
 ## Before a push
 
 The `pre-push` hook (`lefthook.yml`) runs `pr-gate.mjs` on the branch's committed lines and stops the
