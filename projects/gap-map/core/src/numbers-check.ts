@@ -13,6 +13,7 @@ import { NBI_MERGED_GOVERNMENTS } from "./nbi.js";
 import { readNumbers, type NumberCard, type NumberDataset, type NumberPlace } from "./numbers.js";
 import type { BundledFiles, Cell, Row } from "./profile-section.js";
 import { displayName } from "./public-site.js";
+import { libraryFacts, plainName } from "./libraries.js";
 import { TURNOUT_CITY_BOARDS } from "./voter-turnout.js";
 
 export const NUMBERS_CHECK_BAR = 0.95;
@@ -112,6 +113,16 @@ const firstPlant = (label: string, question: string): NumberAsk => ({
 const TURNOUT_ASKS = [
   num("People who voted", "How many people cast a ballot that was counted, November 5, 2024"),
   num("Registered voters", "How many people were registered and eligible to vote, in total"),
+];
+const LIBRARY_ASKS: NumberAsk[] = [
+  {
+    value: "Library",
+    question:
+      "The library this government runs: its name exactly as in the file. Answer missing if the file has none that is clearly its own",
+    kind: "text",
+    shown: detail("Library"),
+  },
+  num("Visits", "Library visits in the year"),
 ];
 const SEWAGE_ASKS = [
   num("Sewage plants", "How many active sewage plant permits this government holds"),
@@ -407,6 +418,90 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "A city merged with its county takes the county's row. Some cities have a row of their own beside their county's (Chicago, Rockford): use the city's row for the city and the county's row for the county, and add nothing.",
       "A city split into wards has one row per ward: add them up. New York City is the sum of its five counties.",
       "Copy the counts as they are, also when they look odd.",
+    ],
+  },
+  libraries: {
+    frame: `SELECT j.key government_id, g.gov_type, g.name, json_extract(j.value, '$[0]') own_name,
+        json_extract(j.value, '$[1]') lent, json_extract(j.value, '$[2]') spent, json_extract(j.value, '$[3]') local,
+        json_extract(j.value, '$[4]') libraries
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    // Only libraries that reported their visits: a missing number has nothing to compare.
+    frameInput: ({ libraries }) =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.keys(libraries?.governments ?? {}).flatMap((id) => {
+            const f = libraryFacts(libraries!, id)!;
+            const has = (n: "lent" | "spent" | "local"): 0 | 1 =>
+              typeof f.numbers[n] === "number" ? 1 : 0;
+            return typeof f.numbers.visits === "number"
+              ? [
+                  [
+                    id,
+                    [
+                      plainName(f.names[0]!),
+                      has("lent"),
+                      has("spent"),
+                      has("local"),
+                      f.names.length,
+                    ],
+                  ],
+                ]
+              : [];
+          }),
+        ),
+      ),
+    context: [],
+    strata: [
+      { id: "county", when: "gov_type = 'county' AND libraries = 1", n: 14, asks: LIBRARY_ASKS },
+      { id: "city", when: "gov_type = 'municipal' AND libraries = 1", n: 16, asks: LIBRARY_ASKS },
+      { id: "town", when: "gov_type = 'township' AND libraries = 1", n: 16, asks: LIBRARY_ASKS },
+      {
+        id: "not named for its place",
+        when: "libraries = 1 AND instr(own_name, upper(substr(name, instr(name, ' OF ') + 4))) = 0",
+        n: 14,
+        asks: LIBRARY_ASKS,
+      },
+      {
+        id: "lent",
+        when: "lent = 1 AND libraries = 1",
+        n: 10,
+        asks: [
+          num("Books and other physical items lent", "Physical items lent in the year (PHYSCIR)"),
+        ],
+      },
+      {
+        id: "spent",
+        when: "spent = 1 AND libraries = 1",
+        n: 10,
+        asks: [num("Spent to run it", "Total operating spending, in dollars (TOTOPEXP)")],
+      },
+      {
+        id: "local money",
+        when: "local = 1 AND libraries = 1",
+        n: 10,
+        asks: [
+          num(
+            "Income from local government",
+            "Operating revenue from local government, in dollars (LOCGVT)",
+          ),
+        ],
+      },
+      {
+        id: "several added up",
+        when: "libraries > 1",
+        n: 4,
+        asks: [
+          num("Visits", "Visits in the year to all the libraries this government runs, added up"),
+        ],
+      },
+    ],
+    rules: [
+      "Use the FY 2024 Public Libraries Survey, the file of library systems (PLS_FY24_AE_pud24i.csv): one row per library system. The guide names every column.",
+      "Find the library that this government itself runs. C_LEGBAS is the legal basis: CI is a city, town or township, CO a county. Any other basis (a district, a school district, a nonprofit, several governments) is not this government's own.",
+      "LSAGEOID says whom a library serves, not who runs it, and can be another town's code. Look at the library's name, its city (CITY), its county (CNTY) and the legal basis together.",
+      "A township and a city can share a name in one county. Say missing when you cannot tell whose library it is.",
+      "A flag column (F_...) that starts with R or E means the library reported the number. Any other flag means the survey's authors filled it in: then answer missing.",
+      "Copy the numbers as they are, also when they look odd.",
     ],
   },
   sewage: {

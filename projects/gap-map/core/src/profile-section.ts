@@ -6,6 +6,7 @@
 import type { WastewaterBundle } from "./epa-wastewater.js";
 import type { GrantBundle } from "./federal-grants.js";
 import type { BridgeBundle } from "./nbi.js";
+import type { LibraryBundle } from "./libraries.js";
 import type { TurnoutBundle } from "./voter-turnout.js";
 import { STATE_NAMES } from "./website-assess.js";
 
@@ -17,6 +18,7 @@ export interface BundledFiles {
   bridges?: BridgeBundle;
   grants?: GrantBundle;
   turnout?: TurnoutBundle;
+  libraries?: LibraryBundle;
   /** Read from R2 (stored-files.ts): absent until its file is stored, and then nothing is shown. */
   wastewater?: WastewaterBundle;
 }
@@ -147,6 +149,7 @@ export const SECTION_IDS = [
   "sewage_plants",
   "opioid_payments",
   "voter_turnout",
+  "public_libraries",
 ] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
@@ -195,6 +198,7 @@ export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
   sewage_plants: "read",
   opioid_payments: "read",
   voter_turnout: "read",
+  public_libraries: "read",
 };
 
 /** What a section is not, where a reader could take it for something else (Section.not_from). */
@@ -212,6 +216,7 @@ export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   opioid_payments:
     "From the settlement administrators' payment tables, not the government's books.",
   voter_turnout: "From a federal survey of election offices, not the official election results.",
+  public_libraries: "From a federal survey of public libraries, not the library's own reports.",
 };
 
 interface Rows<T> {

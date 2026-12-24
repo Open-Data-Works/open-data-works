@@ -38,6 +38,7 @@ import {
   type NotGiven,
 } from "./voter-turnout.js";
 import { GRANTS_LABEL, GRANTS_PAGE_URL, grantFacts } from "./federal-grants.js";
+import { LIBRARY_LABEL, LIBRARY_PAGE_URL, libraryFacts, type LibraryAnswer } from "./libraries.js";
 import { NBI_LABEL, NBI_PAGE_URL, bridgeFacts, type BridgeFacts } from "./nbi.js";
 import { OPIOID_SETTLEMENTS, OPIOID_SOURCES, isOpioidSource } from "./opioid-payments.js";
 import {
@@ -1225,6 +1226,148 @@ const opioid: NumberDataset = {
   },
 };
 
+// ── Public libraries (IMLS survey, a file shipped with the api) ───────────────────────────────
+
+const NO_LIBRARY =
+  "Not matched. We found no library in the federal library survey that this government clearly runs. Many public libraries belong to a library district, a county, a school district or a nonprofit, so there may still be one here.";
+const LIBRARY_WORDS: Readonly<Record<Exclude<LibraryAnswer, number>, string>> = {
+  missing: "Not reported",
+  estimated: "Not reported",
+  closed: "Not reported",
+};
+
+const libraries: NumberDataset = {
+  id: "libraries",
+  section: "public_libraries",
+  label: "Public libraries",
+  statements: () => [],
+  read(_results, place, files) {
+    const file = files.libraries;
+    const empty = (source: string, date: string | null, why: string): Read => ({
+      section: section("public_libraries", "Public libraries", source, date, [], why),
+      card: null,
+    });
+    if (!file) return empty(LIBRARY_LABEL, null, "We could not read our library survey file.");
+    const source = `${LIBRARY_LABEL}, fiscal year ${file.year}`;
+    const date = day(file.fetched_at);
+    const facts = libraryFacts(file, place.id);
+    if (!facts) return empty(source, date, NO_LIBRARY);
+
+    const { numbers: n, names } = facts;
+    const number = (a: LibraryAnswer): number | null => (typeof a === "number" ? a : null);
+    const shown = (a: LibraryAnswer, say: (n: number) => string = count): string =>
+      typeof a === "number" ? say(a) : LIBRARY_WORDS[a];
+    const many = names.length > 1;
+    const it = many ? "the libraries" : "the library";
+    const visits = number(n.visits);
+    const lent = number(n.lent);
+    const spent = number(n.spent);
+    const about = facts.visitsEstimated ? "About " : "";
+    const headline = visits
+      ? `${about}${plural(visits, "library visit")}`
+      : lent
+        ? `${plural(lent, "item")} lent`
+        : spent
+          ? `${shortUsd(spent)} to run ${it}`
+          : visits === 0
+            ? "0 library visits in the file"
+            : "No numbers reported";
+    const period =
+      facts.start && facts.end ? `${periodText(facts.start)} to ${periodText(facts.end)}` : "";
+    const [central, branches, bookmobiles] = facts.outlets ?? [null, null, null];
+    // Some libraries that hold thousands of books report 0 lent: more likely no answer than none.
+    const zero = [
+      visits,
+      lent,
+      number(n.digital),
+      number(n.cards),
+      number(n.hours),
+      spent,
+    ].includes(0);
+    const outlets = [
+      central ? plural(central, "main library", "main libraries") : null,
+      branches ? plural(branches, "branch", "branches") : null,
+      bookmobiles ? plural(bookmobiles, "bookmobile") : null,
+    ].filter((x) => x !== null);
+    // A zero is quoted only when there is nothing else to quote.
+    const quote = (n: number | null, words: (n: number) => string): string | null =>
+      n === null || (n === 0 && (visits || lent || spent)) ? null : words(n);
+    const said = [
+      quote(visits, (v) => `${about.toLowerCase()}${plural(v, "visit")}`),
+      quote(lent, (v) => `${plural(v, "physical item")} lent`),
+      quote(spent, (v) => `${usd(v)} to run ${it}`),
+    ].filter((x) => x !== null);
+    const cautions = [
+      many
+        ? `These are ${names.length} libraries added up. The survey lists each on its own.`
+        : null,
+      `The survey lists ${many ? "them as city, town or county libraries. A board of their" : "it as a city, town or county library. A board of its"} own may run ${many ? "them" : "it"}.`,
+      Object.values(n).includes("closed")
+        ? 'The survey marks this library "temporarily closed" and gives no numbers for it. We have not checked whether it was.'
+        : null,
+      facts.visitsEstimated && visits !== null
+        ? "The visits are the library's own estimate from one or more typical weeks, not a full count."
+        : null,
+      typeof n.served === "number"
+        ? `${many ? "Their service areas hold" : "Its service area holds"} ${plural(n.served, "person", "people")}, by the survey. That can differ from who lives in ${placeWord(place)}, so do not divide these numbers by its population.`
+        : "Its service area can differ from this place, so do not divide these numbers by its population.",
+      zero ? "A 0 is what the file says. It can also mean the library gave no answer." : null,
+      Object.values(n).some((a) => a === "missing" || a === "estimated")
+        ? "Where the library gave no number, the survey's authors may fill in their own estimate. We do not show those."
+        : null,
+      "The library's own books and annual report can differ. Libraries count in different ways, so this is not a ranking.",
+    ].filter((x) => x !== null);
+    return {
+      section: section(
+        "public_libraries",
+        "Public libraries",
+        source,
+        date,
+        [
+          {
+            library: names.join("; "),
+            period_start: facts.start || null,
+            period_end: facts.end || null,
+            main_libraries: central,
+            branches,
+            bookmobiles,
+            visits,
+            visits_estimated: visits === null ? null : facts.visitsEstimated ? "yes" : "no",
+            physical_items_lent: lent,
+            digital_items_lent: number(n.digital),
+            card_holders: number(n.cards),
+            hours_open: number(n.hours),
+            operating_spending_usd: spent,
+            local_government_revenue_usd: number(n.local),
+            service_area_population: number(n.served),
+          },
+        ],
+        "",
+        { note: cautions.join(" ") },
+      ),
+      card: {
+        basis: "reported",
+        headline,
+        period,
+        source: { label: "Institute of Museum and Library Services", url: LIBRARY_PAGE_URL },
+        citation: `${names.join(" and ")} (${place.name}, ${stateName(place.state)}) ${said.length ? `reported ${said.join(", ")}` : "gave no numbers for visits, lending or spending"}${period ? `, ${period}` : ""}. Source: ${LIBRARY_LABEL}, fiscal year ${file.year}, ${LIBRARY_PAGE_URL}`,
+        details: [
+          { label: many ? "Libraries" : "Library", value: names.join("; ") },
+          { label: "Buildings and bookmobiles", value: outlets.join(", ") || "Not reported" },
+          { label: "Visits", value: shown(n.visits) },
+          { label: "Books and other physical items lent", value: shown(n.lent) },
+          { label: "E-books and other digital items lent", value: shown(n.digital) },
+          { label: "People with a library card", value: shown(n.cards) },
+          { label: "Hours open, all buildings added up", value: shown(n.hours) },
+          { label: "Spent to run it", value: shown(n.spent, usd) },
+          { label: "Income from local government", value: shown(n.local, usd) },
+        ],
+        cautions,
+      },
+    };
+  },
+};
+
 // ── Voters and turnout (EAC survey, a file shipped with the api) ──────────────────────────────
 
 /** Why there is no card. A missing row is never "nobody voted". */
@@ -1474,6 +1617,7 @@ export const NUMBER_DATASETS: readonly NumberDataset[] = [
   sewage,
   opioid,
   turnout,
+  libraries,
 ];
 
 /**
