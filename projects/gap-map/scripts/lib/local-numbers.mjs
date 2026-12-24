@@ -1,6 +1,7 @@
 // The api's two /admin/numbers-check routes, answered on this machine by the same core functions,
 // for a card whose data ships as a file with the api: it can be checked before it is deployed.
 // Datasets read from D1 tables are refused; their check goes through the api.
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import {
   CsvRecordReader,
@@ -28,6 +29,22 @@ function readBundles() {
   const files = {};
   for (const [key, name] of Object.entries(names))
     files[key] = JSON.parse(readFileSync(new URL(name, API_SRC), "utf8"));
+  return files;
+}
+
+/** NAME=PATH,...: files the api reads from R2, each checked against its pin in the repository. */
+export function readStored(stored) {
+  const files = {};
+  for (const [name, path] of (stored || "")
+    .split(",")
+    .filter(Boolean)
+    .map((x) => x.split("="))) {
+    const pin = JSON.parse(readFileSync(new URL(`data/${name}-file.json`, API_SRC), "utf8"));
+    const data = readFileSync(path);
+    if (createHash("sha256").update(data).digest("hex") !== pin.sha256)
+      throw new Error(`${path} is not the file pinned in data/${name}-file.json`);
+    files[name] = JSON.parse(data.toString("utf8"));
+  }
   return files;
 }
 
@@ -70,10 +87,10 @@ function loadGovernments(sqlite, csv, statesPath) {
 }
 
 /** Same call shape as adminClient's: (method, path) => the route's answer. */
-export function localNumbersCheck({ governments, states }) {
+export function localNumbersCheck({ governments, states, stored }) {
   for (const p of [governments, states])
     if (!p || !existsSync(p)) throw new Error("--local needs --governments CSV and --states TXT");
-  const files = readBundles();
+  const files = { ...readBundles(), ...readStored(stored) };
   const { db, sqlite } = localD1();
   loadGovernments(sqlite, governments, states);
   return async (_method, path) => {
@@ -81,6 +98,8 @@ export function localNumbersCheck({ governments, states }) {
     const id = url.searchParams.get("dataset");
     const dataset = [...NUMBER_DATASETS, ...NUMBER_DRAFTS].find((d) => d.id === id);
     const check = NUMBER_CHECKS[id];
+    if (dataset?.storedFile && !files[dataset.storedFile])
+      throw new Error(`${id} reads a stored file: add --stored ${dataset.storedFile}=PATH`);
     if (!dataset || !check?.frameInput)
       throw new Error(`${id} is not shipped with the api as a file: draw it without --local`);
     if (url.pathname.endsWith("/shown")) {

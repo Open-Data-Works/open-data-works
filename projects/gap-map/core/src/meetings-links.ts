@@ -12,8 +12,11 @@
  * so no migration; its (flow, subject_id, id) index serves "the latest check of these URLs".
  * @module
  */
+import { wallMarker } from "./bot-wall.js";
+import { isRefusalStatus, siteHostOf } from "./site-refusals.js";
 import {
   classifyDocText,
+  LOOKUP_CHUNK,
   latestDocTexts,
   type DocTextGovernment,
   type DocTextRow,
@@ -60,6 +63,38 @@ export const LINK_CHECK_REASON_STATUS: Record<LinkCheckReason, LinkCheckStatus> 
   other_status: "unknown",
 };
 
+/**
+ * In a recheck, no answer, a server error and a wall say nothing new about a link that was live:
+ * recorded, they would withhold its row at once. Unrecorded, the last check stands until too old.
+ */
+export const nothingNew = (reason: string): boolean =>
+  ["no_answer", "server_error", "blocked_waf"].includes(reason);
+
+/**
+ * The next round of a long first check (scripts/meetings-link-rounds.mjs): the first links in order,
+ * at most `perHost` of one host so that a round is not one big site's, none of a host in `leaveOut`
+ * (siteHostOf's spelling). `rest` keeps the order of those that wait.
+ */
+export function nextLinkRound(
+  pending: readonly string[],
+  o: { size: number; perHost: number; leaveOut?: ReadonlySet<string | null> },
+): { take: string[]; rest: string[] } {
+  const take: string[] = [];
+  const rest: string[] = [];
+  const perHost = new Map<string | null, number>();
+  for (const url of new Set(pending)) {
+    const host = siteHostOf(url);
+    const n = perHost.get(host) ?? 0;
+    if (take.length >= o.size || n >= o.perHost || o.leaveOut?.has(host)) {
+      rest.push(url);
+      continue;
+    }
+    perHost.set(host, n + 1);
+    take.push(url);
+  }
+  return { take, rest };
+}
+
 /** A check older than this no longer clears a link for publishing. */
 export const LINK_CHECK_MAX_AGE_DAYS = 30;
 /**
@@ -89,8 +124,6 @@ export const LABELLED_LINK_MAX_AGE_DAYS = 90;
 /** Most checks one POST /admin/meetings/link-checks may carry. */
 export const MAX_LINK_CHECKS_POST = 100;
 const MAX_URL = 2000;
-/** URLs per `IN (...)` lookup (D1 binds at most 100 parameters). */
-const LOOKUP_CHUNK = 90;
 
 /** What the sweep saw for one link. `httpStatus` null: no answer (timeout, connection refused). */
 export interface LinkResponse {
@@ -126,13 +159,26 @@ const SMALL_CHALLENGE_RE =
 const SMALL_PAGE_CHARS = 10_000;
 const WAF_ACTION_RE = /challenge|captcha|block/i;
 
-/** Whether an answer is a bot challenge, by the WAF's header or the page's own markers. */
-function isChallenge(r: LinkResponse): boolean {
-  if (r.wafAction && WAF_ACTION_RE.test(r.wafAction)) return true;
+/** What makes an answer a bot challenge: the WAF's header or the page's own words. Null: none. */
+function challengeMarker(r: Pick<LinkResponse, "wafAction" | "bodyStart">): string | null {
+  if (r.wafAction && WAF_ACTION_RE.test(r.wafAction)) return `waf ${r.wafAction}`;
   const body = r.bodyStart.slice(0, 32_000);
+  const found =
+    CHALLENGE_PAGE_RE.exec(body) ??
+    (body.length < SMALL_PAGE_CHARS ? SMALL_CHALLENGE_RE.exec(body) : null);
+  return found?.[0] ?? null;
+}
+
+/** For the record of a refusal: the first thing in the answer that made it one. */
+export function refusalMarker(r: {
+  status: number | null;
+  body: string;
+  wafAction?: string | null;
+}): string {
   return (
-    CHALLENGE_PAGE_RE.test(body) ||
-    (body.length < SMALL_PAGE_CHARS && SMALL_CHALLENGE_RE.test(body))
+    challengeMarker({ bodyStart: r.body, wafAction: r.wafAction ?? null }) ??
+    wallMarker({ status: r.status ?? 0, body: r.body }) ??
+    `status ${r.status}`
   );
 }
 
@@ -222,7 +268,7 @@ export function classifyLinkCheck(r: LinkResponse): {
 } {
   if (r.robotsBlocked) return { status: "unknown", reason: "blocked_robots" };
   if (r.httpStatus === null) return { status: "unknown", reason: "no_answer" };
-  if (r.wall || [401, 403, 429].includes(r.httpStatus) || isChallenge(r)) {
+  if (r.wall || isRefusalStatus(r.httpStatus) || challengeMarker(r) !== null) {
     return { status: "unknown", reason: "blocked_waf" };
   }
   if (r.httpStatus === 404) return { status: "dead", reason: "not_found" };
@@ -435,9 +481,9 @@ export async function latestLinkChecks(
     const { results } = await db
       .prepare(
         `SELECT id, subject_id, status, failure_reason, ran_at FROM flow_runs
-         WHERE flow = ? AND subject_id IN (${chunk.map(() => "?").join(", ")})`,
+         WHERE flow = ? AND subject_id IN (SELECT value FROM json_each(?))`,
       )
-      .bind(MEETINGS_LINK_CHECK_FLOW, ...chunk)
+      .bind(MEETINGS_LINK_CHECK_FLOW, JSON.stringify(chunk))
       .all<{
         id: number;
         subject_id: string;
@@ -476,8 +522,26 @@ export type LinkStanding = LinkCheckStatus | "unchecked" | "stale" | "page" | "c
 export const LINK_KINDS = ["agenda", "minutes", "video"] as const;
 export type MeetingLinkKind = (typeof LINK_KINDS)[number];
 
+/** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
+export const MEETING_FUTURE_DAYS = 366;
+/**
+ * Whether a row's date is certainly wrong (chief's ruling, 2026-12-24): too far ahead, or still to
+ * come although the row holds minutes and no agenda (a file named "2027.08.03 Minutes approved"). An
+ * upcoming meeting's own agenda may stand beside the last meeting's minutes, so that row stays.
+ */
+export function isWrongMeetingDate(
+  row: { meeting_date?: string; agenda_url: string | null; minutes_url: string | null },
+  now: Date,
+): boolean {
+  if (!row.meeting_date) return false;
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  if (row.meeting_date > day(now.getTime() + MEETING_FUTURE_DAYS * 86_400_000)) return true;
+  return row.meeting_date > day(now.getTime()) && row.minutes_url !== null && !row.agenda_url;
+}
+
 /**
  * Why a row is not published (tasks/odw-meetings-pages-date-gate, the chief's ruling B):
+ *   - wrong_date: the date cannot be right (isWrongMeetingDate), whatever the links say.
  *   - links: a link is unchecked, unknown or stale, or none is live (the link gate).
  *   - document_contradicts: an agenda or minutes document's page-1 text contradicts the row
  *     (another government, date or meeting type, or a moved / cancelled / no-meeting notice).
@@ -489,6 +553,7 @@ export type MeetingLinkKind = (typeof LINK_KINDS)[number];
  *     meeting's file), which only the document shows.
  */
 export const WITHHELD_REASONS = [
+  "wrong_date",
   "links",
   "document_contradicts",
   "same_document",
@@ -585,6 +650,7 @@ function isPageNotDocument(
 export function publishableMeeting(
   row: Pick<PageExtractionRow, "agenda_url" | "minutes_url" | "video_url"> & {
     page_url?: string | null;
+    meeting_date?: string;
   },
   checks: Map<string, LatestLinkCheck>,
   now: Date = new Date(),
@@ -629,15 +695,17 @@ export function publishableMeeting(
   const fits = (["agenda", "minutes"] as const).some(
     (k) => kept[k] !== null && docText[k]?.verdict === "fits",
   );
-  const withheld: WithheldReason | null = !linksOk
-    ? "links"
-    : standings.includes("contradicts")
-      ? "document_contradicts"
-      : sameDocument
-        ? "same_document"
-        : !fits
-          ? "no_document_fits"
-          : null;
+  const withheld: WithheldReason | null = isWrongMeetingDate(row, now)
+    ? "wrong_date"
+    : !linksOk
+      ? "links"
+      : standings.includes("contradicts")
+        ? "document_contradicts"
+        : sameDocument
+          ? "same_document"
+          : !fits
+            ? "no_document_fits"
+            : null;
   return {
     publishable: withheld === null,
     linksOk,
@@ -762,9 +830,9 @@ async function governmentsById(
     const chunk = list.slice(i, i + LOOKUP_CHUNK);
     const { results } = await db
       .prepare(
-        `SELECT id, name, gov_type, state FROM governments WHERE id IN (${chunk.map(() => "?").join(", ")})`,
+        `SELECT id, name, gov_type, state FROM governments WHERE id IN (SELECT value FROM json_each(?))`,
       )
-      .bind(...chunk)
+      .bind(JSON.stringify(chunk))
       .all<{ id: string; name: string; gov_type: string; state: string }>();
     for (const g of results) out.set(g.id, { name: g.name, gov_type: g.gov_type, state: g.state });
   }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { app } from "../index.js";
 import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
 
@@ -10,8 +10,16 @@ function env(title: string) {
   const writes: Stmt[] = [];
   const answer = ({ sql, binds }: Stmt) => {
     if (/^\s*(?:INSERT|UPDATE)/.test(sql)) writes.push({ sql, binds });
+    if (binds[0] === "takedown_record" && /^\s*SELECT/.test(sql)) return [];
     if (/FROM flow_runs/.test(sql) && /LIMIT 200/.test(sql))
-      return [{ subject_id: "4", ran_at: "2026-12-24", detail: '{"words":["Frayne"]}' }];
+      return [
+        { flow: "takedown", subject_id: "4", ran_at: "2026-12-24", detail: '{"words":["Frayne"]}' },
+      ];
+    if (/FROM page_meeting_extractions/.test(sql))
+      return binds[0] === 7
+        ? [{ government_id: "5" }]
+        : [{ body: null, title: `Notice, ${title}` }];
+    if (/SELECT government_id FROM meetings/.test(sql)) return [{ government_id: "5" }];
     if (/UNION/.test(sql)) return [{ id: 9 }];
     if (/FROM meetings/.test(sql)) return [{ body: "Council", title: null }];
     if (/SELECT meeting_id/.test(sql)) return binds[0] === 3 ? [{ meeting_id: 1 }] : [];
@@ -26,7 +34,8 @@ function env(title: string) {
   });
   const db = {
     prepare: (sql: string) => stmt({ sql, binds: [] }),
-    batch: (list: Stmt[]) => Promise.resolve(list.map((s) => ({ results: answer(s) }))),
+    batch: (list: Stmt[]) =>
+      Promise.resolve(list.map((s) => ({ results: answer(s), meta: { changes: 1 } }))),
   } as unknown as D1Database;
   return { e: { ADMIN_KEY_SHA256: TEST_ADMIN_KEY_SHA256, GAPMAP_DB: db }, writes };
 }
@@ -47,6 +56,7 @@ describe("/admin/takedowns", () => {
     const res = await app.request("/admin/takedowns", { headers: AUTH }, env("Frayne").e);
     expect(await res.json()).toEqual({
       takedowns: [{ meeting_id: 4, since: "2026-12-24", words: 1, places: 1, missed: 0 }],
+      records: [],
     });
   });
 
@@ -59,13 +69,22 @@ describe("/admin/takedowns", () => {
       words: 4, // each as spelled and in capitals
       places: 1,
       other_meetings: [9],
+      own_website: 1, // the own-website rows show it until they get their own request
     });
     // The longest first, so the surname does not break up the full name.
     const full = "Quillon Frayne"; // pr-gate: allow (invented name)
     const stored = { words: [full, full.toUpperCase(), "Frayne", "FRAYNE"] };
-    expect(writes.at(-1)!.binds).toContain(JSON.stringify(stored));
+    expect(writes[0]!.binds).toContain(JSON.stringify(stored));
     const lift = await app.request("/admin/takedowns", post({ meeting_id: 1, lift: true }), e);
     expect(await lift.json()).toEqual({ meeting_id: 1, lifted: 1 });
+  });
+
+  it("takes an own-website row by its extraction_id, kept under the government", async () => {
+    const { e, writes } = env("Quillon Frayne"); // pr-gate: allow (invented name)
+    const body = { extraction_id: 7, words: ["Quillon Frayne"] }; // pr-gate: allow (invented name)
+    const res = await app.request("/admin/takedowns", post(body), e);
+    expect(await res.json()).toMatchObject({ government_id: "5", places: 1 });
+    expect(writes.at(-1)!.binds.slice(0, 2)).toEqual(["takedown_site", "5"]);
   });
 
   it("answers 400 for a bad request and writes nothing", async () => {
@@ -84,5 +103,35 @@ describe("/admin/takedowns", () => {
       expect(await res.text()).not.toContain("Frayne");
     }
     expect(writes).toEqual([]);
+  });
+
+  it("lists and lifts a record by kind and id, never with a name", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { e, writes } = env("");
+    const send = async (body: unknown) => {
+      const res = await app.request("/admin/takedowns", post(body), {
+        ...e,
+        SOURCES: { get: () => Promise.resolve(null) },
+      });
+      return [res.status, await res.json()];
+    };
+    const permit = { kind: "permit", key: "WI0000001" };
+    // The file is not stored here, so the permit cannot be looked up; the request is kept.
+    expect(await send(permit)).toEqual([200, { ...permit, added: 1, other_permits: null }]);
+    expect(writes.at(-1)!.binds.slice(0, 2)).toEqual(["takedown_record", "permit:WI0000001"]);
+    expect(await send({ ...permit, lift: true })).toEqual([200, { ...permit, lifted: 1 }]);
+    const n = writes.length;
+    for (const bad of [
+      { kind: "permit" },
+      { key: "WI0000001" },
+      { kind: "permit", key: "Frayne" },
+      { ...permit, words: ["Frayne"] },
+      { ...permit, meeting_id: 1 },
+    ]) {
+      const [status, body] = await send(bad);
+      expect(status).toBe(400);
+      expect(JSON.stringify(body)).not.toContain("Frayne");
+    }
+    expect(writes).toHaveLength(n);
   });
 });

@@ -1,0 +1,277 @@
+// End-to-end checks of meetings-link-rounds.mjs, as a child process against a local server that is
+// both the api and the websites: no network and no admin key.
+import { randomUUID } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer } from "node:http";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { nextLinkRound } from "../meetings-links.js";
+import { endRunMarker, holdRunMarker } from "../run-marker.js";
+import { runNode, scriptRig } from "./script-run.js";
+
+const { SCRIPTS, answersRunMarker, markers } = scriptRig();
+
+describe("nextLinkRound", () => {
+  const pending = ["a/1", "a/2", "www.a/3", "b/1", "c/1", "b/1"].map((u) => `https://${u}`);
+  it("takes links in order, few of one site, and keeps the order of the rest", () => {
+    expect(nextLinkRound(pending, { size: 3, perHost: 2 })).toEqual({
+      take: ["https://a/1", "https://a/2", "https://b/1"],
+      rest: ["https://www.a/3", "https://c/1"],
+    });
+  });
+  it("leaves out the sites another run is asking", () => {
+    const { take, rest } = nextLinkRound(pending, {
+      size: 9,
+      perHost: 9,
+      leaveOut: new Set(["a"]),
+    });
+    expect(take).toEqual(["https://b/1", "https://c/1"]);
+    expect(rest).toHaveLength(3);
+  });
+});
+
+describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
+  let otherRun = "";
+  let server: Server;
+  let port = 0;
+  let dir = "";
+  let posts: { url: string; reason: string }[][] = [];
+  let asked: string[] = [];
+  let busy = 0;
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      if (answersRunMarker(req, res)) return;
+      if (req.url === "/admin/meetings/link-checks") {
+        let text = "";
+        req.on("data", (d: Buffer) => (text += d.toString()));
+        req.on("end", () => {
+          res.setHeader("content-type", "application/json");
+          if (busy > 0) {
+            busy--;
+            res.statusCode = 503;
+            res.end('{"error":"the database is busy","error_kind":"db_overloaded"}');
+            return;
+          }
+          const { checks } = JSON.parse(text) as { checks: { url: string; reason: string }[] };
+          posts.push(checks);
+          res.end(JSON.stringify({ inserted: checks.length }));
+        });
+        return;
+      }
+      asked.push(`${req.headers.host!.split(":")[0]!}${req.url}`);
+      if (req.url === "/robots.txt") res.statusCode = 404;
+      else if (req.url === "/refused") res.statusCode = 403;
+      else if (req.url === "/none") res.statusCode = 500;
+      else if (req.url === "/challenge.pdf") {
+        res.setHeader("content-type", "text/html");
+        res.setHeader("cf-mitigated", "challenge");
+        res.end("<title>One moment</title>");
+        return;
+      } else res.setHeader("content-type", "application/pdf");
+      res.end();
+    });
+    await new Promise<void>((r) => server.listen(0, "0.0.0.0", r));
+    port = (server.address() as AddressInfo).port;
+  });
+  afterAll(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "link-rounds-"));
+    posts = [];
+    asked = [];
+    busy = 0;
+    otherRun = randomUUID();
+    return async () => {
+      await endRunMarker(markers().db, otherRun, new Date());
+      rmSync(dir, { recursive: true, force: true });
+    };
+  });
+
+  const link = (n: number, path = "/a.pdf") => `http://127.0.0.${n}:${port}${path}`;
+  /** Twelve hours from now, so that the hour the tests run at does not matter. */
+  const later = () => `${(new Date().getUTCHours() + 12) % 24}:0`;
+  const start = (urls: string[], more: string[] = [], env: NodeJS.ProcessEnv = {}) => {
+    writeFileSync(join(dir, "urls.json"), JSON.stringify(urls));
+    return runNode(
+      [
+        join(SCRIPTS, "meetings-link-rounds.mjs"),
+        ...["--urls", join(dir, "urls.json"), "--work", join(dir, "work")],
+        ...["--api", `http://127.0.0.1:${port}`, ...more],
+      ],
+      dir,
+      {
+        ADMIN_SECRET: "k",
+        GAPMAP_BUSY_PAUSE_MS: "20",
+        GAPMAP_MARKER_WAIT_MS: "200",
+        GAPMAP_NIGHT_STOP_UTC: later(),
+        ...env,
+      },
+    );
+  };
+  const left = () =>
+    (JSON.parse(readFileSync(join(dir, "work/state.json"), "utf8")) as { pending: string[] })
+      .pending;
+  const recorded = () => posts.flat().map((c) => c.url);
+  const other = (script: string) =>
+    holdRunMarker(markers().db, { runId: otherRun, script }, new Date());
+
+  it("asks in rounds, records each, and leaves out what says nothing new and the busy sites", async () => {
+    writeFileSync(join(dir, "busy.json"), JSON.stringify(["127.0.0.13"]));
+    const r = await start(
+      [link(10), link(11, "/none"), link(12), link(13)],
+      ["--round", "2", "--leave-out", join(dir, "busy.json")],
+    );
+    expect(r.code, r.stderr).toBe(0);
+    expect(recorded()).toEqual([link(10), link(12)]);
+    expect(posts).toHaveLength(2);
+    expect(left()).toEqual([link(13)]);
+    expect(asked.filter((a) => a.startsWith("127.0.0.13"))).toEqual([]);
+    expect(await other("another.mjs")).toMatchObject({ held: true });
+  });
+
+  it("keeps the proof of each refusal: marker, size, WAF header and page", async () => {
+    const r = await start([link(20, "/challenge.pdf"), link(21, "/refused"), link(22)]);
+    expect(r.code, r.stderr).toBe(0);
+    const proof = readFileSync(join(dir, "work/refusals.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .sort((a, b) => String(a.url).localeCompare(String(b.url)));
+    expect(proof).toMatchObject([
+      {
+        url: link(20, "/challenge.pdf"),
+        http_status: 200,
+        waf_action: "challenge",
+        marker: "waf challenge",
+        chars: 25,
+        body: "<title>One moment</title>",
+      },
+      { url: link(21, "/refused"), http_status: 403, waf_action: null, marker: "status 403" },
+    ]);
+  });
+
+  it("waits for another run's marker to record, and resumes a round that was not recorded", async () => {
+    await other("meetings-load.mjs");
+    const soon = new Date(Date.now() + 61_500).toISOString(); // no time for a round, some to record
+    await start([link(14)], ["--stop-at", soon]);
+    expect(posts).toEqual([]);
+    const answer = {
+      url: link(14),
+      status: "live",
+      reason: "ok",
+      checked_at: new Date().toISOString(),
+    };
+    writeFileSync(join(dir, "work/round-1.json"), JSON.stringify([answer]));
+    const waiting = await start([], ["--stop-at", new Date(Date.now() + 61_500).toISOString()]);
+    expect(waiting.stderr).toContain("meetings-load.mjs has been running");
+    expect(posts).toEqual([]);
+    await endRunMarker(markers().db, otherRun, new Date());
+    writeFileSync(join(dir, "work/state.json"), '{"pending":[]}');
+    expect((await start([])).code).toBe(0);
+    expect(recorded()).toEqual([link(14)]);
+    expect(readdirSync(join(dir, "work"))).toContain("round-1.json.recorded");
+  });
+
+  it.each([
+    ["agenda-items-load.mjs", 1],
+    ["agenda-reread.mjs", 0],
+  ])("beside %s it records %i rounds without the marker", async (script, rounds) => {
+    await other(script);
+    const run = start([link(15)], ["--beside-agenda-load"]);
+    if (rounds === 0) {
+      while (
+        !existsSync(join(dir, "work")) ||
+        !readdirSync(join(dir, "work")).some((f) => /^round-\d+\.json$/.test(f))
+      )
+        await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(posts).toHaveLength(0);
+      await endRunMarker(markers().db, otherRun, new Date());
+    }
+    const r = await run;
+    expect(r.code, r.stderr).toBe(0);
+    expect(recorded()).toEqual([link(15)]);
+    if (rounds === 1) expect(await other("x.mjs")).toMatchObject({ held: true });
+  });
+
+  it("pauses while the database is busy and ends at the third time, losing nothing", async () => {
+    busy = 2;
+    expect((await start([link(16)])).code).toBe(0);
+    expect(recorded()).toEqual([link(16)]);
+
+    rmSync(join(dir, "work"), { recursive: true });
+    posts = [];
+    busy = 3;
+    const r = await start([link(17), link(18)], ["--round", "1"]);
+    expect(r.code, r.stderr).toBe(4);
+    expect(r.stderr).toContain("busy (3 of 3)");
+    expect(posts).toEqual([]);
+    expect(left()).toEqual([link(18)]);
+    expect((await start([])).code).toBe(0);
+    expect(recorded()).toEqual([link(17), link(18)]);
+  });
+
+  it("asks a server no more after its second site refuses, and keeps its links for another day", async () => {
+    const urls = [link(21), link(22), link(23, "/refused")];
+    mkdirSync(join(dir, "work"));
+    const file = join(dir, `work/servers-${new Date().toISOString().slice(0, 10)}.json`);
+    writeFileSync(
+      file,
+      JSON.stringify({
+        refused: { "127.0.0.21": ["one.town", "two.town"], "127.0.0.23": ["one.town"] },
+        links: [],
+      }),
+    );
+    const r = await start(urls);
+    expect(r.code, r.stderr).toBe(0);
+    expect(asked.filter((a) => a.endsWith("a.pdf"))).toEqual(["127.0.0.22/a.pdf"]);
+    expect(left()).toEqual([urls[0]]);
+    const { refused } = JSON.parse(readFileSync(file, "utf8")) as { refused: object };
+    expect(refused).toMatchObject({ "127.0.0.23": ["one.town", "127.0.0.23"] });
+    asked = [];
+    await start([]); // the same day: not asked again
+    expect(asked).toEqual([]);
+    expect(left()).toEqual([urls[0]]);
+  });
+
+  it("starts no round shortly before the night stop, whatever --stop-at says", async () => {
+    const soon = new Date(Date.now() + 10 * 60_000);
+    const r = await start([link(19)], ["--stop-at", "2099-01-01T00:00:00Z"], {
+      GAPMAP_NIGHT_STOP_UTC: `${soon.getUTCHours()}:${soon.getUTCMinutes()}`,
+    });
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stdout).toContain("1 links left");
+    expect(asked).toEqual([]);
+  });
+
+  it("does not start during the backup and the nightly export", async () => {
+    const ago = new Date(Date.now() - 180 * 60_000);
+    const r = await start([link(20)], [], {
+      GAPMAP_NIGHT_STOP_UTC: `${ago.getUTCHours()}:${ago.getUTCMinutes()}`,
+    });
+    expect(r.code).toBe(5);
+    expect(r.stderr).toContain("not started");
+    expect(asked).toEqual([]);
+  });
+
+  it("wants a list of links, a folder and a time it can read", async () => {
+    const script = join(SCRIPTS, "meetings-link-rounds.mjs");
+    expect((await runNode([script, "--work", dir], dir)).code).toBe(2);
+    expect((await start([], ["--stop-at", "tonight"])).code).toBe(2);
+    expect((await start([], ["--round", "0"])).code).toBe(2);
+  });
+});

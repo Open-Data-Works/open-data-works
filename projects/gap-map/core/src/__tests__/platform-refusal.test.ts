@@ -8,6 +8,7 @@ import {
   RefusalStop,
   parsePlatformRefusal,
   recordPlatformRefusal,
+  slowSiteDelayMs,
 } from "../platform-refusal.js";
 import { reloadOrder } from "../meetings-reload.js";
 import type { DueMeetingSource } from "../meetings-reload.js";
@@ -201,7 +202,7 @@ describe("the record of a platform's refusal", () => {
   };
 
   it("accepts what the loaders send and refuses the rest", () => {
-    expect(parsePlatformRefusal(body)).toEqual(body);
+    expect(parsePlatformRefusal(body)).toEqual({ ...body, passedOn: [] });
     for (const bad of [
       null,
       { ...body, platform: "x" },
@@ -227,5 +228,24 @@ describe("the record of a platform's refusal", () => {
       method: "meetings-load.mjs",
       failure_reason: "robots_wall_403",
     });
+  });
+});
+
+describe("slowSiteDelayMs", () => {
+  it("is a minute for every iQM2 address on record, and null for what other passes may open", () => {
+    for (const url of [
+      "http://sampletownny.iqm2.com/Citizens/Default.aspx",
+      "https://sampletownny.iqm2.com/citizens/",
+      "https://sampletownny.iqm2.com/Citizens/calendar.aspx?From=1/1/2025&To=12/31/2025",
+      "https://sampletownny.iqm2.com/Citizens/Search.aspx",
+      "http://sampletownny.iqm2.com/",
+    ])
+      expect(slowSiteDelayMs(url), url).toBe(60_000);
+    for (const url of [
+      "https://sampletown-ny.municodemeetings.com/",
+      "https://sampletown.legistar.com/Calendar.aspx",
+      "https://www.sampletown.gov/iqm2.com",
+    ])
+      expect(slowSiteDelayMs(url), url).toBeNull();
   });
 });

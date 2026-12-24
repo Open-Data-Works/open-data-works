@@ -283,7 +283,6 @@ export async function scanSitemap(
   opts: ScanSitemapOptions = {},
 ): Promise<SitemapScanResult> {
   const getter = new PoliteGetter(opts.fetchImpl ?? fetch, {
-    userAgent: "CivicLedger/1.0 opendataworks.org (sitemap discovery)",
     ...(opts.sleep ? { sleep: opts.sleep } : {}),
   });
   const maxSub = opts.maxSubSitemaps ?? 50;

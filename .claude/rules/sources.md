@@ -18,6 +18,33 @@ we pull from (Census Government Units, CISA .gov registry, Wikidata, ...).
 Why: provenance (any value can be traced to the file it came from), re-parsing with better
 logic later without re-downloading, and sources that change or disappear upstream.
 
+## Built files with names: R2, never git
+
+The repository is public. We show public records as published, holders' names included, but a file that
+names private people does not go into it, and the PR gate stops the push. So when a card reads a built
+file, ask first: **does any row name a person?** If not, ship it with the api like the bridges. If so:
+
+1. `build` writes the file outside the repository, and a pin into
+   `workers/api/src/data/<name>-file.json`: R2 key, sha256, size, build version, raw sha256 and counts.
+   Git gets the code, the pin and invented test names only. Ignore the file's name in `.gitignore`.
+2. Give the file its own source in `DATASET_ARCHIVE_SOURCES`, and in `BUILT_FROM` with its raw source
+   (`core/src/research-archive.ts`). The admin upload then demands the raw snapshot's id and the build
+   version, and keeps both in the row's `note`.
+3. The api reads it with `storedFileReader` (`core/src/stored-files.ts`, wired in
+   `workers/api/src/bundled-files.ts`) and `storedFile` on the card's dataset entry. A missing or
+   different file shows nothing at all, and logs `error_kind: stored_file`.
+4. Names must be removable on request without a rebuild. Add the record's kind and id pattern to
+   `TAKEDOWN_RECORD_KINDS` (`core/src/takedowns.ts`) and mask the listed records where the api reads the
+   file (`publicPlants` in `bundled-files.ts`). If the list cannot be read, show nothing.
+5. Order: review the pin's PR, run `store` from its branch, check the sha256 in R2 against the new pin,
+   then merge. The new file lands beside the old one, which stays, so the card never disappears. The
+   other way round it is hidden from the deploy until `store` finishes. Only a card's first file has to
+   wait: the api must already be deployed with its source. Afterwards `/health` says `ok` for the file.
+
+Never add the names to the gate's exceptions or move the file to a folder the gate does not read. If a
+file with names was committed on a branch, start a fresh branch: history is public too. First use:
+sewage plants (`scripts/load-wastewater.mjs`).
+
 ## Scale
 
 Prefer a source's bulk file or count/facet endpoint over paging an API record by record. A

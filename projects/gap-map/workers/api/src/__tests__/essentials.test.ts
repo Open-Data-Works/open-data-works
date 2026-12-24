@@ -188,6 +188,15 @@ describe("POST /admin/essentials/verify", () => {
   });
 });
 
+describe("GET /admin/essentials/stored-pages/:id", () => {
+  const path = "/admin/essentials/stored-pages/";
+  it("needs the admin key and a location id, and answers 404 for one it does not have", async () => {
+    expect((await app.request(`${path}7`, {}, env().env)).status).toBe(401);
+    expect((await app.request(`${path}x7`, { headers: AUTH }, env().env)).status).toBe(400);
+    expect((await app.request(`${path}7`, { headers: AUTH }, env().env)).status).toBe(404);
+  });
+});
+
 describe("POST /admin/essentials/requeue", () => {
   const post = (body: unknown, headers: Record<string, string> = AUTH) =>
     app.request(

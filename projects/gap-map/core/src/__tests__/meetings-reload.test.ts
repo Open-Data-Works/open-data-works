@@ -301,6 +301,12 @@ describe("reloadReport", () => {
     );
   });
 
+  it("says who was not asked because of an earlier refusal", () => {
+    const r = report({ ...ok, leftAlone: ["legistar"] });
+    expect(r.line).toContain("no answer 2 | not asked, refused us earlier: legistar | not read");
+    expect(r.problem).toBe(false);
+  });
+
   it("says PROBLEM and why", () => {
     for (const [over, why] of [
       [{ refusedBy: ["legistar"] }, "legistar refused us; stopped asking"],

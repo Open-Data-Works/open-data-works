@@ -800,6 +800,24 @@ function isSectionLine(text: string, section: string): boolean {
 }
 
 /**
+ * The item's own heading, as the PDF prints it, from a section that may hold outer names before it
+ * ("Liquor Licenses: 1. Renewals", withOuterHeadings in agenda-items.ts). An outer name is taken off
+ * only where it is a row of the raw tree and the whole is not: "Presentations: Planning" typed as
+ * one name stays whole.
+ */
+export function ownHeading(section: string, treeNames: ReadonlySet<string>): string {
+  let rest = section;
+  while (!treeNames.has(normalizeAgendaText(rest))) {
+    let cut = rest.indexOf(": ");
+    while (cut >= 0 && !treeNames.has(normalizeAgendaText(rest.slice(0, cut))))
+      cut = rest.indexOf(": ", cut + 1);
+    if (cut < 0) return section;
+    rest = rest.slice(cut + 2);
+  }
+  return rest;
+}
+
+/**
  * A numbered agenda line of the PDF, as normalised parts ("6 12", "4 a"), or null: digits with
  * dots (letters run on or after a dot: "4a.", "4.a"), in parentheses ("(3)"), closed by "." or ")",
  * or by a gap of two spaces or more ("10   Resolution ..."). What the tree must account for.
@@ -1217,6 +1235,7 @@ export function crosscheckAgenda(
     if (!hasPlatformToken(r.title)) continue;
     tokenTitles.set(tokenKey(r.number, stripPlatformTokens(r.title)), titleWords(r.title));
   }
+  const treeNames = new Set((tree?.rows ?? []).map((r) => normalizeAgendaText(r.title)));
   // Every number the tree and the items print, for a row with no sibling (printedUnnumbered).
   const allNumbers = [...treeNumbers, ...items.map((i) => i.itemNumber ?? "")]
     .filter(Boolean)
@@ -1260,7 +1279,7 @@ export function crosscheckAgenda(
         lines,
         parts,
         lead,
-        item.section ?? "",
+        ownHeading(item.section ?? "", treeNames),
         abbreviated,
         claimed,
         (label) => startsAnotherTitle(label, item, items),
@@ -1461,10 +1480,47 @@ export const treeKeySql = (meetingId: string) =>
               WHERE u.meeting_id = ${meetingId} AND u.superseded_at IS NULL), ''))`;
 
 /** The latest verdict row (not a fetch failure) for a meeting. */
-const latestVerdictSql = (meetingId: string) =>
+export const latestVerdictSql = (meetingId: string) =>
   `(SELECT MAX(f2.id) FROM flow_runs f2 WHERE f2.flow = '${AGENDA_CROSSCHECK_FLOW}'
       AND f2.subject_id = 'meeting:' || CAST(${meetingId} AS INTEGER)
       AND f2.status IN (${AGENDA_CROSSCHECK_VERDICTS.map((v) => `'${v}'`).join(", ")}))`;
+
+/**
+ * The rule readers of AgendaCenter agenda PDFs whose readings may be published: each passed a blind
+ * check on agendas nobody had opened, of the items AND of what the agendas are missing
+ * (docs/audits/agendacenter-rules-2026-12-23). Add a version only after its own check; until then
+ * what it reads stays out of every public file. An AI reader's version never goes here.
+ * 2026-12-24.1 is the checked 2026-12-23.2 with one kind of wrong section cleared: on 1,645 PDFs it
+ * accepts the same agendas with the same numbers and titles, and only sets 34 wrong sections to none
+ * (same doc). The older version loaded nothing.
+ * What .1 loaded was then checked itself, blind (AGENDA_PDF_CHECK). 2026-12-24.5 only refuses more:
+ * a packet's file list. Of the 307 agendas .1 accepts there it refuses 2, both such lists, and reads
+ * the others the same. (.4 did the same but for one spelling, and loaded nothing.)
+ */
+export const AGENDA_PDF_CHECKED_PARSERS = [
+  "agenda-pdf/2026-12-24.1",
+  "agenda-pdf/2026-12-24.5",
+] as const;
+/** The check of stored items: items judged and right; agendas judged and with no business entry missed. */
+export const AGENDA_PDF_CHECK = {
+  checkedOn: "2026-12-23",
+  items: 100,
+  itemsRight: 99,
+  agendas: 50,
+  agendasComplete: 48,
+  source: "docs/audits/agendacenter-rules-2026-12-23/README.md",
+} as const;
+/** The fault that check found and what we did: said wherever the check's rates are said. */
+export const AGENDA_PDF_FAULT_NOTE =
+  "Of the first 456 agendas we read, we found 4 that were a list of the meeting's files, not its " +
+  "agenda. We now refuse such lists";
+
+/**
+ * When a verdict's PDF was read, over a flow_runs alias: a verdict carried over a reshape
+ * (agenda-verdict-carry.ts) keeps the date of the original check. Never date a verdict by ran_at.
+ */
+export const verdictCheckedAtSql = (alias: string) =>
+  `COALESCE(json_extract(${alias}.detail, '$.carriedFrom.checkedAt'), ${alias}.ran_at)`;
 
 /**
  * How an item was compared with the agenda its government published: the public `agenda_check`
@@ -1483,6 +1539,13 @@ export const AGENDA_CHECKS = {
   not_needed:
     "the platform (Legistar, eScribe) publishes the agenda from the same records we read, so we do " +
     "not make this comparison",
+  read_from_pdf:
+    "read from the government's agenda PDF (AgendaCenter) by our own rules. These are the items we " +
+    "could read, and the agenda may list more, so open the meeting's `agenda_url` for the whole of " +
+    `it. In our check of ${AGENDA_PDF_CHECK.checkedOn}, ${AGENDA_PDF_CHECK.itemsRight} of ` +
+    `${AGENDA_PDF_CHECK.items} items were right and ${AGENDA_PDF_CHECK.agendasComplete} of ` +
+    `${AGENDA_PDF_CHECK.agendas} agendas missed no item of business. ${AGENDA_PDF_FAULT_NOTE}. A meeting ` +
+    "with no items here can still have an agenda: we leave out the ones we may misread",
 } as const;
 export type AgendaCheck = keyof typeof AGENDA_CHECKS;
 
@@ -1493,7 +1556,7 @@ export type AgendaCheck = keyof typeof AGENDA_CHECKS;
 const MISS_TITLE_CHARS = 60;
 
 /** Bump with any change to how an item gets its label: no stored row changes when the rule does. */
-export const AGENDA_CHECK_VERSION = "1";
+export const AGENDA_CHECK_VERSION = "2";
 
 function checkedAlias(alias: string): string {
   if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) throw new Error(`bad alias ${alias}`);
@@ -1503,14 +1566,16 @@ function checkedAlias(alias: string): string {
 /**
  * An item's AGENDA_CHECKS label, as SQL over an agenda_items alias. It needs a verdict for the item
  * tree as it is now and the agenda the meeting now links to (a re-read or a revised PDF needs a new
- * check); anything else on CivicClerk or AgendaCenter is `not_checked`. In a meeting that does not
+ * check); anything else on CivicClerk is `not_checked`. AgendaCenter items are read from the agenda
+ * PDF itself, so there is nothing to compare them with: `read_from_pdf`. In a meeting that does not
  * match as a whole, an item is `not_matched` when the verdict names it among the misses, by number
  * and the first MISS_TITLE_CHARS of its title. A verdict that names fewer misses than it counted
  * cannot tell its items apart, so all of them are `not_matched`.
  */
 export function agendaCheckSql(alias: string): string {
   const mid = `${checkedAlias(alias)}.meeting_id`;
-  return `(CASE WHEN ${alias}.platform NOT IN ('civicclerk', 'agendacenter') THEN 'not_needed'
+  return `(CASE WHEN ${alias}.platform = 'agendacenter' THEN 'read_from_pdf'
+    WHEN ${alias}.platform <> 'civicclerk' THEN 'not_needed'
     ELSE COALESCE((
       SELECT CASE f.status WHEN 'match' THEN 'matched' WHEN 'mismatch' THEN
         CASE WHEN json_array_length(f.detail, '$.missing') = json_extract(f.detail, '$.missingCount')
@@ -1526,17 +1591,28 @@ export function agendaCheckSql(alias: string): string {
 }
 
 /**
- * The publishing gate, as SQL over an agenda_items alias: a live item, unless it was read from a PDF
- * by our own rules (AgendaCenter, core/src/agenda-pdf.ts: never publishable until a check of them
- * exists and the chief rules on it), or its meeting's latest cross-check found the clerk's unedited
+ * The publishing gate, as SQL over an agenda_items alias: a live item, unless it was read from an
+ * AgendaCenter PDF and that reading does not stand, or its meeting's latest cross-check found the clerk's unedited
  * template. A template stays out even when that verdict is stale or a later PDF was a scan: only a
  * comparison that read the agenda can clear it.
+ * An AgendaCenter reading stands while it is its meeting's newest, a reader in
+ * AGENDA_PDF_CHECKED_PARSERS made it, and the meeting still links the PDF it read. A PDF is asked for
+ * again only when it may have changed, so a later refusal is of a changed agenda: the items we read
+ * before it may be gone, and are held back.
  * Every export of agenda items must filter with it and show agendaCheckSql beside each item: an item
  * here is one the platform lists, not one known to match the agenda.
  */
 export function agendaItemPublishableSql(alias: string): string {
   const mid = `${checkedAlias(alias)}.meeting_id`;
-  return `(${alias}.superseded_at IS NULL AND ${alias}.platform <> 'agendacenter'
+  return `(${alias}.superseded_at IS NULL
+    AND (${alias}.platform <> 'agendacenter' OR EXISTS (
+      SELECT 1 FROM flow_runs f JOIN meetings gm ON gm.id = ${mid}
+      WHERE f.id = (SELECT MAX(f2.id) FROM flow_runs f2 WHERE f2.flow = '${AGENDA_ITEMS_FLOW}'
+          AND f2.subject_id = 'meeting:' || CAST(${mid} AS INTEGER)
+          AND f2.status IN ('loaded', 'parse_failed') AND f2.method = 'items')
+        AND f.status = 'loaded'
+        AND json_extract(f.detail, '$.parser') IN (${AGENDA_PDF_CHECKED_PARSERS.map((v) => `'${v}'`).join(", ")})
+        AND json_extract(f.detail, '$.url') = substr(gm.agenda_url, 1, 500)))
     AND (${alias}.platform <> 'civicclerk' OR NOT EXISTS (
       SELECT 1 FROM flow_runs f WHERE f.status = 'template' AND f.id = (
         SELECT MAX(f2.id) FROM flow_runs f2 WHERE f2.flow = '${AGENDA_CROSSCHECK_FLOW}'
@@ -1909,7 +1985,7 @@ export async function agendaCrosscheckStatus(
       `SELECT f.failure_reason k, COUNT(*) n FROM flow_runs f
        WHERE f.flow = '${AGENDA_CROSSCHECK_FLOW}' AND f.status = 'fetch_failed'
          AND f.id = (SELECT MAX(f2.id) FROM flow_runs f2 WHERE f2.flow = f.flow
-                       AND f2.subject_id = f.subject_id)
+                       AND f2.subject_id = f.subject_id AND f2.method IS NOT 'carried')
        GROUP BY k`,
     ),
     db.prepare(

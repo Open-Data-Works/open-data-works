@@ -39,6 +39,7 @@ import {
   sleep,
   MAX_CRAWL_DELAY_MS,
   MIN_DELAY_MS,
+  NO_ROBOTS,
 } from "./lib/polite.mjs";
 import {
   DOC_TEXT_MAX_CHARS,
@@ -223,7 +224,7 @@ function robotsFor(origin) {
         if (page.status === 429) return { rateLimited: true };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { wall: true };
-        return kind === "file" ? parseRobots(page.body) : { rules: [], delayMs: MIN_DELAY_MS };
+        return kind === "file" ? parseRobots(page.body) : NO_ROBOTS;
       })(),
     );
   }
@@ -534,7 +535,7 @@ for (const r of sampledRows) {
     minutes_url: r.publish.minutesUrl,
     video_url: r.publish.videoUrl,
     docText,
-    stillPublishable: !contradicted && !sameFile && fits,
+    stillPublishable: r.publish.withheld !== "wrong_date" && !contradicted && !sameFile && fits,
   });
 }
 const rowsDropped = judged.filter((j) => !j.stillPublishable).length;

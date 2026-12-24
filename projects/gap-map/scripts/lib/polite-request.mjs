@@ -7,6 +7,7 @@ import {
   MAX_CRAWL_DELAY_MS,
   robotsAllows,
   PoliteGetter,
+  isRefusalStatus,
   whyRefused,
 } from "../../core/dist/index.js";
 
@@ -20,15 +21,33 @@ export class RobotsRefused extends Error {
   }
 }
 
-/** A `politeFetch` under one User-Agent. `getter` is shared by callers that pace requests too. */
-export function politeFetcher(userAgent) {
-  const getter = new PoliteGetter(fetch, { userAgent });
+let tell = null;
+/** `fn(url)` hears of every refusal a script meets from now on (lib/refusing-sites.mjs). */
+export function whenRefused(fn) {
+  tell = fn;
+}
+export const metRefusal = (url) => tell?.(url);
+
+/** The site refused one of our readers before (lib/refusing-sites.mjs): not asked. */
+export class SiteRefusedBefore extends Error {}
+
+/**
+ * A `politeFetch` under our one name. `getter` is shared by callers that pace requests too.
+ * `refusedBefore(url)` true rejects with SiteRefusedBefore and sends nothing. `options`: the core
+ * PoliteGetter's own (oneServerMs).
+ */
+export function politeFetcher({ refusedBefore = () => false, ...options } = {}) {
+  const closed = (url) =>
+    refusedBefore(url) ? { reader: "worker", at: new Date().toISOString(), until: null } : null;
+  const getter = new PoliteGetter(fetch, { ...options, closed });
 
   /**
    * `init`: method, body, headers as for fetch; `timeoutMs` bounds each request, not the waits.
    * Rejects with RobotsRefused, or as fetch does when nothing answers.
    */
   async function politeFetch(url, { timeoutMs = 30_000, headers = {}, ...init } = {}) {
+    if (refusedBefore(String(url)))
+      throw new SiteRefusedBefore(`${url}: the site refused us before`);
     const { Accept = "*/*", ...more } = headers;
     const got = await getter.get(String(url), {
       accept: Accept,
@@ -36,8 +55,10 @@ export function politeFetcher(userAgent) {
       headers: more,
       ...init,
     });
+    if ("notAsked" in got) throw new SiteRefusedBefore(`${got.url}: the site refused us before`);
     if (!("refused" in got)) {
       // The getter answers for a walled site without a request: its response has no address.
+      if (isRefusalStatus(got.res.status)) metRefusal(got.url);
       if (!got.res.url) Object.defineProperty(got.res, "url", { value: got.url });
       return got.res;
     }

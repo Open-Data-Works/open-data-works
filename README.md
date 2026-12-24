@@ -29,7 +29,8 @@ funders: [`docs/FUNDER_BRIEF.md`](docs/FUNDER_BRIEF.md).
 1. Source files (Census, the CISA .gov registry, Wikidata, meeting platforms) are downloaded and
    stored as-is, then shaped into queryable tables.
 2. Candidate websites from each source are verified by fetching the page and confirming it
-   names the government; only verified sites enter the directory.
+   names the government; only verified sites enter the directory. A site that answers but blocks
+   automated visits enters when the .gov registry, a directory of governments or our research names it.
 3. Accuracy is measured on seeded random samples checked by hand, with the sample size and a
    95% interval.
 4. Every fetch follows the [crawl policy](docs/CRAWL-POLICY.md): an honest User-Agent,

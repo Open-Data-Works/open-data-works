@@ -15,6 +15,9 @@
  * @module
  */
 import { recordFlowRun } from "./flow-runs.js";
+import { PAGE_TITLE_MAX } from "./removed-names.js";
+import { withSiteTakedowns } from "./takedowns.js";
+import { pageBaseUrl } from "./html.js";
 import {
   EARLIEST_SANE_MEETING_DATE,
   bodyName,
@@ -957,36 +960,6 @@ interface DocLink {
  * Meetings a self-hosted page lists. Pure: the caller stores the rows. `pageUrl` resolves
  * relative links; `now` bounds sane dates (EARLIEST_SANE_MEETING_DATE .. latestSaneMeetingDate).
  */
-/**
- * The URL a stored page's relative links resolve against: its own `<base href>`, else where the
- * fetch ended (verification's `final_url`, after redirects), else the location's URL.
- */
-export function pageBaseUrl(
-  html: string,
-  finalUrl: string | null | undefined,
-  url: string,
-): string {
-  const fetched = (() => {
-    try {
-      const u = new URL(finalUrl ?? "");
-      return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : url;
-    } catch {
-      return url;
-    }
-  })();
-  const tag = /<base\s[^>]{0,500}>/i.exec(html.slice(0, 50_000))?.[0];
-  const href = tag ? attr(tag, "href") : null;
-  if (href) {
-    try {
-      const u = new URL(href.trim(), fetched);
-      if (u.protocol === "https:" || u.protocol === "http:") return u.toString();
-    } catch {
-      // fall through
-    }
-  }
-  return fetched;
-}
-
 export function extractPageMeetings(
   html: string,
   pageUrl: string,
@@ -1506,7 +1479,7 @@ function groupMeetings(links: DocLink[]): PageMeeting[] {
     return {
       meetingDate: date,
       body,
-      title: lead.text.slice(0, 300) || null,
+      title: lead.text.slice(0, PAGE_TITLE_MAX) || null,
       agendaUrl: of("agenda") ?? of("packet"),
       minutesUrl: of("minutes"),
       videoUrl: of("video"),
@@ -1933,7 +1906,7 @@ export async function extractStateMeetingPages(
 /** Most extraction rows one GET /admin/meetings/extractions page returns. */
 export const MAX_PAGE_EXTRACTIONS_LIST = 500;
 
-export interface PageExtractionRow {
+interface StoredPageRow {
   id: number;
   government_id: string;
   essential_location_id: number;
@@ -1948,6 +1921,11 @@ export interface PageExtractionRow {
   video_url: string | null;
   date_source: string;
   confidence: number | null;
+}
+export interface PageExtractionRow extends StoredPageRow {
+  /** The board and link text without names removed on request: the ones a public surface shows. */
+  public_body: string | null;
+  public_title: string | null;
 }
 
 /**
@@ -1981,8 +1959,8 @@ export async function listPageExtractions(
        LIMIT ?4`,
     )
     .bind(opts.state, opts.version ?? PAGE_EXTRACTOR_VERSION, opts.afterId ?? 0, limit)
-    .all<PageExtractionRow>();
-  return results;
+    .all<StoredPageRow>();
+  return withSiteTakedowns(db, results);
 }
 
 /**
@@ -2014,6 +1992,6 @@ export async function governmentPageExtractions(
        LIMIT ?4`,
     )
     .bind(governmentId, until, PAGE_EXTRACTOR_VERSION, limit)
-    .all<PageExtractionRow & { read_at: string }>();
-  return results;
+    .all<StoredPageRow & { read_at: string }>();
+  return withSiteTakedowns(db, results);
 }

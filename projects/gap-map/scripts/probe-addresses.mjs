@@ -29,6 +29,7 @@ import { promises as dns } from "node:dns";
 import { writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { adminClient, option } from "./lib/admin.mjs";
+import { refusingSites } from "./lib/refusing-sites.mjs";
 import {
   MAX_GOVERNMENT_LIST,
   MAX_PROBE_RESULTS,
@@ -40,7 +41,7 @@ import {
   probeHostnames,
   siteHost,
 } from "../core/dist/index.js";
-import { RobotsRefused, politeFetcher } from "./lib/polite-request.mjs";
+import { RobotsRefused, SiteRefusedBefore, politeFetcher } from "./lib/polite-request.mjs";
 
 const args = process.argv.slice(2);
 const call = adminClient(args);
@@ -129,8 +130,9 @@ if (!args.includes("--run") || states.length === 0) {
   process.exit(2);
 }
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
-const { politeFetch } = politeFetcher(USER_AGENT);
+// The governments probed have no website: what is known of a guessed host is what it answered as
+// some government's website.
+const { politeFetch } = politeFetcher({ refusedBefore: await refusingSites(args) });
 const limit = Number(option(args, "limit", "0")) || Infinity;
 const dryRun = args.includes("--dry-run");
 const only = new Set(
@@ -187,6 +189,9 @@ async function fetchRoot(host) {
       errorPage = page;
     } catch (err) {
       // Closed by robots.txt: there may be a site, as behind a wall.
+      // Nor is a site that refused us before asked again; that is no miss either.
+      if (err instanceof SiteRefusedBefore)
+        return { url: `${scheme}://${host}/`, status: 403, body: "" };
       if (err instanceof RobotsRefused) closed = { url: err.url, status: 403, body: "" };
       // else try the next scheme
     }

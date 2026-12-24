@@ -367,13 +367,13 @@ trust.get("/receipts/meeting/:id", async (c) => {
             ? r.handChecks.map(
                 (h) =>
                   html`<li>
-                    By hand:
+                    Sample check:
                     <b class="${h.verdict === "correct" ? "ok" : "bad"}">${h.verdict}</b> on
                     ${day(h.checkedAt)} (sample ${h.sample}) against
                     ${link(h.checkedUrl)}${h.note ? html` <small>${h.note}</small>` : ""}
                   </li>`,
               )
-            : html`<li>By hand: not in a hand-check sample.</li>`}
+            : html`<li>Sample check: this meeting is not in a sample we checked.</li>`}
         </ul>
         ${reportProblem("meeting", m.id)}`,
     ),
@@ -473,7 +473,11 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
         </dl>
         ${meetingFacts(m, g)}
         <h2>Our stored copy</h2>
-        <p>The platform's answer we read this item from, kept byte for byte:</p>
+        <p>
+          ${i.platform === "agendacenter"
+            ? "Our reading of the agenda PDF linked below, kept byte for byte. We do not keep the PDF: the sha256 and size are the reading's."
+            : "The platform's answer we read this item from, kept byte for byte:"}
+        </p>
         ${storedCopy(r.snapshot, c.env)}
         <h2>How it was checked</h2>
         <ul>
@@ -509,7 +513,7 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
             Publishing gate today:
             ${r.publishable ? html`<b class="ok">passes</b>` : html`<b class="bad">held back</b>`}.
           </li>
-          <li>By hand: no hand check of this item is stored in our database.</li>
+          <li>Sample check: none of this item is stored in our database.</li>
         </ul>
         ${reportProblem("agenda item", i.id)}`,
     ),
@@ -689,7 +693,7 @@ trust.get("/receipts/vote/:id", async (c) => {
         <h2>How it was checked</h2>
         <ul>
           <li>Machine: read from the platform's roll call; last updated ${day(v.updatedAt)}.</li>
-          <li>By hand: no hand check of this vote is stored in our database.</li>
+          <li>Sample check: none of this vote is stored in our database.</li>
         </ul>
         ${reportProblem("vote", v.id)}`,
     ),
@@ -765,7 +769,7 @@ trust.get("/receipts/evidence/:rowId", async (c) => {
           </li>
           ${r.liveCheck ? html`<li>Machine: ${phrased(r.liveCheck, LIVE_CHECK_PHRASES)}.</li>` : ""}
           <li>
-            By hand: the pilot's hand checks are described in its README; they are not stored per
+            Sample check: the pilot's checks are described in its README; they are not stored per
             row.
           </li>
         </ul>
@@ -1001,8 +1005,8 @@ trust.get("/status", async (c) => {
 
         <h2>Measured accuracy</h2>
         <p>
-          Hand checks: a person opened the official page for each sampled row and compared it with
-          ours. The latest check of each dataset comes first.
+          Each sampled row was compared with the government's official page. The latest check of
+          each dataset comes first.
         </p>
         <p class="muted">
           Range: the true rate is very likely between these two numbers (a 95% Wilson interval).
@@ -1038,10 +1042,10 @@ trust.get("/status", async (c) => {
                     </ul>
                   </details>`
                 : ""}`
-          : html`<p class="muted">No hand checks are stored yet.</p>`}
+          : html`<p class="muted">No checks are stored yet.</p>`}
         <p class="muted">
-          Agenda items and votes: hand checks so far are written up in the trackers' notes, not
-          stored in the database, so this page does not show them.
+          Agenda items and votes: checks so far are written up in the trackers' notes, not stored in
+          the database, so this page does not show them.
         </p>
         <p>
           Machine check, CivicClerk agenda items against the agenda PDF: ${fmt(cc.match)} of

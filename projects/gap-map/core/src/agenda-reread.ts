@@ -63,6 +63,8 @@ export interface LoaderTotals {
   noAnswer: number;
   failures: Record<string, number>;
   refusedBy: string[];
+  /** Platforms or clients not asked because they refused an earlier run (RefusalStop.leftAlone). */
+  leftAlone?: string[];
 }
 
 export interface RereadRun {
@@ -118,6 +120,7 @@ export function rereadReport(run: RereadRun): { line: string; problem: boolean }
           `failed: ${failed}`,
         ]
       : []),
+    ...(l?.leftAlone?.length ? [`not asked, refused us earlier: ${l.leftAlone.join(", ")}`] : []),
     s ? `screen: ${n(s.screened)} titles, ${n(s.pending)} pending` : "screen: not finished",
     `${Math.round(run.minutes)} min`,
   ];

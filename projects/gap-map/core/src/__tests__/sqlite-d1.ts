@@ -7,7 +7,7 @@ interface SqliteStatement {
   all(...params: unknown[]): Record<string, unknown>[];
   get(...params: unknown[]): Record<string, unknown> | undefined;
 }
-interface SqliteDatabase {
+export interface SqliteDatabase {
   exec(sql: string): void;
   prepare(sql: string): SqliteStatement;
   function(
@@ -41,25 +41,36 @@ function d1Like(...args: SqlValue[]): number | null {
     throw new Error("LIKE or GLOB pattern too complex");
   }
   if (pattern == null || value == null || escape === null) return null;
-  const pat = sqlText(pattern);
-  const esc = escape === undefined ? undefined : sqlText(escape);
+  const re = likeRegExp(sqlText(pattern), escape === undefined ? undefined : sqlText(escape));
+  return re?.test(sqlText(value).replace(/[A-Z]+/g, (c) => c.toLowerCase())) ? 1 : 0;
+}
+
+/** One compiled pattern per LIKE pattern: a statement asks for the same few on every row. */
+const likePatterns = new Map<string, RegExp | null>();
+/** The pattern, for text with A-Z folded; null when it matches nothing. */
+function likeRegExp(pat: string, esc: string | undefined): RegExp | null {
+  const key = `${esc ?? ""}\u0000${pat}`;
+  const known = likePatterns.get(key);
+  if (known !== undefined) return known;
   if (esc !== undefined && [...esc].length !== 1) {
     throw new Error("ESCAPE expression must be a single character");
   }
   const fold = (c: string) => (c >= "A" && c <= "Z" ? c.toLowerCase() : c);
   let re = "";
   const chars = [...pat];
+  let trailingEscape = false; // matches nothing, as in SQLite
   for (let i = 0; i < chars.length; i++) {
     const c = chars[i]!;
     if (esc !== undefined && c === esc) {
-      if (i + 1 === chars.length) return 0; // a trailing escape matches nothing, as in SQLite
-      re += literal(fold(chars[++i]!));
+      if (i + 1 === chars.length) trailingEscape = true;
+      else re += literal(fold(chars[++i]!));
     } else if (c === "%") re += "[\\s\\S]*";
     else if (c === "_") re += "[\\s\\S]";
     else re += literal(fold(c));
   }
-  const folded = [...sqlText(value)].map(fold).join("");
-  return new RegExp(`^${re}$`, "u").test(folded) ? 1 : 0;
+  const made = trailingEscape ? null : new RegExp(`^${re}$`, "u");
+  likePatterns.set(key, made);
+  return made;
 }
 const literal = (c: string) => c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 

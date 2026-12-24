@@ -33,3 +33,6 @@ seed-output/
 
 # Claude Code agent worktrees (harness-managed, never commit)
 .claude/worktrees/
+
+# Built by load-wastewater.mjs: names private permit holders, so it lives in R2 only.
+wastewater.json

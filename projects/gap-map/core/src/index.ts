@@ -17,6 +17,7 @@ export {
   sameOrigin,
   matchVendor,
   compactHtml,
+  pageBaseUrl,
 } from "./html.js";
 export type { PatternRule, OutboundLink, VendorMatch } from "./html.js";
 
@@ -68,7 +69,9 @@ export {
   REJECT_SCORE,
   assessHomepage,
   clientRedirectTarget,
+  isCountyHost,
   namesOwnTownship,
+  ownSiteLeads,
   placeSiblingFor,
   placeSiteMark,
   PLACE_KINDS,
@@ -82,6 +85,7 @@ export type {
   GovernmentIdentity,
   FetchedPage,
   Assessment,
+  OwnSiteLead,
 } from "./website-assess.js";
 
 export {
@@ -108,6 +112,8 @@ export {
   fetchPage,
   fetchCandidate,
   verifyWebsiteCandidates,
+  markRefusedWorker,
+  repairConfirmedDates,
   requeueCandidates,
   rejectCandidates,
   type RejectSummary,
@@ -397,6 +403,7 @@ export {
   parseRequeue,
   requeueLocations,
   MAX_VERIFY_PAGE_CHARS,
+  MAX_WALL_BODY_CHARS,
   MAX_VERIFY_QUEUE,
   MAX_VERIFY_REPORTS,
   MAX_VERIFY_TRIES,
@@ -454,7 +461,14 @@ export {
   isAutoRequeueTick,
 } from "./essentials-auto-requeue.js";
 export type { AutoRequeueSummary, RequeueCohort } from "./essentials-auto-requeue.js";
-export { MAX_CRAWL_DELAY_MS, PoliteGetter, robotsAllows, whyRefused } from "./polite-get.js";
+export {
+  MAX_CRAWL_DELAY_MS,
+  PoliteGetter,
+  USER_AGENT,
+  readRobots,
+  robotsAllows,
+  whyRefused,
+} from "./polite-get.js";
 export {
   ESSENTIALS_VERIFY_VIA,
   RENDER_HELD_STATUS,
@@ -625,6 +639,8 @@ export {
 export {
   V1_PAGE_MAX,
   V1_SAMPLE_ROWS,
+  V1_ITEM_ATTACHMENTS,
+  V1_MEETING_DOCUMENTS,
   V1_MEETINGS,
   V1_MEETING_PAGES,
   V1_AGENDA_ITEMS,
@@ -642,6 +658,7 @@ export {
   v1PageSql,
   v1CountSql,
   shapeV1Row,
+  refuseOwnPageMasks,
   shapeMeetingPageRows,
   v1CsvHeader,
   v1CsvLines,
@@ -653,6 +670,8 @@ export {
   accuracyBenchmarksOf,
   renderTrustPage,
   v1ExportPage,
+  v1ParquetColumns,
+  v1ParquetMismatch,
   v1ExportCount,
 } from "./release-v1.js";
 export {
@@ -680,6 +699,7 @@ export type {
   V1Page,
   V1Count,
 } from "./release-v1.js";
+export { renderStoredColumns } from "./data-dictionary.js";
 export type {
   NotFoundBlindCheck,
   ReleaseCounts,
@@ -953,6 +973,9 @@ export type {
 } from "./meetings-checks.js";
 
 export {
+  nextLinkRound,
+  nothingNew,
+  refusalMarker,
   LINK_RECHECK_AGE_DAYS,
   MAX_EXTRACTION_LINK_IDS,
   extractionLinks,
@@ -1039,7 +1062,12 @@ export type {
   LatestDocText,
 } from "./meetings-doc-text.js";
 
-export { MAX_STORED_PAGE_LIST, listStoredPages, readStoredPage } from "./stored-pages.js";
+export {
+  MAX_STORED_PAGE_LIST,
+  listStoredPages,
+  readStoredLocation,
+  readStoredPage,
+} from "./stored-pages.js";
 export type { StoredPage } from "./stored-pages.js";
 export { MAX_VENDOR_ORIGIN_LIST, vendorOriginWebsites } from "./vendor-origins.js";
 export type { VendorOriginCandidate, VendorOriginWebsite } from "./vendor-origins.js";
@@ -1240,9 +1268,11 @@ export {
   tagAgendaItem,
 } from "./agenda-items.js";
 export * from "./platform-refusal.js";
+export * from "./client-refusals.js";
 export * from "./agenda-reread.js";
 export * from "./meetings-reload.js";
 export * from "./run-marker.js";
+export * from "./server-use.js";
 export * from "./external-weekly.js";
 export {
   CIVICCLERK_VOTE_LISTS,
@@ -1285,6 +1315,8 @@ export {
   sectionOnlyTopics,
   templateVerdict,
 } from "./agenda-crosscheck.js";
+export { CARRIED_METHOD, VERDICT_FATES } from "./agenda-verdict-carry.js";
+export type { VerdictFate } from "./agenda-verdict-carry.js";
 export type {
   AgendaCrosscheckStatus,
   AgendaCrosscheckVerdict,
@@ -1667,6 +1699,104 @@ export type {
   GrantTotals,
   GrantUnmatchedReason,
 } from "./federal-grants.js";
+export { STATE_FILE_ROWS_BUILD, stateFileRowLines, stateFileTable } from "./state-file-rows.js";
+// Property tax from states' own files (scripts/load-state-files.mjs).
+export {
+  STATE_FILE_UNMATCHED,
+  StateFileMatcher,
+  joinStateFile,
+  looksLikeStateFile,
+  stateFilePlaceKey,
+} from "./state-file-match.js";
+export type {
+  SheetValues,
+  StateFileGovernment,
+  StateFileKind,
+  StateFileMatch,
+  StateFilePlace,
+  StateFileProvenance,
+  StateFileUnmatched,
+} from "./state-file-match.js";
+export {
+  PROPERTY_TAX_ROWS_SOURCE,
+  PROPERTY_TAX_SOURCE,
+  TAX_STATES,
+  isTaxHeader,
+  isTaxState,
+  parseCtTax,
+  parseIaTax,
+  parseMnTax,
+  parseNyTax,
+  parseTxCityTax,
+  parseTxCountyTax,
+  taxEntries,
+  taxFacts,
+  taxHeaderStack,
+  taxRowPlace,
+  txCountyNumbers,
+} from "./property-tax.js";
+export type {
+  PropertyTaxBundle,
+  StateFileReport,
+  TaxFacts,
+  TaxPoint,
+  TaxRow,
+  TaxStateCode,
+} from "./property-tax.js";
+// Local pensions from states' own files (the same script).
+export {
+  PENSIONS_ROWS_SOURCE,
+  PENSIONS_SOURCE,
+  PENSION_STATES,
+  isPensionHeader,
+  isPensionState,
+  parseCaPensions,
+  parseCtPensions,
+  parsePaPensions,
+  pensionEntries,
+  pensionFacts,
+  pensionNearMisses,
+  pensionRowPlace,
+} from "./pensions.js";
+export type {
+  PensionBundle,
+  PensionFacts,
+  PensionPlan,
+  PensionRow,
+  PensionStateCode,
+  PensionYear,
+} from "./pensions.js";
+// How local pension money is invested (scripts/load-census-pensions.mjs).
+export {
+  CENSUS_PENSIONS,
+  CENSUS_PENSIONS_MAX_BYTES,
+  CENSUS_PENSIONS_ROWS_BUILD,
+  CENSUS_PENSIONS_ROWS_SOURCE,
+  CENSUS_PENSIONS_SOURCE,
+  INVESTMENT_ITEMS,
+  governmentWords,
+  investmentFacts,
+  investmentYear,
+  mergedYears,
+  planKind,
+  planWords,
+  withoutEmptyLines,
+  isFullCount,
+  namedOwner,
+  otherOwner,
+  planListRow,
+  reportedValue,
+  surveyPlans,
+} from "./census-pensions.js";
+export type {
+  CensusPensionBundle,
+  InvestmentFacts,
+  InvestmentPlan,
+  InvestmentTotal,
+  InvestmentYear,
+  PensionItem,
+  SurveyPlan,
+} from "./census-pensions.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,
@@ -2081,6 +2211,48 @@ export type {
   UpcomingSummary,
 } from "./public-site.js";
 export { NUMBER_BASIS, NUMBER_DATASETS, NUMBER_DRAFTS } from "./numbers.js";
+// Voter registration and turnout (scripts/load-turnout.mjs).
+export {
+  TURNOUT_COLUMNS,
+  TURNOUT_EARLIER_COLUMNS,
+  TURNOUT_ELECTION,
+  TURNOUT_FILES,
+  TURNOUT_SOURCE,
+  buildTurnout,
+  parseEarlierRow,
+  parseTurnoutRow,
+} from "./voter-turnout.js";
+export type { TurnoutBundle } from "./voter-turnout.js";
+// Public libraries (scripts/load-libraries.mjs).
+export {
+  LIBRARY_COLUMNS,
+  LIBRARY_FILE,
+  LIBRARY_SOURCE,
+  LIBRARY_YEAR,
+  buildLibraries,
+  parseLibraryRow,
+} from "./libraries.js";
+export type { LibraryBundle } from "./libraries.js";
+// HUD's community grants set aside by formula (scripts/load-hud.mjs).
+export {
+  HUD_FILE_URL,
+  HUD_SOURCE,
+  HUD_YEAR,
+  buildHud,
+  hudFacts,
+  parseHudRows,
+} from "./hud-allocations.js";
+export type { HudBundle } from "./hud-allocations.js";
+// City-owned electric utilities, form EIA-861 (scripts/load-electric.mjs).
+export {
+  ELECTRIC_FILE_URL,
+  ELECTRIC_SOURCE,
+  ELECTRIC_YEAR,
+  buildElectric,
+  electricFacts,
+  parseElectric,
+} from "./city-electric.js";
+export type { ElectricBundle } from "./city-electric.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,
@@ -2096,6 +2268,8 @@ export {
   tallyNumbers,
 } from "./numbers-check.js";
 export type { NumbersRecordRow, NumbersSampleRow, ShownNumber } from "./numbers-check.js";
+export { RECORD_CHECKS, compareRecords, drawRecords, tallyRecords } from "./records-check.js";
+export type { RecordCheckRow, RecordOwners, RecordSampleRow } from "./records-check.js";
 export type {
   NumberBasis,
   NumberCard,
@@ -2175,7 +2349,6 @@ export {
   EVENT_TYPE_NAMES,
   EXPORT_KINDS,
   FRUSTRATION_SIGNALS,
-  NIGHTLY_FLOW,
   REDACTED,
   REPORT_FLOW,
   REPORT_STATUSES,
@@ -2245,17 +2418,27 @@ export type { ScreenMode } from "./screen-mode.js";
 export { publicTextSql } from "./public-title.js";
 export {
   MAX_TAKEDOWN_WORDS,
+  SITE_TAKEDOWN_FLOW,
   TAKEDOWN_FLOW,
   TAKEDOWN_MASK,
   TakedownInputError,
+  withSiteTakedowns,
   addTakedown,
   liftTakedown,
   listTakedowns,
+  RECORD_TAKEDOWN_FLOW,
+  TAKEDOWN_RECORD_KINDS,
+  addRecordTakedown,
+  liftRecordTakedown,
+  listRecordTakedowns,
+  parseTakedownRecord,
+  recordKeysTakenDown,
   removeWords,
+  takedownName,
   takedownsToCheck,
   withTakedownsSql,
 } from "./takedowns.js";
-export type { TakedownTarget } from "./takedowns.js";
+export type { TakedownCheck, TakedownRecordKind, TakedownTarget } from "./takedowns.js";
 export {
   ACCEPTED_NAME_SCREENS,
   ADDRESS_MASK,
@@ -2265,6 +2448,7 @@ export {
   NAME_SCREEN_VERSION,
   TITLE_UNDER_REVIEW,
   nameKeys,
+  officeHolders,
   officialNameKeys,
   publicTitleSql,
   screenItemTitle,
@@ -2427,6 +2611,8 @@ export type { ReplayDiff, ReplayField, ReplaySectionKind, ReplayTally } from "./
 
 // The gate before a reshape is applied (scripts/agenda-items-reshape.mjs --gate).
 export {
+  DROP_REASONS,
+  dropReasonsOf,
   GATE_VERDICTS,
   RESHAPE_GATE,
   RESHAPE_GATE_ID_RE,
@@ -2436,6 +2622,8 @@ export {
   passGate,
   reshapeGateOf,
   reshapeGateProblem,
+  reshapeIds,
+  MAX_RESHAPE_IDS,
   sectionMovesOf,
   storeReshapeGate,
 } from "./reshape-gate.js";
@@ -2499,3 +2687,59 @@ export type { OfficialTermState, StoredOfficial } from "./officials-public.js";
 export { REREAD_REASON, rereadWork } from "./meetings-reread.js";
 export type { RereadWork } from "./meetings-reread.js";
 export { PLACEHOLDER_TIMES } from "./meeting-time.js";
+export { PAGE_BODY_CHECK, publicPageBody, publicPageTitle } from "./page-meeting-names.js";
+export { readStoredFile, storedFileReader, storedFileState } from "./stored-files.js";
+export type { FileCache, StoredFile, StoredFilePin, StoredFileState } from "./stored-files.js";
+export {
+  WASTEWATER_BUILD,
+  WASTEWATER_BUILT_SOURCE,
+  WASTEWATER_FILES,
+  maskPermits,
+  permitInFile,
+  WASTEWATER_LABEL,
+  WASTEWATER_MATCH_REASONS,
+  WASTEWATER_MAX_BYTES,
+  WASTEWATER_PAGE_URL,
+  WASTEWATER_SOURCE,
+  WASTEWATER_URL,
+  WastewaterRecords,
+  createWastewaterMatcher,
+  fiscalQuarterEnd,
+  wastewaterFacts,
+  wastewaterQuarters,
+} from "./epa-wastewater.js";
+export type {
+  PermitRecord,
+  PlantFacts,
+  PlantRecord,
+  SewagePermit,
+  WastewaterBundle,
+  WastewaterGovernment,
+  WastewaterHow,
+  WastewaterMatch,
+  WastewaterMatchReason,
+} from "./epa-wastewater.js";
+export {
+  MAX_REFUSING_GOVERNMENTS,
+  SHARED_API_HOST,
+  SITE_REFUSAL_STATUSES,
+  type SiteNote,
+  type UnnotedHost,
+  MAX_NOTED_HOSTS,
+  MAX_NOTES_PER_HOST,
+  noteUnnotedHosts,
+  unnotedRefusingHosts,
+  noteSiteAnswer,
+  isRefusalStatus,
+  isWorkerBlocked,
+  loadSiteAnswers,
+  siteHostOf,
+} from "./site-refusals.js";
+export {
+  MAX_SERVER_HOSTS,
+  UNKNOWN_SERVER,
+  serverKey,
+  serversOf,
+  tickServers,
+} from "./server-lookup.js";
+export type { ServerLookup, TickServers } from "./server-lookup.js";

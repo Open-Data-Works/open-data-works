@@ -12,6 +12,7 @@ const ROOT_SCRIPTS = resolve(__dirname, "../../../../../scripts");
 const ONLY_NAMED = new Set([
   "address-probe.test.ts: probe-addresses.mjs", // a value in a stored record
   "platform-refusal.test.ts: meetings-load.mjs", // a value in a stored record
+  "topic-file-gate.test.ts: ../../../scripts/pr-gate.mjs", // only its command line loads core, not scanAdded
   "meetings-discover.test.ts: meetings-discover.mjs", // reads its source as text
   "meetings-rediscover.test.ts: meetings-rediscover.mjs", // reads its source as text
 ]);
@@ -45,7 +46,7 @@ function loadsDist(file: string, seen = new Set<string>()): boolean {
 function problem(source: string, test = ""): string | null {
   // A path under the copy (`tree.scripts`) is the copy's own build.
   const code = withoutComments(source).replace(/\btree\.scripts,\s*["'][^"']*["']/g, "");
-  const copies = /buildScriptTree\(|"--outDir"/.test(code);
+  const copies = /buildScriptTree\(|copyCoreBuild\(|scriptRig\(/.test(code);
   if (/["'`](?:\.\.\/)+(?:core\/)?dist\//.test(code)) return "loads core/dist";
   for (const [, name] of code.matchAll(/["'`]([^"'`\n]*\.mjs)["'`]/g)) {
     // In a test with a copy only a path out of this folder is the real scripts folder.
@@ -60,8 +61,12 @@ function problem(source: string, test = ""): string | null {
 }
 
 describe("core's tests never load core/dist", () => {
-  // Itself, and the test that reads every script's source as text and runs none.
-  const readers = ["script-dist-guard.test.ts", "scripts-robots.test.ts"];
+  // Itself, and the tests that read every script's source as text and run none.
+  const readers = [
+    "script-dist-guard.test.ts",
+    "scripts-refusals.test.ts",
+    "scripts-robots.test.ts",
+  ];
   const tests = readdirSync(__dirname).filter((f) => f.endsWith(".ts") && !readers.includes(f));
   it("finds none", () => {
     expect(tests.length).toBeGreaterThan(100);

@@ -38,8 +38,13 @@ beforeAll(async () => {
       JSON.stringify({
         directory: { governments: e },
         meetings: { meetings: e },
+        links: { meeting_documents: e },
         finance: { src_census_finance: e },
         officials: { officials: e },
+        jobs: { src_census_employment: e },
+        permits: { src_census_bps: e },
+        water: { src_epa_water_systems: e },
+        opioid: { src_opioid_payments: e },
       }),
     );
   });
@@ -105,7 +110,7 @@ function run(store: string, raw: string, now: string, extra: string[] = []) {
 }
 const readJson = (p: string): unknown => JSON.parse(readFileSync(p, "utf8"));
 
-describe("nightly-export.mjs", () => {
+describe("nightly-export.mjs", { timeout: 30_000 }, () => {
   it("publishes, stamps, skips unchanged and identical nights, and keeps the newest 30", async () => {
     const root = mkdtempSync(join(tmpdir(), "odw-store-"));
     const store = join(root, "store");

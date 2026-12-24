@@ -34,6 +34,7 @@ import {
   requestRecrawl,
   requeueLocations,
   supersedeStaleEssentials,
+  readStoredLocation,
   recordCrawls,
   recordVerifications,
   rejudgeWalledVendorLocations,
@@ -94,6 +95,7 @@ essentials.post("/crawls", async (c) => {
 
 // GET /admin/essentials/verify-queue?limit=100&state=OH&category=meetings — pending locations of
 // the websites lane A currently stands behind, most populous first (≤ MAX_VERIFY_QUEUE).
+// slow_sites=1: only the pages essentials-verify.mjs --slow-sites opens.
 essentials.get("/verify-queue", async (c) => {
   const state = c.req.query("state")?.toUpperCase() ?? null;
   if (state !== null && !STATE_RE.test(state))
@@ -104,6 +106,7 @@ essentials.get("/verify-queue", async (c) => {
   const limit = Number.parseInt(c.req.query("limit") ?? "100", 10) || 100;
   const items = await verifyQueue(c.env.GAPMAP_DB, {
     limit: Math.min(limit, MAX_VERIFY_QUEUE),
+    slowSites: c.req.query("slow_sites") === "1",
     state,
     category,
   });
@@ -139,6 +142,17 @@ essentials.post("/verify", async (c) => {
   );
   log.info("essentials verified", { via: parsed.via, ...summary, count: summary.checked });
   return c.json(summary);
+});
+
+// GET /admin/essentials/stored-pages/<location id> — one civic page as its last checks stored it:
+// the page its verdict rests on and the last page a check called a block (each cut to
+// MAX_VERIFY_PAGE_CHARS, null when none is kept). Reads only; page text is never logged.
+essentials.get("/stored-pages/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!/^\d{1,12}$/.test(id)) return c.json({ error: "id must be a location id" }, 400);
+  const found = await readStoredLocation(c.env.GAPMAP_DB, c.env.SOURCES, Number(id));
+  if (found === null) return c.json({ error: "no such location" }, 404);
+  return c.json(found);
 });
 
 // POST /admin/essentials/requeue {reason, location_ids} — send judged locations back to pending so

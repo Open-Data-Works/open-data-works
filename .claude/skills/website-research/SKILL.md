@@ -198,6 +198,16 @@ node projects/gap-map/scripts/directory-dossier.mjs --out DIR --ids <list|file> 
 - The researcher still runs 1-3 searches per government; **no `none` without a search**, whatever
   the dossier says. The blind checker does its own search, not just a re-read of the dossier.
 
+## Towns shown on another government's page that names their own site
+
+`node projects/gap-map/scripts/own-website-scan.mjs --out DIR/leads.json` lists every town whose
+published website is a page on another government's site while that page links the town's own
+website (13 on 2026-12-24). It only reads the stored copies. Run it after a round of county pages or
+website checks; `--rows` takes a saved release export, otherwise it is a full pass over the
+database. A lead is not a finding: a county can still link a lapsed domain (Lanesboro PA's now lands
+on a gambling blog). Look at what our check of that address said first, never ask again a site that
+refused us, and propose an address not yet tried through `load-directory.mjs <st>_county_listings`.
+
 ## Research protocol (one government)
 
 1. Read what was already tried (`candidates`): a URL that was `inconclusive` because it was

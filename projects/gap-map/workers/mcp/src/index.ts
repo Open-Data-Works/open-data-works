@@ -1,3 +1,4 @@
+import { USER_AGENT } from "@gap-map/core/polite-get";
 import { OAuthProvider, getOAuthApi } from "@cloudflare/workers-oauth-provider";
 import type { OAuthProviderOptions, AuthRequest } from "@cloudflare/workers-oauth-provider";
 import { handleMcp } from "./dispatch.js";
@@ -26,7 +27,11 @@ async function exchangeGitHubCode(
 ): Promise<GitHubTokenResponse> {
   const res = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "User-Agent": USER_AGENT,
+    },
     body: JSON.stringify({
       client_id: clientId,
       client_secret: clientSecret,
@@ -39,7 +44,7 @@ async function exchangeGitHubCode(
 
 async function getGitHubUser(token: string): Promise<GitHubUser> {
   const res = await fetch("https://api.github.com/user", {
-    headers: { Authorization: `Bearer ${token}`, "User-Agent": "gap-map-mcp/1.0" },
+    headers: { Authorization: `Bearer ${token}`, "User-Agent": USER_AGENT },
   });
   return res.json();
 }

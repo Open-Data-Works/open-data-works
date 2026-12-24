@@ -1,0 +1,932 @@
+[
+  {
+    "n": 1,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "176692",
+    "value": "Library",
+    "shown": "POWHATAN COUNTY PUBLIC LIBRARY",
+    "read": "POWHATAN COUNTY PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "122828",
+    "value": "Visits",
+    "shown": "18,795",
+    "read": "18795",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "105328",
+    "value": "Library",
+    "shown": "HARDIN COUNTY PUBLIC LIBRARY",
+    "read": "HARDIN COUNTY PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "134856",
+    "value": "Visits",
+    "shown": "8,080",
+    "read": "8080",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "172248",
+    "value": "Library",
+    "shown": "CUYAHOGA COUNTY PUBLIC LIBRARY",
+    "read": "CUYAHOGA COUNTY PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "175896",
+    "value": "Visits",
+    "shown": "57,613",
+    "read": "57613",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "114509",
+    "value": "Library",
+    "shown": "CAMPBELL COUNTY PUBLIC LIBRARY",
+    "read": "CAMPBELL COUNTY PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "194929",
+    "value": "Visits",
+    "shown": "215,450",
+    "read": "215450",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "194507",
+    "value": "Library",
+    "shown": "FRANKLIN COUNTY LIBRARY",
+    "read": "FRANKLIN COUNTY LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "134865",
+    "value": "Visits",
+    "shown": "16,615",
+    "read": "16615",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "209687",
+    "value": "Library",
+    "shown": "MECKLENBURG COUNTY PUBLIC LIBRARY",
+    "read": "MECKLENBURG COUNTY PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "175912",
+    "value": "Visits",
+    "shown": "16,428",
+    "read": "16428",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "175946",
+    "value": "Library",
+    "shown": "SUTTON COUNTY LIBRARY",
+    "read": "SUTTON COUNTY LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "libraries",
+    "stratum": "county",
+    "government_id": "193706",
+    "value": "Visits",
+    "shown": "755,203",
+    "read": "755203",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "177266",
+    "value": "Library",
+    "shown": "BIG BEND VILLAGE LIBRARY",
+    "read": "BIG BEND VILLAGE LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "173403",
+    "value": "Visits",
+    "shown": "3,513",
+    "read": "3513",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "130213",
+    "value": "Library",
+    "shown": "WISNER PUBLIC LIBRARY",
+    "read": "WISNER PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "122755",
+    "value": "Visits",
+    "shown": "14,000",
+    "read": "14000",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "136546",
+    "value": "Library",
+    "shown": "BERLIN PUBLIC LIBRARY",
+    "read": "BERLIN PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "133052",
+    "value": "Visits",
+    "shown": "29,120",
+    "read": "29120",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "177263",
+    "value": "Library",
+    "shown": "SHELL LAKE PUBLIC LIBRARY",
+    "read": "SHELL LAKE PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "191809",
+    "value": "Visits",
+    "shown": "34,007",
+    "read": "34007",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "208019",
+    "value": "Library",
+    "shown": "BAGLEY PUBLIC LIBRARY",
+    "read": "BAGLEY PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "204455",
+    "value": "Visits",
+    "shown": "8,677",
+    "read": "8677",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "193060",
+    "value": "Library",
+    "shown": "ALICEVILLE PUBLIC LIBRARY",
+    "read": "ALICEVILLE PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "164329",
+    "value": "Visits",
+    "shown": "3,790",
+    "read": "3790",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "193775",
+    "value": "Library",
+    "shown": "HASTINGS-ON-HUDSON PUBLIC LIBRARY",
+    "read": "HASTINGS-ON-HUDSON PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "162064",
+    "value": "Visits",
+    "shown": "18,500",
+    "read": "18500",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "162268",
+    "value": "Library",
+    "shown": "THOMAS FORD MEMORIAL LIBRARY",
+    "read": "THOMAS FORD MEMORIAL LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "libraries",
+    "stratum": "city",
+    "government_id": "100745",
+    "value": "Visits",
+    "shown": "3,679,282",
+    "read": "3679282",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "161464",
+    "value": "Library",
+    "shown": "CANTON PUBLIC LIBRARY",
+    "read": "CANTON PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "108947",
+    "value": "Visits",
+    "shown": "15,785",
+    "read": "15785",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "225758",
+    "value": "Library",
+    "shown": "WESTBORO PUBLIC LIBRARY",
+    "read": "WESTBORO PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "183957",
+    "value": "Visits",
+    "shown": "42,096",
+    "read": "42096",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "166492",
+    "value": "Library",
+    "shown": "SWAMPSCOTT PUBLIC LIBRARY",
+    "read": "SWAMPSCOTT PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "170805",
+    "value": "Visits",
+    "shown": "52,705",
+    "read": "52705",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "183900",
+    "value": "Library",
+    "shown": "RUTLAND FREE PUBLIC LIBRARY",
+    "read": "RUTLAND FREE PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "161456",
+    "value": "Visits",
+    "shown": "355,734",
+    "read": "355734",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "177451",
+    "value": "Library",
+    "shown": "WABENO PUBLIC LIBRARY",
+    "read": "WABENO PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "128147",
+    "value": "Visits",
+    "shown": "84,552",
+    "read": "84552",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "190447",
+    "value": "Library",
+    "shown": "HINGHAM PUBLIC LIBRARY",
+    "read": "HINGHAM PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "166476",
+    "value": "Visits",
+    "shown": "8,189",
+    "read": "8189",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "204924",
+    "value": "Library",
+    "shown": "ROLLINSFORD PUBLIC LIBRARY",
+    "read": "ROLLINSFORD PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "166283",
+    "value": "Visits",
+    "shown": "23,800",
+    "read": "23800",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "184677",
+    "value": "Library",
+    "shown": "LYME PUBLIC LIBRARY",
+    "read": "LYME PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "libraries",
+    "stratum": "town",
+    "government_id": "170018",
+    "value": "Visits",
+    "shown": "3,519",
+    "read": "3519",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "134856",
+    "value": "Library",
+    "shown": "CHARLES RALPH HOLLAND MEMORIAL LIBRARY",
+    "read": "CHARLES RALPH HOLLAND MEMORIAL LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "162268",
+    "value": "Visits",
+    "shown": "90,863",
+    "read": "90863",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "183957",
+    "value": "Library",
+    "shown": "KIMBALL LIBRARY",
+    "read": "KIMBALL LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "176024",
+    "value": "Visits",
+    "shown": "15,070",
+    "read": "15070",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "191503",
+    "value": "Library",
+    "shown": "EVELYN LANG PUBLIC LIBRARY",
+    "read": "EVELYN LANG PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "177251",
+    "value": "Visits",
+    "shown": "5,104",
+    "read": "5104",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "162258",
+    "value": "Library",
+    "shown": "MOUNT PROSPECT PUBLIC LIBRARY",
+    "read": "MOUNT PROSPECT PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "166449",
+    "value": "Visits",
+    "shown": "106,036",
+    "read": "106036",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "169622",
+    "value": "Library",
+    "shown": "HOESCH MEMORIAL LIBRARY",
+    "read": "HOESCH MEMORIAL LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "207540",
+    "value": "Library",
+    "shown": "PINETOP-LAKESIDE PUBLIC LIBRARY",
+    "read": "PINETOP-LAKESIDE PUBLIC LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "207991",
+    "value": "Visits",
+    "shown": "47,000",
+    "read": "47000",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "177236",
+    "value": "Library",
+    "shown": "GEORGE CULVER COMMUNITY LIBRARY",
+    "read": "GEORGE CULVER COMMUNITY LIBRARY",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "libraries",
+    "stratum": "not named for its place",
+    "government_id": "202817",
+    "value": "Visits",
+    "shown": "57,527",
+    "read": "57527",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "libraries",
+    "stratum": "lent",
+    "government_id": "176692",
+    "value": "Books and other physical items lent",
+    "shown": "118,599",
+    "read": "118599",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "libraries",
+    "stratum": "lent",
+    "government_id": "177266",
+    "value": "Books and other physical items lent",
+    "shown": "15,163",
+    "read": "15163",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "libraries",
+    "stratum": "lent",
+    "government_id": "173403",
+    "value": "Books and other physical items lent",
+    "shown": "3,767",
+    "read": "3767",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "libraries",
+    "stratum": "lent",
+    "government_id": "130213",
+    "value": "Books and other physical items lent",
+    "shown": "3,812",
+    "read": "3812",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "libraries",
+    "stratum": "lent",
+    "government_id": "122755",
+    "value": "Books and other physical items lent",
+    "shown": "10,485",
+    "read": "10485",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "libraries",
+    "stratum": "lent",
+    "government_id": "161464",
+    "value": "Books and other physical items lent",
+    "shown": "122,695",
+    "read": "122695",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "libraries",
+    "stratum": "lent",
+    "government_id": "122828",
+    "value": "Books and other physical items lent",
+    "shown": "14,576",
+    "read": "14576",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "libraries",
+    "stratum": "lent",
+    "government_id": "136546",
+    "value": "Books and other physical items lent",
+    "shown": "65,056",
+    "read": "65056",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "libraries",
+    "stratum": "lent",
+    "government_id": "108947",
+    "value": "Books and other physical items lent",
+    "shown": "13,562",
+    "read": "13562",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "libraries",
+    "stratum": "lent",
+    "government_id": "133052",
+    "value": "Books and other physical items lent",
+    "shown": "31,681",
+    "read": "31681",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "libraries",
+    "stratum": "spent",
+    "government_id": "176692",
+    "value": "Spent to run it",
+    "shown": "$795,651",
+    "read": "795651",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "libraries",
+    "stratum": "spent",
+    "government_id": "177266",
+    "value": "Spent to run it",
+    "shown": "$90,845",
+    "read": "90845",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "libraries",
+    "stratum": "spent",
+    "government_id": "173403",
+    "value": "Spent to run it",
+    "shown": "$86,712",
+    "read": "86712",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "libraries",
+    "stratum": "spent",
+    "government_id": "130213",
+    "value": "Spent to run it",
+    "shown": "$57,690",
+    "read": "57690",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "dataset": "libraries",
+    "stratum": "spent",
+    "government_id": "122755",
+    "value": "Spent to run it",
+    "shown": "$93,331",
+    "read": "93331",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "libraries",
+    "stratum": "spent",
+    "government_id": "161464",
+    "value": "Spent to run it",
+    "shown": "$743,526",
+    "read": "743526",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "libraries",
+    "stratum": "spent",
+    "government_id": "122828",
+    "value": "Spent to run it",
+    "shown": "$566,384",
+    "read": "566384",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "dataset": "libraries",
+    "stratum": "spent",
+    "government_id": "136546",
+    "value": "Spent to run it",
+    "shown": "$399,895",
+    "read": "399895",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "dataset": "libraries",
+    "stratum": "spent",
+    "government_id": "108947",
+    "value": "Spent to run it",
+    "shown": "$109,211",
+    "read": "109211",
+    "verdict": "correct"
+  },
+  {
+    "n": 79,
+    "dataset": "libraries",
+    "stratum": "spent",
+    "government_id": "133052",
+    "value": "Spent to run it",
+    "shown": "$272,953",
+    "read": "272953",
+    "verdict": "correct"
+  },
+  {
+    "n": 80,
+    "dataset": "libraries",
+    "stratum": "local money",
+    "government_id": "176692",
+    "value": "Income from local government",
+    "shown": "$602,339",
+    "read": "602339",
+    "verdict": "correct"
+  },
+  {
+    "n": 81,
+    "dataset": "libraries",
+    "stratum": "local money",
+    "government_id": "177266",
+    "value": "Income from local government",
+    "shown": "$86,068",
+    "read": "86068",
+    "verdict": "correct"
+  },
+  {
+    "n": 82,
+    "dataset": "libraries",
+    "stratum": "local money",
+    "government_id": "173403",
+    "value": "Income from local government",
+    "shown": "$83,641",
+    "read": "83641",
+    "verdict": "correct"
+  },
+  {
+    "n": 83,
+    "dataset": "libraries",
+    "stratum": "local money",
+    "government_id": "130213",
+    "value": "Income from local government",
+    "shown": "$56,555",
+    "read": "56555",
+    "verdict": "correct"
+  },
+  {
+    "n": 84,
+    "dataset": "libraries",
+    "stratum": "local money",
+    "government_id": "122755",
+    "value": "Income from local government",
+    "shown": "$151,495",
+    "read": "151495",
+    "verdict": "correct"
+  },
+  {
+    "n": 85,
+    "dataset": "libraries",
+    "stratum": "local money",
+    "government_id": "161464",
+    "value": "Income from local government",
+    "shown": "$688,934",
+    "read": "688934",
+    "verdict": "correct"
+  },
+  {
+    "n": 86,
+    "dataset": "libraries",
+    "stratum": "local money",
+    "government_id": "122828",
+    "value": "Income from local government",
+    "shown": "$491,299",
+    "read": "491299",
+    "verdict": "correct"
+  },
+  {
+    "n": 87,
+    "dataset": "libraries",
+    "stratum": "local money",
+    "government_id": "136546",
+    "value": "Income from local government",
+    "shown": "$407,365",
+    "read": "407365",
+    "verdict": "correct"
+  },
+  {
+    "n": 88,
+    "dataset": "libraries",
+    "stratum": "local money",
+    "government_id": "108947",
+    "value": "Income from local government",
+    "shown": "$110,768",
+    "read": "110768",
+    "verdict": "correct"
+  },
+  {
+    "n": 89,
+    "dataset": "libraries",
+    "stratum": "local money",
+    "government_id": "133052",
+    "value": "Income from local government",
+    "shown": "$284,076",
+    "read": "284076",
+    "verdict": "correct"
+  },
+  {
+    "n": 90,
+    "dataset": "libraries",
+    "stratum": "several added up",
+    "government_id": "205403",
+    "value": "Visits",
+    "shown": "251,609",
+    "read": "251609",
+    "verdict": "correct"
+  },
+  {
+    "n": 91,
+    "dataset": "libraries",
+    "stratum": "several added up",
+    "government_id": "175964",
+    "value": "Visits",
+    "shown": "41,187",
+    "read": "41187",
+    "verdict": "correct"
+  },
+  {
+    "n": 92,
+    "dataset": "libraries",
+    "stratum": "several added up",
+    "government_id": "212064",
+    "value": "Visits",
+    "shown": "87,433",
+    "read": "87433",
+    "verdict": "correct"
+  },
+  {
+    "n": 93,
+    "dataset": "libraries",
+    "stratum": "several added up",
+    "government_id": "175666",
+    "value": "Visits",
+    "shown": "116,890",
+    "read": "116890",
+    "verdict": "correct"
+  }
+]

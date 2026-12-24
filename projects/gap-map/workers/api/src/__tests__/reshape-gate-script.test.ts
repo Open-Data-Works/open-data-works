@@ -33,6 +33,14 @@ let objects: Map<string, string>;
 /** Statements that would change a table. */
 let writes: string[];
 let env: Env;
+/** Which reshape calls an api from before --ids answers: it does not know meeting_ids. */
+let oldApi: (limit: number | undefined) => boolean;
+/** The same for the probe and the gate post. */
+let busyFirst: number;
+/** An api from before verdicts were carried. */
+let noVerdicts: boolean;
+/** How many page calls the api answers with "the database is busy" from now on. */
+let busy: number;
 
 const answer = JSON.stringify([
   { EventItemId: 1, EventItemAgendaSequence: 1, EventItemTitle: "CONSENT AGENDA" },
@@ -47,7 +55,8 @@ const answer = JSON.stringify([
 /** Answers the reshape's reads: one final Legistar meeting whose three items are stored. */
 function rowsFor(text: string, binds: unknown[]): unknown[] {
   if (text.includes("FROM meetings m JOIN meeting_sources"))
-    return binds[0] === 0
+    return binds[0] === 0 &&
+      (binds.length < 4 || (JSON.parse(binds[3] as string) as number[]).includes(1))
       ? [
           {
             id: 1,
@@ -86,6 +95,10 @@ beforeEach(async () => {
   sections = ["OLD", null, null];
   objects = new Map([["answer", answer]]);
   writes = [];
+  oldApi = () => false;
+  busy = 0;
+  busyFirst = 0;
+  noVerdicts = false;
   const stmt = (text: string, binds: unknown[] = []): unknown => {
     const ran = () => {
       if (/^\s*(insert|update|delete)\b/i.test(text)) writes.push(text);
@@ -125,12 +138,29 @@ beforeEach(async () => {
     let body = "";
     req.on("data", (c: Buffer) => (body += c.toString()));
     req.on("end", () => {
-      const ask = JSON.parse(body) as { limit?: number; dry_run?: boolean };
+      const ask = JSON.parse(body) as {
+        limit?: number;
+        dry_run?: boolean;
+        meeting_ids?: number[];
+      };
+      const old = req.url!.endsWith("/reshape") && oldApi(ask.limit);
+      if (old) delete ask.meeting_ids;
       if (req.url!.endsWith("/reshape") && ask.limit !== 1) pages.push(ask.dry_run!);
+      const page = req.url!.endsWith("/reshape") && ask.limit !== 1;
+      if (page ? busy > 0 : busyFirst > 0) {
+        if (page) busy--;
+        else busyFirst--;
+        res.statusCode = 503;
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify({ error: "the database is busy", error_kind: "db_overloaded" }));
+        return;
+      }
       void post(req.url!, ask, req.headers.authorization).then(async (r) => {
         res.statusCode = r.status;
         res.setHeader("content-type", "application/json");
-        res.end(await r.text());
+        const text = await r.text();
+        const sent = old ? text.replace(/"limitedTo":null,/, "") : text;
+        res.end(noVerdicts ? sent.replace(/"verdicts":\{[^}]*\},/, "") : sent);
       });
     });
   });
@@ -164,6 +194,7 @@ function run(...args: string[]): Promise<{ status: number | null; out: string; e
         PATH: process.env["PATH"],
         GAPMAP_API_URL: `http://127.0.0.1:${port}`,
         ADMIN_SECRET: TEST_ADMIN_KEY,
+        RESHAPE_TEST_BUSY_WAIT_MS: "10",
       },
     });
     let out = "";
@@ -237,6 +268,153 @@ describe("scripts/agenda-items-reshape.mjs gate", () => {
   );
 });
 
+describe("scripts/agenda-items-reshape.mjs --ids", () => {
+  const list = (text: string) => {
+    const path = join(dir, "ids.txt");
+    writeFileSync(path, text);
+    return path;
+  };
+
+  it(
+    "limits the dry run and the write to the list, and needs the same list for both",
+    async () => {
+      const ids = list("1\n");
+      const dry = await run("--gate", file, "--ids", ids);
+      expect(dry.status, dry.err).toBe(0);
+      expect(JSON.parse(dry.out)).toMatchObject({ limitedTo: 1, scanned: 1, meetingsChanged: 1 });
+      expect(readGate()).toMatchObject({ meetingIds: [1], complete: true });
+      judge("right");
+      const wide = await run("--apply", "--gate", file);
+      expect(wide.status).toBe(2);
+      expect(wide.err).toContain("not limited to the same meetings; nothing was written");
+      expect(writes).toEqual([]);
+      const done = await run("--apply", "--gate", file, "--ids", ids);
+      expect(done.status, done.err).toBe(0);
+      expect(writes.length).toBeGreaterThan(0);
+    },
+    SPAWNS_MS,
+  );
+
+  it(
+    "stops before a write when the api does not know the list, at the start or later",
+    async () => {
+      const ids = list("1\n");
+      await run("--gate", file, "--ids", ids);
+      judge("right");
+      oldApi = () => true;
+      const first = await run("--apply", "--gate", file, "--ids", ids);
+      expect(first.status).toBe(1);
+      expect(first.err).toContain("does not limit a reshape to --ids yet");
+      // The probe (limit 1) meets the new api, the pages after it the old one.
+      oldApi = (limit) => limit !== 1;
+      const later = await run("--apply", "--gate", file, "--ids", ids);
+      expect(later.status).toBe(1);
+      expect(later.out).toContain("the api stopped limiting the reshape");
+      expect(writes).toEqual([]);
+    },
+    SPAWNS_MS,
+  );
+
+  it(
+    "refuses a list it cannot read whole, and one with a meeting the reshape does not read",
+    async () => {
+      for (const text of ["", "1\nx\n", "1,2"]) {
+        const r = await run("--gate", file, "--ids", list(text));
+        expect(r.status).toBe(2);
+        expect(r.err).toContain("--ids needs a file of");
+      }
+      expect((await run("--gate", file, "--ids", join(dir, "none"))).status).toBe(2);
+      expect((await run("--gate", file, "--ids")).status).toBe(2);
+      expect((await run("--gate", file, `--ids=${join(dir, "ids.txt")}`)).status).toBe(2);
+      expect(pages).toEqual([]);
+      const r = await run("--gate", file, "--ids", list("1\n2\n"));
+      expect(r.err).toContain("1 of the 2 meetings");
+      expect(readGate().complete).toBe(false);
+    },
+    SPAWNS_MS,
+  );
+});
+
+describe("scripts/agenda-items-reshape.mjs on a busy database", () => {
+  it(
+    "waits and goes on; at the third busy answer it stops, and is finished with --resume",
+    async () => {
+      busy = 2;
+      const slow = await run("--gate", file);
+      expect(slow.status, slow.err).toBe(0);
+      expect(slow.err).toContain("the database is busy (2 of 3)");
+      expect(readGate().complete).toBe(true);
+      const whole = readGate();
+
+      busy = 3;
+      const part = join(dir, "part.json");
+      const stop = await run("--gate", part);
+      expect(stop.status).toBe(1);
+      expect(stop.out).toContain(`resume later with --resume ${part}`);
+      // Started past the first meetings: finishing it would call a gate whole that skipped them.
+      busy = 3;
+      const late = join(dir, "late.json");
+      await run("--gate", late, "--after-id", "5000");
+      expect((await run("--gate", join(dir, "x.json"), "--resume", late)).err).toContain(
+        "its gate can never be whole",
+      );
+      expect((await run("--gate", join(dir, "x.json"), "--resume", file)).err).toContain(
+        "needs the gate file of a dry run that stopped early",
+      );
+      const rest = join(dir, "rest.json");
+      const done = await run("--gate", rest, "--resume", part);
+      expect(done.status, done.err).toBe(0);
+      expect(JSON.parse(readFileSync(rest, "utf8"))).toEqual(whole);
+    },
+    SPAWNS_MS,
+  );
+
+  it(
+    "an apply stops at the third busy answer, says where to resume, and writes the rest then",
+    async () => {
+      await run("--gate", file);
+      judge("right");
+      busy = 3;
+      const r = await run("--apply", "--gate", file);
+      expect(r.status).toBe(1);
+      expect(r.out).toContain("resume later with --after-id 0");
+      expect(writes).toEqual([]);
+      const done = await run("--apply", "--gate", file, "--after-id", "0");
+      expect(done.status, done.err).toBe(0);
+      expect(writes.length).toBeGreaterThan(0);
+    },
+    SPAWNS_MS,
+  );
+});
+
+describe("scripts/agenda-items-reshape.mjs before its first page", () => {
+  it(
+    "waits for a busy database there too, and stops when it stays busy",
+    async () => {
+      busyFirst = 2;
+      const r = await run("--gate", file);
+      expect(r.status, r.err).toBe(0);
+      busyFirst = 3;
+      const stop = await run("--gate", join(dir, "x.json"));
+      expect(stop.status).toBe(1);
+      expect(stop.err).toContain("nothing was written; run it again later");
+    },
+    SPAWNS_MS,
+  );
+
+  it(
+    "does not start on an api that would lose the verdicts",
+    async () => {
+      noVerdicts = true;
+      const r = await run("--gate", file);
+      expect(r.status).toBe(1);
+      expect(r.err).toContain("verdicts yet (deploy first)");
+      expect(pages).toEqual([]);
+    },
+    SPAWNS_MS,
+  );
+});
+
 describe("a direct POST", () => {
   const reshape = (over: object) =>
     post("/admin/agenda-items/reshape", { dry_run: false, keep_dropped: true, ...over });
@@ -257,6 +435,19 @@ describe("a direct POST", () => {
     expect((await reshape({ gate_id, platform: "civicclerk" })).status).toBe(400);
     expect((await reshape({ gate_id: gate_id.slice(1) })).status).toBe(400);
     expect(writes).toEqual([]);
+  });
+
+  it("cannot write past the meetings its gate is limited to", async () => {
+    const path = join(dir, "ids.txt");
+    writeFileSync(path, "1");
+    await run("--gate", file, "--ids", path);
+    const gate = judge("right");
+    expect((await store(gate)).status).toBe(422);
+    const { gate_id } = await (await store(gate, { meeting_ids: [1] })).json<{ gate_id: string }>();
+    for (const over of [{}, { meeting_ids: [2] }, { meeting_ids: [1, 2] }, { meeting_ids: [] }])
+      expect((await reshape({ gate_id, ...over })).status).toBe(400);
+    expect(writes).toEqual([]);
+    expect((await reshape({ gate_id, meeting_ids: [1] })).status).toBe(200);
   });
 
   it("answers 409 and writes nothing when a row is not as the gate has it", async () => {

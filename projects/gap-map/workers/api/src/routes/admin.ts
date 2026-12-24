@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { nightlyStatus, runNightlyStep } from "@gap-map/core/nightly-job";
+import { RemoveBuildsError, removeNightlyBuilds } from "@gap-map/core/nightly-remove";
 import {
   isSourceId,
   SOURCES,
@@ -11,6 +12,17 @@ import {
   SnapshotMismatchError,
   verifyWebsiteCandidates,
   MAX_VERIFY_BATCH,
+  loadSiteAnswers,
+  MAX_NOTED_HOSTS,
+  MAX_NOTES_PER_HOST,
+  SITE_REFUSAL_STATUSES,
+  noteUnnotedHosts,
+  unnotedRefusingHosts,
+  noteSiteAnswer,
+  siteHostOf,
+  markRefusedWorker,
+  MAX_REFUSING_GOVERNMENTS,
+  repairConfirmedDates,
   requeueCandidates,
   rejectCandidates,
   liftAuditRejections,
@@ -22,6 +34,12 @@ import {
   addTakedown,
   liftTakedown,
   listTakedowns,
+  takedownName,
+  addRecordTakedown,
+  liftRecordTakedown,
+  listRecordTakedowns,
+  parseTakedownRecord,
+  permitInFile,
   EXTERNAL_WEEKLY_SCOPE,
   externalQueue,
   MAX_EXTERNAL_PAGES,
@@ -72,6 +90,10 @@ import {
   listStoredPages,
   readStoredPage,
   vendorOriginWebsites,
+  MAX_SERVER_HOSTS,
+  serversOf,
+  busyServers,
+  tickServers,
   RELEASE_PAGE_MAX,
   releaseExportPage,
   V1_PAGE_MAX,
@@ -83,11 +105,14 @@ import {
   V1ExportError,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
+import type { SiteNote, UnnotedHost } from "@gap-map/core";
 import type { Env } from "../index.js";
+import { storedPlants } from "../bundled-files.js";
 import { adminAuth } from "../middleware/admin-auth.js";
 import agendaItemsRoute from "./agenda-items.js";
 import { adminReportsRoute } from "./reports.js";
 import runMarkerRoute from "./run-marker.js";
+import serverUseRoute from "./server-use.js";
 import aiReadRoute from "./ai-read.js";
 import whisperTestRoute from "./whisper-test.js";
 import censusBpsRoute from "./census-bps.js";
@@ -125,6 +150,7 @@ admin.route("/check-sample", checkSampleRoute);
 admin.route("/numbers-check", numbersCheckRoute);
 admin.route("/reports", adminReportsRoute);
 admin.route("/run-marker", runMarkerRoute);
+admin.route("/server-use", serverUseRoute);
 
 /** Parses a JSON object body; anything else (bad JSON, arrays, primitives) becomes {}. */
 async function readJson(req: Request): Promise<Record<string, unknown>> {
@@ -292,10 +318,130 @@ admin.post("/websites/verify", async (c) => {
   }
   const summary = await verifyWebsiteCandidates(c.env.GAPMAP_DB, c.env.SOURCES, {
     limit: Math.min(limit, MAX_VERIFY_BATCH),
+    serverOf: tickServers().serverOf,
+    busyServer: await busyServers(c.env.GAPMAP_DB),
     ...(candidateIds ? { candidateIds } : {}),
   });
   log.info("website verify (admin)", { ...summary, count: summary.checked });
   return c.json(summary);
+});
+
+// POST /admin/websites/repair-dates {apply?} — current websites dated by a check that confirmed
+// nothing get the date of the last check that did, from the log. A dry run unless `apply` is true;
+// both return the rows with their old dates.
+admin.post("/websites/repair-dates", async (c) => {
+  const { apply = false } = await readJson(c.req.raw);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  const rows = await repairConfirmedDates(c.env.GAPMAP_DB, apply);
+  log.info("website dates repaired (admin)", { apply, count: rows.length });
+  return c.json({ applied: apply, count: rows.length, rows });
+});
+
+// POST /admin/websites/refusal-marks {apply?} — current websites the outside checker read after the
+// site had refused the Worker (core markRefusedWorker): marked, so their label says the site blocks
+// automated visits. A dry run unless `apply` is true.
+admin.post("/websites/refusal-marks", async (c) => {
+  const { apply = false } = await readJson(c.req.raw);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  const rows = await markRefusedWorker(c.env.GAPMAP_DB, apply);
+  log.info("refused websites marked (admin)", { apply, count: rows.length });
+  return c.json({ applied: apply, count: rows.length, rows });
+});
+
+// POST /admin/sites/servers {hosts} — which server each host is on, as the Worker sees it, and how long
+// the look-ups took (core serversOf). Asks DNS only, never a site; no database, writes nothing.
+const HOST_NAME = /^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+admin.post("/sites/servers", async (c) => {
+  const { hosts } = await readJson(c.req.raw);
+  if (
+    !Array.isArray(hosts) ||
+    hosts.length === 0 ||
+    hosts.length > MAX_SERVER_HOSTS ||
+    !hosts.every((h): h is string => typeof h === "string" && HOST_NAME.test(h))
+  )
+    return c.json({ error: `hosts must be 1 to ${MAX_SERVER_HOSTS} host names` }, 400);
+  const started = Date.now();
+  const { servers, fromCache, failed, times } = await serversOf(hosts, { budgetMs: 5_000 });
+  const durationMs = Date.now() - started;
+  log.info("servers looked up (admin)", { count: servers.size, failed, fromCache, durationMs });
+  return c.json({ servers: Object.fromEntries(servers), fromCache, failed, durationMs, times });
+});
+
+// GET /admin/sites/unnoted-refusing — hosts that refused a reader before refusals were noted by host
+// (core unnotedRefusingHosts). Writes nothing; reads the whole check log, so for a script, not a loop.
+admin.get("/sites/unnoted-refusing", async (c) => {
+  const hosts = await unnotedRefusingHosts(c.env.GAPMAP_DB);
+  log.info("unnoted refusing hosts listed (admin)", { count: hosts.length });
+  return c.json({ count: hosts.length, hosts });
+});
+
+// POST /admin/sites/note-refusing {hosts} — notes some of them, as that route gave them. Safe to
+// repeat. Sent in small steps by scripts/note-refusing-hosts.mjs.
+const siteNote = (n: unknown): n is SiteNote => {
+  if (n === null || typeof n !== "object") return false;
+  const { reader, status, at } = n as Record<string, unknown>;
+  return (
+    (reader === "worker" || reader === "outside") &&
+    SITE_REFUSAL_STATUSES.some((s) => s === status) &&
+    typeof at === "string" &&
+    /^\d{4}-\d\d-\d\d(T[\d:.]+Z)?$/.test(at) &&
+    !Number.isNaN(Date.parse(at))
+  );
+};
+const unnotedHost = (h: unknown): h is UnnotedHost => {
+  if (h === null || typeof h !== "object") return false;
+  const { host, notes } = h as Record<string, unknown>;
+  return (
+    typeof host === "string" &&
+    host !== "" &&
+    host.length <= 300 &&
+    Array.isArray(notes) &&
+    notes.length <= MAX_NOTES_PER_HOST &&
+    notes.every(siteNote)
+  );
+};
+admin.post("/sites/note-refusing", async (c) => {
+  const { hosts } = await readJson(c.req.raw);
+  if (!Array.isArray(hosts) || hosts.length > MAX_NOTED_HOSTS || !hosts.every(unnotedHost))
+    return c.json(
+      {
+        error: `hosts must be 0..${MAX_NOTED_HOSTS} rows of GET /admin/sites/unnoted-refusing`,
+      },
+      400,
+    );
+  const written = await noteUnnotedHosts(c.env.GAPMAP_DB, hosts);
+  log.info("refusing hosts noted (admin)", { count: hosts.length, written });
+  return c.json({ hosts: hosts.length, written });
+});
+
+// POST /admin/sites/refusing {government_ids} — the sites a session may not ask now: those that
+// refused one of our readers (core site-refusals.ts), among these governments' and every website on
+// record. For scripts whose addresses come from no queue (scripts/lib/refusing-sites.mjs).
+admin.post("/sites/refusing", async (c) => {
+  const { government_ids: ids } = await readJson(c.req.raw);
+  if (
+    !Array.isArray(ids) ||
+    ids.length > MAX_REFUSING_GOVERNMENTS ||
+    !ids.every((id) => typeof id === "string" && /^[0-9A-Za-z_-]{1,40}$/.test(id))
+  )
+    return c.json({ error: `government_ids must be 0..${MAX_REFUSING_GOVERNMENTS} ids` }, 400);
+  const answers = await loadSiteAnswers(c.env.GAPMAP_DB, ids as string[], { everywhere: true });
+  return c.json({ sites: answers.refusing("outside", new Date()) });
+});
+
+// POST /admin/sites/refused {url} — a script met a refusal at this address: its host is closed to
+// every reader of ours (core noteSiteAnswer). Sent by scripts/lib/refusing-sites.mjs.
+admin.post("/sites/refused", async (c) => {
+  const { url } = await readJson(c.req.raw);
+  if (typeof url !== "string" || !/^https?:\/\//i.test(url) || siteHostOf(url) === null)
+    return c.json({ error: "url must be the http(s) address that refused us" }, 400);
+  await noteSiteAnswer(c.env.GAPMAP_DB, {
+    url,
+    reader: "outside",
+    refused: true,
+    at: new Date().toISOString(),
+  });
+  return c.json({ recorded: true });
 });
 
 // POST /admin/websites/requeue {candidate_ids, reason} — send accepted candidates back to be
@@ -630,22 +776,56 @@ admin.get("/export-v1/count", async (c) => {
 //   POST /admin/takedowns {item_id, words: ["Jane Roe"]}  remove the words from all that item's
 //                                                         meeting shows (or give meeting_id)
 //   POST /admin/takedowns {meeting_id, lift: true}        show the meeting as published again
+//   Own-website rows: extraction_id or government_id in place of item_id or meeting_id; the words
+//   go from all rows of that government's website.
+// A name in a built file (the sewage plants card): list the record, not the name.
+//   POST /admin/takedowns {kind: "permit", key: "WI0000001"}   mask that permit's plant and holder
+//   POST /admin/takedowns {kind, key, lift: true}              show it as published again
 // Answers and logs carry ids and counts, never a word.
-admin.get("/takedowns", async (c) => c.json({ takedowns: await listTakedowns(c.env.GAPMAP_DB) }));
+admin.get("/takedowns", async (c) =>
+  c.json({
+    takedowns: await listTakedowns(c.env.GAPMAP_DB),
+    records: await listRecordTakedowns(c.env.GAPMAP_DB),
+  }),
+);
 
 admin.post("/takedowns", async (c) => {
   const b: unknown = await c.req.json().catch(() => null);
   if (typeof b !== "object" || b === null || Array.isArray(b))
     return c.json({ error: "send a JSON object" }, 400);
-  const { meeting_id: meetingId, item_id: itemId, words, lift } = b as Record<string, unknown>;
+  const { words, lift, kind, key, ...ids } = b as Record<string, unknown>;
+  const target = {
+    meetingId: ids["meeting_id"],
+    itemId: ids["item_id"],
+    extractionId: ids["extraction_id"],
+    governmentId: ids["government_id"],
+  };
   if (lift !== undefined && (lift !== true || words !== undefined))
     return c.json({ error: "send words, or lift: true, not both" }, 400);
   try {
+    if (kind !== undefined || key !== undefined) {
+      if ([...Object.values(target), words].some((x) => x !== undefined))
+        return c.json({ error: "send kind and key alone, or a meeting with words" }, 400);
+      const record = parseTakedownRecord(kind, key);
+      if (lift) {
+        const out = await liftRecordTakedown(c.env.GAPMAP_DB, record.kind, record.key);
+        log.info("takedown list changed", { ...record, lifted: true });
+        return c.json(out);
+      }
+      // With no file to look in the request is still kept: the file may come back later.
+      const file = await storedPlants(c.env);
+      const inFile = file ? permitInFile(file, record.key) : null;
+      if (inFile && !inFile.found)
+        return c.json({ error: `no ${record.kind} ${record.key} in the file` }, 400);
+      const out = await addRecordTakedown(c.env.GAPMAP_DB, record.kind, record.key);
+      log.info("takedown list changed", { ...record, lifted: false });
+      return c.json({ ...out, other_permits: inFile?.other_permits ?? null });
+    }
     const out = lift
-      ? await liftTakedown(c.env.GAPMAP_DB, { meetingId, itemId })
-      : await addTakedown(c.env.GAPMAP_DB, { meetingId, itemId, words });
+      ? await liftTakedown(c.env.GAPMAP_DB, target)
+      : await addTakedown(c.env.GAPMAP_DB, { ...target, words });
     log.info("takedown list changed", {
-      meeting_id: out.meeting_id,
+      place: takedownName(out),
       lifted: lift === true,
     });
     return c.json(out);
@@ -700,6 +880,30 @@ admin.post("/export-nightly/run", async (c) => {
     return c.json(out);
   } catch (err) {
     return nightlyFailure(c, "run", err);
+  }
+});
+
+// POST /admin/export-nightly/remove {dates: ["2026-12-16"]} — lists the public files of these older
+// builds with their sizes and changes nothing; with apply: true it deletes them and takes the dates
+// out of index.json (core/src/nightly-remove.ts). The published build is always refused.
+admin.post("/export-nightly/remove", async (c) => {
+  if (!c.env.EXPORTS) return c.json({ error: "the civic-exports bucket is not bound" }, 503);
+  const b: unknown = await c.req.json().catch(() => null);
+  if (typeof b !== "object" || b === null || Array.isArray(b))
+    return c.json({ error: "send a JSON object" }, 400);
+  const unknown = Object.keys(b).filter((k) => k !== "dates" && k !== "apply");
+  if (unknown.length > 0) return c.json({ error: `unknown field: ${unknown.join(", ")}` }, 400);
+  try {
+    const out = await removeNightlyBuilds(c.env.EXPORTS, b);
+    log.info("older public builds removed", {
+      applied: out.applied,
+      dates: out.builds.map((x) => x.date).join(", "),
+      count: out.builds.reduce((n, x) => n + x.files.length, 0),
+    });
+    return c.json(out);
+  } catch (err) {
+    if (err instanceof RemoveBuildsError) return c.json({ error: err.message }, 400);
+    return nightlyFailure(c, "remove", err);
   }
 });
 

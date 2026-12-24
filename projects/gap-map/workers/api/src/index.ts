@@ -16,10 +16,13 @@ import {
   autoRequeueBatchSize,
   autoRequeueEssentials,
   isAutoRequeueTick,
+  cronTurns,
+  tickServers,
   verifyWebsiteCandidates,
   type Mailer,
 } from "@gap-map/core";
-import { runNightlyStep } from "@gap-map/core/nightly-job";
+import { nightlyResult, runNightlyStep } from "@gap-map/core/nightly-job";
+import { storedFileStates } from "./bundled-files.js";
 import adminRoute from "./routes/admin.js";
 import eventsRoute from "./routes/events.js";
 import exploreRoute from "./routes/explore.js";
@@ -106,7 +109,13 @@ app.get("/health", async (c) => {
   }
   const allOk = Object.values(checks).every((ch) => ch.ok);
   return c.json(
-    { status: allOk ? "ok" : "degraded", checks, ts: new Date().toISOString() },
+    {
+      status: allOk ? "ok" : "degraded",
+      checks,
+      // Does not turn the check red: a new pin always deploys before its file is stored.
+      stored_files: await storedFileStates(c.env),
+      ts: new Date().toISOString(),
+    },
     allOk ? 200 : 503,
   );
 });
@@ -268,6 +277,11 @@ async function nightlyTick(controller: ScheduledController, env: Env): Promise<b
     } else if (out.status === "abandoned") {
       log.error("nightly export run abandoned", { error_kind: "nightly_abandoned", ...out });
     } else {
+      if (out.status === "published" && out.failed)
+        log.error("nightly export: packs left at their last build", {
+          error_kind: "nightly_pack_failed",
+          failed: out.failed,
+        });
       log.info("nightly export", { ...out, count: 1 });
     }
     return true;
@@ -330,12 +344,35 @@ async function analyticsTick(controller: ScheduledController, env: Env): Promise
   }
   if (isAnalyticsReportTick(controller.scheduledTime)) {
     try {
+      const hidden = Object.entries(await storedFileStates(env))
+        .filter(([, state]) => state !== "ok")
+        .map(([name, state]) => `${name}: ${state}`);
+      const nightly =
+        env.EXPORTS && env.NIGHTLY_EXPORT !== "0"
+          ? await nightlyResult(env.EXPORTS, new Date(controller.scheduledTime)).catch((err) => ({
+              status: "NOT KNOWN",
+              note: String(err).slice(0, 200),
+              problem: true,
+            }))
+          : null;
       const r = await runDailyReport(
         env.GAPMAP_DB,
         reportSender(env),
         new Date(controller.scheduledTime),
+        hidden,
+        nightly,
       );
+      if (nightly?.problem)
+        log.error("the nightly public files need a look", {
+          ...nightly,
+          error_kind: "nightly_result",
+        });
       if (r.status === "already_done") return false; // settled earlier today: verify as usual
+      if (hidden.length)
+        log.error("a stored file needs a look", {
+          files: hidden.join(", "),
+          error_kind: "stored_file",
+        });
       for (const t of r.takedowns ?? [])
         log.error("a name removed on request needs a look", { ...t, error_kind: "takedown_check" });
       if (r.status === "failed") {
@@ -452,7 +489,14 @@ export async function scheduled(
   await exploreExports(env, minute);
   const essentialsLimit = essentialsVerifyBatchSize(env);
   if (essentialsLimit > 0 && isEssentialsVerifyTick(controller.scheduledTime)) {
-    const job = verifyEssentialsBatch(env.GAPMAP_DB, env.SOURCES, { limit: essentialsLimit })
+    const { serverOf, stats } = tickServers();
+    const { busyServer, runsOn, finish } = await cronTurns(env.GAPMAP_DB);
+    const job = verifyEssentialsBatch(env.GAPMAP_DB, env.SOURCES, {
+      limit: essentialsLimit,
+      serverOf,
+      busyServer,
+      runsOn,
+    })
       .then((summary) => {
         if (summary.outage) {
           log.warn("essentials verify tick: outage, nothing reported", {
@@ -460,14 +504,15 @@ export async function scheduled(
             error_kind: "essentials_verify_outage",
           });
         } else if (summary.queued > 0) {
-          log.info("essentials verify tick", { ...summary, count: summary.checked });
+          log.info("essentials verify tick", { ...summary, ...stats, count: summary.checked });
         }
         return summary.queued;
       })
       .catch((err: unknown) => {
         log.error("essentials verify tick failed", { error: err, error_kind: "essentials_verify" });
         return 0;
-      });
+      })
+      .finally(() => finish(stats));
     ctx.waitUntil(job);
     // An empty queue costs the website job nothing: it runs in the same minute.
     if ((await job) > 0) return;
@@ -475,11 +520,16 @@ export async function scheduled(
   const limit = verifyBatchSize(env);
   if (limit === 0) return;
   const recheckStale = minute % RECHECK_EVERY_MINUTES === 0;
+  const { serverOf, stats } = tickServers();
+  const { busyServer, runsOn, finish } = await cronTurns(env.GAPMAP_DB);
   // Between re-checks the queue is read the cheap way (QUICK_PENDING_SQL).
   const run = verifyWebsiteCandidates(env.GAPMAP_DB, env.SOURCES, {
     limit,
     recheckStale,
     quickClaim: !recheckStale,
+    serverOf,
+    busyServer,
+    runsOn,
   })
     .then((summary) => {
       if (
@@ -488,7 +538,7 @@ export async function scheduled(
         summary.blockedByRobots > 0 ||
         summary.outOfTime > 0
       ) {
-        log.info("website verify tick", { ...summary, count: summary.checked });
+        log.info("website verify tick", { ...summary, ...stats, count: summary.checked });
       }
       if (summary.held > 0) {
         log.warn("website withdrawals held for review: the day's cap is spent", {
@@ -499,7 +549,8 @@ export async function scheduled(
     })
     .catch((err: unknown) => {
       log.error("website verify tick failed", { error: err, error_kind: "website_verify" });
-    });
+    })
+    .finally(() => finish(stats));
   ctx.waitUntil(run);
   await run;
 }

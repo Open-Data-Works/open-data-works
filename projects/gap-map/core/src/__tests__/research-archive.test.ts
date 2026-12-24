@@ -22,7 +22,15 @@ import {
   isArchiveSource,
 } from "../research-archive.js";
 import { EPA_SDWA_MAX_BYTES, EPA_SDWA_SOURCE } from "../epa-water.js";
+import { WASTEWATER_BUILT_SOURCE, WASTEWATER_SOURCE } from "../epa-wastewater.js";
 import { GRANTS_SOURCE } from "../federal-grants.js";
+import { ELECTRIC_SOURCE } from "../city-electric.js";
+import { CENSUS_PENSIONS_ROWS_SOURCE, CENSUS_PENSIONS_SOURCE } from "../census-pensions.js";
+import { PENSIONS_ROWS_SOURCE, PENSIONS_SOURCE } from "../pensions.js";
+import { PROPERTY_TAX_ROWS_SOURCE, PROPERTY_TAX_SOURCE } from "../property-tax.js";
+import { HUD_SOURCE } from "../hud-allocations.js";
+import { LIBRARY_SOURCE } from "../libraries.js";
+import { TURNOUT_SOURCE } from "../voter-turnout.js";
 import { NBI_SOURCE } from "../nbi.js";
 import { sha256Hex } from "../sources.js";
 import { migratedD1 } from "./sqlite-d1.js";
@@ -143,6 +151,16 @@ async function upload(
   }
   return { begin, stored: await completeArchiveUpload(db, bucket, ref, parts) };
 }
+
+describe("archive keys", () => {
+  it("takes back the key of every registered data file, digits in the name included", () => {
+    for (const source of Object.keys(DATASET_ARCHIVE_SOURCES)) {
+      const key = `sources/${source}/2026-12-24/a.zip`;
+      expect(parseArchiveRef(key, "u1").key).toBe(key);
+    }
+    expect(() => parseArchiveRef("sources/other_9/2026-12-24/a.zip", "u1")).toThrow(/key must be/);
+  });
+});
 
 describe("research archive", () => {
   it("knows its topics and their sources (completeness)", () => {
@@ -479,6 +497,18 @@ describe("bulk dataset sources (epa_sdwa)", () => {
       EPA_SDWA_SOURCE,
       NBI_SOURCE,
       GRANTS_SOURCE,
+      TURNOUT_SOURCE,
+      LIBRARY_SOURCE,
+      HUD_SOURCE,
+      ELECTRIC_SOURCE,
+      PROPERTY_TAX_SOURCE,
+      PROPERTY_TAX_ROWS_SOURCE,
+      PENSIONS_SOURCE,
+      PENSIONS_ROWS_SOURCE,
+      CENSUS_PENSIONS_SOURCE,
+      CENSUS_PENSIONS_ROWS_SOURCE,
+      WASTEWATER_SOURCE,
+      WASTEWATER_BUILT_SOURCE,
     ]);
     expect(isArchiveSource(EPA_SDWA_SOURCE)).toBe(true);
     expect(isResearchArchiveSource(EPA_SDWA_SOURCE)).toBe(false);
@@ -504,5 +534,43 @@ describe("bulk dataset sources (epa_sdwa)", () => {
     const key = `sources/${EPA_SDWA_SOURCE}/2026-12-03/SDWA_latest_downloads.zip`;
     expect(parseArchiveRef(key, "u")).toEqual({ key, uploadId: "u" });
     expect(() => parseArchiveRef("sources/census_gus/2026-12-03/a.zip", "u")).toThrow(/key/);
+  });
+});
+
+describe("built files (epa_npdes_built)", () => {
+  const content = bytesOf('{"governments":{}}');
+  const built = async (over: Record<string, unknown> = {}) =>
+    beginBody(content, { source: WASTEWATER_BUILT_SOURCE, built_from: 1, build: 2, ...over });
+
+  it("must name the raw snapshot and the build; other sources may not", async () => {
+    const body = await built();
+    const raw = await beginBody(content, { source: WASTEWATER_SOURCE });
+    expect(parseArchiveBegin(body, NOW).built).toEqual({ snapshotId: 1, build: 2 });
+    for (const over of [
+      { built_from: undefined },
+      { build: undefined },
+      { build: 0 },
+      { built_from: "1" },
+    ])
+      expect(() => parseArchiveBegin({ ...body, ...over }, NOW)).toThrow(/built_from/);
+    expect(() => parseArchiveBegin({ ...raw, built_from: 1 }, NOW)).toThrow(/not a built file/);
+  });
+
+  it("is registered with what it was built from, once that raw file is stored", async () => {
+    const { db } = await migratedD1();
+    const bucket = fakeBucket();
+    const go = (over: Record<string, unknown>) => upload(db, bucket.bucket, content, over);
+    const over = { source: WASTEWATER_BUILT_SOURCE, built_from: 1, build: 2 };
+    await expect(go(over)).rejects.toThrow(/no epa_npdes snapshot 1/);
+    await go({ source: "datacenter_research" });
+    await expect(go(over)).rejects.toThrow(/no epa_npdes snapshot 1/);
+    await go({ source: WASTEWATER_SOURCE, filename: "raw.zip" });
+    await go({ ...over, built_from: 2 });
+    const rows = await db.prepare("SELECT source, note FROM source_snapshots ORDER BY id").all();
+    expect(rows.results).toEqual([
+      { source: "datacenter_research", note: null },
+      { source: "epa_npdes", note: null },
+      { source: "epa_npdes_built", note: "built from snapshot 2, build 2" },
+    ]);
   });
 });

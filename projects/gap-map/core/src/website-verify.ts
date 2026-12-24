@@ -10,6 +10,7 @@
  * returns rows claimed more than STALE_CLAIM_MS ago to `pending`.
  * @module
  */
+import { WEBSITE_VERIFY_FLOW } from "./flow-names.js";
 import { HOSTED_PAGE_REF, PROBE_SOURCE } from "./address-probe.js";
 import { WEBSITE_STATUSES, refreshNoneStatusStatement } from "./website-absence.js";
 import {
@@ -48,9 +49,24 @@ import {
   type PoliteOptions,
   type RobotsRefusal,
 } from "./polite-get.js";
+import {
+  REFUSAL_RETRY_DAYS,
+  isRefusalReason,
+  NOT_ASKED,
+  REFUSED_WORKER,
+  closedTo,
+  loadSiteAnswers,
+  refusedReasonsSql,
+  type SiteAnswers,
+  type SiteRefusal,
+  QUEUE_PAGE,
+  noteSiteAnswer,
+  isRefusalStatus,
+  refusalFilter,
+} from "./site-refusals.js";
 import { EXTERNAL_WEEKLY_RETRY_DAYS, type EXTERNAL_WEEKLY_SCOPE } from "./external-weekly.js";
 
-export const WEBSITE_VERIFY_FLOW = "website_verify";
+export { WEBSITE_VERIFY_FLOW };
 export const MAX_VERIFY_BATCH = 50;
 export const STALE_CLAIM_MS = 15 * 60 * 1000;
 
@@ -148,9 +164,22 @@ export const DEFERRED_FAILURE = "kept:retry_unreachable";
 export const RETRY_GAP_MS = 6 * 60 * 60 * 1000;
 export const RETRY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
+/**
+ * A check that confirmed nothing leaves `verified_at` as it was: that date is public
+ * (website_last_verified, the town page), so it only ever says when a check last confirmed the
+ * website. When to try again is this mark in the reasons, `retry_after:<ISO time>`; the next check
+ * that decides writes its own reasons over it.
+ */
+export const RETRY_AFTER = "retry_after:";
+/** A website kept because another path verified it is tried again, by that path, after this long. */
+export const KEPT_RETRY_DAYS = 3;
+/** SQL: the row waits for no retry, or its time has come. Takes the current ISO time as `now`. */
+const retryIsDue = (reasons: string, now: string): string =>
+  `(INSTR(COALESCE(${reasons}, ''), '"${RETRY_AFTER}') = 0
+    OR SUBSTR(${reasons}, INSTR(${reasons}, '"${RETRY_AFTER}') + ${RETRY_AFTER.length + 1}, 24) <= ${now})`;
+
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_BODY_BYTES = 2_000_000;
-const USER_AGENT = "Mozilla/5.0 (compatible; CivicLedgerBot/1.0; government website directory)";
 
 export interface VerifyOptions {
   /** Candidates to check this run (capped at MAX_VERIFY_BATCH). */
@@ -169,8 +198,14 @@ export interface VerifyOptions {
   fetchImpl?: typeof fetch;
   /** Waits between two requests to one site; tests pass a no-op. */
   sleep?: (ms: number) => Promise<void>;
+  /** The server a host is on: its sites share one pace too (polite-get.ts). */
+  serverOf?: (host: string) => Promise<string>;
+  /** A server another run is asking: its candidates are given back, for a later run. */
+  busyServer?: (server: string) => boolean;
+  /** How many other runs ask a server (polite-get.ts). */
+  runsOn?: (server: string) => number;
   /** The polite getter's clock and budget, for tests. */
-  polite?: Partial<Omit<PoliteOptions, "userAgent">>;
+  polite?: Partial<PoliteOptions>;
   now?: () => Date;
 }
 
@@ -183,9 +218,9 @@ export const RUN_BUDGET_MS = 8 * 60 * 1000;
 /** The getter every page of this job is read through (robots.txt first, polite-get.ts). */
 export function websiteGetter(
   fetchFn: typeof fetch,
-  opts: Partial<Omit<PoliteOptions, "userAgent">> = {},
+  opts: Partial<PoliteOptions> = {},
 ): PoliteGetter {
-  return new PoliteGetter(fetchFn, { userAgent: USER_AGENT, ...opts });
+  return new PoliteGetter(fetchFn, opts);
 }
 
 export interface VerifySummary {
@@ -210,8 +245,10 @@ export interface VerifySummary {
   noAnswer: number;
   /** Pages robots.txt did not let us read, never fetched: logged as `blocked_by_robots`. */
   blockedByRobots: number;
-  /** Rows given back unchecked because the run's time was up (RUN_BUDGET_MS). */
+  /** Rows given back unchecked: the run's time was up (RUN_BUDGET_MS), or their server in use. */
   outOfTime: number;
+  /** Not asked: the site's last answer to one of our readers was a refusal (site-refusals.ts). */
+  notAsked: number;
 }
 
 interface ClaimedCandidate {
@@ -398,6 +435,7 @@ export async function fetchPage(getter: PoliteGetter, url: string): Promise<Fetc
       finalUrl: cleanLandingUrl(got.url),
       contentType: got.res.headers.get("content-type"),
       body: await readCapped(got.res),
+      ...(got.notAsked ? { notAsked: got.notAsked } : {}),
     };
   } catch (err) {
     if (err instanceof OutOfTimeError) return { ...none, outOfTime: true };
@@ -953,6 +991,28 @@ export const QUICK_PENDING_SQL = `SELECT c.id FROM government_websites w
     .join(", ")})
   ORDER BY c.government_id, c.id LIMIT ?`;
 
+/** SQL: when the log says a check last confirmed this candidate. */
+const LOGGED_CONFIRMATION_SQL = `(SELECT MAX(f.ran_at) FROM flow_runs f
+     WHERE f.flow = '${WEBSITE_VERIFY_FLOW}' AND f.subject_id = website_candidates.government_id
+       AND f.status = 'accepted' AND f.note = website_candidates.url)`;
+
+/**
+ * SQL: the same, or when the website was set: a copy of a site already checked (`same_site_as:`)
+ * has no log row of its own.
+ */
+const EARLIER_CONFIRMATION_SQL = `COALESCE(${LOGGED_CONFIRMATION_SQL},
+    (SELECT w.updated_at FROM government_websites w
+     WHERE w.government_id = website_candidates.government_id
+       AND w.candidate_id = website_candidates.id))`;
+
+/**
+ * SQL: the date of the last check that confirmed the website. The claim put its own time in
+ * `verified_at`, so a claimed row gets the old date back: from before the claim (the parameter), or
+ * from the log. A row an outside check reports on was never claimed and keeps its date.
+ */
+const LAST_CONFIRMED_SQL = `CASE verdict WHEN 'checking'
+    THEN COALESCE(?, ${EARLIER_CONFIRMATION_SQL}, verified_at) ELSE verified_at END`;
+
 async function claim(
   db: D1Database,
   opts: VerifyOptions,
@@ -975,9 +1035,18 @@ async function claim(
   }
   if (limit === 0) return { claimed: [], reclaimed: 0, rechecked: 0 };
   const staleBefore = new Date(Date.parse(nowIso) - STALE_CLAIM_MS).toISOString();
+  // A dead run's claims. A government's current website goes back to accepted, dated by the check
+  // that confirmed it: as `pending` it would wait for ever, since a government with a website has no
+  // candidates claimed, and its public date would be that of a check that never finished.
+  const isCurrent = `EXISTS (SELECT 1 FROM government_websites w
+    WHERE w.government_id = website_candidates.government_id
+      AND w.candidate_id = website_candidates.id AND w.status = 'found')`;
   const reclaim = await db
     .prepare(
-      `UPDATE website_candidates SET verdict = 'pending'
+      `UPDATE website_candidates SET
+         verdict = CASE WHEN ${isCurrent} THEN 'accepted' ELSE 'pending' END,
+         verified_at = CASE WHEN ${isCurrent}
+           THEN COALESCE(${EARLIER_CONFIRMATION_SQL}, verified_at) ELSE verified_at END
        WHERE verdict = 'checking' AND verified_at < ?`,
     )
     .bind(staleBefore)
@@ -1012,7 +1081,14 @@ async function claim(
                AND (reasons IS NULL
                     OR (reasons NOT LIKE '%"${AUDIT_PREFIX}%'
                         AND reasons NOT LIKE '%"${DEPARTMENT_DOMAIN}"%')))
-           OR (verdict IN ('unreachable', 'inconclusive') AND verified_at < ?))
+           OR (verdict IN ('unreachable', 'inconclusive') AND verified_at < ?)
+           -- Kept through a check that confirmed nothing: tried again long before its age. Only
+           -- what the Worker verified, or where only it may ask (REFUSED_WORKER): the rest waits
+           -- for the outside checker (externalQueue).
+           OR (verdict = 'accepted' AND reasons LIKE '%"${RETRY_AFTER}%'
+               AND (reasons NOT LIKE '%"via:%' OR reasons LIKE '%"via:worker"%'
+                    OR reasons LIKE '%"${REFUSED_WORKER}"%')))
+         AND ${retryIsDue("reasons", "?")}
          -- A row robots.txt closed to us keeps its old date: ask only now and then.
          AND NOT (COALESCE(reasons, '') LIKE '%"${ROBOTS_NO}%'
                   AND EXISTS (SELECT 1 FROM flow_runs f
@@ -1027,6 +1103,7 @@ async function claim(
       before(UNLOADABLE_RECHECK_DAYS),
       before(RECHECK_AFTER_DAYS.rejected),
       before(RECHECK_AFTER_DAYS.retry),
+      nowIso,
       before(ROBOTS_RETRY_DAYS),
       limit - results.length,
     )
@@ -1139,6 +1216,33 @@ function robotsDown(current: boolean, page: FetchedPage): FetchedPage {
   if (current || robots?.reason !== "robots_unreachable" || robots.status === undefined)
     return page;
   return { status: robots.status, finalUrl: robots.blockedUrl, contentType: null, body: "" };
+}
+
+/** The refusal that keeps the Worker from asking for this candidate's page now. */
+function refusalOfCandidate(
+  answers: SiteAnswers,
+  c: ClaimedCandidate,
+  gov: GovernmentRow | undefined,
+  now: Date,
+): SiteRefusal | null {
+  const landed = gov?.website_candidate_id === c.id ? c.final_url : null;
+  return (
+    answers.refusal(c.url, "worker", now) ??
+    (landed === null ? null : answers.refusal(landed, "worker", now))
+  );
+}
+
+/** Not asked: a site that refused us gives this candidate the same answer (notAsked). */
+function onEarlierRefusal(
+  c: ClaimedCandidate,
+  gov: GovernmentRow,
+  refusal: SiteRefusal,
+  bucket: R2Bucket,
+  at: Date,
+): Promise<CheckResult> {
+  const url = normalizeCandidateUrl(c.url) ?? c.url;
+  const page = { status: 403, finalUrl: url, contentType: null, body: "", notAsked: refusal };
+  return assessAndStore(c, gov, url, page, bucket, at, "worker");
 }
 
 async function check(
@@ -1269,8 +1373,10 @@ async function assessAndStore(
     linked = followed.linked ?? linked;
     if (linked?.outOfTime) return unread(linked, "inconclusive", [OUT_OF_TIME]);
   }
-  const judged = acceptOnSource(candidate.source, assessed);
-  const assessment = { ...judged, reasons: [...judged.reasons, `via:${via}`] };
+  // Its source is no reason to publish a site nobody asked for.
+  const judged = page.notAsked ? assessed : acceptOnSource(candidate.source, assessed);
+  const asked = page.notAsked ? [NOT_ASKED] : [];
+  const assessment = { ...judged, reasons: [...judged.reasons, ...asked, `via:${via}`] };
   // The linked section is evidence too: a later reader can see what cleared the doubt.
   if (linked?.body)
     await bucket.put(await evidenceKey(candidate.id, linked.body), linked.body, {
@@ -1312,11 +1418,16 @@ export async function verifyWebsiteCandidates(
 ): Promise<VerifySummary> {
   const now = opts.now ?? (() => new Date());
   const fetchFn = opts.fetchImpl ?? fetch;
-  const getter = websiteGetter(
-    fetchFn,
-    opts.polite ??
-      (opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots, budgetMs: RUN_BUDGET_MS }),
-  );
+  /** Set once the claimed governments' sites are known, before the first request. */
+  let closed: ReturnType<typeof closedTo> = () => null;
+  const getter = websiteGetter(fetchFn, {
+    ...(opts.polite ??
+      (opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots, budgetMs: RUN_BUDGET_MS })),
+    ...(opts.serverOf ? { serverOf: opts.serverOf } : {}),
+    ...(opts.busyServer ? { busyServer: opts.busyServer } : {}),
+    ...(opts.runsOn ? { runsOn: opts.runsOn } : {}),
+    closed: (url) => closed(url),
+  });
   const started = now();
   const startedIso = started.toISOString();
   const { claimed, reclaimed, rechecked } = await claim(db, opts, startedIso);
@@ -1334,6 +1445,7 @@ export async function verifyWebsiteCandidates(
     noAnswer: 0,
     blockedByRobots: 0,
     outOfTime: 0,
+    notAsked: 0,
   };
   if (claimed.length === 0) return summary;
 
@@ -1361,16 +1473,18 @@ export async function verifyWebsiteCandidates(
     if (isCurrent || !firstBySite.has(key)) firstBySite.set(key, c);
   }
   const unique = [...new Set(firstBySite.values())];
-  const checked = await pool(unique, opts.concurrency ?? 6, (c) =>
-    check(
-      c,
-      govs.get(c.government_id),
-      bucket,
-      getter,
-      started,
-      !hostOnlyGovs.has(c.government_id),
-    ),
+  const answers = await loadSiteAnswers(
+    db,
+    unique.map((c) => c.government_id),
   );
+  closed = closedTo(answers, "worker", started);
+  const checked = await pool(unique, opts.concurrency ?? 6, (c) => {
+    const gov = govs.get(c.government_id);
+    const refusal = refusalOfCandidate(answers, c, gov, started);
+    return refusal && gov
+      ? onEarlierRefusal(c, gov, refusal, bucket, started)
+      : check(c, gov, bucket, getter, started, !hostOnlyGovs.has(c.government_id));
+  });
   const byId = new Map(checked.map((r) => [r.candidate.id, r]));
   // A directory candidate whose site was fetched for another source first: that check never
   // followed the civic link (only a listing has the doubt to clear), so follow it here once.
@@ -1835,6 +1949,8 @@ function flowRun(
         http_status: page.status,
         final_url: page.finalUrl,
         reasons: a.reasons,
+        // No request made: the site's earlier refusal, judged again (site-refusals.ts).
+        ...(page.notAsked ? { asked: false, refused_at: page.notAsked.at } : {}),
       }),
       doneIso,
     );
@@ -1844,7 +1960,13 @@ function flowRun(
  * Inconclusive reasons that mean the page was not read (a wall, an empty shell, a file): they
  * say nothing about whose site it is, so a website re-checked into one of them is kept.
  */
-const UNREAD_PREFIXES = ["blocked:", "empty_page", "not_html:", ROBOTS_NO, OUT_OF_TIME] as const;
+export const UNREAD_PREFIXES = [
+  "blocked:",
+  "empty_page",
+  "not_html:",
+  ROBOTS_NO,
+  OUT_OF_TIME,
+] as const;
 
 /**
  * Whether this verdict, on a government's current website, withdraws it. A dead or rejected
@@ -2026,6 +2148,108 @@ function robotsBlockedRow(
     );
 }
 
+const unmarked = (reasons: string | null, mark: string): string[] =>
+  parseReasons(reasons).filter((x) => x !== mark);
+const withoutMark = (reasons: string | null, mark: string): string =>
+  JSON.stringify(unmarked(reasons, mark));
+
+/** The reasons with the time of the next try (RETRY_AFTER), in place of an earlier one. */
+const withRetry = (reasons: string | null | readonly string[], retryAt: string): string[] => [
+  ...(typeof reasons === "string" ? parseReasons(reasons) : (reasons ?? [])).filter(
+    (x) => !x.startsWith(RETRY_AFTER),
+  ),
+  `${RETRY_AFTER}${retryAt}`,
+];
+
+const isRefused = (a: Assessment): boolean => a.reasons.some(isRefusalReason);
+/** When a row not asked for is looked at again. */
+const retryAfterRefusal = (r: Pick<SiteRefusal, "until">, now: string): string =>
+  r.until ?? daysFrom(now, REFUSAL_RETRY_DAYS);
+
+const daysFrom = (iso: string, days: number): string =>
+  new Date(Date.parse(iso) + days * 86_400_000).toISOString();
+
+/**
+ * A website that stays although this check did not confirm it: accepted as before, dated by the
+ * check that did confirm it, and tried again after `retryAt`.
+ */
+function keptRow(
+  db: D1Database,
+  c: ClaimedCandidate,
+  retryAt: string,
+  mark?: string,
+): D1PreparedStatement {
+  const asked = unmarked(c.reasons, NOT_ASKED);
+  const said = mark === undefined ? asked : [...asked.filter((x) => x !== mark), mark];
+  const reasons = withRetry(said, retryAt);
+  return db
+    .prepare(
+      `UPDATE website_candidates SET verdict = 'accepted', reasons = ?,
+         verified_at = ${LAST_CONFIRMED_SQL}
+       WHERE id = ? AND verdict IN ('checking', 'accepted')`,
+    )
+    .bind(JSON.stringify(reasons), c.was?.verified_at ?? null, c.id);
+}
+
+/**
+ * Accepted results whose website write did nothing because another run gave the government a
+ * website after this run read it: ranked again, against the website that stands now. Parker AZ,
+ * 2026-11-28: its county's page took the website four seconds before the town's own site was
+ * accepted by an overlapping run, whose snapshot still said "no website", so the better-ranked
+ * site was never compared and the county's page stayed. Guarded on the website read here, so a
+ * third run's newer choice stands. Returns how many took the website.
+ */
+async function overtakeRacedWebsites(
+  db: D1Database,
+  unwritten: readonly CheckResult[],
+  before: ReadonlyMap<string, GovernmentRow>,
+  doneIso: string,
+): Promise<number> {
+  if (unwritten.length === 0) return 0;
+  const ids = [...new Set(unwritten.map((r) => r.candidate.government_id))];
+  const now = await loadGovernments(db, ids);
+  const best = new Map<string, { r: CheckResult; gov: GovernmentRow; rank: number }>();
+  for (const r of unwritten) {
+    const id = r.candidate.government_id;
+    const gov = now.get(id);
+    if (!gov || gov.website_candidate_id === null) continue;
+    // Unchanged since the snapshot: the write already compared them. The same candidate at another
+    // address is a change: it may have been accepted again on a worse page.
+    const was = before.get(id);
+    if (
+      gov.website_candidate_id === was?.website_candidate_id &&
+      gov.website_url === was.website_url
+    )
+      continue;
+    const rank = acceptedRank(r, gov);
+    if (rank > Math.max(currentRank(gov), best.get(id)?.rank ?? -1)) best.set(id, { r, gov, rank });
+  }
+  if (best.size === 0) return 0;
+  const written = await db.batch(
+    [...best.values()].map(({ r, gov }) =>
+      db
+        .prepare(
+          `UPDATE government_websites SET website_url = ?, candidate_id = ?, checked_at = ?,
+             updated_at = ?
+           WHERE government_id = ? AND candidate_id = ? AND website_url IS ? AND status = 'found'
+             AND EXISTS (SELECT 1 FROM website_candidates c
+                         WHERE c.id = ? AND c.verdict = 'accepted')`,
+        )
+        .bind(
+          websiteUrlFor(r.page, { url: r.candidate.url, gov }),
+          r.candidate.id,
+          doneIso,
+          doneIso,
+          gov.id,
+          gov.website_candidate_id,
+          gov.website_url ?? null,
+          r.candidate.id,
+        ),
+    ),
+  );
+  return written.filter((w) => (w.meta?.changes ?? 0) > 0).length;
+}
+
 /** Records each result: the candidate's verdict, the government's website, siblings, the log. */
 async function writeResults(
   db: D1Database,
@@ -2039,6 +2263,8 @@ async function writeResults(
   const stmts: D1PreparedStatement[] = [];
   // Indexes of the governments updates whose effect we count from the batch results.
   const foundAt: number[] = [];
+  // The accepted result each of those writes is for (overtakeRacedWebsites).
+  const foundFor: CheckResult[] = [];
   const withdrawnAt: number[] = [];
   // Other verdicts first (a withdrawal must land before a rival can take over), then the
   // accepted ones best-ranked first: of several accepted candidates of one government in this
@@ -2080,7 +2306,19 @@ async function writeResults(
   const alternates = await chooseAlternates(db, govs, losing, condemned);
   for (const r of ordered) {
     const { candidate: c, page, assessment: a } = r;
-    if (page.robots || page.outOfTime) {
+    // A page rejected for its host or title keeps no reason that names the wall.
+    const refused =
+      isRefused(r.assessment) || (page.status !== null && isRefusalStatus(page.status));
+    if (!page.notAsked && !page.robots && page.status !== null && (refused || page.status < 500))
+      await noteSiteAnswer(db, {
+        url: page.finalUrl,
+        reader: r.via === "worker" ? "worker" : "outside",
+        refused,
+        at: doneIso,
+      });
+    const gov = govs.get(c.government_id);
+    const current = gov?.website_candidate_id === c.id;
+    if (page.robots || page.outOfTime || (page.notAsked && (c.was || current))) {
       // Not read, so nothing is known that was not known before: the row says what it said, dated
       // by the check that did read it, and so does the website it may be. A row never decided is
       // undecided when robots.txt closes it, and still waits when the run's time was up. The log
@@ -2090,26 +2328,40 @@ async function writeResults(
         summary.blockedByRobots++;
         reasons.push(`${ROBOTS_NO}${page.robots.reason}`);
         stmts.push(robotsBlockedRow(db, c, r.via, page.robots, doneIso));
-      } else summary.outOfTime++;
+      } else if (page.notAsked) summary.notAsked++;
+      else summary.outOfTime++;
       const undecided = page.robots
         ? { verdict: a.verdict, verified_at: doneIso, reasons: JSON.stringify(a.reasons) }
         : { verdict: "pending", verified_at: null, reasons: c.reasons };
-      const row = c.was
-        ? { ...c.was, reasons: page.robots ? JSON.stringify(reasons) : c.reasons }
+      // The current website, claimed by a run that died: what it said is gone, but it stood.
+      const was = c.was ?? (current ? { verdict: "accepted", verified_at: null } : undefined);
+      const kept = page.notAsked
+        ? JSON.stringify(
+            withRetry(
+              // Its date is no refusal's, so the row is none (site-refusals.ts).
+              page.notAsked.until === null
+                ? [...unmarked(c.reasons, NOT_ASKED), NOT_ASKED]
+                : c.reasons,
+              retryAfterRefusal(page.notAsked, doneIso),
+            ),
+          )
+        : c.reasons;
+      const row = was
+        ? { ...was, reasons: page.robots ? JSON.stringify(reasons) : kept }
         : undecided;
       stmts.push(
         db
           .prepare(
-            `UPDATE website_candidates SET verdict = ?, verified_at = ?, reasons = ?
+            `UPDATE website_candidates SET verdict = ?, reasons = ?,
+               verified_at = ${current ? LAST_CONFIRMED_SQL : "?"}
              WHERE id = ? AND verdict = 'checking'`,
           )
-          .bind(row.verdict, row.verified_at, row.reasons, c.id),
+          .bind(row.verdict, row.reasons, row.verified_at, c.id),
       );
       continue;
     }
     summary.checked++;
     summary.verdicts[a.verdict] = (summary.verdicts[a.verdict] ?? 0) + 1;
-    const gov = govs.get(c.government_id);
     const verifiedVia = checkMethod(c.reasons);
     const retryLater = deferred.has(c.id);
     if (held.has(c.id)) {
@@ -2118,71 +2370,65 @@ async function writeResults(
       // decides nothing (`kept`, or a page it could not read) leaves it, so the hold stays on the
       // list (14-websites-held).
       summary.held++;
-      const was = parseReasons(c.reasons).filter((x) => x !== HELD_BY_CAP);
       stmts.push(
-        db
-          .prepare(
-            `UPDATE website_candidates SET verdict = 'accepted', verified_at = ?, reasons = ?
-             WHERE id = ? AND verdict IN ('checking', 'accepted')`,
-          )
-          .bind(doneIso, JSON.stringify([...was, HELD_BY_CAP]), c.id),
+        // Not before its next re-check age: it waits for a person (heldWithdrawals).
+        keptRow(db, c, daysFrom(doneIso, RECHECK_AFTER_DAYS.accepted), HELD_BY_CAP),
         flowRun(db, r, doneIso, HELD_BY_CAP),
         withdrawalRow(db, r, "held", doneIso),
       );
       continue;
     }
-    if (
-      gov?.website_candidate_id === c.id &&
-      a.verdict !== "accepted" &&
-      (verifiedVia !== r.via || retryLater)
-    ) {
+    if (current && a.verdict !== "accepted" && (verifiedVia !== r.via || retryLater)) {
       // A failure through another path than the one that verified this website says more about
       // that path (a Worker timing out on a site that loads from elsewhere) than about the site:
       // keep the website, log the attempt. Only the verifying path can withdraw it. A first
       // transient failure (a timeout) is kept the same way, until a second one hours later.
       summary.kept++;
-      // A kept transient failure is due again after RETRY_GAP_MS: verified_at is set so the
-      // maintenance re-check (accepted verdicts older than RECHECK_AFTER_DAYS.accepted) picks it
-      // up then, not 90 days on, outside the window in which a second failure counts.
-      const dueIso = new Date(
-        Date.parse(doneIso) - RECHECK_AFTER_DAYS.accepted * 86_400_000 + RETRY_GAP_MS,
-      ).toISOString();
+      // A transient failure is due again after RETRY_GAP_MS, inside the window in which a second
+      // failure counts.
+      const retryAt = retryLater
+        ? new Date(Date.parse(doneIso) + RETRY_GAP_MS).toISOString()
+        : daysFrom(doneIso, isRefused(a) ? REFUSAL_RETRY_DAYS : KEPT_RETRY_DAYS);
+      // The outside checker's website, tried by the Worker: refused, it is the Worker's from now
+      // on; answered, the refusal is over.
+      const worker = r.via === "worker" && verifiedVia !== r.via;
+      const answered = page.status !== null && page.status < 500;
       stmts.push(
-        retryLater
-          ? db
-              .prepare(
-                `UPDATE website_candidates SET verdict = 'accepted', verified_at = ? WHERE id = ? AND verdict = 'checking'`,
-              )
-              .bind(dueIso, c.id)
-          : db
-              .prepare(
-                `UPDATE website_candidates SET verdict = 'accepted' WHERE id = ? AND verdict = 'checking'`,
-              )
-              .bind(c.id),
+        worker && isRefused(a)
+          ? keptRow(db, c, retryAt, REFUSED_WORKER)
+          : keptRow(
+              db,
+              worker && answered ? { ...c, reasons: withoutMark(c.reasons, REFUSED_WORKER) } : c,
+              retryAt,
+            ),
         flowRun(db, r, doneIso, retryLater ? DEFERRED_FAILURE : `kept:verified_via_${verifiedVia}`),
       );
       continue;
     }
-    const stillHeld =
-      gov?.website_candidate_id === c.id &&
-      a.verdict !== "accepted" &&
-      !withdrawsWebsite(a) &&
-      parseReasons(c.reasons).includes(HELD_BY_CAP);
+    // The website stays although its page could not be read (a wall): its date stays too.
+    const unread = current && a.verdict !== "accepted" && !withdrawsWebsite(a);
+    const marks = unread
+      ? [
+          ...(parseReasons(c.reasons).includes(HELD_BY_CAP) ? [HELD_BY_CAP] : []),
+          `${RETRY_AFTER}${daysFrom(doneIso, RECHECK_AFTER_DAYS.retry)}`,
+        ]
+      : [];
     stmts.push(
       db
         .prepare(
-          `UPDATE website_candidates SET verdict = ?, verified_at = ?, http_status = ?,
+          `UPDATE website_candidates SET verdict = ?,
+             verified_at = ${unread ? LAST_CONFIRMED_SQL : "?"}, http_status = ?,
              final_url = ?, page_title = ?, score = ?, reasons = ?, evidence_r2_key = ?
            WHERE id = ?`,
         )
         .bind(
           a.verdict,
-          doneIso,
+          unread ? (c.was?.verified_at ?? null) : doneIso,
           page.status,
           page.status === null ? null : page.finalUrl,
           a.title,
           a.score,
-          JSON.stringify(stillHeld ? [...a.reasons, HELD_BY_CAP] : a.reasons),
+          JSON.stringify([...a.reasons, ...marks]),
           r.evidenceKey,
           c.id,
         ),
@@ -2226,6 +2472,7 @@ async function writeResults(
           ),
       );
       foundAt.push(stmts.length - 1);
+      foundFor.push(r);
     } else if (withdrawsWebsite(a)) {
       // Decided in SQL (`candidate_id = ?`), not from `gov`: that snapshot was read when the run
       // claimed its batch, and another run may have made this candidate the website since. On
@@ -2338,6 +2585,12 @@ async function writeResults(
   const written = await db.batch(stmts);
   const changed = (i: number) => (written[i]?.meta?.changes ?? 0) > 0;
   summary.websitesFound += foundAt.filter(changed).length;
+  summary.websitesFound += await overtakeRacedWebsites(
+    db,
+    foundFor.filter((_, i) => !changed(foundAt[i]!)),
+    govs,
+    doneIso,
+  );
   summary.websitesWithdrawn += withdrawnAt.filter(changed).length;
   summary.websitesPromoted += promotedAt.filter(changed).length;
   summary.alternatesRechecked += recheckAt.filter(changed).length;
@@ -2407,6 +2660,7 @@ export async function recordExternalPages(
     noAnswer: 0,
     blockedByRobots: 0,
     outOfTime: 0,
+    notAsked: 0,
   };
   const usable = pages.filter((p) => p.page.status !== null && p.page.body !== null);
   if (usable.length === 0 && noAnswer.length === 0 && robotsBlocked.length === 0) return summary;
@@ -2506,15 +2760,17 @@ export const EXTERNAL_RETRY_DAYS = 7;
 /**
  * The external checker's work, paged by candidate id:
  *  - candidates of governments still without a website whose last check failed in a way that
- *    may be Cloudflare's network rather than the site (WAF block, challenge, empty shell,
- *    timeout, connection/TLS failure, any 5xx: Cloudflare's 52x/530 and an origin's 500/502/504,
- *    which can be the origin refusing Cloudflare's network), unless tried from outside in the
- *    last EXTERNAL_RETRY_DAYS (an answer, a logged `no_answer`, or robots.txt saying no);
+ *    may be Cloudflare's network rather than the site (an empty shell, a timeout, a
+ *    connection/TLS failure, any 5xx), unless tried from outside in the last EXTERNAL_RETRY_DAYS
+ *    (an answer, a logged `no_answer`, or robots.txt saying no);
  *  - websites verified from outside (`via:container`) that are due their re-check: the Worker
  *    leaves them alone, since it could not reach them in the first place (an outside attempt in
  *    the last EXTERNAL_RETRY_DAYS that got no answer or that robots.txt refused waits too);
  *  - websites accepted as unloadable (UNLOADABLE_REASON) due their shorter re-check: the outside
  *    attempt is half the evidence for keeping them.
+ * Never a site that refused the Worker (401, 403, 429, 451, a challenge page): asking from here
+ * would be a way around its block. One that refused this checker waits REFUSAL_RETRY_DAYS
+ * (site-refusals.ts).
  * The weekly scope (scripts/external-weekly.mjs) is the first kind only, and of it a registered
  * .gov (cisa_dotgov, or another source's listing of the same site: one fetch serves both, and only
  * the first keeps the plain reason) or an address that sent the Worker a 520 or 526.
@@ -2530,9 +2786,8 @@ export async function externalQueue(
   const retryDays = scope ? EXTERNAL_WEEKLY_RETRY_DAYS : EXTERNAL_RETRY_DAYS;
   const retryAfter = new Date(now.getTime() - retryDays * day).toISOString();
   const staleBefore = new Date(now.getTime() - RECHECK_AFTER_DAYS.accepted * day).toISOString();
-  const { results } = await db
-    .prepare(
-      `SELECT c.id, c.url, c.source, g.name AS government, g.state,
+  const query = db.prepare(
+    `SELECT c.id, c.government_id, c.url, c.source, g.name AS government, g.state,
               w.candidate_id IS NULL AND NOT EXISTS (
                 SELECT 1 FROM website_candidates h
                 WHERE h.government_id = c.government_id AND h.verdict = 'rejected'
@@ -2555,7 +2810,10 @@ export async function externalQueue(
        }
          AND ((COALESCE(w.status, 'unresolved') <> 'found'
                AND ((c.verdict = 'inconclusive'
-                     AND (c.reasons LIKE '["blocked:%' OR c.reasons LIKE '["empty_page"%'))
+                     AND (c.reasons LIKE '["empty_page"%'
+                       OR (c.reasons LIKE '["blocked:%'
+                           AND (c.reasons LIKE '%"via:container"%'
+                                OR NOT ${refusedReasonsSql("c.reasons")}))))
                  OR (c.verdict = 'unreachable'
                      AND (c.reasons LIKE '["network:timeout"%'
                        OR c.reasons LIKE '["network:connection"%'
@@ -2568,33 +2826,164 @@ export async function externalQueue(
                                  AND f.note = c.url
                                  AND f.ran_at > ?2))
            OR (c.verdict = 'accepted' AND c.reasons LIKE '%"via:container"%'
-               AND c.verified_at < ?3
+               AND (c.verified_at < ?3 OR c.reasons LIKE '%"${RETRY_AFTER}%')
+               AND ${retryIsDue("c.reasons", "?6")}
                AND NOT EXISTS (SELECT 1 FROM flow_runs f
                                WHERE f.flow = 'website_verify' AND f.subject_id = c.government_id
                                  AND f.status IN ('no_answer', '${ROBOTS_BLOCKED_STATUS}')
                                  AND f.note = c.url
                                  AND f.ran_at > ?2))
            OR (c.verdict = 'accepted' AND c.reasons LIKE '%"${UNLOADABLE_REASON}"%'
-               AND c.verified_at < ?5
+               AND c.verified_at < ?5 AND ${retryIsDue("c.reasons", "?6")}
                AND NOT EXISTS (SELECT 1 FROM flow_runs f
                                WHERE f.flow = 'website_verify' AND f.subject_id = c.government_id
                                  AND f.status IN ('no_answer', '${ROBOTS_BLOCKED_STATUS}')
                                  AND f.note = c.url
                                  AND f.ran_at > ?2)))
        ORDER BY c.id LIMIT ?4`,
+  );
+  const wanted = Math.min(Math.max(limit, 1), 500);
+  const out: ExternalQueueItem[] = [];
+  const open = refusalFilter(db, now);
+  const size = Math.max(wanted, QUEUE_PAGE);
+  // Page by page: an answer with nothing in it means nothing is left.
+  for (let after = afterId; ; ) {
+    const { results } = await query
+      .bind(
+        after,
+        retryAfter,
+        staleBefore,
+        size,
+        new Date(now.getTime() - UNLOADABLE_RECHECK_DAYS * day).toISOString(),
+        now.toISOString(),
+      )
+      .all<ExternalQueueItem & { government_id: string }>();
+    const rows = await open(
+      results,
+      (r) => r.government_id,
+      (r) => [r.url, r.fetch_url],
+    );
+    for (const r of rows) {
+      out.push({
+        id: r.id,
+        url: r.url,
+        www_twin: Boolean(r.www_twin),
+        fetch_url: cleanLandingUrl(r.fetch_url),
+        source: r.source,
+        government: r.government,
+        state: r.state,
+      });
+      if (out.length === wanted) return out;
+    }
+    if (results.length < size) return out;
+    after = results[results.length - 1]!.id;
+  }
+}
+
+export interface DateRepair {
+  candidate_id: number;
+  government_id: string;
+  /** The date shown now: of a check that kept the website without confirming it. */
+  verified_at: string;
+  /** The last check that confirmed it, from the log. */
+  confirmed_at: string;
+}
+
+/**
+ * Current websites dated by a check that kept them without confirming anything (before RETRY_AFTER,
+ * such a check moved `verified_at`): the log has a `kept:` row for the candidate after the last
+ * check that accepted it, and the date lies between the two (a later one is some other check's). With `apply`, each gets the
+ * log's date, and nothing else changes. Returns the rows as they were, so the old dates can be kept.
+ */
+export async function repairConfirmedDates(db: D1Database, apply: boolean): Promise<DateRepair[]> {
+  const { results } = await db
+    .prepare(
+      `WITH kept AS (
+         SELECT CAST(json_extract(detail, '$.candidate_id') AS INTEGER) AS candidate_id,
+                MAX(ran_at) AS kept_at
+         FROM flow_runs WHERE flow = '${WEBSITE_VERIFY_FLOW}' AND failure_reason LIKE 'kept:%'
+         GROUP BY 1),
+       dated AS (
+         SELECT website_candidates.id AS candidate_id, website_candidates.government_id,
+                website_candidates.verified_at, kept.kept_at,
+                ${LOGGED_CONFIRMATION_SQL} AS confirmed_at
+         FROM kept CROSS JOIN website_candidates ON website_candidates.id = kept.candidate_id
+         JOIN government_websites w ON w.government_id = website_candidates.government_id
+           AND w.candidate_id = website_candidates.id AND w.status = 'found'
+         WHERE website_candidates.verdict = 'accepted')
+       SELECT candidate_id, government_id, verified_at, confirmed_at FROM dated
+       WHERE verified_at > confirmed_at AND verified_at <= kept_at ORDER BY candidate_id`,
     )
-    .bind(
-      afterId,
-      retryAfter,
-      staleBefore,
-      Math.min(Math.max(limit, 1), 500),
-      new Date(now.getTime() - UNLOADABLE_RECHECK_DAYS * day).toISOString(),
+    .all<DateRepair>();
+  if (!apply) return results;
+  // Only while the row still says what was read: a check that finished since has its own date.
+  const updates = results.map((r) =>
+    db
+      .prepare(
+        `UPDATE website_candidates SET verified_at = ?
+         WHERE id = ? AND verified_at = ? AND verdict = 'accepted'`,
+      )
+      .bind(r.confirmed_at, r.candidate_id, r.verified_at),
+  );
+  for (let i = 0; i < updates.length; i += 50) await db.batch(updates.slice(i, i + 50));
+  return results;
+}
+
+export interface RefusalMark {
+  candidate_id: number;
+  government_id: string;
+  /** When the site last refused the Worker. */
+  refused_at: string;
+}
+
+/**
+ * Current websites the outside checker read although the site had refused the Worker (before
+ * site-refusals.ts). With `apply`, each gets the REFUSED_WORKER mark and the day the Worker may ask
+ * again; its address and date stay. Returns the rows, marked ones left out.
+ */
+export async function markRefusedWorker(db: D1Database, apply: boolean): Promise<RefusalMark[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT c.id, c.government_id, c.url, c.reasons FROM government_websites w
+       JOIN website_candidates c ON c.id = w.candidate_id
+       WHERE w.status = 'found' AND c.verdict = 'accepted'
+         AND c.reasons LIKE '%"via:container"%' AND NOT ${refusedReasonsSql("c.reasons")}
+         AND c.reasons NOT LIKE '%"${REFUSED_WORKER}"%'
+       ORDER BY c.id`,
     )
-    .all<ExternalQueueItem>();
-  return results.map((r) => ({
-    ...r,
-    www_twin: Boolean(r.www_twin),
-    fetch_url: cleanLandingUrl(r.fetch_url),
+    .all<{ id: number; government_id: string; url: string; reasons: string }>();
+  const answers = await loadSiteAnswers(
+    db,
+    results.map((r) => r.government_id),
+  );
+  const marks = results.flatMap((r) => {
+    const refused_at = answers.standing(r.url, "worker");
+    return refused_at === null ? [] : [{ ...r, refused_at }];
+  });
+  if (apply) {
+    const updates = marks.map((r) =>
+      db
+        .prepare(
+          `UPDATE website_candidates SET reasons = ?
+           WHERE id = ? AND verdict = 'accepted' AND reasons = ?`,
+        )
+        .bind(
+          JSON.stringify(
+            withRetry(
+              [...parseReasons(r.reasons), REFUSED_WORKER],
+              daysFrom(r.refused_at, REFUSAL_RETRY_DAYS),
+            ),
+          ),
+          r.id,
+          r.reasons,
+        ),
+    );
+    for (let i = 0; i < updates.length; i += 50) await db.batch(updates.slice(i, i + 50));
+  }
+  return marks.map((r) => ({
+    candidate_id: r.id,
+    government_id: r.government_id,
+    refused_at: r.refused_at,
   }));
 }
 

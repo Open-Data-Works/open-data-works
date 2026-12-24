@@ -1,3 +1,11 @@
+import {
+  MAX_CRAWL_DELAY_MS,
+  PoliteGetter,
+  siteSlots,
+  type PoliteOptions,
+  type RobotsRefusal,
+} from "@gap-map/core/polite-get";
+
 export interface Env {
   OAUTH_KV: KVNamespace;
   API_SVC: Fetcher;
@@ -33,7 +41,7 @@ const MAX_FETCH_BODY = 15_000_000;
 // Blocks loopback / private / link-local / metadata / single-label hosts so an
 // authenticated caller cannot pivot to internal services.
 function isBlockedFetchHost(hostname: string): boolean {
-  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const h = hostname.toLowerCase().replace(/^\[|\]$|\.+$/g, "");
   if (!h.includes(".") && !h.includes(":")) return true; // bare label, e.g. "localhost"
   if (
     h === "localhost" ||
@@ -42,7 +50,9 @@ function isBlockedFetchHost(hostname: string): boolean {
     h.endsWith(".local")
   )
     return true;
-  if (h === "::1" || h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd")) return true;
+  // IPv6 only (fcc.gov and fda.gov are not addresses): unspecified and loopback, link-local, private,
+  // and any IPv4 address written as IPv6.
+  if (h.includes(":") && /^(::|fe[89ab]|f[cd]|64:ff9b:)/.test(h)) return true;
   const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
   if (m) {
     const a = Number(m[1]);
@@ -56,7 +66,30 @@ function isBlockedFetchHost(hostname: string): boolean {
   return false;
 }
 
-async function safeFetch(args: Record<string, unknown>): Promise<ToolResult> {
+const guardedFetch: typeof fetch = (input, init) => {
+  const at = new URL(input instanceof Request ? input.url : input);
+  if (isBlockedFetchHost(at.hostname))
+    return Promise.reject(new Error(`host not allowed (private/internal): ${at.hostname}`));
+  return fetch(input, init);
+};
+
+/**
+ * No request starts later than this. Right after another call, robots.txt and the page each wait
+ * one Crawl-delay.
+ */
+const FETCH_BUDGET_MS = 2 * MAX_CRAWL_DELAY_MS + 5_000;
+
+const REFUSAL_TEXT: Record<RobotsRefusal, string> = {
+  disallowed: "the site's robots.txt does not allow us this address",
+  robots_unreachable: "the site's robots.txt answered with a server error, so nothing may be read",
+  crawl_delay: "the site's robots.txt asks for a longer wait than we make",
+};
+
+/** `politeOptions` is for tests: no real waiting. */
+export async function safeFetch(
+  args: Record<string, unknown>,
+  politeOptions: PoliteOptions = {},
+): Promise<ToolResult> {
   const url = typeof args["url"] === "string" ? args["url"].trim() : "";
   const method = typeof args["method"] === "string" ? args["method"].toUpperCase() : "GET";
   if (!url) return err("url is required");
@@ -73,25 +106,39 @@ async function safeFetch(args: Record<string, unknown>): Promise<ToolResult> {
   if (isBlockedFetchHost(parsed.hostname))
     return err(`host not allowed (private/internal): ${parsed.hostname}`);
 
-  const headers: Record<string, string> = { "User-Agent": "GapMap/1.0 opendataworks.org" };
+  if (parsed.hostname.toLowerCase().replace(/\.+$/, "") === "webapi.legistar.com")
+    return err(
+      "webapi.legistar.com is not fetched here: this tool cannot see which of its clients refused us. Use scripts/check-fetch.mjs, which can.",
+    );
+
+  // Our own name goes on every request, so a caller's User-Agent is left out, in any case.
+  const headers: Record<string, string> = {};
+  let accept = "*/*";
   if (typeof args["headers"] === "string" && args["headers"].trim()) {
     try {
       const extra = JSON.parse(args["headers"]) as Record<string, unknown>;
-      for (const [k, v] of Object.entries(extra)) headers[k] = String(v);
+      for (const [k, v] of Object.entries(extra)) {
+        const name = k.toLowerCase();
+        if (name === "accept") accept = String(v);
+        else if (name !== "user-agent") headers[k] = String(v);
+      }
     } catch {
       return err("headers must be a JSON object string");
     }
   }
 
   try {
-    // redirect: manual — a 3xx Location is surfaced, not followed, so a redirect
-    // cannot bounce the request to an internal host past the guard above.
-    const res = await fetch(parsed.toString(), {
-      method,
-      headers,
-      redirect: "manual",
-      signal: AbortSignal.timeout(20_000),
-    });
+    // robots.txt first, then the site's turn. A redirect is surfaced, not followed, so it cannot
+    // bounce the request to an internal host past the guard above; robots.txt redirects are
+    // followed, so guardedFetch checks those.
+    const got = await new PoliteGetter(guardedFetch, {
+      slots: siteSlots,
+      budgetMs: FETCH_BUDGET_MS,
+      ...politeOptions,
+    }).get(parsed.toString(), { accept, timeoutMs: 20_000, method, headers, follow: false });
+    if ("refused" in got)
+      return err(`not fetched: ${REFUSAL_TEXT[got.refused]}: ${parsed.toString()}`);
+    const { res } = got;
     const respHeaders: Record<string, string> = {};
     res.headers.forEach((v, k) => {
       respHeaders[k] = v;
@@ -102,6 +149,9 @@ async function safeFetch(args: Record<string, unknown>): Promise<ToolResult> {
       url: parsed.toString(),
       status: res.status,
       statusText: res.statusText,
+      ...(got.byRobotsTxt
+        ? { note: "The site answered this for its robots.txt; the page itself was not asked for." }
+        : {}),
       redirected_to: respHeaders["location"] ?? null,
       headers: respHeaders,
       body_truncated: truncated,
@@ -144,7 +194,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "gapmap_fetch_url",
     description:
-      "Diagnostic: fetch an arbitrary HTTPS URL from the mcp worker (which has network egress the agent container lacks) and return status, headers, and body. GET/HEAD only, https only; private/internal hosts blocked; redirects surfaced not followed; body capped at 15MB. Use to find and validate vendor-directory endpoints (Socrata catalog, ArcGIS Hub search) and inspect raw API responses before wiring them into discovery.",
+      "Diagnostic: fetch an arbitrary HTTPS URL from the mcp worker (which has network egress the agent container lacks) and return status, headers, and body. GET/HEAD only, https only; private/internal hosts blocked; robots.txt is read first and obeyed (a closed address is not fetched), with at least 2 seconds between requests to one site; redirects surfaced not followed; body capped at 15MB. Use to find and validate vendor-directory endpoints (Socrata catalog, ArcGIS Hub search) and inspect raw API responses before wiring them into discovery.",
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: {
       type: "object",
@@ -158,7 +208,7 @@ export const TOOLS: ToolDef[] = [
         headers: {
           type: "string",
           description:
-            'Optional request headers as a JSON object string, e.g. \'{"X-App-Token":"..."}\'',
+            'Optional request headers as a JSON object string, e.g. \'{"X-App-Token":"..."}\'. The User-Agent is always ours.',
         },
       },
       required: ["url"],

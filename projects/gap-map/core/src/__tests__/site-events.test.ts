@@ -6,7 +6,6 @@ import {
   EXPORT_KINDS,
   EVENT_TYPE_NAMES,
   FRUSTRATION_SIGNALS,
-  NIGHTLY_FLOW,
   REDACTED,
   REPORT_FLOW,
   REPORT_STATUSES,
@@ -289,7 +288,7 @@ describe("daily report", () => {
 
   it("counts what the email reports, for that UTC day only", async () => {
     const db = await seeded();
-    const r = await buildDailyReport(db, "2026-12-13", new Date("2026-12-14T13:00:00Z"));
+    const r = await buildDailyReport(db, "2026-12-13");
     expect(r).toMatchObject({
       events: 13,
       visits: 2,
@@ -316,27 +315,39 @@ describe("daily report", () => {
     expect(isQuietDay(r)).toBe(false);
   });
 
-  it("includes the nightly file job's latest result from the last 36 hours, if there is one", async () => {
+  it("says how the nightly public files went", async () => {
     const db = await seeded();
-    await db
-      .prepare(
-        "INSERT INTO flow_runs (flow, status, note, ran_at) VALUES (?, 'ok', '5 files', '2026-12-14T03:00:00Z'), (?, 'failed', 'old', '2026-12-01T03:00:00Z')",
-      )
-      .bind(NIGHTLY_FLOW, NIGHTLY_FLOW)
-      .run();
-    const r = await buildDailyReport(db, "2026-12-13", new Date("2026-12-14T13:00:00Z"));
-    expect(r.nightly).toEqual({ status: "ok", note: "5 files", at: "2026-12-14T03:00:00Z" });
-    const text = renderReport(r);
-    expect(text).toContain("Nightly file job: ok (5 files)");
+    const nightly = { status: "published", note: "2026-12-14", problem: false };
+    const text = renderReport(await buildDailyReport(db, "2026-12-13", [], nightly));
+    expect(text).toContain("Nightly public files: published (2026-12-14)");
     expect(text).toContain("Exports started: 1 (one government 1)");
     expect(text).toContain("2 × daphne");
     expect(text).toContain("Searches with no result:\n  1 × xyzzy");
   });
 
-  it("says so when no nightly result is recorded", async () => {
-    const db = await seeded();
-    const r = await buildDailyReport(db, "2026-12-13", new Date("2026-12-14T13:00:00Z"));
-    expect(renderReport(r)).toContain("no result recorded in the last 36 hours");
+  it("goes out on a day with no events when the nightly files need a look, and only then", async () => {
+    const { db } = await migratedD1();
+    const at = new Date("2026-12-14T13:00:00Z");
+    const sent: string[] = [];
+    const send = (_subject: string, text: string) => Promise.resolve(void sent.push(text));
+    const fine = { status: "published", note: "2026-12-14", problem: false };
+    const stuck = { status: "NOT FINISHED", note: "at publish", problem: true };
+    expect(isQuietDay(await buildDailyReport(db, "2026-12-13", [], fine))).toBe(true);
+    expect(await runDailyReport(db, send, at, [], stuck)).toMatchObject({ status: "sent" });
+    expect(sent[0]).toContain("Nightly public files: NOT FINISHED (at publish)");
+  });
+});
+
+describe("a stored file the site cannot show", () => {
+  it("is in the report, which then goes out even on a day with no events", async () => {
+    const { db } = await migratedD1();
+    const at = new Date("2026-12-14T13:00:00Z");
+    const sent: string[] = [];
+    const send = (_subject: string, text: string) => Promise.resolve(void sent.push(text));
+    expect(await runDailyReport(db, send, at, ["wastewater: missing"])).toMatchObject({
+      status: "sent",
+    });
+    expect(sent[0]).toContain("hides its card (ops-admin skill):\n  wastewater: missing");
   });
 });
 

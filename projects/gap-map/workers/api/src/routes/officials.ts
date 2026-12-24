@@ -92,9 +92,12 @@ officials.post("/load", async (c) => {
 });
 
 // GET /admin/officials/legistar-clients — every Legistar client the meetings index reads, with the
-// governments it serves. Read-only.
+// governments it serves. ?open=1 leaves out those that may not be asked now. Read-only.
 officials.get("/legistar-clients", async (c) => {
-  const clients = await legistarRosterClients(c.env.GAPMAP_DB);
+  const clients = await legistarRosterClients(
+    c.env.GAPMAP_DB,
+    c.req.query("open") === "1" ? { openAt: new Date() } : {},
+  );
   return c.json({ clients });
 });
 

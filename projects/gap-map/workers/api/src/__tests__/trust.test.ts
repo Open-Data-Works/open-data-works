@@ -200,7 +200,7 @@ describe("GET /receipts/meeting/:id", () => {
     expect(body).toContain('href="/receipts/snapshot/9"');
     expect(body).toContain('href="/receipts/snapshot/9?bytes=0-65535"');
     expect(body).toContain("c".repeat(64));
-    expect(body).toContain("not in a hand-check sample");
+    expect(body).toContain("not in a sample we checked");
     expect(body).toContain("Report a problem");
   });
 
@@ -269,6 +269,30 @@ describe("GET /receipts/agenda-item/:id", () => {
     const body = await (await app.request("/receipts/agenda-item/3", { headers: AUTH }, e)).text();
     expect(body).toContain("needs a fresh check");
     expect(body).not.toContain('class="ok"\n');
+  });
+
+  it("AgendaCenter: names our own rules only for a published item, and says the PDF is not kept", async () => {
+    const receipt = async (publishable: number) => {
+      const row = {
+        ...ITEM,
+        i_platform: "agendacenter",
+        agenda_check: "read_from_pdf",
+        publishable,
+      };
+      const e = env({}, [[/FROM agenda_items i/, [{ ...row, crosscheck: null }]]]);
+      return (await app.request("/receipts/agenda-item/3", { headers: AUTH }, e)).text();
+    };
+    const published = await receipt(1);
+    expect(published).toContain("by our own rules");
+    expect(published).toContain("the agenda may list more");
+    // Held back: it may be an AI reader's, so the receipt does not say whose rules read it.
+    const held = await receipt(0);
+    expect(held).toContain("held back");
+    expect(held).not.toContain("by our own rules");
+    for (const body of [published, held]) {
+      expect(body).toContain("We do not keep the PDF");
+      expect(body).not.toContain("The platform's answer we read this item from");
+    }
   });
 
   it("marks a superseded item", async () => {

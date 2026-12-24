@@ -3,8 +3,16 @@
  * empty one says. Shared by public-site.ts (the profile) and numbers.ts (the dataset registry).
  * @module
  */
+import type { WastewaterBundle } from "./epa-wastewater.js";
 import type { GrantBundle } from "./federal-grants.js";
 import type { BridgeBundle } from "./nbi.js";
+import type { ElectricBundle } from "./city-electric.js";
+import type { HudBundle } from "./hud-allocations.js";
+import type { LibraryBundle } from "./libraries.js";
+import type { CensusPensionBundle } from "./census-pensions.js";
+import type { PensionBundle } from "./pensions.js";
+import type { PropertyTaxBundle } from "./property-tax.js";
+import type { TurnoutBundle } from "./voter-turnout.js";
 import { STATE_NAMES } from "./website-assess.js";
 
 export type Cell = string | number | null;
@@ -14,6 +22,16 @@ export type Row = Record<string, Cell>;
 export interface BundledFiles {
   bridges?: BridgeBundle;
   grants?: GrantBundle;
+  turnout?: TurnoutBundle;
+  libraries?: LibraryBundle;
+  electric?: ElectricBundle;
+  property_tax?: PropertyTaxBundle;
+  pensions?: PensionBundle;
+  census_pensions?: CensusPensionBundle;
+  /** A line on the Federal grants card, not a card of its own. */
+  hud?: HudBundle;
+  /** Read from R2 (stored-files.ts): absent until its file is stored, and then nothing is shown. */
+  wastewater?: WastewaterBundle;
 }
 
 export interface Section {
@@ -139,7 +157,14 @@ export const SECTION_IDS = [
   "bridges",
   "federal_grants",
   "drinking_water",
+  "sewage_plants",
   "opioid_payments",
+  "voter_turnout",
+  "public_libraries",
+  "electric_utility",
+  "property_tax",
+  "pensions",
+  "pension_investments",
 ] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
@@ -185,7 +210,14 @@ export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
   bridges: "read",
   federal_grants: "read",
   drinking_water: "read",
+  sewage_plants: "read",
   opioid_payments: "read",
+  voter_turnout: "read",
+  public_libraries: "read",
+  electric_utility: "read",
+  property_tax: "read",
+  pensions: "read",
+  pension_investments: "read",
 };
 
 /** What a section is not, where a reader could take it for something else (Section.not_from). */
@@ -197,10 +229,17 @@ export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   employment: "From the Census survey of public employment, not the government's payroll records.",
   building_permits: "From the Census permits survey, not the government's own permit office.",
   bridges: "From the federal bridge inventory, not the government's own inspection reports.",
-  federal_grants: "From the federal spending database, not the government's own books.",
+  federal_grants: "From federal records of grants, not the government's own books.",
   drinking_water: "From the EPA's records, not the water system's own reports.",
+  sewage_plants: "From the EPA's permit records, not the government's own reports.",
   opioid_payments:
     "From the settlement administrators' payment tables, not the government's books.",
+  voter_turnout: "From a federal survey of election offices, not the official election results.",
+  public_libraries: "From a federal survey of public libraries, not the library's own reports.",
+  electric_utility: "From a federal survey of electric utilities, not the utility's own reports.",
+  property_tax: "From the state's file of local property taxes, not the government's own budget.",
+  pensions: "From the state's file of local pensions, not the plans' own reports.",
+  pension_investments: "From a federal survey of pension plans, not the plans' own reports.",
 };
 
 interface Rows<T> {

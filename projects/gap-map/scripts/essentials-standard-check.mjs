@@ -24,6 +24,7 @@
 // stops the site (recorded, never worked around); a Crawl-delay over 30 s is blocked_robots.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
+import { withoutRefusing } from "./lib/refusing-sites.mjs";
 import { logUncaught, retryStats, runState, startHeartbeat, withRetry } from "./lib/retry.mjs";
 import {
   allowed,
@@ -35,6 +36,7 @@ import {
   sleep,
   MAX_CRAWL_DELAY_MS,
   MIN_DELAY_MS,
+  NO_ROBOTS,
 } from "./lib/polite.mjs";
 import {
   ESSENTIAL_CATEGORIES,
@@ -52,6 +54,7 @@ import {
   sitemapLocs,
   standardPathResult,
   standardPathUrls,
+  siteHostOf,
 } from "../core/dist/index.js";
 
 logUncaught();
@@ -109,8 +112,6 @@ async function hostTurn(url, delayMs) {
   if (slot > now) await sleep(slot - now);
 }
 
-const NO_ROBOTS = { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] };
-
 async function check(site) {
   const checkedAt = new Date().toISOString();
   const open = site.categories.filter((c) => ESSENTIAL_CATEGORIES.includes(c));
@@ -130,8 +131,13 @@ async function check(site) {
   const timeLeft = () => Date.now() < deadline;
 
   const origin = new URL(site.website_url).origin;
+  /** The site's host, and the vendor's it lands on when its pages are there. */
+  const ownHosts = new Set([siteHostOf(origin)]);
   await hostTurn(origin, MIN_DELAY_MS);
-  const robotsPage = await get(`${origin}/robots.txt`);
+  const robotsPage = await get(`${origin}/robots.txt`, { refusals: true });
+  // Refused us in this run, so not asked; or it leads to a site that did.
+  if (robotsPage?.refused)
+    return ownHosts.has(siteHostOf(robotsPage.finalUrl)) ? undefined : bare("unreachable");
   if (robotsPage === null) return bare("unreachable");
   // A server error on robots.txt means "ask nothing for now" (RFC 9309 §2.3.1.4).
   if (robotsPage.status >= 500) return bare("unreachable");
@@ -156,7 +162,10 @@ async function check(site) {
     return robotsByOrigin.get(o);
   };
   let walled = false;
-  /** One polite fetch: {page} | {robots} | {noAnswer} | {wall}. */
+  /**
+   * One polite fetch: {page} | {robots} | {noAnswer} | {wall}. An address that leads to another site
+   * which refuses us is one we may not read, like `robots`; this site has refused nothing.
+   */
   const fetchOne = async (url) => {
     if (walled) return { wall: true };
     const r = await robotsFor(url);
@@ -166,8 +175,14 @@ async function check(site) {
     await hostTurn(url, r.delayMs);
     const p = await get(url, { refusals: true });
     if (p === null) return { noAnswer: true };
+    if (p.refused === "site_refused" && ownHosts.has(siteHostOf(p.finalUrl))) {
+      walled = true; // another check met the wall
+      return { wall: true, notAsked: true };
+    }
+    if (p.refused === "site_refused") return { robots: true, elsewhere: true };
     if (p.refused) return { robots: true };
     if (isWall(p)) {
+      if (!ownHosts.has(siteHostOf(p.finalUrl))) return { robots: true, elsewhere: true };
       walled = true;
       return { wall: true, status: p.status };
     }
@@ -175,12 +190,15 @@ async function check(site) {
   };
 
   const homeAnswer = await fetchOne(site.website_url);
+  if (homeAnswer.notAsked) return undefined;
   if (homeAnswer.wall) return bare("blocked_waf");
+  if (homeAnswer.elsewhere) return bare("unreachable");
   if (homeAnswer.robots) return bare("blocked_robots");
   if (!homeAnswer.page || homeAnswer.page.status !== 200) return bare("unreachable");
   const home = homeAnswer.page;
   const scope = landedScope(site.website_url, home.finalUrl);
   if (!scope || scope.kind !== "site") return bare("page_scope");
+  ownHosts.add(siteHostOf(home.finalUrl));
   // Landed on another host that is not a vendor origin: the website on record is out of date
   // (lane A's to fix); the fixed paths would be asked of the wrong host.
   if (new URL(home.finalUrl).hostname.toLowerCase().replace(/^www\./, "") !== scope.host)
@@ -410,6 +428,7 @@ async function runSites(list) {
         runState.detail = `${local.sites + noAnswer.length + 1} sites`;
         // An unreachable site is held until the pass ends: most of a pass with no answer is an
         // outage (proxy, network), and an outage must not use up anyone's tries.
+        if (r === undefined) continue; // stays queued
         if (r === null || r.outcome === "unreachable")
           noAnswer.push(r ?? { ...site, outcome: null });
         else keep(r);
@@ -437,8 +456,10 @@ logLine("start", {
 });
 runState.stage = "checking";
 let checkedSites = 0;
+const leaveOut = (list) =>
+  withoutRefusing(args, list, { id: (g) => g.id, urls: (g) => [g.website_url, g.landing_url] });
 if (sitesFile) {
-  const list = JSON.parse(readFileSync(sitesFile, "utf8")).slice(0, limit);
+  const list = await leaveOut(JSON.parse(readFileSync(sitesFile, "utf8")).slice(0, limit));
   await runSites(list);
   checkedSites = list.length;
 } else {
@@ -459,7 +480,7 @@ if (sitesFile) {
         continue;
       }
       after = page[page.length - 1].id;
-      const items = page.filter((g) => !seenIds.has(g.id));
+      const items = await leaveOut(page.filter((g) => !seenIds.has(g.id)));
       for (const g of items) seenIds.add(g.id);
       await runSites(items);
       checkedSites += items.length;

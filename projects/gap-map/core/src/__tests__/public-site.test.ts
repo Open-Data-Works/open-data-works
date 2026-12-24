@@ -28,7 +28,14 @@ import {
   searchGovernments,
   type BundledFiles,
 } from "../public-site.js";
+import type { WastewaterBundle } from "../epa-wastewater.js";
 import type { GrantBundle } from "../federal-grants.js";
+import type { ElectricBundle } from "../city-electric.js";
+import type { LibraryBundle } from "../libraries.js";
+import type { CensusPensionBundle } from "../census-pensions.js";
+import type { PensionBundle } from "../pensions.js";
+import type { PropertyTaxBundle } from "../property-tax.js";
+import type { TurnoutBundle } from "../voter-turnout.js";
 import type { BridgeBundle } from "../nbi.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import { buildZip, crc32, ZipError } from "../zip.js";
@@ -375,6 +382,99 @@ const GRANTS: GrantBundle = {
   in_parts: [],
 };
 
+const TURNOUT: TurnoutBundle = {
+  source: "eac_eavs",
+  source_url: "https://example.gov/eac_eavs",
+  election: "2024-11-05",
+  fetched_at: "2026-12-23T23:05:00Z",
+  files: [],
+  governments: { "1": [600, 800, 700, 100, 3, ["X COUNTY"]] },
+  combined: {},
+  notes: {},
+  inside: {},
+  merged: {},
+  voted_2020: {},
+  held: {},
+};
+
+const LIBRARIES: LibraryBundle = {
+  source: "imls_pls",
+  source_url: "https://example.gov/pls",
+  year: "2024",
+  fetched_at: "2026-12-24T00:39:00Z",
+  files: [],
+  governments: {
+    "1": [["X PUBLIC LIBRARY", "2023-07-01", "2024-06-30", [1, 0, 0], 0, [9, 8, 7, 6, 5, 4, 3, 2]]],
+  },
+};
+
+const ELECTRIC: ElectricBundle = {
+  source: "eia_861",
+  source_url: "https://example.gov/eia",
+  year: 2025,
+  fetched_at: "2026-12-24T00:39:00Z",
+  sha256: "0",
+  governments: { "1": ["X UTILITIES", 0, [900, 8000, 700_000, 800, 5000, 600_000, 75]] },
+};
+
+const PROPERTY_TAX: PropertyTaxBundle = {
+  source: "state_property_tax",
+  files: {
+    CT: [
+      {
+        filename: "tax.csv",
+        source_url: "https://example.gov/tax",
+        fetched_at: "2026-12-24T00:39:00Z",
+        sha256: "0",
+      },
+    ],
+  },
+  latest: { CT: 2027 },
+  governments: { "1": ["CT", [2027, null, 30.1], [2026, null, 29.9]] },
+};
+const PENSIONS: PensionBundle = {
+  source: "state_pensions",
+  files: PROPERTY_TAX.files,
+  latest: { CT: 2023 },
+  governments: { "1": ["CT", [2023, [["Town Plan", 90_000, 40_000, null]]]] },
+};
+
+const CENSUS_PENSIONS_FILE: CensusPensionBundle = {
+  source: "census_aspp",
+  files: PROPERTY_TAX.files["CT"]!,
+  latest: 2025,
+  governments: {
+    "1": {
+      plans: [{ name: "TOWN PLAN", other: 0, years: [[2025, 90_000, 9_000, 81_000, 6, 5, 7]] }],
+    },
+  },
+};
+
+const WASTEWATER: WastewaterBundle = {
+  source: "epa_npdes",
+  source_url: "https://example.gov/epa_npdes",
+  file_date: "2026-12-20",
+  fetched_at: "2026-12-23T08:56:00Z",
+  sha256: "0",
+  build: 1,
+  quarters: [
+    "20241",
+    "20242",
+    "20243",
+    "20244",
+    "20251",
+    "20252",
+    "20253",
+    "20254",
+    "20261",
+    "20262",
+    "20263",
+    "20264",
+  ],
+  governments: { "1": [["XX0000001", "WEST PLANT", "City of X", 3, 1, 0]] },
+  others: {},
+};
+
 describe("federal grants section", () => {
   it("shows a total, and says why there is none", async () => {
     const { db } = await seeded();
@@ -518,7 +618,9 @@ describe("governmentProfile", () => {
   it("returns every section, each with a source, in the documented order", async () => {
     const { db } = await seeded();
     const p = (await governmentProfile(db, "1"))!;
-    expect(p.sections.map((s) => s.id)).toEqual([...SECTION_IDS]);
+    // Sewage plants are read from a stored file: without it, nothing on the page mentions them.
+    expect(p.sections.map((s) => s.id)).toEqual(SECTION_IDS.filter((s) => s !== "sewage_plants"));
+    expect(JSON.stringify(p)).not.toMatch(/sewage/i);
     expect(p).toMatchObject({ name: "City of Daphne", state_name: "Alabama", population: 28777 });
     expect(p.population_source).toBe("Census of Governments");
     for (const s of p.sections) {
@@ -536,6 +638,8 @@ describe("governmentProfile", () => {
       url: "http://www.daphneal.com/",
       http_status: 200,
       verified: "2026-10-08",
+      check: "Accepted after a live check (HTTP 200).",
+      check_short: "verified",
     });
     const map = p.sections.find((s) => s.id === "site_map")!;
     expect(map.rows.map((r) => r["category"])).toEqual(
@@ -547,6 +651,20 @@ describe("governmentProfile", () => {
       date: "2026-10-28",
     });
     expect(map.rows.filter((r) => r["status"] === "not_found")).toHaveLength(6);
+  });
+
+  it("says a site blocks us instead of calling the page verified", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `UPDATE website_candidates SET http_status = 403, reasons = '["registry_owner","blocked:http_403"]' WHERE id = 1`,
+    );
+    const web = (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "website")!;
+    expect(web.rows[0]).toMatchObject({
+      check: expect.stringContaining("blocks automated visits") as string,
+      check_short: "blocks automated visits, accepted",
+    });
+    expect(web.source).not.toContain("verified");
   });
 
   it("shows the last 5 meetings and the true total, without far-future or duplicate rows", async () => {
@@ -975,7 +1093,7 @@ describe("governmentProfile", () => {
 describe("export", () => {
   it("zips one CSV per section plus a JSON file, with all meetings", async () => {
     const { db } = await seeded();
-    const x = (await exportGovernment(db, "1"))!;
+    const x = (await exportGovernment(db, "1", { wastewater: WASTEWATER }))!;
     expect(x.filename).toBe("city-of-daphne-al.zip");
     const text = new TextDecoder().decode(x.zip);
     for (const id of SECTION_IDS) expect(text).toContain(`city-of-daphne-al/${id}.csv`);
@@ -1098,10 +1216,20 @@ describe("field dictionary", () => {
       amount_kind: "paid",
       recipient_kind: "municipal",
     });
+    // Connecticut is the one state with both a property tax and a pension file.
+    run(sqlite, `UPDATE governments SET state = 'CT' WHERE id = '1'`);
     const p = (await governmentProfile(db, "1", new Date(), {
       bridges: BRIDGES,
       grants: GRANTS,
+      turnout: TURNOUT,
+      libraries: LIBRARIES,
+      electric: ELECTRIC,
+      property_tax: PROPERTY_TAX,
+      pensions: PENSIONS,
+      census_pensions: CENSUS_PENSIONS_FILE,
+      wastewater: WASTEWATER,
     }))!;
+    expect(p.topics.at(-1)!.detail).toBe("federal and state data");
     expect(SECTION_DOCS.map((d) => d.id)).toEqual([...SECTION_IDS]);
     for (const sec of p.sections) {
       expect(sec.status, `${sec.id} filled`).toBe("data");

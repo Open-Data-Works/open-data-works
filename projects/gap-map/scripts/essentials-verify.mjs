@@ -16,6 +16,10 @@
 //        suspects, not yet known to be stuck; they stay pending)
 //   [--only-ids 4,5,6]   check only these (the watchdog's probe of its suspects, one at a time)
 //   [--request-timeout 20] [--location-deadline 120]   seconds per request / per location
+//   [--slow-sites]   only the pages of a vendor whose robots.txt asks for more than the 30 s a pass
+//        waits (core slowSiteDelayMs: iQM2, 60 s), which no other pass and not the cron is given.
+//        One request at a time for the whole vendor, that long apart, about 2 to 4 minutes a page;
+//        the first refusal ends the run and the rest stay pending. With --locations: a dry run.
 //   [--no-render]   never open a page in the headless browser (below): a budget guard's reject
 //        then rests on the fetched HTML alone
 //
@@ -33,6 +37,7 @@
 // worked around. Locations on one host are fetched one at a time, hosts in parallel.
 import { readFileSync, writeFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
+import { withoutRefusing } from "./lib/refusing-sites.mjs";
 import {
   logUncaught,
   retryStats,
@@ -45,18 +50,25 @@ import {
   allowed,
   get,
   isWall,
+  paceByServer,
   robotsAnswer,
   parseRobots,
   sleep,
+  slowGetter,
   MAX_CRAWL_DELAY_MS,
   MIN_DELAY_MS,
+  NO_ROBOTS,
 } from "./lib/polite.mjs";
+import { serverQueue } from "./lib/server-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import { RenderFailed, RenderUnavailable, renderer } from "./lib/render.mjs";
 import {
   MAX_VERIFY_PAGE_CHARS,
+  MAX_WALL_BODY_CHARS,
   MAX_VERIFY_REPORTS,
   isHomepageEcho,
   needsRenderedCheck,
+  slowSiteDelayMs,
   tenantProbeUrl,
 } from "../core/dist/index.js";
 
@@ -71,26 +83,28 @@ const outFile = option(args, "out", undefined);
 const via = option(args, "via", "container");
 const state = option(args, "state", undefined);
 const category = option(args, "category", undefined);
+const slowSites = args.includes("--slow-sites");
 const limit = Number(option(args, "limit", "100"));
 const concurrency = Number(option(args, "concurrency", "6"));
 /** Wall-clock budget for all the locations of one host (seconds). */
 /** A pass where more than this share (and at least OUTAGE_MIN items) got no answer is an outage. */
 const OUTAGE_SHARE = 0.8;
 const OUTAGE_MIN = 10;
-const HOST_DEADLINE_MS = Number(option(args, "host-deadline", "300")) * 1000;
+const HOST_DEADLINE_MS = Number(option(args, "host-deadline", slowSites ? "6600" : "300")) * 1000;
 /** One request (robots.txt or the page): connect, headers and body. */
 const REQUEST_TIMEOUT_MS = Number(option(args, "request-timeout", "20")) * 1000;
 /**
  * One location, end to end: robots.txt, the crawl delay (≤ MAX_CRAWL_DELAY_MS) and the page. Past
  * it the location gets no answer (an attempt) and the host moves on.
  */
-const LOCATION_DEADLINE_MS = Number(option(args, "location-deadline", "120")) * 1000;
+const LOCATION_DEADLINE_MS =
+  Number(option(args, "location-deadline", slowSites ? "900" : "120")) * 1000;
 const idList = (name) =>
   new Set((option(args, name, "") || "").split(",").filter(Boolean).map(Number));
 const skipIds = idList("skip-ids");
 const holdIds = idList("hold-ids");
 const onlyIds = idList("only-ids");
-const noRender = args.includes("--no-render");
+const noRender = args.includes("--no-render") || slowSites;
 
 const robotsByOrigin = new Map();
 
@@ -99,13 +113,23 @@ async function robotsFor(origin) {
     robotsByOrigin.set(
       origin,
       (async () => {
-        const page = await get(`${origin}/robots.txt`, { timeoutMs: REQUEST_TIMEOUT_MS });
+        const page = await get(`${origin}/robots.txt`, {
+          timeoutMs: REQUEST_TIMEOUT_MS,
+          refusals: true,
+        });
+        // `closed`: the site refused us, in this run or before, and was not asked.
+        if (page?.refused)
+          return { unreachable: true, closed: bare(page.finalUrl) === bare(origin) };
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
-        if (kind === "wall") return { wall: true };
-        return kind === "file"
-          ? parseRobots(page.body)
-          : { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] };
+        if (kind === "wall")
+          return {
+            wall: {
+              wall_body: page.body.slice(0, MAX_WALL_BODY_CHARS),
+              wall_robots_status: page.status,
+            },
+          };
+        return kind === "file" ? parseRobots(page.body) : NO_ROBOTS;
       })(),
     );
   }
@@ -184,22 +208,41 @@ async function withRendered(loc, r) {
   }
 }
 
+/** Sites that refused a page in this run. */
+const refusedSites = new Set();
 async function check(loc, signal) {
   const base = { location_id: loc.location_id, fetched_at: new Date().toISOString() };
   const miss = (access) => ({ ...base, access, status: 0, final_url: loc.url, body: "" });
   const origin = new URL(loc.url).origin;
   const startedAt = Date.now();
   const robots = await robotsFor(origin);
+  if (robots.closed) return { leftOut: true };
   if (robots.unreachable) return null;
-  if (robots.wall) return miss("blocked_waf");
+  if (robots.wall) return { ...miss("blocked_waf"), ...robots.wall };
   if (!allowed(robots, loc.url) || robots.delayMs > MAX_CRAWL_DELAY_MS)
     return miss("blocked_robots");
   await sleep(robots.delayMs, signal); // after robots.txt or the page before
   if (signal.aborted) return null;
+  // Another page of this site was refused while this one waited: it stays queued, and the queue
+  // leaves the site out from now on (core/src/site-refusals.ts).
+  if (refusedSites.has(bare(loc.url))) return { leftOut: true };
   const page = await get(loc.url, { timeoutMs: REQUEST_TIMEOUT_MS, signal, refusals: true });
   if (page === null) return null;
+  if (page.refused === "site_refused" && bare(page.finalUrl) === bare(loc.url))
+    return { leftOut: true };
+  if (page.refused === "site_refused")
+    return { ...miss("blocked_waf"), status: 403, final_url: page.finalUrl, asked: false };
   if (page.refused) return { ...miss("blocked_robots"), final_url: page.finalUrl };
-  if (isWall(page)) return { ...miss("blocked_waf"), status: page.status };
+  if (isWall(page)) {
+    refusedSites.add(bare(page.finalUrl));
+    return {
+      ...miss("blocked_waf"),
+      status: page.status,
+      final_url: page.finalUrl,
+      // Kept, so that a block can be proven later (core keepWallPage).
+      wall_body: page.body.slice(0, MAX_WALL_BODY_CHARS),
+    };
+  }
   // The two comparisons are extras: on a site with a long Crawl-delay a redirect can leave no time
   // for them (a robots.txt and a page each, their waits), and the page read must not be lost.
   const left = LOCATION_DEADLINE_MS - (Date.now() - startedAt);
@@ -213,6 +256,29 @@ async function check(loc, signal) {
     body: page.body,
     ...(more ? await tenantFound(loc.url, signal) : {}),
     ...(more ? await homeEcho(loc, page, robots, signal) : {}),
+  };
+}
+
+/** One page of --slow-sites. The getter reads robots.txt, keeps the delay and follows redirects. */
+const slowGet = new Map();
+let vendorRefused = false;
+async function checkSlow(loc, signal) {
+  const delayMs = slowSiteDelayMs(loc.url);
+  if (vendorRefused || delayMs === null) return { leftOut: true };
+  if (!slowGet.has(delayMs)) slowGet.set(delayMs, slowGetter(delayMs));
+  const page = await slowGet.get(delayMs)(loc.url, { timeoutMs: REQUEST_TIMEOUT_MS, signal });
+  if (page === null) return null;
+  if (page.refused === "site_refused") return { leftOut: true };
+  const wall = !page.refused && isWall(page);
+  vendorRefused = wall || Boolean(page.refused);
+  if (vendorRefused) process.stderr.write(`${loc.url}: ${page.refused ?? page.status}; stopping\n`);
+  return {
+    location_id: loc.location_id,
+    fetched_at: new Date().toISOString(),
+    access: page.refused ? "blocked_robots" : wall ? "blocked_waf" : "ok",
+    status: page.status,
+    final_url: page.finalUrl,
+    ...(vendorRefused ? { body: "" } : { content_type: page.contentType, body: page.body }),
   };
 }
 
@@ -284,6 +350,7 @@ async function askTenant(probe, signal) {
     const api = await get(probe, { timeoutMs: PROBE_TIMEOUT_MS, signal });
     if (api?.status === 404) return { tenant_found: false };
     if (api?.status === 200) return { tenant_found: true };
+    process.stderr.write(`${probe}: no clear answer (${api ? `HTTP ${api.status}` : "none"})\n`);
   } catch {
     // No clear answer: the page is judged as before.
   }
@@ -292,7 +359,7 @@ async function askTenant(probe, signal) {
 
 async function locations() {
   if (locationsFile) {
-    return readFileSync(locationsFile, "utf8")
+    const listed = readFileSync(locationsFile, "utf8")
       .trim()
       .split("\n")
       .map((l) => l.split("\t"))
@@ -304,16 +371,20 @@ async function locations() {
         url,
         website_url: website_url || null,
       }));
+    return leaveOut(listed);
   }
   const q = new URLSearchParams({ limit: String(limit) });
+  if (slowSites) q.set("slow_sites", "1");
   if (state) q.set("state", state);
   if (category) q.set("category", category);
   const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
   const { items } = await withRetry("verify-queue", () =>
     call("GET", `/admin/essentials/verify-queue?${q}`),
   );
-  return items;
+  return leaveOut(items);
 }
+const leaveOut = (list) =>
+  withoutRefusing(args, list, { id: (l) => l.government_id, urls: (l) => [l.url] });
 
 // A posting pass checks its browser first: one that cannot render would hold every would-be
 // reject, pass after pass, while they keep their places at the head of the queue.
@@ -350,15 +421,20 @@ for (const loc of list) {
   } catch {
     continue;
   }
+  if (slowSites) host = "the vendor's one server";
   byHost.set(host, [...(byHost.get(host) ?? []), loc]);
 }
-const hosts = [...byHost.values()];
+const hosts = [...byHost];
+// One host of a server at a time, and the server's pace: many towns' sites can share it.
+const pace = paceByServer({ share: await shareServers(args) });
+const queue = await serverQueue(hosts, ([host]) => host, pace);
 const dry = Boolean(outFile || locationsFile);
 const call = dry ? null : adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const reports = []; // a dry run keeps everything for the file
 const counts = {};
 const totals = {};
 let noAnswer = 0; // host budget ran out: not fetched, not an attempt
+let leftOut = 0; // not asked, the site refused us in this run: stays queued
 const noAnswerLocs = []; // fetched and got no answer: an attempt
 let failedBatches = 0;
 const buffer = [];
@@ -399,8 +475,8 @@ function collect(r) {
 
 await Promise.all(
   Array.from({ length: Math.min(concurrency, hosts.length) }, async () => {
-    while (hosts.length > 0) {
-      const group = hosts.shift();
+    for (let turn; (turn = await queue.next()) !== null; turn.done()) {
+      const [, group] = turn.item;
       const deadline = Date.now() + HOST_DEADLINE_MS;
       for (const [i, loc] of group.entries()) {
         if (Date.now() > deadline) {
@@ -414,7 +490,7 @@ await Promise.all(
         const cancel = new AbortController();
         try {
           r = await withDeadline(
-            check(loc, cancel.signal),
+            (slowSites ? checkSlow : check)(loc, cancel.signal),
             LOCATION_DEADLINE_MS,
             `location ${loc.location_id}`,
           );
@@ -430,6 +506,10 @@ await Promise.all(
           noAnswerLocs.push(loc);
           continue;
         }
+        if (r.leftOut) {
+          leftOut++;
+          continue;
+        }
         r = await withRendered(loc, r);
         if (r === null) {
           noAnswerLocs.push(loc); // the render failed on our side: an attempt, never a reject
@@ -441,16 +521,18 @@ await Promise.all(
         }
         runState.detail = `${++doneLocs}/${list.length} locations`;
         collect(r);
-        if (r.access === "blocked_waf") {
+        // An address that led to another site's wall says nothing about this one.
+        if (!slowSites && r.access === "blocked_waf" && bare(r.final_url) === bare(loc.url)) {
           // The wall is up: stop asking this host; its other locations are blocked too.
           for (const rest of group.slice(i + 1)) {
             collect({
               location_id: rest.location_id,
               fetched_at: r.fetched_at,
               access: "blocked_waf",
-              status: 0,
+              status: 403,
               final_url: rest.url,
               body: "",
+              asked: false,
             });
           }
           break;
@@ -460,6 +542,7 @@ await Promise.all(
   }),
 );
 // The heartbeat keeps going while reports are posted (its timer never holds the process open).
+if (leftOut > 0) process.stderr.write(`${leftOut} not asked: their site refused us in this run\n`);
 runState.stage = "posting";
 const fetchedCount = Object.values(counts).reduce((a, b) => a + b, 0);
 // Most of a pass getting no answer is an outage (the proxy, the api, our own network), not

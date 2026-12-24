@@ -18,7 +18,15 @@ import {
   type NumbersSampleRow,
   type ShownNumber,
 } from "../numbers-check.js";
+import type { PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
+import type { StoredElectric } from "../city-electric.js";
+import type { StoredHud } from "../hud-allocations.js";
+import type { StoredLibrary } from "../libraries.js";
+import type { CensusPensionBundle, InvestmentYear } from "../census-pensions.js";
+import type { PensionBundle } from "../pensions.js";
+import type { PropertyTaxBundle } from "../property-tax.js";
+import type { TurnoutTuple } from "../voter-turnout.js";
 import type { BridgeTotals } from "../nbi.js";
 import { DRAFT_SECTION_IDS, type BundledFiles } from "../profile-section.js";
 import { migratedD1 } from "./sqlite-d1.js";
@@ -100,13 +108,194 @@ const FILES: BundledFiles = {
     files: [],
     matched: 1,
     programs: { "20.106": ["AIRPORT IMPROVEMENT PROGRAM", "Department of Transportation"] },
+    // The others have HUD money and no grants total.
     governments: Object.fromEntries(
       Array.from({ length: 40 }, (_, i): [string, GrantTotals] => [
         String(150_000 + i * 7),
         [i > 36 ? 37 - i : 20_000_000 + i, 1 + i, [["20.106", 20_000_000 + i]]],
-      ]),
+      ]).filter((_, i) => i % 4 !== 1 || i > 36),
     ),
     in_parts: Array.from({ length: 13 }, (_, i) => String(150_000 + i * 21)),
+  },
+  turnout: {
+    source: "eac_eavs",
+    source_url: "https://example.gov/eac_eavs",
+    election: "2024-11-05",
+    fetched_at: "2026-12-23T23:05:00Z",
+    files: [],
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, TurnoutTuple] => [
+        String(150_000 + i * 7),
+        [600 + i, 800 + i, 700, 100 + i, "blank", i % 3 ? ["X"] : ["X 01", "X 02"]],
+      ]),
+    ),
+    combined: {},
+    notes: {},
+    inside: {},
+    merged: {},
+    voted_2020: {},
+    held: { "150007": ["voted"] },
+  },
+  hud: {
+    source: "hud_cpd_formula",
+    source_url: "https://example.gov/hud",
+    fiscal_year: 2026,
+    fetched_at: "2026-12-24T00:39:00Z",
+    sha256: "0",
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, StoredHud] => [
+        String(150_000 + i * 7),
+        [[900 + i, 800, 70, 60, 0, 0], i % 3 ? 0 : 1],
+      ]),
+    ),
+  },
+  electric: {
+    source: "eia_861",
+    source_url: "https://example.gov/eia",
+    year: 2025,
+    fetched_at: "2026-12-24T00:39:00Z",
+    sha256: "0",
+    governments: {
+      ...Object.fromEntries(
+        Array.from({ length: 40 }, (_, i): [string, StoredElectric] => [
+          String(150_000 + i * 7),
+          [
+            i % 3 ? `City of Place ${i}` : `Place ${i} Utilities`,
+            i % 2 ? 1 : 0,
+            i % 2
+              ? [900 + i, 8000, 900_000, null, null, null, null]
+              : [900 + i, 8000, 900_000, 800, 5000, 600_000, 90.4],
+          ],
+        ]),
+      ),
+    },
+  },
+  property_tax: {
+    source: "state_property_tax",
+    files: {
+      MN: [
+        {
+          filename: "mn-2026.xlsx",
+          source_url: "https://example.gov/mn",
+          fetched_at: "2026-12-24T00:39:00Z",
+          sha256: "0",
+        },
+      ],
+    },
+    latest: { MN: 2026 },
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, PropertyTaxBundle["governments"][string]] => [
+        String(150_000 + i * 7),
+        ["MN", [2026, i % 4 ? 50_000 + i * 100 : 0, null], [2025, 40_000 + i, null]],
+      ]),
+    ),
+  },
+  pensions: {
+    source: "state_pensions",
+    files: {
+      CT: [
+        {
+          filename: "ct.csv",
+          source_url: "https://example.gov/ct",
+          fetched_at: "2026-12-24T00:39:00Z",
+          sha256: "0",
+        },
+      ],
+    },
+    latest: { CT: 2023 },
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, PensionBundle["governments"][string]] => [
+        String(151_000 + i),
+        ["CT", [2023, [["Town Plan", 90_000 + i * 100, 40_000 + i, null]]]],
+      ]),
+    ),
+  },
+  census_pensions: {
+    source: "census_aspp",
+    files: [
+      {
+        filename: "u.dsv",
+        source_url: "https://example.gov/u",
+        fetched_at: "2026-12-24T05:00:00Z",
+        sha256: "0",
+      },
+    ],
+    latest: 2025,
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, CensusPensionBundle["governments"][string]] => {
+        const plan = (name: string, other: 0 | 1, assumed: number | null) => ({
+          name,
+          other,
+          years: [[2025, 90_000 + i, 10_000, 80_000 + i, 6.1, 512, assumed]] as [InvestmentYear],
+        });
+        const kinds = [
+          [plan("Town Plan", 0, 7)],
+          [plan("Town Plan", 0, null)],
+          [plan("Town Plan", 0, 7), plan("Police Plan", 0, 7)],
+          [plan("Town Hospital Plan", 1, 7)],
+        ];
+        return [String(151_000 + i), { plans: kinds[i % 4]! }];
+      }),
+    ),
+  },
+  libraries: {
+    source: "imls_pls",
+    source_url: "https://example.gov/pls",
+    year: "2024",
+    fetched_at: "2026-12-24T00:39:00Z",
+    files: [],
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, StoredLibrary[]] => {
+        const one: StoredLibrary = [
+          `LIBRARY ${i}`,
+          "2023-07-01",
+          "2024-06-30",
+          [1, 0, 0],
+          0,
+          [100 + i, 90, 80, 70, 60, 50, 40, 30],
+        ];
+        return [String(150_000 + i * 7), i % 5 ? [one] : [one, one]];
+      }),
+    ),
+  },
+  wastewater: {
+    source: "epa_npdes",
+    source_url: "https://example.gov/epa_npdes",
+    file_date: "2026-12-20",
+    fetched_at: "2026-12-23T08:56:00Z",
+    sha256: "0",
+    build: 1,
+    quarters: [
+      "20241",
+      "20242",
+      "20243",
+      "20244",
+      "20251",
+      "20252",
+      "20253",
+      "20254",
+      "20261",
+      "20262",
+      "20263",
+      "20264",
+    ],
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, PlantRecord[]] => [
+        String(150_000 + i * 7),
+        Array.from(
+          { length: (i % 4) + 1 },
+          (_x, k): PlantRecord => [
+            `XX${String(i * 10 + k).padStart(7, "0")}`,
+            `PLANT ${k}`,
+            "",
+            Math.max(0, 1 + (i % 11) - k),
+            i % 3,
+            i % 5 === 0 ? 2 : 0,
+          ],
+        ),
+      ]),
+    ),
+    others: {},
   },
 };
 
@@ -142,6 +331,18 @@ async function seeded() {
       sha256: source,
       bytes: 5_000_000,
       fetched_at: "2026-12-03T00:00:00Z",
+    });
+  // Minnesota has no pension file, so those cards need places of their own.
+  for (let i = 0; i < 40; i++)
+    insert("governments", {
+      id: String(151_000 + i),
+      name: `TOWN OF PLACE ${i}`,
+      gov_type: "township",
+      state: "CT",
+      county_name: "X",
+      snapshot_id: 1,
+      is_active: 1,
+      census_gid: `ct${i}`,
     });
   for (let i = 0; i < 40; i++) {
     const id = String(150_000 + i * 7);
@@ -261,8 +462,12 @@ describe("the draw", () => {
     const sample = await drawAll();
     for (const d of NUMBER_DATASETS)
       for (const s of NUMBER_CHECKS[d.id]!.strata) {
-        if (d.id === "opioid" && s.id !== "MN") continue; // only Minnesota rows are seeded
-        if (s.id === "merged city and county") continue; // a fixed list; none is seeded
+        // One state's rows are seeded; state-files.test.ts and pensions.test.ts draw every state's.
+        if (d.id === "pensions" && s.id !== "CT") continue;
+        if (["opioid", "property_tax"].includes(d.id) && s.id !== "MN") continue;
+        // Fixed lists of real governments; none is seeded.
+        if (["merged city and county", "own election board", "read one by one"].includes(s.id))
+          continue;
         expect(
           sample.some((r) => r.dataset === d.id && r.stratum === s.id),
           `${d.id}: ${s.id}`,

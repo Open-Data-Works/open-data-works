@@ -1,0 +1,802 @@
+[
+  {
+    "n": 1,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "133452",
+    "value": "Total investments",
+    "shown": "$177,634,275",
+    "read": "177634275",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "114617",
+    "value": "Cash and short-term",
+    "shown": "$849,538",
+    "read": "849538",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "161100",
+    "value": "Long-term investments",
+    "shown": "$1,299,274,635",
+    "read": "1299274635",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "133639",
+    "value": "Return for the year",
+    "shown": "5",
+    "read": "5",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "208109",
+    "value": "Investment costs",
+    "shown": "$15,000",
+    "read": "15000",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "173766",
+    "value": "Return the plan counts on",
+    "shown": "6.25",
+    "read": "6.25",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "161749",
+    "value": "Total investments",
+    "shown": "$24,839,491",
+    "read": "24839491",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "122921",
+    "value": "Cash and short-term",
+    "shown": "$222,364",
+    "read": "222364",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "207617",
+    "value": "Long-term investments",
+    "shown": "$41,625,733",
+    "read": "41625733",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "174832",
+    "value": "Return for the year",
+    "shown": "9",
+    "read": "9",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "174348",
+    "value": "Investment costs",
+    "shown": "$27,687",
+    "read": "27687",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "123091",
+    "value": "Return the plan counts on",
+    "shown": "7.1",
+    "read": "7.1",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "183761",
+    "value": "Total investments",
+    "shown": "$509,147,228",
+    "read": "509147228",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "193129",
+    "value": "Cash and short-term",
+    "shown": "$856,988",
+    "read": "856988",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "209249",
+    "value": "Long-term investments",
+    "shown": "$993,134",
+    "read": "993134",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "111886",
+    "value": "Return for the year",
+    "shown": "14",
+    "read": "14",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "185750",
+    "value": "Investment costs",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "174004",
+    "value": "Return the plan counts on",
+    "shown": "7.5",
+    "read": "7.5",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "189781",
+    "value": "Total investments",
+    "shown": "$16,074,923",
+    "read": "16074923",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "194787",
+    "value": "Cash and short-term",
+    "shown": "$940,768",
+    "read": "940768",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "161120",
+    "value": "Long-term investments",
+    "shown": "$7,426,082,560",
+    "read": "7426082560",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "133554",
+    "value": "Return for the year",
+    "shown": "19",
+    "read": "19",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "166454",
+    "value": "Investment costs",
+    "shown": "$201,355",
+    "read": "201355",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "pension_investments",
+    "stratum": "one plan, all given",
+    "government_id": "161307",
+    "value": "Return the plan counts on",
+    "shown": "7.2",
+    "read": "7.2",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "174011",
+    "value": "Total investments",
+    "shown": "$177,981",
+    "read": "177981",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "174504",
+    "value": "Cash and short-term",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "208512",
+    "value": "Long-term investments",
+    "shown": "$843,765",
+    "read": "843765",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "128746",
+    "value": "Return for the year",
+    "shown": "Not reported",
+    "read": "not reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "204763",
+    "value": "Investment costs",
+    "shown": "Not reported",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "167866",
+    "value": "Return the plan counts on",
+    "shown": "Not reported",
+    "read": "not reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "167667",
+    "value": "Total investments",
+    "shown": "$136,954",
+    "read": "136954",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "174220",
+    "value": "Cash and short-term",
+    "shown": "$950,000",
+    "read": "950000",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "176032",
+    "value": "Long-term investments",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "204765",
+    "value": "Return for the year",
+    "shown": "Not reported",
+    "read": "not reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "174737",
+    "value": "Investment costs",
+    "shown": "Not reported",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "162250",
+    "value": "Return the plan counts on",
+    "shown": "6.75",
+    "read": "6.75",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "163587",
+    "value": "Total investments",
+    "shown": "$1,161,385",
+    "read": "1161385",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "108117",
+    "value": "Cash and short-term",
+    "shown": "$25,751",
+    "read": "25751",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "167612",
+    "value": "Long-term investments",
+    "shown": "$39,614",
+    "read": "39614",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "174801",
+    "value": "Return for the year",
+    "shown": "Not reported",
+    "read": "not reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "212728",
+    "value": "Investment costs",
+    "shown": "Not reported",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "161696",
+    "value": "Return the plan counts on",
+    "shown": "5.5",
+    "read": "5.5",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "138613",
+    "value": "Total investments",
+    "shown": "$945,810",
+    "read": "945810",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "176087",
+    "value": "Cash and short-term",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "174236",
+    "value": "Long-term investments",
+    "shown": "Not reported",
+    "read": "not reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "166670",
+    "value": "Return for the year",
+    "shown": "Not reported",
+    "read": "not reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "173803",
+    "value": "Investment costs",
+    "shown": "Not reported",
+    "read": "missing",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "130007",
+    "value": "Return the plan counts on",
+    "shown": "Not reported",
+    "read": "not reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "190105",
+    "value": "Total investments",
+    "shown": "$285,562",
+    "read": "285562",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "174042",
+    "value": "Cash and short-term",
+    "shown": "$8,898,417",
+    "read": "8898417",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "161092",
+    "value": "Long-term investments",
+    "shown": "$705,971",
+    "read": "705971",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "101951",
+    "value": "Return for the year",
+    "shown": "Not reported",
+    "read": "not reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "204737",
+    "value": "Investment costs",
+    "shown": "$4,940",
+    "read": "4940",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "pension_investments",
+    "stratum": "one plan, some missing",
+    "government_id": "167400",
+    "value": "Return the plan counts on",
+    "shown": "Not reported",
+    "read": "not reported",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "174436",
+    "value": "Total of the plans",
+    "shown": "$31,445,705",
+    "read": "31445705",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "124994",
+    "value": "Plans with a reported total",
+    "shown": "2 of 2",
+    "read": "2 of 2",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "174630",
+    "value": "Total of the plans",
+    "shown": "$7,188,674",
+    "read": "7188674",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "208161",
+    "value": "Plans with a reported total",
+    "shown": "1 of 2",
+    "read": "1 of 2",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "163433",
+    "value": "Total of the plans",
+    "shown": "$44,421,874",
+    "read": "44421874",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "176169",
+    "value": "Plans with a reported total",
+    "shown": "3 of 3",
+    "read": "3 of 3",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "103750",
+    "value": "Total of the plans",
+    "shown": "$11,108,734",
+    "read": "11108734",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "212196",
+    "value": "Plans with a reported total",
+    "shown": "2 of 2",
+    "read": "2 of 2",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "161693",
+    "value": "Total of the plans",
+    "shown": "$1,144,377,016",
+    "read": "1144377016",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "176988",
+    "value": "Plans with a reported total",
+    "shown": "2 of 2",
+    "read": "2 of 2",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "194927",
+    "value": "Total of the plans",
+    "shown": "$25,123,624",
+    "read": "25123624",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "173770",
+    "value": "Plans with a reported total",
+    "shown": "2 of 2",
+    "read": "2 of 2",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "211989",
+    "value": "Total of the plans",
+    "shown": "$167,412,679",
+    "read": "167412679",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "177005",
+    "value": "Plans with a reported total",
+    "shown": "2 of 2",
+    "read": "2 of 2",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "174773",
+    "value": "Total of the plans",
+    "shown": "$2,499,029",
+    "read": "2499029",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "162230",
+    "value": "Plans with a reported total",
+    "shown": "2 of 2",
+    "read": "2 of 2",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "173823",
+    "value": "Total of the plans",
+    "shown": "$32,152,442",
+    "read": "32152442",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "pension_investments",
+    "stratum": "several plans",
+    "government_id": "161459",
+    "value": "Plans with a reported total",
+    "shown": "3 of 3",
+    "read": "3 of 3",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "pension_investments",
+    "stratum": "only a separate body's plan",
+    "government_id": "207992",
+    "value": "Total investments",
+    "shown": "$8,888,289",
+    "read": "8888289",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "dataset": "pension_investments",
+    "stratum": "only a separate body's plan",
+    "government_id": "183945",
+    "value": "Total investments",
+    "shown": "$1,848,101",
+    "read": "1848101",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "pension_investments",
+    "stratum": "only a separate body's plan",
+    "government_id": "184810",
+    "value": "Total investments",
+    "shown": "$25,643,787",
+    "read": "25643787",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "pension_investments",
+    "stratum": "only a separate body's plan",
+    "government_id": "161486",
+    "value": "Total investments",
+    "shown": "$6,493,457",
+    "read": "6493457",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "dataset": "pension_investments",
+    "stratum": "only a separate body's plan",
+    "government_id": "106262",
+    "value": "Total investments",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "dataset": "pension_investments",
+    "stratum": "only a separate body's plan",
+    "government_id": "169979",
+    "value": "Total investments",
+    "shown": "$973,920,444",
+    "read": "973920444",
+    "verdict": "correct"
+  },
+  {
+    "n": 79,
+    "dataset": "pension_investments",
+    "stratum": "only a separate body's plan",
+    "government_id": "194677",
+    "value": "Total investments",
+    "shown": "$20,742,082",
+    "read": "20742082",
+    "verdict": "correct"
+  },
+  {
+    "n": 80,
+    "dataset": "pension_investments",
+    "stratum": "only a separate body's plan",
+    "government_id": "160853",
+    "value": "Total investments",
+    "shown": "$497,000",
+    "read": "497000",
+    "verdict": "correct"
+  }
+]

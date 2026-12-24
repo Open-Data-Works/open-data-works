@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  ESSENTIALS_USER_AGENT,
-  RENDER_HELD_STATUS,
-  verifyEssentialsBatch,
-} from "../essentials-verify-job.js";
+import { RENDER_HELD_STATUS, verifyEssentialsBatch } from "../essentials-verify-job.js";
 import { isWall, robotsAnswer } from "../bot-wall.js";
+import { USER_AGENT } from "../polite-get.js";
 import { verifyQueue } from "../essentials-verify.js";
+import { readStoredLocation } from "../stored-pages.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 const AGENDAS = `<html><head><title>Agendas &amp; Minutes | Union Township</title></head><body>
@@ -112,7 +110,7 @@ describe("verifyEssentialsBatch", () => {
     expect(verdict(sqlite, ids[0]!)).toBe("confirmed");
     expect(puts).toHaveLength(1);
     expect(calls[0]?.url).toBe("https://union.gov/robots.txt");
-    expect(calls.every((c) => c.ua === ESSENTIALS_USER_AGENT)).toBe(true);
+    expect(calls.every((c) => c.ua === USER_AGENT)).toBe(true);
     const run = sqlite
       .prepare(`SELECT method FROM flow_runs WHERE flow = 'essentials_verify' ORDER BY id DESC`)
       .get() as { method: string };
@@ -141,6 +139,28 @@ describe("verifyEssentialsBatch", () => {
     // The next tick takes it.
     await verifyEssentialsBatch(db, mockBucket().bucket, { limit: 10, fetchImpl, ...noWait });
     expect(verdict(sqlite, more[0]!)).toBe("confirmed");
+  });
+
+  it("leaves a page whose server another run is asking in the queue, and takes the next one", async () => {
+    const { db, sqlite, ids } = await seed(["busy.gov", "free.gov", "moved.gov"]);
+    const { fetchImpl, calls } = fakeFetch({
+      "https://free.gov/agendas": { body: AGENDAS },
+      "https://moved.gov/agendas": { status: 301, headers: { location: "https://busy.gov/x" } },
+    });
+    const out = await verifyEssentialsBatch(db, mockBucket().bucket, {
+      limit: 2,
+      fetchImpl,
+      ...noWait,
+      serverOf: (host) => Promise.resolve(host),
+      busyServer: (server) => server === "busy.gov",
+    });
+    expect(out).toMatchObject({ checked: 1, confirmed: 1, serverBusy: 2, noAnswer: 0 });
+    expect(calls.map((c) => new URL(c.url).hostname)).not.toContain("busy.gov");
+    expect(ids.map((id) => verdict(sqlite, id))).toEqual(["pending", "confirmed", "pending"]);
+    const attempts = sqlite
+      .prepare(`SELECT status FROM flow_runs WHERE status = 'no_answer'`)
+      .all();
+    expect(attempts).toEqual([]);
   });
 
   it("respects the batch limit and a limit of 0", async () => {
@@ -173,9 +193,32 @@ describe("verifyEssentialsBatch", () => {
     const { fetchImpl, calls } = fakeFetch({
       "https://union.gov/agendas": { status: 403, body: "<title>Access Denied</title>" },
     });
-    await verifyEssentialsBatch(db, mockBucket().bucket, { limit: 5, fetchImpl, ...noWait });
+    const { bucket, puts } = mockBucket();
+    await verifyEssentialsBatch(db, bucket, { limit: 5, fetchImpl, ...noWait });
     expect(verdict(sqlite, ids[0]!)).toBe("unreadable");
     expect(calls.filter((c) => c.url === "https://union.gov/agendas")).toHaveLength(1);
+    // The refusal itself is kept, to be able to prove it.
+    expect(puts).toEqual([expect.stringMatching(/\.wall\.html$/)]);
+  });
+
+  it("keeps what a wall served for robots.txt, and says that it was not the page", async () => {
+    const { db, ids } = await seed(["union.gov"]);
+    const challenge = "<title>Just a moment...</title>";
+    const { fetchImpl, calls } = fakeFetch({
+      "https://union.gov/robots.txt": { status: 503, body: challenge },
+    });
+    const kept = new Map<string, string>();
+    const bucket = {
+      put: (key: string, body: string) => Promise.resolve(kept.set(key, body)),
+      get: (key: string) => Promise.resolve({ text: () => Promise.resolve(kept.get(key)) }),
+    } as unknown as R2Bucket;
+    await verifyEssentialsBatch(db, bucket, { limit: 5, fetchImpl, ...noWait });
+    expect(calls.map((c) => c.url)).toEqual(["https://union.gov/robots.txt"]);
+    expect(await readStoredLocation(db, bucket, ids[0]!)).toMatchObject({
+      verdict: "unreadable",
+      page: null,
+      blocked: { served_for: "robots.txt", http_status: 503, page: challenge },
+    });
   });
 
   it("logs no answer as an attempt: pending until the third", async () => {
@@ -320,38 +363,19 @@ describe("verifyEssentialsBatch: etiquette and limits", () => {
     expect(verdict(sqlite, ids[0]!)).toBe("unreadable"); // not_html
   });
 
-  it("waits between a tenant's robots.txt and its probe, and asks the probe once", async () => {
-    const { db, sqlite } = await seed(["a.gov", "b.gov"]);
-    const spa = '<title>Public Portal • CivicClerk</title><div id="root"></div>';
-    sqlite
-      .prepare(
-        `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
-           host_kind, method, found_at) VALUES ('1', 100, 'meetings', 'https://t.portal.civicclerk.com/',
-           'vendor', 'research', '2026-11-29'), ('2', 101, 'meetings', 'https://t.civicclerk.com/',
-           'vendor', 'research', '2026-11-29')`,
-      )
-      .all();
-    sqlite.prepare(`DELETE FROM essential_locations WHERE url LIKE '%/agendas'`).all();
-    const order: string[] = [];
-    const { fetchImpl, calls } = fakeFetch({
-      "https://t.portal.civicclerk.com/": { body: spa },
-      "https://t.civicclerk.com/": { body: spa },
-      "https://t.api.civicclerk.com/v1/Events?$top=1": { status: 200, body: "{}" },
-    });
-    await verifyEssentialsBatch(db, mockBucket().bucket, {
+  it("asks a vendor that refuses the Worker for nothing, and settles its page as blocked", async () => {
+    const { db, sqlite } = await seed(["a.gov"]);
+    sqlite.exec(
+      `UPDATE essential_locations SET url = 'https://t.portal.civicclerk.com/', host_kind = 'vendor'`,
+    );
+    const { fetchImpl, calls } = fakeFetch({});
+    const s = await verifyEssentialsBatch(db, mockBucket().bucket, {
       limit: 5,
       fetchImpl,
-      sleep: () => {
-        order.push(`sleep after ${calls.length} calls`);
-        return Promise.resolve();
-      },
+      ...noWait,
     });
-    const probes = calls.filter((c) => c.url.includes("api.civicclerk.com/v1"));
-    expect(probes).toHaveLength(1);
-    const robotsAt = calls.findIndex((c) => c.url === "https://t.api.civicclerk.com/robots.txt");
-    const probeAt = calls.findIndex((c) => c.url.includes("api.civicclerk.com/v1"));
-    expect(probeAt).toBeGreaterThan(robotsAt);
-    expect(order.some((o) => o === `sleep after ${robotsAt + 1} calls`)).toBe(true);
+    expect(calls).toEqual([]);
+    expect(s).toMatchObject({ notAsked: 1 });
   });
 
   it("reads a robots.txt served as application/octet-stream and obeys it", async () => {

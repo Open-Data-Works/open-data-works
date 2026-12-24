@@ -22,6 +22,8 @@ import {
   withdrawsWebsite,
   isTransientFailure,
   DEFERRED_FAILURE,
+  KEPT_RETRY_DAYS,
+  RETRY_AFTER,
   RETRY_GAP_MS,
   RETRY_WINDOW_MS,
 } from "../website-verify.js";
@@ -310,6 +312,7 @@ function fakeDb(
                         : [],
           }),
         run: () => Promise.resolve({ meta: { changes: 0 } }),
+        first: () => Promise.resolve(null),
       };
       return api;
     },
@@ -771,6 +774,7 @@ describe("verifyWebsiteCandidates", () => {
       ago(UNLOADABLE_RECHECK_DAYS),
       ago(RECHECK_AFTER_DAYS.rejected),
       ago(RECHECK_AFTER_DAYS.retry),
+      now().toISOString(),
       ago(ROBOTS_RETRY_DAYS),
       5,
     ]);
@@ -1241,7 +1245,11 @@ describe("how a check was done is recorded and respected", () => {
     expect(summary).toMatchObject({ kept: 1, websitesWithdrawn: 0 });
     const writes = batch();
     expect(writes.some((s) => s.sql.includes("website_url = NULL"))).toBe(false);
-    expect(writes.some((s) => s.sql.includes("SET verdict = 'accepted' WHERE id = ?"))).toBe(true);
+    // Its date stays that of the check that confirmed it; the next try is days away, not 90.
+    const kept = writes.find((s) => s.sql.includes("SET verdict = 'accepted', reasons = ?"))!;
+    expect(kept.binds[0]).toContain(
+      `"${RETRY_AFTER}${new Date(now().getTime() + KEPT_RETRY_DAYS * 86_400_000).toISOString()}"`,
+    );
     const run = writes.find((s) => s.sql.includes("INSERT INTO flow_runs"))!;
     expect(run.binds[4]).toBe("kept:verified_via_container");
   });
@@ -1332,9 +1340,9 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
     expect(summary).toMatchObject({ kept: 1, websitesWithdrawn: 0 });
     expect(writes.some((s) => s.sql.includes("website_url = NULL"))).toBe(false);
     // The re-check falls due after the gap, not after the 90 days an accepted verdict waits.
-    const due = writes.find((s) => s.sql.includes("SET verdict = 'accepted', verified_at = ?"))!;
-    expect(Date.parse(due.binds[0] as string)).toBe(
-      now().getTime() - RECHECK_AFTER_DAYS.accepted * 86_400_000 + RETRY_GAP_MS,
+    const due = writes.find((s) => s.sql.includes("SET verdict = 'accepted', reasons = ?"))!;
+    expect(due.binds[0]).toContain(
+      `"${RETRY_AFTER}${new Date(now().getTime() + RETRY_GAP_MS).toISOString()}"`,
     );
     const flow = writes.find((s) => s.sql.includes("INSERT INTO flow_runs"))!;
     expect(flow.binds[4]).toBe(DEFERRED_FAILURE);
@@ -1347,8 +1355,9 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
     expect(summary).toMatchObject({ kept: 0, websitesWithdrawn: 1 });
     expect(writes.some((s) => s.sql.includes("website_url = NULL"))).toBe(true);
     // The look-back is bounded: an earlier failure counts only between the gap and the window.
-    const q = prepared.find((s) => s.sql.includes("FROM flow_runs"))!;
-    expect(q.binds).toContain(DEFERRED_FAILURE);
+    const q = prepared.find(
+      (s) => s.sql.includes("FROM flow_runs") && s.binds.includes(DEFERRED_FAILURE),
+    )!;
     expect(q.binds).toContain(new Date(now().getTime() - RETRY_GAP_MS).toISOString());
     expect(q.binds).toContain(new Date(now().getTime() - RETRY_WINDOW_MS).toISOString());
   });

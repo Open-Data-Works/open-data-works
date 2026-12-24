@@ -9,7 +9,7 @@
  * device class the page picked from its width, and what the visitor did.
  * @module
  */
-import { takedownsToCheck } from "./takedowns.js";
+import { takedownName, takedownsToCheck, type TakedownCheck } from "./takedowns.js";
 
 export const DEVICES = ["phone", "tablet", "desktop"] as const;
 export type Device = (typeof DEVICES)[number];
@@ -378,14 +378,21 @@ export interface DailyReport {
   reports: number;
   errors: Counted[];
   frustration: Counted[];
-  /** The latest nightly file job result in the last 36 hours, when one was recorded. */
-  nightly: { status: string; note: string | null; at: string } | null;
+  /** Today's public data files, or null when the job is switched off (nightlyResult, nightly-job.ts). */
+  nightly: NightlyResult | null;
   /** Names removed on request that may show again (takedowns.ts): ids and counts, never a name. */
-  takedowns: { meeting_id: number; places: number; missed: number }[];
+  takedowns: TakedownCheck[];
+  /** Pinned files the api cannot show from R2 (stored-files.ts), by name: "wastewater: missing". */
+  storedFiles: string[];
 }
 
-/** The flow name the nightly file job records its result under in flow_runs. */
-export const NIGHTLY_FLOW = "nightly_files";
+/** How the day's public data files went. */
+export interface NightlyResult {
+  status: string;
+  note: string;
+  /** Someone has to look: the report then goes out even on a day with no events. */
+  problem: boolean;
+}
 export const REPORT_FLOW = "analytics_report";
 const TOP = 10;
 
@@ -409,7 +416,8 @@ async function one(db: D1Database, sql: string, ...binds: unknown[]): Promise<nu
 export async function buildDailyReport(
   db: D1Database,
   day: string,
-  now: Date = new Date(),
+  storedFiles: readonly string[] = [],
+  nightly: NightlyResult | null = null,
 ): Promise<DailyReport> {
   const top = (type: string, extra: string, label: string) =>
     counted(
@@ -475,14 +483,6 @@ export async function buildDailyReport(
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
     .slice(0, TOP);
 
-  const since = new Date(now.getTime() - 36 * 3_600_000).toISOString();
-  const nightlyRow = await db
-    .prepare(
-      `SELECT status, note, ran_at FROM flow_runs WHERE flow = ? AND ran_at >= ? ORDER BY id DESC LIMIT 1`,
-    )
-    .bind(NIGHTLY_FLOW, since)
-    .first<{ status: string; note: string | null; ran_at: string }>();
-
   return {
     day,
     events,
@@ -499,17 +499,20 @@ export async function buildDailyReport(
     reports: rep,
     errors,
     frustration: frus,
-    nightly: nightlyRow
-      ? { status: nightlyRow.status, note: nightlyRow.note, at: nightlyRow.ran_at }
-      : null,
+    nightly,
     takedowns: await takedownsToCheck(db),
+    storedFiles: [...storedFiles],
   };
 }
 
-/** A day with no events sends no email (the nightly result alone is not activity), unless a removed
- * name needs a look. */
-export function isQuietDay(r: Pick<DailyReport, "events" | "takedowns">): boolean {
-  return r.events === 0 && r.takedowns.length === 0;
+/** A day with no events sends no email, unless a removed name, a stored file or the nightly files
+ * need a look. */
+export function isQuietDay(
+  r: Pick<DailyReport, "events" | "takedowns" | "storedFiles" | "nightly">,
+): boolean {
+  return (
+    r.events === 0 && r.takedowns.length === 0 && r.storedFiles.length === 0 && !r.nightly?.problem
+  );
 }
 
 const list = (title: string, items: Counted[]): string[] =>
@@ -547,17 +550,24 @@ export function renderReport(r: DailyReport): string {
     ...list("Frustration signals", r.frustration),
     "",
     r.nightly
-      ? `Nightly file job: ${r.nightly.status}${r.nightly.note ? ` (${r.nightly.note})` : ""} at ${r.nightly.at}`
-      : "Nightly file job: no result recorded in the last 36 hours",
+      ? `Nightly public files: ${r.nightly.status} (${r.nightly.note})`
+      : "Nightly public files: switched off",
     "",
     ...(r.takedowns.length
       ? [
           "Names removed on request, to look at (nightly-export skill):",
           ...r.takedowns.map((t) =>
             t.missed > 0
-              ? `  meeting ${t.meeting_id}: ${t.missed} texts still show it`
-              : `  meeting ${t.meeting_id}: the name is no longer there as listed`,
+              ? `  ${takedownName(t)}: ${t.missed} texts still show it`
+              : `  ${takedownName(t)}: the name is no longer there as listed`,
           ),
+          "",
+        ]
+      : []),
+    ...(r.storedFiles.length
+      ? [
+          "Stored files to look at; a missing or different one hides its card (ops-admin skill):",
+          ...r.storedFiles.map((f) => `  ${f}`),
           "",
         ]
       : []),
@@ -600,6 +610,8 @@ export async function runDailyReport(
   db: D1Database,
   send: ((subject: string, text: string) => Promise<void>) | null,
   at: Date,
+  storedFiles: readonly string[] = [],
+  nightly: NightlyResult | null = null,
 ): Promise<ReportOutcome> {
   const day = utcDay(new Date(at.getTime() - 86_400_000));
   const placeholders = SETTLED.map(() => "?").join(", ");
@@ -624,7 +636,7 @@ export async function runDailyReport(
       .run();
   };
 
-  const report = await buildDailyReport(db, day, at);
+  const report = await buildDailyReport(db, day, storedFiles, nightly);
   const { takedowns } = report;
   if (isQuietDay(report)) {
     await record("quiet", "no events", { events: 0 });
