@@ -278,7 +278,7 @@ confirmed before 2026-12-02, `budget-guards-2026-12`), strict (ops 28, elections
 confirmed before 2026-12-16, `strict-guards-2026-12`), with News Flash listings (ops 31,
 `newsflash-2026-12`) drained before strict. A cohort row on a host that blocks the Worker
 (CivicClerk, Legistar: `WORKER_BLOCKED_HOST_RE`) is logged `skipped_worker_blocked` and never
-sent to the cron; recheck those with `essentials-verify.mjs` from a session. A location already requeued under the cohort's
+sent to the cron, nor to a session: a refusal is final for every reader (`core/src/site-refusals.ts`). A location already requeued under the cohort's
 reason, by hand or by the cron, is not listed again; an address verification refuses is logged
 `skipped_refused` under the same reason and left alone. A cohort found empty is not read again for
 `COHORT_RECHECK_HOURS` (24; flow `essentials_requeue_cohort`): each read costs the whole category. It logs `essentials auto-requeue tick`
@@ -1381,8 +1381,8 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    reads `GET /admin/meetings/client-refusals` first. **AgendaCenter** clients are read on their own
    websites, so each site speaks for itself (chief, 2026-12-24): any 401, 403, 429 or challenge, on a
    page or on robots.txt, closes that site's AgendaCenter for 30 days in the same way, and never the
-   platform (refusals in a row, as above, still end the run, and those sites are released: that is the
-   vendor or our address). Without the api key neither platform is asked, dry runs included. Hand
+   platform (refusals in a row, as above, still end the run, and each of those sites stays closed). It
+   is noted for the host too (flow `site_refusal`, `core/src/site-refusals.ts`), so no other reader asks that website. Without the api key neither platform is asked, dry runs included. Hand
    checks (`check-fetch`, `check-harness`) and `packet-minutes.mjs` keep both rules, for `/AgendaCenter` pages only. A refusal
    found in the log later: `POST /admin/meetings/client-refusal` with its time in `at`. A 401 or 403
    on a robots.txt is a refusal on every platform, and each run prints how robots.txt answered. A meeting that keeps failing, or

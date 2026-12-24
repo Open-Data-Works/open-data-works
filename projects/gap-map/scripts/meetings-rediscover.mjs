@@ -40,6 +40,7 @@
 // government whose status changes during a run can be skipped or read twice.
 import { readFileSync, writeFileSync } from "node:fs";
 import { adminClient, option } from "./lib/admin.mjs";
+import { withoutRefusing } from "./lib/refusing-sites.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
 import {
   allowed,
@@ -217,6 +218,7 @@ async function readPage(url) {
   const robots = await robotsFor(origin);
   const page = await onHost(origin, robots.delayMs, () => get(url, { refusals: true }));
   if (page === null) return { unreachable: "no_answer" };
+  if (page.refused === "site_refused") return { blocked: "wall_403" };
   if (page.refused) return { blocked: page.refused === "crawl_delay" ? "robots_delay" : "robots" };
   if (isWall(page)) return { blocked: `wall_${page.status}` };
   if (page.status >= 400) return { unreachable: `http_${page.status}` };
@@ -287,7 +289,10 @@ async function rediscover(t) {
 }
 
 // ── Run ───────────────────────────────────────────────────────────────────────────────────────
-const targets = await readQueue();
+const targets = await withoutRefusing(args, await readQueue(), {
+  id: (t) => t.government_id,
+  urls: (t) => [t.website_url, ...(t.pages ?? [])],
+});
 process.stderr.write(
   `scope ${scope}, from ${after0 ?? offset0}: governments ${targets.length}, ` +
     `${concurrency} at a time\n`,

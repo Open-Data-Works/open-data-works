@@ -61,8 +61,12 @@ function problem(source: string, test = ""): string | null {
 }
 
 describe("core's tests never load core/dist", () => {
-  // Itself, and the test that reads every script's source as text and runs none.
-  const readers = ["script-dist-guard.test.ts", "scripts-robots.test.ts"];
+  // Itself, and the tests that read every script's source as text and run none.
+  const readers = [
+    "script-dist-guard.test.ts",
+    "scripts-refusals.test.ts",
+    "scripts-robots.test.ts",
+  ];
   const tests = readdirSync(__dirname).filter((f) => f.endsWith(".ts") && !readers.includes(f));
   it("finds none", () => {
     expect(tests.length).toBeGreaterThan(100);

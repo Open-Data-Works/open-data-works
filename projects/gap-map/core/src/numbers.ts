@@ -1262,6 +1262,8 @@ const libraries: NumberDataset = {
     const visits = number(n.visits);
     const lent = number(n.lent);
     const spent = number(n.spent);
+    // Two libraries can serve the same people (Hanover, New Hampshire), so this is never added up.
+    const served = many ? null : number(n.served);
     const about = facts.visitsEstimated ? "About " : "";
     const headline = visits
       ? `${about}${plural(visits, "library visit")}`
@@ -1299,7 +1301,7 @@ const libraries: NumberDataset = {
     ].filter((x) => x !== null);
     const cautions = [
       many
-        ? `These are ${names.length} libraries added up. The survey lists each on its own.`
+        ? `These are ${names.length} libraries added up. The survey lists each on its own. Someone with a card at more than one is counted more than once.`
         : null,
       `The survey lists ${many ? "them as city, town or county libraries. A board of their" : "it as a city, town or county library. A board of its"} own may run ${many ? "them" : "it"}.`,
       Object.values(n).includes("closed")
@@ -1308,9 +1310,9 @@ const libraries: NumberDataset = {
       facts.visitsEstimated && visits !== null
         ? "The visits are the library's own estimate from one or more typical weeks, not a full count."
         : null,
-      typeof n.served === "number"
-        ? `${many ? "Their service areas hold" : "Its service area holds"} ${plural(n.served, "person", "people")}, by the survey. That can differ from who lives in ${placeWord(place)}, so do not divide these numbers by its population.`
-        : "Its service area can differ from this place, so do not divide these numbers by its population.",
+      served !== null
+        ? `Its service area holds ${plural(served, "person", "people")}, by the survey. That can differ from who lives in ${placeWord(place)}, so do not divide these numbers by its population.`
+        : `${many ? "Their service areas" : "Its service area"} can differ from this place, so do not divide these numbers by its population.`,
       zero ? "A 0 is what the file says. It can also mean the library gave no answer." : null,
       Object.values(n).some((a) => a === "missing" || a === "estimated")
         ? "Where the library gave no number, the survey's authors may fill in their own estimate. We do not show those."
@@ -1339,7 +1341,7 @@ const libraries: NumberDataset = {
             hours_open: number(n.hours),
             operating_spending_usd: spent,
             local_government_revenue_usd: number(n.local),
-            service_area_population: number(n.served),
+            service_area_population: served,
           },
         ],
         "",

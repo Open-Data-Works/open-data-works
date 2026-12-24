@@ -199,8 +199,8 @@ change that can turn an accepted page down; move it forward when such a rule shi
 With none, up to 5 older ones go back to `pending` (`requeued:promotion_recheck`, counted as
 `alternatesRechecked`) and the cron checks them when the pending queue reaches them (ordered by
 government id; to hurry, `POST /admin/websites/verify {candidate_ids}`). That check runs from the
-Worker: a container-verified alternate that is blocked or times out there joins the external
-checker's queue (the government has no website), so run `verify-external.mjs` after. A candidate accepted in the same run takes
+Worker: a container-verified alternate that times out there joins the external checker's queue (the
+government has no website), so run `verify-external.mjs` after; one that refuses the Worker does not. A candidate accepted in the same run takes
 the website first even if an existing alternate ranks higher; the rival rule settles that at the
 alternate's next re-check. Before 2026-11-28 nothing did this, and governments sat
 unresolved beside an accepted candidate (Colfax Twp MI, Coeymans NY). Check: `SELECT count(DISTINCT
@@ -224,9 +224,16 @@ same site (http/https, `www.`, trailing slash; reason `same_site_as:<id>`), and 
 candidates of a government that already has a website are alternates: they stay `pending`
 and are checked only if its website is withdrawn.
 
-**Outside Cloudflare.** Some sites block or time out on Cloudflare's network only. From an
+**A refusal is final for every reader** (principal's rule; chief, 2026-12-23). A site that answered
+401, 403, 429, 451 or a challenge page to the Worker or to a session is not asked by the other, from
+any network; the one it refused asks again after 30 days. `core/src/site-refusals.ts` holds the rule
+and every queue applies it, so never fetch such a site by hand either. Published websites stay, with
+their dates and the "blocks automated visits" wording. `POST /admin/websites/refusal-marks {apply}`
+marks current websites that were read from outside after the Worker had been refused.
+
+**Outside Cloudflare.** Some sites time out on Cloudflare's network only. From an
 agent session, `node projects/gap-map/scripts/verify-external.mjs` walks
-`GET /admin/websites/external-queue` (unresolved governments' blocked, any 5xx (an origin's
+`GET /admin/websites/external-queue` (unresolved governments' any 5xx (an origin's
 500/502/504, Cloudflare's 52x/530), timeout and connection-failure candidates), fetches each page from the container and posts it to
 `POST /admin/websites/external`, which applies the cron's rules and writes (reason
 `via:container`). Fetches with no HTTP answer are not reported. Run it after a backlog drains.

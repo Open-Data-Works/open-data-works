@@ -8,7 +8,8 @@
  *
  * AgendaCenter's clients are read on their own websites, so each speaks for itself alone: a 401, 403,
  * 429 or a challenge page, for a page or for robots.txt, closes that site for CLIENT_REFUSAL_DAYS,
- * and never the platform. (The chief's decision, 2026-12-24, after a county's site was asked again
+ * and never the platform. It is noted for the host too (site-refusals.ts), so the crawls, page checks,
+ * website checks and link sweeps leave the site alone as well. (The chief's decision, 2026-12-24, after a county's site was asked again
  * 35 minutes after its 403.)
  *
  * The state is in flow_runs, so it holds across runs, sessions and addresses. The queues leave closed
@@ -23,8 +24,10 @@ import {
   SHARED_API_PLATFORM as SHARED,
   clientKey,
   isClientRefusal,
+  isSharedApiPlatform,
   remembersRefusals,
 } from "./platform-refusal.js";
+import { noteSiteAnswer } from "./site-refusals.js";
 import type { PlatformRefusalInput } from "./platform-refusal.js";
 
 export const CLIENT_REFUSAL_DAYS = 30;
@@ -150,20 +153,24 @@ export function parseClientRefusal(
   return { platform, client, reason, script, at: null };
 }
 
-/** Closes one client for CLIENT_REFUSAL_DAYS. */
+/** Closes one client for CLIENT_REFUSAL_DAYS; a website of its own to every other reader too. */
 export async function recordClientRefusal(
   db: D1Database,
   input: ClientRefusalInput,
   now: Date,
 ): Promise<void> {
+  const at = input.at ?? now.toISOString();
   await recordFlowRun(db, {
     flow: CLIENT_REFUSAL_FLOW,
     subjectId: subjectOf(input.platform, input.client),
     status: "refused",
     method: input.script,
     failureReason: input.reason,
-    ranAt: input.at ?? now.toISOString(),
+    ranAt: at,
   });
+  if (input.platform !== OWN_SITE) return;
+  const url = `https://${clientKey(input.platform, input.client)}/`;
+  await noteSiteAnswer(db, { url, reader: "outside", refused: true, at });
 }
 
 /** After a stop of the whole platform: the clients that only passed on the vendor's refusal. */
@@ -172,7 +179,7 @@ export async function releaseClients(
   input: PlatformRefusalInput,
   now: Date,
 ): Promise<void> {
-  if (!remembersRefusals(input.platform)) return;
+  if (!isSharedApiPlatform(input.platform)) return;
   for (const client of input.passedOn)
     await recordFlowRun(db, {
       flow: CLIENT_REFUSAL_FLOW,

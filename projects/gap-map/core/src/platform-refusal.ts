@@ -127,7 +127,8 @@ export interface RefusalHooks {
  * On a shared host (SHARED_API_PLATFORM) a client that refuses is asked nothing more, and
  * CLIENTS_TO_STOP of them in the run, a 429 or a refused robots.txt stop the platform. A website of
  * its own (OWN_SITE_PLATFORM) is asked nothing more after any refusal, and it speaks for itself: only
- * refusals in a row, with no page from any other site between them, stop the platform.
+ * refusals in a row, with no page from any other site between them, stop the platform, and even then
+ * each stays closed.
  */
 export class RefusalStop {
   private readonly platformStates = new Map<string, PlatformState>();
@@ -184,11 +185,8 @@ export class RefusalStop {
     }
   }
 
-  /** One after another, in the order they were noted: a client's refusal before its release. */
-  private hooksDone: Promise<void> = Promise.resolve();
-  private now(tenant: string, hook: () => Promise<void> | undefined): void {
-    const settle = () => (this.hooksDone = this.hooksDone.catch(() => {}).then(hook));
-    this.ready.push({ tenant, settle, drop: () => {} });
+  private now(tenant: string, settle: () => Promise<void> | undefined): void {
+    this.ready.push({ tenant, settle: async () => settle(), drop: () => {} });
   }
 
   private noteClient(
@@ -208,8 +206,6 @@ export class RefusalStop {
     // On a shared host only a 401 or 403 is the client's own answer, for 30 days. A challenge page is
     // one for this run.
     if (!isClientRefusal(platform, failure)) return;
-    // Sites are read side by side: one that was asked before the stop met the vendor's refusal too.
-    if (!shared && s.closed) return;
     if (limit === REFUSALS_TO_STOP) s.usual.add(client);
     if (s.clients.has(client)) return;
     s.clients.add(client);
@@ -233,11 +229,13 @@ export class RefusalStop {
 
   /**
    * After a stop: the clients that only passed on the vendor's refusal, so are not closed
-   * themselves. Several in a row, with no answer between them, that let us in before.
+   * themselves. Several in a row, with no answer between them, that let us in before. Never a website
+   * of its own: whatever the reason, its refusal is its answer.
    */
   passedOn(platform: string): string[] {
+    if (!isSharedApiPlatform(platform)) return [];
     const s = this.state(platform);
-    const row = [...s.row.keys()].filter((t) => s.usual.has(clientKey(platform, t)));
+    const row = [...s.row.keys()].filter((t) => s.usual.has(t.toLowerCase()));
     return s.closed && row.length >= REFUSALS_TO_STOP ? row : [];
   }
 
@@ -323,7 +321,7 @@ export interface PlatformRefusalInput {
   platform: MeetingPlatform;
   script: string;
   refusals: Refusal[];
-  /** Clients that only passed on the vendor's refusal (RefusalStop.passedOn). */
+  /** Clients of a shared host that only passed on its refusal (RefusalStop.passedOn). */
   passedOn: string[];
 }
 

@@ -14,6 +14,7 @@
  */
 import { isVendorOriginHost } from "./cisa-dotgov.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { QUEUE_PAGE, noteSiteAnswer, refusalFilter } from "./site-refusals.js";
 import { compactHtml, extractOutboundLinksWithText, pageBaseUrl } from "./html.js";
 import type { OutboundLink } from "./html.js";
 import { isHomepageEcho, pageFeatures } from "./page-features.js";
@@ -130,6 +131,8 @@ export interface CrawlReport {
   pages: CrawledPage[];
   /** null when the site has no sitemap. */
   sitemapUrls: string[] | null;
+  /** The page that refused us: the homepage, or one where a wall came down halfway. */
+  refusedUrl?: string;
 }
 
 /** Where a crawl may look, given the government's website URL. */
@@ -413,7 +416,11 @@ export function parseCrawlReports(body: unknown): ParseResult {
         body: compactHtml(p["body"], MAX_PAGE_CHARS),
       });
     }
+    const refusedUrl = r["refused_url"];
+    if (refusedUrl !== undefined && !isHttpUrl(refusedUrl))
+      return { ok: false, error: `reports[${i}].refused_url must be a URL` };
     reports.push({
+      ...(refusedUrl === undefined ? {} : { refusedUrl }),
       governmentId: gid,
       candidateId: cid,
       siteAccess: access as SiteAccess,
@@ -682,6 +689,14 @@ export async function recordCrawls(
     }
     if (writes.length > 0) await db.batch(writes);
     await refreshEssentials(db, r.governmentId, r.candidateId, at);
+    const refused = r.refusedUrl !== undefined || r.siteAccess === "blocked_waf";
+    if (refused || r.siteAccess === "ok")
+      await noteSiteAnswer(db, {
+        url: r.refusedUrl ?? (refused ? null : r.pages[0]?.finalUrl) ?? current.website_url,
+        reader: "outside",
+        refused,
+        at: r.crawledAt,
+      });
     await recordFlowRun(db, {
       flow: ESSENTIALS_CRAWL_FLOW,
       subjectId: r.governmentId,
@@ -1130,9 +1145,8 @@ export async function essentialsQueue(
 ): Promise<EssentialsQueueItem[]> {
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), MAX_ESSENTIALS_QUEUE);
   const offset = Math.max(opts.offset ?? 0, 0);
-  const { results } = await db
-    .prepare(
-      `SELECT g.id, g.name, g.gov_type, g.state, g.population, w.website_url,
+  const query = db.prepare(
+    `SELECT g.id, g.name, g.gov_type, g.state, g.population, w.website_url,
               w.candidate_id AS website_candidate_id
        FROM governments g JOIN government_websites w ON w.government_id = g.id
        WHERE g.is_active = 1 AND w.status = 'found' AND w.website_url IS NOT NULL
@@ -1146,8 +1160,21 @@ export async function essentialsQueue(
          }
        ORDER BY ${opts.random === true ? "random()" : "g.population DESC, g.id"}
        LIMIT ?2 OFFSET ?3`,
-    )
-    .bind(opts.state ?? null, limit, offset)
-    .all<EssentialsQueueItem>();
-  return results;
+  );
+  // Without the sites that refused us (site-refusals.ts), page by page: an empty answer means
+  // nothing is left. A random order starts over on each page, so a government comes once.
+  const out = new Map<string, EssentialsQueueItem>();
+  const open = refusalFilter(db);
+  const page = Math.max(limit, QUEUE_PAGE);
+  for (let at = offset; out.size < limit; at += page) {
+    const { results } = await query.bind(opts.state ?? null, page, at).all<EssentialsQueueItem>();
+    const rows = await open(
+      results,
+      (r) => r.id,
+      (r) => [r.website_url],
+    );
+    for (const r of rows) if (out.size < limit) out.set(r.id, r);
+    if (results.length < page) break;
+  }
+  return [...out.values()];
 }

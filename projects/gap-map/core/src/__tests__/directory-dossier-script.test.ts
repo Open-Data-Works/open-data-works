@@ -73,6 +73,8 @@ beforeAll(async () => {
     apiCalls.push({ method: req.method ?? "", url: req.url ?? "" });
     res.setHeader("content-type", "application/json");
     const u = new URL(req.url ?? "/", "http://x");
+    if (u.pathname === "/admin/sites/refusing") return void res.end('{"sites":[]}');
+    if (u.pathname === "/admin/sites/refused") return void res.end('{"recorded":true}');
     if (u.pathname === "/admin/websites/research-queue") {
       const govs = [
         {
@@ -224,8 +226,13 @@ describe("directory-dossier.mjs", () => {
     expect(counted).toContain("/county/");
     expect(counted).toContain("/county/clyde-park");
 
-    // The api is only read.
-    expect(apiCalls.every((c) => c.method === "GET")).toBe(true);
+    // The site that refused is written down for every reader, once.
+    expect(apiCalls.filter((c) => c.url === "/admin/sites/refused")).toHaveLength(1);
+
+    // Besides, the api is only read.
+    expect(apiCalls.every((c) => c.method === "GET" || /^\/admin\/sites\/refus/.test(c.url))).toBe(
+      true,
+    );
   }, 90_000);
 
   it("--standard: resolves before probing, tries the platforms, settles a site the rules accept", async () => {
@@ -315,7 +322,9 @@ describe("directory-dossier.mjs", () => {
       researchers_per_wave: 3,
       waves: [],
     });
-    expect(apiCalls.every((c) => c.method === "GET")).toBe(true);
+    expect(apiCalls.every((c) => c.method === "GET" || /^\/admin\/sites\/refus/.test(c.url))).toBe(
+      true,
+    );
   }, 120_000);
 
   it("--standard: when no likely host resolves, address_probes records the DNS result as its gap", async () => {

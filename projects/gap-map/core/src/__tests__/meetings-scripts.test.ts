@@ -783,6 +783,7 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
             return { busy, last: busy ? { ranAt: "2026-12-22T19:17:00.000Z" } : null, minutes: 5 };
           if (path.includes("/late")) return { sources: 9, late: 4 };
           if (path.includes("/due")) return { items: due, next_after_id: null };
+          if (path === "/admin/sites/refusing") return { sites: [] };
           posted.push({ path, body: JSON.parse(text) as Record<string, unknown> });
           return path.endsWith("/responses")
             ? {
@@ -907,6 +908,7 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
       expect(refusals.sent).toMatchObject([
         { client: "no", reason: "wall_403", script: "check-fetch.mjs" },
       ]);
+      expect(posted).toEqual([]);
     });
 
     it("a hand check records a refused robots.txt for the whole host, once", async () => {
@@ -931,7 +933,10 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
       expect(outcomes(r.stdout)).toEqual(["host_stopped", "wall_403"]);
       expect(readFileSync(log, "utf8")).not.toContain("/shut/");
       expect(refusals.sent).toEqual([]);
-      expect(posted).toEqual([]);
+      // The site that refused is closed to every reader, not Legistar.
+      expect(posted).toEqual([
+        { path: "/admin/sites/refused", body: { url: "https://elsewhere.example/x" } },
+      ]);
     });
 
     it("a hand check minds AgendaCenter sites: who refused before, and a new refusal", async () => {
@@ -965,14 +970,15 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
         sites.map((c) => (c.startsWith("r") ? "wall_403" : "fetched")),
       );
       expect(refusals.sent).toHaveLength(4);
-      expect(posted).toEqual([]);
+      expect(posted.filter((p) => p.path.endsWith("/platform-refusal"))).toEqual([]);
     });
 
     it("a hand check goes on with other hosts when our api cannot say who refused", async () => {
       // An api older than the script.
-      const old = createServer((_req, res) => {
-        res.statusCode = 404;
-        res.end("{}");
+      const old = createServer((req, res) => {
+        const knows = req.url === "/admin/sites/refusing";
+        res.statusCode = knows ? 200 : 404;
+        res.end(knows ? '{"sites":[]}' : "{}");
       });
       await new Promise<void>((r) => old.listen(0, "127.0.0.1", r));
       const args = ["--out", join(TREE, "check"), "--stops", join(TREE, "stops-4")];
@@ -1169,6 +1175,7 @@ describe("meetings-rediscover.mjs --scope stale", { timeout: 30_000 }, () => {
 
   beforeAll(async () => {
     api = createServer((req, res) => {
+      if (req.url === "/admin/sites/refusing") return void res.end('{"sites":[]}');
       const q = new URL(req.url ?? "", "http://x").searchParams;
       asked.push(q);
       const offset = Number(q.get("offset") ?? "0");

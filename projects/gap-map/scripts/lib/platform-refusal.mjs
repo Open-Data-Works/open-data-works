@@ -9,6 +9,7 @@ import { isRobotsText, isWall, robotsAnswer } from "./polite.mjs";
 import {
   OWN_SITE_PLATFORM,
   RefusalStop,
+  SHARED_API_HOST,
   SHARED_API_PLATFORM,
   isRefusal,
   isStrictPlatform,
@@ -121,8 +122,6 @@ export async function endRefusals(refusals, api, outDir) {
   }
   return stopped;
 }
-
-const SHARED_API_HOST = "webapi.legistar.com";
 
 /** The client an address belongs to, where refusals are remembered: {platform, client}, or null. */
 function clientAt(url) {

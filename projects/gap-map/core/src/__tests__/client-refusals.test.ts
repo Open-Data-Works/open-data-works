@@ -167,45 +167,39 @@ describe("an AgendaCenter site", () => {
     },
   );
 
-  it("is written down before its release, and not at all once the run has stopped", async () => {
-    const wrote: string[] = [];
-    // The first write is the slowest, and every site has a worker of its own.
-    let ms = 30;
-    const s: RefusalStop = new RefusalStop({
-      onClient: async (_, client) => {
-        await new Promise((r) => setTimeout(r, (ms /= 2)));
-        wrote.push(client);
-      },
-      onStop: () => Promise.resolve(void wrote.push(`stop ${s.passedOn("agendacenter").length}`)),
-    });
-    const sites = ["a", "b", "c", "d", "e"].map((t) => `https://${t}.gov`);
-    for (const t of sites) s.note("agendacenter", t, "wall_403");
-    await Promise.all(sites.map(() => s.settle()));
-    expect(wrote.slice(0, 3)).toEqual(sites.slice(0, 3));
-    expect(wrote[3]).toMatch(/^stop/);
-    expect(wrote).toHaveLength(4);
-  });
-
-  it("is released when refusals in a row show the vendor's own", async () => {
+  it("stays closed when refusals in a row stop the run: its refusal is its answer", async () => {
     const { db } = await clients();
-    const at = ["https://a.gov", "https://www.b.gov", "https://c.gov"];
-    const s = new RefusalStop();
-    for (const t of at) s.note("agendacenter", t, "wall_403");
+    const wrote: string[] = [];
+    const s = new RefusalStop({
+      onClient: (_, client) => Promise.resolve(void wrote.push(client)),
+      onStop: () => Promise.resolve(void wrote.push("stop")),
+    });
+    // The fourth was asked before the stop and answers after it.
+    const sites = ["a", "b", "c", "d"].map((t) => `https://${t}.gov`);
+    for (const t of sites) s.note("agendacenter", t, "wall_403");
+    await s.settle();
+    expect(wrote.sort()).toEqual([...sites, "stop"]);
     expect(s.stopped("agendacenter")).toBe(true);
-    expect(s.passedOn("agendacenter")).toEqual(at);
-    for (const client of ["a.gov", "b.gov"])
+    expect(s.passedOn("agendacenter")).toEqual([]);
+
+    const at = null;
+    for (const client of ["a.gov", "b.gov", "c.gov"])
       await recordClientRefusal(
         db,
-        { platform: "agendacenter", client, reason: "wall_403", script, at: null },
+        { platform: "agendacenter", client, reason: "wall_403", script, at },
         NOW,
       );
+    // Not even when an older script names them.
     const input = parsePlatformRefusal({
-      ...{ platform: "agendacenter", script, passed_on: ["https://www.b.gov"] },
-      refusals: at.map((tenant) => ({ tenant, reason: "wall_403" })),
+      ...{ platform: "agendacenter", script, passed_on: ["https://b.gov"] },
+      refusals: sites.slice(0, 3).map((tenant) => ({ tenant, reason: "wall_403" })),
     });
     if ("error" in input) throw new Error(input.error);
+    await recordPlatformRefusal(db, input, NOW);
     await releaseClients(db, input, NOW);
-    expect((await loadClientRefusals(db, NOW)).clients.map((c) => c.client)).toEqual(["a.gov"]);
+    expect((await loadClientRefusals(db, NOW)).clients.map((c) => c.client)).toEqual([
+      ...["a.gov", "b.gov", "c.gov"],
+    ]);
   });
 });
 

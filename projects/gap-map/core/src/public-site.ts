@@ -1595,7 +1595,7 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       {
         name: "service_area_population",
         description:
-          "People in the library's legal service area, by the state library agency. It can differ from this government's population.",
+          "People in the library's legal service area, by the state library agency. It can differ from this government's population. Empty when several libraries are added up, because they can serve the same people.",
       },
     ],
   },
