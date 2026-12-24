@@ -316,7 +316,14 @@ function sectionBody(s, gov) {
                   r.status === "found"
                     ? [
                         link(r.url, "Open"),
-                        r.date ? el("small", { class: "sm", text: ` Confirmed ${r.date}` }) : null,
+                        r.note || r.date
+                          ? el("small", {
+                              class: "sm",
+                              text: r.note
+                                ? ` ${r.note}${r.date ? ` · link seen ${r.date}` : ""}`
+                                : ` Confirmed ${r.date}`,
+                            })
+                          : null,
                       ]
                     : r.category === "Meetings" && gov.meetings_platform
                       ? link(gov.meetings_platform.url, `On ${gov.meetings_platform.name}`)

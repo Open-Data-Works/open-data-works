@@ -28,6 +28,7 @@ import {
 } from "./profile-section.js";
 import type { VendorCategory } from "./vendors.js";
 import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
+import { UNOPENED_NOTE, openedBeforeSql, unopenedSql } from "./essentials-link-evidence.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { screenMeetingName } from "./name-screen.js";
@@ -671,11 +672,14 @@ export async function governmentProfile(
       .bind(id),
     db
       .prepare(
-        `SELECT ge.category, el.url, el.verdict, el.verified_at, el.found_at, el.method
+        `SELECT ge.category, el.url, el.verified_at, el.found_at,
+                CASE WHEN ${unopenedSql("el")} THEN COALESCE(ec.crawled_at, el.found_at) END AS linked_at,
+                CASE WHEN ${unopenedSql("el")} THEN ${openedBeforeSql("el")} END AS opened_at
            FROM government_essentials ge
            JOIN government_websites w ON w.government_id = ge.government_id
                                      AND w.candidate_id = ge.website_candidate_id
            JOIN essential_locations el ON el.id = ge.location_id
+           LEFT JOIN essential_crawls ec ON ec.id = el.crawl_id
            WHERE ge.government_id = ?1 AND ge.status = 'found'`,
       )
       .bind(id),
@@ -774,9 +778,12 @@ export async function governmentProfile(
     rowsOf<{
       category: string;
       url: string;
-      verdict: string;
       verified_at: string | null;
       found_at: string;
+      /** For a page we did not open: when we read the government's page that links to it. */
+      linked_at: string | null;
+      /** Unless we had opened it before its vendor refused us: when. */
+      opened_at: string | null;
     }>(essentials).map((l) => [l.category, l]),
   );
   if (found) {
@@ -786,7 +793,8 @@ export async function governmentProfile(
         category: CATEGORY_LABELS[cat],
         status: l ? "found" : "not_found",
         url: l?.url ?? null,
-        date: day(l?.verified_at ?? l?.found_at),
+        date: day(l?.opened_at ?? l?.linked_at ?? l?.verified_at ?? l?.found_at),
+        ...(l?.linked_at && !l.opened_at ? { note: UNOPENED_NOTE } : {}),
       };
     });
     const dates = rows

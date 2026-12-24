@@ -756,7 +756,13 @@ export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((na
     return s(name, "government_essentials.status", "`stale` exported as `unresolved`");
   if (name.endsWith("_url"))
     return s(name, "essential_locations.url", "the confirmed location; set only when found");
-  return s(name, "essential_locations.verified_at", "the confirmed location's; set when found");
+  return s(
+    name,
+    "essential_locations.verified_at",
+    "when a check last confirmed the location; set when found. It does not always mean that we " +
+      "opened the page that day: some vendors' sites block automated visits, and a page there stands because " +
+      "the government's own website links to it",
+  );
 });
 
 export const V1_DIRECTORY: V1Table = {
