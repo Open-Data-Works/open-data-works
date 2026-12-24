@@ -33,8 +33,11 @@ export const DOC_TEXT_MAX_CHARS = 4_000;
 /** Most answers one POST /admin/meetings/doc-texts may carry. */
 export const MAX_DOC_TEXTS_POST = 50;
 const MAX_URL = 2000;
-/** URLs per `IN (...)` lookup (D1 binds at most 100 parameters). */
-const LOOKUP_CHUNK = 90;
+/**
+ * URLs (or ids) per lookup, sent as one JSON value: D1 binds at most 100 values, and a value is at
+ * most 2 MB (500 URLs of MAX_URL are 1 MB).
+ */
+export const LOOKUP_CHUNK = 500;
 
 /** read: page 1 has text. unreadable: stored but no text (a scan), or neither a PDF nor a Word file (not_pdf). not_read: not fetched. */
 export const DOC_TEXT_STATUSES = ["read", "unreadable", "not_read"] as const;
@@ -766,9 +769,9 @@ export async function recordDocTexts(
     const chunk = ids.slice(i, i + LOOKUP_CHUNK);
     const { results } = await db
       .prepare(
-        `SELECT id FROM source_snapshots WHERE source = ? AND id IN (${chunk.map(() => "?").join(", ")})`,
+        `SELECT id FROM source_snapshots WHERE source = ? AND id IN (SELECT value FROM json_each(?))`,
       )
-      .bind(MEETING_DOCUMENT_SOURCE, ...chunk)
+      .bind(MEETING_DOCUMENT_SOURCE, JSON.stringify(chunk))
       .all<{ id: number }>();
     const known = new Set(results.map((r) => r.id));
     const missing = chunk.find((id) => !known.has(id));
@@ -830,9 +833,9 @@ export async function latestDocTexts(
     const { results } = await db
       .prepare(
         `SELECT id, subject_id, status, failure_reason, detail, ran_at FROM flow_runs
-         WHERE flow = ? AND subject_id IN (${chunk.map(() => "?").join(", ")})`,
+         WHERE flow = ? AND subject_id IN (SELECT value FROM json_each(?))`,
       )
-      .bind(MEETINGS_DOC_TEXT_FLOW, ...chunk)
+      .bind(MEETINGS_DOC_TEXT_FLOW, JSON.stringify(chunk))
       .all<{
         id: number;
         subject_id: string;

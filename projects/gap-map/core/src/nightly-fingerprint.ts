@@ -30,7 +30,7 @@ export const NIGHTLY_EXPORT_RULES = {
   meetings: "8",
   finance: "1",
   officials: "1",
-  links: "1",
+  links: "2",
   jobs: "1",
   permits: "1",
   water: "1",

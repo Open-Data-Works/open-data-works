@@ -904,6 +904,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string; s
   { section: "public_libraries", word: "libraries" },
   { section: "electric_utility", word: "electricity" },
   { section: "property_tax", word: "property tax", state: true },
+  { section: "pensions", word: "local pensions", state: true },
 ];
 
 /**
@@ -1682,6 +1683,36 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         name: "rate_per",
         description:
           "What the rate is counted on, such as 1000 of full value. States count value in different ways, so do not compare rates between states.",
+      },
+    ],
+  },
+  {
+    id: "pensions",
+    title: "Local pensions",
+    columns: [
+      {
+        name: "year",
+        description:
+          "The state file's year: a report year in Pennsylvania (every two years), a budget year by the year it ends in California and Connecticut.",
+      },
+      {
+        name: "plan",
+        description:
+          "The plan as the state lists it. California gives a type of fund, not a plan. Pennsylvania's plan letters are written out as police, firefighters or other employees, and we number plans that share a letter in one year.",
+      },
+      {
+        name: "promised_usd",
+        description:
+          "Estimated cost of the pensions promised so far, dollars. Empty in California, whose file gives only the difference.",
+      },
+      {
+        name: "set_aside_usd",
+        description: "The plan's assets, dollars. Empty in California.",
+      },
+      {
+        name: "promised_minus_set_aside_usd",
+        description:
+          "Promised minus set aside, dollars. Negative when more is set aside than promised.",
       },
     ],
   },

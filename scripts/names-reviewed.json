@@ -798,6 +798,13 @@
         "kind": "utility",
         "why": "The electric utility of the city of Clyde, Ohio (EIA utility number 3824)."
       }
+    ],
+    "projects/gap-map/workers/api/src/data/pensions.json": [
+      {
+        "text": "Town of Warren Pension Plan",
+        "kind": "place",
+        "why": "The pension plan of the Town of Warren, a local government in Litchfield County, Connecticut, as the state's file lists it."
+      }
     ]
   }
 }
