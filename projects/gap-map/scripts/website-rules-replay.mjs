@@ -231,7 +231,12 @@ async function judge({ recordExternalPages, withdrawsWebsite }) {
     sqlite.exec(`CREATE TRIGGER replay_${table}_${event} BEFORE ${event} ON ${table}
                  BEGIN SELECT RAISE(IGNORE); END`);
   sqlite.exec("COMMIT");
-  const bucket = { put: async () => null };
+  // Nothing stored to look back at: an empty front page is judged on itself alone.
+  const bucket = {
+    put: async () => null,
+    get: async () => null,
+    list: async () => ({ objects: [] }),
+  };
   for (let i = 0; i < have.length; i += 50) {
     const pages = have.slice(i, i + 50).map((c) => ({
       candidateId: c.id,

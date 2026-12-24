@@ -34,6 +34,7 @@ import {
   placeSiblingFor,
   siblingMismatch,
   stateMismatch,
+  visibleText,
   isCountyHost,
   OWN_SITE,
   type Assessment,
@@ -65,6 +66,7 @@ import {
   isRefusalStatus,
   refusalFilter,
 } from "./site-refusals.js";
+import { isOnGov, LOST_ADDRESS, LOST_TRACE, lostAddressTraces } from "./lost-address.js";
 import { EXTERNAL_WEEKLY_RETRY_DAYS, type EXTERNAL_WEEKLY_SCOPE } from "./external-weekly.js";
 
 export { WEBSITE_VERIFY_FLOW };
@@ -914,8 +916,12 @@ export async function evidenceKey(candidateId: number, body: string): Promise<st
     .slice(0, 12)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-  return `evidence/website_candidates/${candidateId}/${hex}.html`;
+  return `${evidencePrefix(candidateId)}${hex}.html`;
 }
+
+/** Where every stored page of one candidate lives. */
+export const evidencePrefix = (candidateId: number): string =>
+  `evidence/website_candidates/${candidateId}/`;
 
 async function pool<T, R>(items: readonly T[], size: number, fn: (t: T) => Promise<R>) {
   const out: R[] = new Array<R>(items.length);
@@ -1558,10 +1564,15 @@ export async function verifyWebsiteCandidates(
     await acceptUnloadable(
       db,
       fetchFn,
-      await applyPeerSiteGuard(
+      await applyLostAddressGuard(
         db,
-        await applyCountyGuard(db, await applyParkedGuard(db, results, govs), govs),
+        bucket,
         govs,
+        await applyPeerSiteGuard(
+          db,
+          await applyCountyGuard(db, await applyParkedGuard(db, results, govs), govs),
+          govs,
+        ),
       ),
       started,
     ),
@@ -1791,7 +1802,8 @@ export async function applyPeerSiteGuard(
 /** A site an earlier check of ours read as a parking page, and none has read as anything since. */
 export const FORMERLY_PARKED = "formerly_parked";
 const PARKED_BEFORE_RE = /"(?:parked_domain|formerly_parked)"/;
-const VOUCHED: readonly string[] = ["registry_owner", ...Object.values(LISTED_BY)];
+/** Reasons that rest on a source's word, not on the page. */
+export const VOUCHED: readonly string[] = ["registry_owner", ...Object.values(LISTED_BY)];
 
 /**
  * A wall proves the site is live, not whose it is. Behind one, a registry's or a list's word is
@@ -1928,18 +1940,26 @@ export async function acceptUnloadable(
   );
 }
 
+/** An extra SQL condition (` AND ...`) on a write, with what it binds. */
+interface Condition {
+  sql: string;
+  binds: readonly (string | number | null)[];
+}
+const ALWAYS: Condition = { sql: "", binds: [] };
+
 /** One flow_runs row for a check: method = how it was fetched, source in the detail. */
 function flowRun(
   db: D1Database,
   r: CheckResult,
   doneIso: string,
-  failureReason?: string,
+  failureReason?: string | null,
+  only: Condition = ALWAYS,
 ): D1PreparedStatement {
   const { candidate: c, page, assessment: a } = r;
   return db
     .prepare(
       `INSERT INTO flow_runs (flow, subject_id, status, method, failure_reason, note, detail, ran_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       ${only.sql ? `SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE 1 = 1${only.sql}` : "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"}`,
     )
     .bind(
       WEBSITE_VERIFY_FLOW,
@@ -1959,6 +1979,7 @@ function flowRun(
         ...(page.notAsked ? { asked: false, refused_at: page.notAsked.at } : {}),
       }),
       doneIso,
+      ...only.binds,
     );
 }
 
@@ -2106,11 +2127,12 @@ function withdrawalRow(
   r: CheckResult,
   status: (typeof WITHDRAWAL_STATUSES)[number],
   doneIso: string,
+  only: Condition = ALWAYS,
 ): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO flow_runs (flow, subject_id, status, method, failure_reason, note, detail, ran_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       ${only.sql ? `SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE 1 = 1${only.sql}` : "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"}`,
     )
     .bind(
       WITHDRAWAL_FLOW,
@@ -2126,6 +2148,7 @@ function withdrawalRow(
         reasons: r.assessment.reasons,
       }),
       doneIso,
+      ...only.binds,
     );
 }
 
@@ -2256,6 +2279,161 @@ async function overtakeRacedWebsites(
   return written.filter((w) => (w.meta?.changes ?? 0) > 0).length;
 }
 
+/**
+ * What the last page we stored of an address, before this check's own, shows of a new owner: read
+ * for a front page that now serves nothing. The copy the candidate points at, or, when that one is
+ * as empty (an earlier check of ours met it so), the newest one that says anything.
+ */
+async function lastStoredTraces(bucket: R2Bucket, r: CheckResult): Promise<string[]> {
+  const read = async (key: string): Promise<string | null> => {
+    const body = (await (await bucket.get(key))?.text()) ?? "";
+    return visibleText(body).trim().length >= EMPTY_PAGE_TEXT ? body : null;
+  };
+  const before = r.candidate.evidence_r2_key;
+  let page = before && before !== r.evidenceKey ? await read(before) : null;
+  if (page === null) {
+    const { objects } = await bucket.list({ prefix: evidencePrefix(r.candidate.id), limit: 50 });
+    const newest = objects
+      .filter((o) => o.key !== r.evidenceKey && o.key !== before)
+      .sort((a, b) => b.uploaded.getTime() - a.uploaded.getTime());
+    for (const o of newest.slice(0, MAX_STORED_READ)) {
+      page = await read(o.key);
+      if (page !== null) break;
+    }
+  }
+  return page === null ? [] : lostAddressTraces(page, r.page.finalUrl);
+}
+/** Visible characters under which a page says nothing (assessHomepage's empty_page). */
+const EMPTY_PAGE_TEXT = 200;
+const MAX_STORED_READ = 5;
+
+/**
+ * The .gov this very batch accepted for a government, when there is one: it takes the website. Only
+ * one whose page was asked for: an acceptance carried over without a request is not written as new.
+ */
+const govAcceptedHere = (results: readonly CheckResult[], governmentId: string): boolean =>
+  results.some(
+    (r) =>
+      r.candidate.government_id === governmentId &&
+      r.assessment.verdict === "accepted" &&
+      !r.page.notAsked &&
+      !r.page.robots &&
+      !r.page.outOfTime &&
+      isOnGov(r.page.finalUrl),
+  );
+
+/**
+ * Turns down a page that someone else took over (lost-address.ts), only where a .gov stands in for
+ * it: one this batch accepts, the one chooseAlternates promotes in this very write, or the website
+ * already shown. A page nobody read (a wall, robots.txt, no answer) passes through, and so does the
+ * government with no .gov ready, whose website stays.
+ */
+export async function applyLostAddressGuard(
+  db: D1Database,
+  bucket: R2Bucket,
+  govs: ReadonlyMap<string, GovernmentRow>,
+  results: readonly CheckResult[],
+): Promise<CheckResult[]> {
+  const out = [...results];
+  const isCurrent = (r: CheckResult) =>
+    govs.get(r.candidate.government_id)?.website_candidate_id === r.candidate.id;
+  const wasRead = (r: CheckResult) =>
+    r.page.status !== null &&
+    r.page.status < 300 &&
+    !r.assessment.reasons.some((x) => x.startsWith("blocked:"));
+  const turnedDown = (r: CheckResult, traces: readonly string[]): CheckResult => ({
+    ...r,
+    assessment: {
+      ...r.assessment,
+      verdict: "rejected",
+      score: 0,
+      reasons: [
+        LOST_ADDRESS,
+        ...traces.map((t) => `${LOST_TRACE}${t}`),
+        ...r.assessment.reasons.filter((x) => x !== "empty_page" && !VOUCHED.includes(x)),
+      ],
+    },
+  });
+
+  // The websites shown first: whether one goes decides about its government's other addresses.
+  const gone = new Map<string, { host: string | null; traces: string[] }>();
+  for (const [i, r] of results.entries()) {
+    const { page, assessment: a, candidate: c } = r;
+    // Only the path that verified a website can withdraw it (writeResults).
+    if (!isCurrent(r) || !wasRead(r) || checkMethod(c.reasons) !== r.via) continue;
+    let traces: string[] = [];
+    if (a.verdict === "accepted") traces = lostAddressTraces(page.body ?? "", page.finalUrl);
+    else if (a.verdict === "inconclusive" && a.reasons[0] === "empty_page") {
+      traces = await lastStoredTraces(bucket, r);
+      if (traces.length > 0) traces = ["empty_now", ...traces];
+    }
+    if (traces.length === 0) continue;
+    // A third address accepted in this batch could take the website before the .gov does: the next
+    // check, without it, decides.
+    const third = results.some(
+      (x) =>
+        x !== r &&
+        x.candidate.government_id === c.government_id &&
+        x.assessment.verdict === "accepted" &&
+        !isOnGov(x.page.finalUrl) &&
+        bareHost(x.page.finalUrl) !== bareHost(page.finalUrl) &&
+        lostAddressTraces(x.page.body ?? "", x.page.finalUrl).length === 0,
+    );
+    if (third) continue;
+    const down = turnedDown(r, traces);
+    if (!govAcceptedHere(results, c.government_id)) {
+      const losing = new Map([[c.government_id, c.id]]);
+      const batch = results.map((x) => (x === r ? down : x));
+      const plan = await chooseAlternates(db, govs, losing, condemnedBy(batch, losing));
+      if (!isOnGov(plan.get(c.government_id)?.promote?.url)) continue;
+    }
+    out[i] = down;
+    gone.set(c.government_id, { host: bareHost(page.finalUrl), traces });
+  }
+  for (const [i, r] of results.entries()) {
+    const { page, assessment: a, candidate: c } = r;
+    if (isCurrent(r) || !wasRead(r) || a.verdict !== "accepted" || isOnGov(page.finalUrl)) continue;
+    const lost = gone.get(c.government_id);
+    // The .gov shown now stands in too, unless this batch withdraws it.
+    const shown = results.find(
+      (x) => isCurrent(x) && x.candidate.government_id === c.government_id,
+    );
+    const stands =
+      isOnGov(govs.get(c.government_id)?.website_url) &&
+      !(shown && withdrawsWebsite(shown.assessment));
+    if (!lost && !stands) continue;
+    // Another listing of the site just turned down is the same site, whatever page it lists.
+    const traces =
+      lost && lost.host === bareHost(page.finalUrl)
+        ? lost.traces
+        : lostAddressTraces(page.body ?? "", page.finalUrl);
+    if (traces.length > 0) out[i] = turnedDown(r, traces);
+  }
+  return out;
+}
+
+/** What this batch's own verdicts say against the other candidates of governments losing their website. */
+function condemnedBy(
+  results: readonly CheckResult[],
+  losing: ReadonlyMap<string, number>,
+): Condemned[] {
+  const condemned: Condemned[] = [];
+  for (const r of results) {
+    const { candidate: c, assessment: a } = r;
+    if (a.verdict === "accepted" || !losing.has(c.government_id)) continue;
+    // A page this run read and turned down on its own site, or found dead, condemns its copies
+    // (www.coeymans.gov dead with coeymans.gov; a content farm on the old domain serves every
+    // path). An off-site landing (often the town's new domain) or an unread page says nothing
+    // about the site's other pages: only its own URL is kept from being chosen.
+    const offSite = a.reasons[0]?.startsWith(OFF_SITE) === true;
+    const unread = a.reasons.some((x) => UNREAD_PREFIXES.some((p) => x.startsWith(p)));
+    if (!offSite && !(a.verdict === "inconclusive" && unread))
+      condemned.push({ ...c, ownHostLanding: true });
+    else condemned.push({ ...c, scope: "page" });
+  }
+  return condemned;
+}
+
 /** Records each result: the candidate's verdict, the government's website, siblings, the log. */
 async function writeResults(
   db: D1Database,
@@ -2285,7 +2463,6 @@ async function writeResults(
   // one (Coeymans NY kept an accepted coeymans.gov unused after its old .org died). From the
   // snapshot, like the "keep" branch; the writes are guarded in SQL.
   const losing = new Map<string, number>();
-  const condemned: Condemned[] = [];
   const deferred = await deferredWithdrawals(db, results, govs, doneIso);
   const withdrawing = results.filter((r) => {
     const { candidate: c, assessment: a } = r;
@@ -2296,19 +2473,7 @@ async function writeResults(
   const held = capped ? await heldWithdrawals(db, withdrawing, doneIso) : new Set<number>();
   for (const { candidate: c } of withdrawing)
     if (!held.has(c.id)) losing.set(c.government_id, c.id);
-  for (const r of results) {
-    const { candidate: c, assessment: a } = r;
-    if (a.verdict === "accepted" || !losing.has(c.government_id)) continue;
-    // A page this run read and turned down on its own site, or found dead, condemns its copies
-    // (www.coeymans.gov dead with coeymans.gov; a content farm on the old domain serves every
-    // path). An off-site landing (often the town's new domain) or an unread page says nothing
-    // about the site's other pages: only its own URL is kept from being chosen.
-    const offSite = a.reasons[0]?.startsWith(OFF_SITE) === true;
-    const unread = a.reasons.some((x) => UNREAD_PREFIXES.some((p) => x.startsWith(p)));
-    if (!offSite && !(a.verdict === "inconclusive" && unread))
-      condemned.push({ ...c, ownHostLanding: true });
-    else condemned.push({ ...c, scope: "page" });
-  }
+  const condemned = condemnedBy(results, losing);
   const alternates = await chooseAlternates(db, govs, losing, condemned);
   for (const r of ordered) {
     const { candidate: c, page, assessment: a } = r;
@@ -2421,6 +2586,17 @@ async function writeResults(
       );
       continue;
     }
+    // A lost address goes only while the .gov that replaces it is still accepted: another run may
+    // have claimed it since the plan was made. Then nothing is written, and the next check decides.
+    // One this batch accepts needs no such wait: its own write follows here.
+    const waits =
+      current && a.reasons[0] === LOST_ADDRESS && !govAcceptedHere(results, c.government_id);
+    const only: Condition = waits
+      ? {
+          sql: ` AND EXISTS (SELECT 1 FROM website_candidates s WHERE s.id = ? AND s.verdict = 'accepted')`,
+          binds: [alternates.get(c.government_id)?.promote?.candidate.id ?? null],
+        }
+      : ALWAYS;
     // The website stays although its page could not be read (a wall): its date stays too.
     const unread = current && a.verdict !== "accepted" && !withdrawsWebsite(a);
     const marks = unread
@@ -2435,7 +2611,7 @@ async function writeResults(
           `UPDATE website_candidates SET verdict = ?,
              verified_at = ${unread ? LAST_CONFIRMED_SQL : "?"}, http_status = ?,
              final_url = ?, page_title = ?, score = ?, reasons = ?, evidence_r2_key = ?
-           WHERE id = ?`,
+           WHERE id = ?${only.sql}`,
         )
         .bind(
           a.verdict,
@@ -2447,6 +2623,7 @@ async function writeResults(
           JSON.stringify([...a.reasons, ...marks]),
           r.evidenceKey,
           c.id,
+          ...only.binds,
         ),
     );
     if (a.verdict === "accepted") {
@@ -2529,13 +2706,13 @@ async function writeResults(
           .prepare(
             `UPDATE government_websites SET website_url = NULL, status = 'unresolved',
                candidate_id = NULL, checked_at = ?, updated_at = ?
-             WHERE government_id = ? AND candidate_id = ?`,
+             WHERE government_id = ? AND candidate_id = ?${only.sql}`,
           )
-          .bind(doneIso, doneIso, c.government_id, c.id),
+          .bind(doneIso, doneIso, c.government_id, c.id, ...only.binds),
       );
       withdrawnAt.push(stmts.length - 1);
       if (capped && losing.get(c.government_id) === c.id && judgedByRule(r))
-        stmts.push(withdrawalRow(db, r, "withdrawn", doneIso));
+        stmts.push(withdrawalRow(db, r, "withdrawn", doneIso, only));
     }
     if (!withdrawsWebsite(a) || gov?.website_candidate_id !== c.id) {
       stmts.push(
@@ -2561,7 +2738,7 @@ async function writeResults(
              AND (${EXACT_SITE_KEY_SQL} = ? OR NOT EXISTS (
                SELECT 1 FROM website_candidates h WHERE h.government_id = ?
                  AND h.verdict = 'rejected' AND h.reasons LIKE '%"${AUDIT_HOST_ONLY}"%'))
-             AND source NOT IN (SELECT value FROM json_each(?))`,
+             AND source NOT IN (SELECT value FROM json_each(?))${only.sql}`,
         )
         .bind(
           a.verdict,
@@ -2591,6 +2768,7 @@ async function writeResults(
                   a.reasons.some((x) => LISTING_DOUBTS.includes(x))),
             ),
           ),
+          ...only.binds,
         ),
     );
     // A page on another body's site named the government's own website: a lead, never an
@@ -2606,7 +2784,7 @@ async function writeResults(
           )
           .bind(c.government_id, lead, PROBE_SOURCE, `${HOSTED_PAGE_REF}${c.id}`, doneIso),
       );
-    stmts.push(flowRun(db, r, doneIso));
+    stmts.push(flowRun(db, r, doneIso, null, only));
   }
   if (stmts.length === 0) return;
   // After the withdrawals and the accepted writes: a candidate accepted in this batch has
@@ -2743,10 +2921,15 @@ export async function recordExternalPages(
   }
   await writeResults(
     db,
-    await applyPeerSiteGuard(
+    await applyLostAddressGuard(
       db,
-      await applyCountyGuard(db, await applyParkedGuard(db, results, govs), govs),
+      bucket,
       govs,
+      await applyPeerSiteGuard(
+        db,
+        await applyCountyGuard(db, await applyParkedGuard(db, results, govs), govs),
+        govs,
+      ),
     ),
     govs,
     at.toISOString(),

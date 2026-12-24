@@ -209,6 +209,12 @@ c.government_id WHERE c.verdict = 'accepted' AND COALESCE(w.status, '') <> 'foun
 re-verify (`POST /admin/websites/verify {candidate_ids}`) any it finds, unless the candidate is a
 copy of an audit-rejected page: then audit-reject it with the same reason.
 
+**A lost address (2026-12-24).** `lost_address` (with `lost_trace:<what>`): someone else runs the
+government's old address (drug adverts, betting, a content blog) and the page offers no way to reach
+a government. Turned down only when a `.gov` takes over in the same write; without one the website
+stays and nothing is logged. Rule: `core/src/lost-address.ts`; count and list:
+`docs/audits/lost-addresses-2026-12-24/`.
+
 **Landing URLs.** The website recorded is where the page lives, not where a bot wall parked
 us: `cleanLandingUrl` unwraps SiteGround (`/.well-known/sgcaptcha/?r=`), `/recaptcha/?next=`
 and Cloudflare `/cdn-cgi/` paths and drops tracking parameters (`utm_*`, `fbclid`,
