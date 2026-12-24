@@ -354,6 +354,12 @@ search results). `essentials-recrawl-scope` lists only sites never requested for
 website, so re-running it after a batch never re-sends (and re-supersedes) finished sites. The re-crawl records its own guesses and absences like any
 crawl; earlier locations keep their verdicts (a URL already proposed is not proposed twice).
 
+**Links are read from the page's `<base href>`** (`pageBaseUrl`, `core/src/html.ts`, 2026-12-24). Until
+then the crawler read them from the page's own folder, so on sites that declare a base (Revize) every
+link of a page below the root was a 404 (`/townships/evart/new_residents/…`). Sites to crawl again: those
+with a rejected `.php` location found on a page below the root. Never resolve a page's links with
+`new URL(href, pageUrl)`.
+
 A fix SQL cannot see needs its list built another way. For the page-size cut (`compactHtml`,
 Nov 2026: a page over `MAX_PAGE_CHARS` used to lose every link behind a huge inline `<head>`), the
 list was the zero-category crawls whose homepage, fetched again, is over 300K characters with links

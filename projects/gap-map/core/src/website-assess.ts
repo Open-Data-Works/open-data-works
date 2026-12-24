@@ -11,6 +11,7 @@
  * reviewed and the rules tuned (ops query 08-rejections).
  * @module
  */
+import { pageBaseUrl } from "./html.js";
 
 /** Every verdict a website_candidates row can hold. Owned by code, not a CHECK constraint. */
 export const CANDIDATE_VERDICTS = [
@@ -314,13 +315,14 @@ const bareHostOf = (url: string) => hostOf(url)?.replace(/^www\./, "") ?? null;
 /** Absolute http(s) URLs of a page's links, with their visible text (normalized). */
 function anchors(html: string, baseUrl: string): { url: URL; text: string }[] {
   const out: { url: URL; text: string }[] = [];
+  const base = pageBaseUrl(html, null, baseUrl);
   for (const m of anchorTags(html.slice(0, 300_000))) {
     const h = HREF_RE.exec(m[1] ?? "");
     const href = decodeEntities((h?.[1] ?? h?.[2] ?? h?.[3] ?? "").trim());
     if (!href) continue;
     let url: URL;
     try {
-      url = new URL(href, baseUrl);
+      url = new URL(href, base);
     } catch {
       continue;
     }
