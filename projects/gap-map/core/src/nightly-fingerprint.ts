@@ -25,7 +25,7 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  * change check would keep the old files. export-rules.test.ts fails when this is forgotten.
  */
 export const NIGHTLY_EXPORT_RULES = {
-  directory: "1",
+  directory: "2",
   meetings: "5",
   finance: "1",
   officials: "1",

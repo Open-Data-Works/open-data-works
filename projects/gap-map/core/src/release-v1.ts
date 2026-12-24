@@ -27,7 +27,12 @@ import {
   MEETING_SUBPAGE_CHECK,
   type PublishDecision,
 } from "./meetings-links.js";
-import { MEETINGS_PLATFORM_COLUMN, RELEASE_COLUMNS } from "./release-export.js";
+import {
+  MEETINGS_PLATFORM_COLUMN,
+  RELEASE_COLUMNS,
+  WEBSITE_CHECK_COLUMN,
+} from "./release-export.js";
+import { WEBSITE_CHECKS, WEBSITE_CHECK_MEANING } from "./website-check.js";
 import {
   DIRECTORY_PLATFORM_IDS,
   READ_PLATFORM_IDS,
@@ -577,6 +582,18 @@ export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((na
       ),
       storedAs: "text path built from the run id",
     };
+  if (name === WEBSITE_CHECK_COLUMN)
+    return {
+      ...s(
+        name,
+        "website_candidates.reasons",
+        "what the check behind `website_last_verified` did; set when found. " +
+          WEBSITE_CHECKS.map((c) => `\`${c}\`: ${WEBSITE_CHECK_MEANING[c]}`).join(". ") +
+          ". For `site_blocks` and `not_opened`, the .gov registry, a directory of governments or our " +
+          "research names the address as the government's website",
+      ),
+      storedAs: "computed (website-check.ts)",
+    };
   if (name === MEETINGS_PLATFORM_COLUMN)
     return {
       ...s(
@@ -603,7 +620,7 @@ export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((na
       "when a check last accepted the website; set when found. It does " +
         "not always mean that we read the page that day: some sites block automated visits or do not open for us, and " +
         "those stand because the .gov registry, a directory of governments or our research names the " +
-        "address",
+        `address (\`${WEBSITE_CHECK_COLUMN}\` says which)`,
     );
   if (name.endsWith("_status"))
     return s(name, "government_essentials.status", "`stale` exported as `unresolved`");

@@ -198,6 +198,8 @@ describe("the directory readme and TRUST.md", () => {
     candidate_source: null,
     candidate_verdict: null,
     candidate_verified_at: null,
+    candidate_reasons: null,
+    candidate_http_status: null,
     not_found_run_id: null,
     not_found_searched_at: null,
     ...over,
