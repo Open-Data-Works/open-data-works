@@ -15,6 +15,11 @@
 // no stricter api gate than "listed by a source that is the government's own and not withdrawn".
 
 import { isPrivateUrl } from "./refused-urls.js";
+import {
+  PACKET_MINUTES_CHECK,
+  PACKET_MINUTES_KIND,
+  outdatedPacketMinutesSql,
+} from "./packet-minutes-kind.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import {
   CENSUS_FINANCE_CAUTION,
@@ -513,14 +518,23 @@ export const V1_MEETING_DOCUMENTS: V1Table = {
   file: "odw-meeting-documents",
   what:
     "One row per document or recording a meeting platform lists for a meeting: agendas, packets, " +
-    "minutes, notices, videos. Links only, no files.",
-  gate: "The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings.",
+    "minutes, notices, videos. Also minutes our software found inside the packet of a later " +
+    `meeting, which no platform lists (kind ${PACKET_MINUTES_KIND}). Links only, no files.`,
+  gate:
+    "The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings. A " +
+    `${PACKET_MINUTES_KIND} row is left out once the platform lists minutes for its meeting.`,
   omitted: "Our copies of the documents, and what we read from them.",
   columns: [
     i("document_id", "meeting_documents.id"),
     i("meeting_id", "meeting_documents.meeting_id"),
     s("government_id", "meetings.government_id"),
-    s("kind", "meeting_documents.kind"),
+    s(
+      "kind",
+      "meeting_documents.kind",
+      `${PACKET_MINUTES_KIND} is ours, not the platform's: the label says so and the link opens at ` +
+        `the page. In our check, ${PACKET_MINUTES_CHECK.right} of ${PACKET_MINUTES_CHECK.read} ` +
+        "such finds were right (docs/research/minutes-in-packets in our code repository)",
+    ),
     s("label", "meeting_documents.label"),
     linkColumn("document_url", "meeting_documents.url", `${LINK_NOTE}. Empty when ${NOT_A_LINK}`),
     s("format", "meeting_documents.format"),
@@ -836,7 +850,7 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
   // CROSS JOIN keeps D1 walking the links in id order, so a page reads its own rows only.
   meeting_documents: {
     from: `meeting_documents l CROSS JOIN meetings m ON m.id = l.meeting_id ${MEETING_JOINS}`,
-    where: MEETING_GATE_SQL,
+    where: `${MEETING_GATE_SQL} AND NOT ${outdatedPacketMinutesSql("l", "m")}`,
     key: "l.id",
     select: `l.id document_id, l.meeting_id, m.government_id, l.kind, ${publicTextSql("document", "l", "label")} AS label, l.url, l.format,
               l.snapshot_id, l.updated_at`,
