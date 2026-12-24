@@ -14,6 +14,7 @@ import { readNumbers, type NumberCard, type NumberDataset, type NumberPlace } fr
 import type { BundledFiles, Cell, Row } from "./profile-section.js";
 import { displayName } from "./public-site.js";
 import { ELECTRIC_KEYS, electricFacts } from "./city-electric.js";
+import { TAX_STATES, taxJumped, type TaxState } from "./property-tax.js";
 import { hudFacts } from "./hud-allocations.js";
 import { libraryFacts, plainName } from "./libraries.js";
 import { TURNOUT_CITY_BOARDS } from "./voter-turnout.js";
@@ -101,6 +102,46 @@ const BRIDGE_ASKS = [
   num("Newest inspection", "Year of the newest inspection among its bridges"),
 ];
 
+/** The value of a year under a heading ("Rate, earlier years"). */
+const underHeading =
+  (heading: string) =>
+  (c: NumberCard): string | undefined => {
+    const from = c.details.findIndex((d) => d.heading && d.label === heading);
+    return (from < 0 ? undefined : c.details[from + 1]?.value) ?? undefined;
+  };
+/** The newest year's tax and rate, then the same for the year listed first under "earlier years". */
+const taxAsks = (st: TaxState, levy: boolean): readonly NumberAsk[] => {
+  const rate = `per $${st.rate?.per} of ${st.rate?.of}, rounded to ${st.rate?.decimals} decimals`;
+  const tax = "Total property tax of this government, whole dollars";
+  return [
+    ...(levy
+      ? [
+          { ...num("Property tax", `${tax}, newest year`), shown: exactDetail("Property tax") },
+          {
+            value: "Property tax before",
+            question: `${tax}, the newest year before that one`,
+            kind: "number" as const,
+            shown: underHeading("Property tax, earlier years"),
+          },
+        ]
+      : []),
+    ...(st.rate
+      ? [
+          num("Rate per", `Property tax rate, dollars ${rate}, newest year`),
+          {
+            value: "Rate before",
+            question: `Property tax rate, dollars ${rate}, the newest year before that one`,
+            kind: "number" as const,
+            shown: underHeading("Rate, earlier years"),
+          },
+        ]
+      : []),
+  ];
+};
+const exactDetail =
+  (label: string) =>
+  (c: NumberCard): string | undefined =>
+    c.details.find((d) => d.label === label)?.value ?? undefined;
 const GRANT_ASKS = [
   num("Awarded, net of cuts", "Direct federal grants awarded in the year, net of cuts (dollars)"),
   num("Grants with a change in the year", "How many different grants had an action in the year"),
@@ -580,6 +621,60 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "A township and a city can share a name in one county. Say missing when you cannot tell whose library it is.",
       "A flag column (F_...) that starts with R or E means the library reported the number. Any other flag means the survey's authors filled it in: then answer missing.",
       "Copy the numbers as they are, also when they look odd.",
+    ],
+  },
+  property_tax: {
+    frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') state,
+        json_extract(j.value, '$[1]') tax, json_extract(j.value, '$[2]') jump,
+        json_extract(j.value, '$[3]') earlier
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    frameInput: ({ property_tax }) =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(property_tax?.governments ?? {}).map(([id, [state, now, before]]) => [
+            id,
+            [
+              state,
+              now?.[1] ?? now?.[2] ?? null,
+              now && taxJumped(now, before) ? 1 : 0,
+              before ? 1 : 0,
+            ],
+          ]),
+        ),
+      ),
+    context: ["year"],
+    strata: [
+      ...Object.entries(TAX_STATES).map(([code, st]) => ({
+        id: code,
+        when: `state = '${code}' AND earlier = 1`,
+        n: 12,
+        asks: taxAsks(st, code !== "IA" && code !== "CT"),
+      })),
+      {
+        id: "New York town",
+        when: "state = 'NY' AND gov_type = 'township' AND earlier = 1",
+        n: 6,
+        asks: taxAsks(TAX_STATES.NY, true),
+      },
+      {
+        id: "very different from the year before",
+        when: "jump = 1 AND state IN ('NY', 'TX')",
+        n: 8,
+        asks: taxAsks(TAX_STATES.TX, true).slice(0, 2),
+      },
+      {
+        id: "zero",
+        when: "tax = 0 AND state IN ('NY', 'TX', 'MN')",
+        n: 4,
+        asks: taxAsks(TAX_STATES.MN, true).slice(0, 1),
+      },
+    ],
+    rules: [
+      "Use the state's own file: the New York Comptroller's workbook of the year, the Texas Comptroller's city or county workbook, Iowa's city levy rates, Connecticut's mill rates, Minnesota's certified levies.",
+      "New York: the total levy column of the government's own sheet, and the full value tax rate. A town's total holds its fire protection and dependent districts, not separate fire districts.",
+      "Texas: a city in several counties has one row for each in DETAIL; its total is its row in SUMMARY. Iowa: the Total City Levy line, not the farm land one. Connecticut: the town's own row, real and personal property, not a district's row.",
+      "Texas counties: skip a year whose total counts one part of the rate twice, and use the year before it. The signs: the total is over 1.35 times the voter-approval rate, and the FMFC rate (alone, or with road and bridge) equals the general fund rate, or the general fund's M&O and I&S rates are equal.",
+      "Two places can share a name in one state. Use the kind and the county the question gives; the file's county can be another one that a city reaches into.",
     ],
   },
   electric: {
