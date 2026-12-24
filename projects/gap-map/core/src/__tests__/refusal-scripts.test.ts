@@ -45,6 +45,7 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
          };
          if (typeof a === "string") return reply(null, { status: 302, headers: { location: a } });
          if (a?.page) return reply(a.page);
+         if (a?.waf) return reply("<html>Hi</html>", { headers: { "content-type": "text/html", "cf-mitigated": a.waf } });
          if (a) return reply("<html>Denied</html>", { status: a });
          if (/robots.txt|sitemap.xml/.test(u.pathname)) return reply("none", { status: 404 });
          return reply("<html><title>Town</title><body>" + text + "</body></html>");
@@ -81,7 +82,7 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
   const run = (
     script: string,
     args: string[],
-    answers: Record<string, number | string | { page: string }>,
+    answers: Record<string, number | string | { page: string } | { waf: string }>,
     fastMs = 6000,
   ) =>
     runNode([join(SCRIPTS, script), ...args], TREE, {
@@ -285,5 +286,13 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
     const urls = file("urls.json", [[JSON.stringify(["https://a.example/m"])]]);
     await run("meetings-link-sweep.mjs", ["--urls", urls], { "https://a.example/m": 403 });
     expect(refused).toEqual(["https://a.example/m"]);
+  });
+
+  it("meetings-link-sweep: a challenge named by its header is sent as one, without its page", async () => {
+    const urls = file("urls.json", [[JSON.stringify(["https://a.example/m"])]]);
+    await run("meetings-link-sweep.mjs", ["--urls", urls], {
+      "https://a.example/m": { waf: "challenge" },
+    });
+    expect(notes).toEqual([{ url: "https://a.example/m", status: 200, challenge_header: true }]);
   });
 });

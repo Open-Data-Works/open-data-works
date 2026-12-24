@@ -434,26 +434,29 @@ admin.post("/sites/refusing", async (c) => {
   return c.json({ sites: answers.refusing("outside", new Date()) });
 });
 
-// POST /admin/sites/refused {url, status?, body?} — a script met a refusal at this address: its host
+// POST /admin/sites/refused {url, status?, body?, challenge_header?} — a script met a refusal at this address: its host
 // is closed to every reader of ours (core noteSiteAnswer). A page that came with a status that is no
-// refusal by itself is kept, to be able to show it was one. Sent by scripts/lib/refusing-sites.mjs.
+// refusal by itself is kept, to be able to show it was one; `challenge_header`: a firewall's header
+// said so, whatever the page shows. Sent by scripts/lib/refusing-sites.mjs.
 admin.post("/sites/refused", async (c) => {
-  const { url, status, body } = await readJson(c.req.raw);
+  const { url, status, body, challenge_header: byHeader = false } = await readJson(c.req.raw);
   if (typeof url !== "string" || !/^https?:\/\//i.test(url) || siteHostOf(url) === null)
     return c.json({ error: "url must be the http(s) address that refused us" }, 400);
   if (status !== undefined && !isHttpStatus(status))
     return c.json({ error: "status must be the HTTP status it answered with" }, 400);
   if (body !== undefined && (typeof body !== "string" || body.length > MAX_REFUSAL_PAGE_CHARS))
     return c.json({ error: `body must be a page of at most ${MAX_REFUSAL_PAGE_CHARS} chars` }, 400);
+  if (typeof byHeader !== "boolean")
+    return c.json({ error: "challenge_header must be true or false" }, 400);
   const at = new Date().toISOString();
   const wallKey =
-    status !== undefined && body !== undefined && !isRefusalStatus(status)
+    !byHeader && status !== undefined && body !== undefined && !isRefusalStatus(status)
       ? await keepRefusalPage(c.env.SOURCES, { url, status, at, body }).catch((error: unknown) => {
           log.error("refused page not kept", { error, error_kind: "r2" });
           return null; // the refusal itself is still written down
         })
       : null;
-  const answer = { url, reader: "outside", refused: true, at, status, wallKey } as const;
+  const answer = { url, reader: "outside", refused: true, at, status, wallKey, byHeader } as const;
   await noteSiteAnswer(c.env.GAPMAP_DB, answer);
   return c.json({ recorded: true });
 });

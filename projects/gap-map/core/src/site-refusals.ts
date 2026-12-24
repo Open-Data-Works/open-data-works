@@ -223,6 +223,8 @@ export async function noteSiteAnswer(
     status?: number | undefined;
     /** That page, kept in R2 (keepRefusalPage, or a page check's own). */
     wallKey?: string | null | undefined;
+    /** A firewall's header said it was a challenge: the site's own no, whatever the page shows. */
+    byHeader?: boolean | undefined;
   },
 ): Promise<void> {
   const host = siteHostOf(a.url);
@@ -252,6 +254,7 @@ export async function noteSiteAnswer(
   const detail = {
     ...(a.status === undefined ? {} : { http_status: a.status }),
     ...(a.wallKey ? { wall_r2_key: a.wallKey } : {}),
+    ...(a.byHeader ? { challenge_header: true } : {}),
     ...(isPrivateUrl(a.url) ? {} : { url: a.url }),
   };
   await db
@@ -347,11 +350,13 @@ export async function correctMisreadRefusal(
     status: number | null;
     key: string | null;
     url: string | null;
+    by_header: number | null;
   }
   const { results: rows } = await db
     .prepare(
       `SELECT id, ran_at, note, json_extract(detail, '$.http_status') AS status,
-              json_extract(detail, '$.wall_r2_key') AS key, json_extract(detail, '$.url') AS url
+              json_extract(detail, '$.wall_r2_key') AS key, json_extract(detail, '$.url') AS url,
+              json_extract(detail, '$.challenge_header') AS by_header
        FROM flow_runs f WHERE flow = ?1 AND subject_id = ?2 AND method = ?3 AND status = 'refused'
          AND NOT EXISTS (SELECT 1 FROM flow_runs a WHERE a.flow = ?1 AND a.subject_id = ?2
            AND a.method = ?3 AND a.status = 'answered' AND a.ran_at > f.ran_at)
@@ -362,6 +367,8 @@ export async function correctMisreadRefusal(
   const newest = rows.at(-1);
   if (newest === undefined) return no("no refusal of this reader stands for this host");
   if (rows.length > MAX_STANDING) return no("too many refusals stand for this host");
+  if (rows.some((r) => r.by_header))
+    return no("a firewall's header named it a challenge: it is the site's own, not a misreading");
   const own = rows.find((r) => r.status !== null && r.status !== 200);
   if (own)
     return no(`a refusal came with HTTP ${own.status}: it is the site's own, not a misreading`);
