@@ -759,7 +759,7 @@ describe("a refusal that was our own misreading", () => {
       at: string,
       status?: number,
       reader: "worker" | "outside" = "outside",
-      wallKey = kept.page === undefined ? null : KEY,
+      wallKey: string | null = kept.page === undefined ? null : KEY,
     ) =>
       noteSiteAnswer(db, {
         ...{ url: URL_, reader, refused: true, at, status },
@@ -831,7 +831,8 @@ describe("a refusal that was our own misreading", () => {
   it("does not go by a page when the refusal may have been the site's own", async () => {
     const t = await setup();
     t.sql(`INSERT INTO flow_runs (flow, subject_id, status, failure_reason, ran_at)
-      VALUES ('client_refusal', 'x', 'refused', 'wall_403', '${AT}')`);
+      VALUES ('client_refusal', 'legistar:portal.example', 'refused', 'wall_403',
+        '2026-12-24T08:16:35.000Z')`);
     expect(await t.fix({ page })).toMatchObject({ ok: false });
     for (const set of ["note = 'from the log'", "ran_at = '2026-12-25T08:16:32.000Z'"]) {
       const u = await setup();
@@ -865,8 +866,28 @@ describe("a refusal that was our own misreading", () => {
         host_kind, method, found_at, verdict) VALUES (7, '1', 10, 'permits_licensing', '${URL_}',
         'vendor', 'vendor_link', '2026-10-01', 'pending')`);
     expect(await t.fix({ governmentIds: ["1", "2"], apply: false })).toMatchObject({
-      still_closed_for: ["1"],
+      still_closed: true,
     });
+  });
+
+  it("counts the same reading noted again without its page, and no other", async () => {
+    const t = await setup({ status: 200, page: LOGIN });
+    await t.note("2026-12-24T08:17:00.000Z", undefined, "outside", null); // a crawl's own report
+    await t.note("2026-12-24T08:18:00.000Z", 200, "outside", null);
+    const done = await t.fix();
+    expect(done).toMatchObject({ ok: true, answered_at: "2026-12-24T08:18:00.001Z" });
+    expect(done.ok && done.refusal_ids).toHaveLength(3);
+    expect(await t.closed()).toBe(false);
+    const late = await setup({ status: 200, page: LOGIN });
+    await late.note("2026-12-24T08:40:00.000Z", 200, "outside", null);
+    expect(await late.fix()).toMatchObject({ ok: false });
+  });
+
+  it("the same page with a 403 is the site's own no", async () => {
+    const t = await setup({ status: 200, page: LOGIN });
+    await t.note("2026-12-24T08:20:00.000Z", 403);
+    expect(t.rows()).toHaveLength(2);
+    expect(await t.fix()).toMatchObject({ ok: false });
   });
 
   it("leaves a real refusal soon after standing", async () => {

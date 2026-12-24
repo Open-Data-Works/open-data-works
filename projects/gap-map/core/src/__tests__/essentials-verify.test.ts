@@ -1380,7 +1380,9 @@ describe("vendor walls", () => {
     await expect(recordVerifications(db, broken, [report], "container")).rejects.toThrow("r2");
     expect(
       sqlite.prepare(`SELECT status, detail FROM flow_runs WHERE flow = 'site_refusal'`).all(),
-    ).toEqual([{ status: "refused", detail: '{"http_status":200}' }]);
+    ).toEqual([
+      { status: "refused", detail: expect.stringContaining('"http_status":200') as string },
+    ]);
   });
 
   it("keeps the page it called a block, named in the log and never as the evidence", async () => {
