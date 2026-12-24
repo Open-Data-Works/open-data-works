@@ -6,6 +6,7 @@
 import type { WastewaterBundle } from "./epa-wastewater.js";
 import type { GrantBundle } from "./federal-grants.js";
 import type { BridgeBundle } from "./nbi.js";
+import type { HudBundle } from "./hud-allocations.js";
 import type { LibraryBundle } from "./libraries.js";
 import type { TurnoutBundle } from "./voter-turnout.js";
 import { STATE_NAMES } from "./website-assess.js";
@@ -19,6 +20,8 @@ export interface BundledFiles {
   grants?: GrantBundle;
   turnout?: TurnoutBundle;
   libraries?: LibraryBundle;
+  /** A line on the Federal grants card, not a card of its own. */
+  hud?: HudBundle;
   /** Read from R2 (stored-files.ts): absent until its file is stored, and then nothing is shown. */
   wastewater?: WastewaterBundle;
 }
@@ -210,7 +213,7 @@ export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   employment: "From the Census survey of public employment, not the government's payroll records.",
   building_permits: "From the Census permits survey, not the government's own permit office.",
   bridges: "From the federal bridge inventory, not the government's own inspection reports.",
-  federal_grants: "From the federal spending database, not the government's own books.",
+  federal_grants: "From federal records of grants, not the government's own books.",
   drinking_water: "From the EPA's records, not the water system's own reports.",
   sewage_plants: "From the EPA's permit records, not the government's own reports.",
   opioid_payments:

@@ -7,6 +7,7 @@ import type {
   BundledFiles,
   FileCache,
   GrantBundle,
+  HudBundle,
   LibraryBundle,
   TurnoutBundle,
   StoredFilePin,
@@ -41,6 +42,7 @@ let bridges: Promise<BridgeBundle> | null = null;
 let grants: Promise<GrantBundle> | null = null;
 let turnout: Promise<TurnoutBundle> | null = null;
 let libraries: Promise<LibraryBundle> | null = null;
+let hud: Promise<HudBundle> | null = null; // scripts/load-hud.mjs
 const wastewater = storedFileReader(wastewaterPin, (reason, error) =>
   log.warn("stored file not shown", {
     r2_key: wastewaterPin.r2_key,
@@ -94,12 +96,14 @@ export async function bundledFiles(env: Pick<Env, "SOURCES" | "GAPMAP_DB">): Pro
     (m) => m.default as unknown as TurnoutBundle,
   );
   libraries ??= import("./data/libraries.json").then((m) => m.default as unknown as LibraryBundle);
+  hud ??= import("./data/hud-allocations.json").then((m) => m.default as unknown as HudBundle);
   const plants = await publicPlants(env);
   return {
     bridges: await bridges,
     grants: await grants,
     turnout: await turnout,
     libraries: await libraries,
+    hud: await hud,
     ...(plants ? { wastewater: plants } : {}),
   };
 }

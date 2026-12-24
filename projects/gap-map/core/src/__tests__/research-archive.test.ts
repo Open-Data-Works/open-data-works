@@ -24,6 +24,7 @@ import {
 import { EPA_SDWA_MAX_BYTES, EPA_SDWA_SOURCE } from "../epa-water.js";
 import { WASTEWATER_BUILT_SOURCE, WASTEWATER_SOURCE } from "../epa-wastewater.js";
 import { GRANTS_SOURCE } from "../federal-grants.js";
+import { HUD_SOURCE } from "../hud-allocations.js";
 import { LIBRARY_SOURCE } from "../libraries.js";
 import { TURNOUT_SOURCE } from "../voter-turnout.js";
 import { NBI_SOURCE } from "../nbi.js";
@@ -484,6 +485,7 @@ describe("bulk dataset sources (epa_sdwa)", () => {
       GRANTS_SOURCE,
       TURNOUT_SOURCE,
       LIBRARY_SOURCE,
+      HUD_SOURCE,
       WASTEWATER_SOURCE,
       WASTEWATER_BUILT_SOURCE,
     ]);

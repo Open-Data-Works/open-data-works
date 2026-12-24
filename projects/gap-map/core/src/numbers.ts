@@ -38,6 +38,7 @@ import {
   type NotGiven,
 } from "./voter-turnout.js";
 import { GRANTS_LABEL, GRANTS_PAGE_URL, grantFacts } from "./federal-grants.js";
+import { HUD_LABEL, HUD_PAGE_URL, hudFacts, type HudFacts } from "./hud-allocations.js";
 import { LIBRARY_LABEL, LIBRARY_PAGE_URL, libraryFacts, type LibraryAnswer } from "./libraries.js";
 import { NBI_LABEL, NBI_PAGE_URL, bridgeFacts, type BridgeFacts } from "./nbi.js";
 import { OPIOID_SETTLEMENTS, OPIOID_SOURCES, isOpioidSource } from "./opioid-payments.js";
@@ -713,6 +714,40 @@ const bridges: NumberDataset = {
 export const NO_GRANTS =
   "Not matched. We matched no direct federal grant of the year to this government. That does not mean it has none: a grant may be listed under a department or another name, or may have come through the state.";
 
+/** For a government that is not on HUD's list. The money can still reach it another way. */
+export const notOnHudList = (year: number): string =>
+  `HUD's list of community grants for fiscal year ${year} does not name this government. Places that are not on it may apply through their state or share their county's money, so this does not mean it gets none.`;
+
+/** HUD's money for the next year, as lines under the card's own numbers. Never added to them. */
+function hudLines(
+  hud: HudFacts,
+  year: number,
+  place: NumberPlace,
+): { details: NumberCard["details"]; cautions: string[] } {
+  const has = (id: string): boolean => hud.programs.some((p) => p.id === id);
+  return {
+    details: [
+      { label: `HUD community grants set aside for fiscal ${year}`, value: usd(hud.total) },
+      ...hud.programs.map((p) => ({
+        label: `HUD ${year}: ${p.title}${hud.consortium && p.id === "HOME" ? " (for a group it leads)" : ""}`,
+        value: usd(p.dollars),
+      })),
+    ],
+    cautions: [
+      `The HUD amounts are what HUD set aside by formula for federal fiscal year ${year} (${HUD_PAGE_URL}). They are not payments.`,
+      hud.consortium && has("HOME")
+        ? "The HOME amount is for a group of governments that share it, not for this one alone."
+        : null,
+      has("HOPWA")
+        ? "The money for housing people with AIDS usually covers the whole metro area."
+        : null,
+      place.gov_type === "county" && has("CDBG")
+        ? "A county's block grant can also cover smaller places that take part with it."
+        : null,
+    ].filter((x): x is string => x !== null),
+  };
+}
+
 const grants: NumberDataset = {
   id: "grants",
   section: "federal_grants",
@@ -725,10 +760,64 @@ const grants: NumberDataset = {
       card: null,
     });
     if (!file) return empty(GRANTS_LABEL, null, "We could not read our grants file.");
-    const source = `${GRANTS_LABEL}, fiscal year ${file.fiscal_year}`;
+    const hud = hudFacts(files.hud, place.id);
+    const lines = hud && hudLines(hud, files.hud!.fiscal_year, place);
+    const hudRow = {
+      hud_set_aside_usd: hud?.total ?? null,
+      hud_block_grant_usd: hud?.programs.find((p) => p.id === "CDBG")?.dollars ?? null,
+      hud_group_home_usd:
+        (hud?.consortium && hud.programs.find((p) => p.id === "HOME")?.dollars) || null,
+    };
+    const unlisted = files.hud && !hud ? notOnHudList(files.hud.fiscal_year) : null;
+    const source = files.hud
+      ? `${GRANTS_LABEL}, fiscal year ${file.fiscal_year}; HUD formula allocations, fiscal year ${files.hud.fiscal_year}`
+      : `${GRANTS_LABEL}, fiscal year ${file.fiscal_year}`;
     const date = day(file.fetched_at);
     const facts = grantFacts(file, place.id);
-    if (facts.status !== "total") return empty(source, date, NO_GRANTS);
+    if (facts.status !== "total") {
+      if (!hud || !lines)
+        return empty(source, date, [NO_GRANTS, unlisted].filter(Boolean).join(" "));
+      const year = files.hud!.fiscal_year;
+      const group = hudRow.hud_group_home_usd;
+      const whose =
+        group === null
+          ? ""
+          : group === hud.total
+            ? ", for a group of governments it leads"
+            : `, ${usd(group)} of it for a group of governments it leads`;
+      const cautions = [
+        ...lines.cautions,
+        `We matched no direct federal grant of fiscal year ${file.fiscal_year} to this government. That does not mean it had none: a grant may be listed under a department or another name.`,
+      ];
+      return {
+        section: section(
+          "federal_grants",
+          "Federal grants",
+          `${HUD_LABEL}, fiscal year ${year}`,
+          day(files.hud!.fetched_at),
+          [
+            {
+              awarded_usd: null,
+              grants: null,
+              largest_program: null,
+              largest_program_usd: null,
+              ...hudRow,
+            },
+          ],
+          "",
+          { note: cautions.join(" ") },
+        ),
+        card: {
+          basis: "federal_record",
+          headline: `${shortUsd(hud.total)} set aside by HUD for ${year}${group === hud.total ? ", for a group it leads" : ""}`,
+          period: `Oct ${year - 1} to Sep ${year}`,
+          source: { label: HUD_LABEL, url: HUD_PAGE_URL },
+          citation: `HUD set aside ${usd(hud.total)} in community grants by formula for ${place.name} for federal fiscal year ${year}${whose}. Source: ${HUD_LABEL}, ${HUD_PAGE_URL}`,
+          details: lines.details,
+          cautions,
+        },
+      };
+    }
     const { dollars, awards, top } = facts;
     const period = `Oct ${file.fiscal_year - 1} to Sep ${file.fiscal_year}`;
     const direct =
@@ -762,6 +851,16 @@ const grants: NumberDataset = {
       place.state === "DC"
         ? "The District is also treated as a state, so this includes grants a state would get."
         : null;
+    const cautions = [
+      why,
+      direct,
+      net,
+      cuts,
+      asState,
+      missing,
+      hud ? "The HUD amounts are for another year and are not part of the total above." : unlisted,
+      ...(lines?.cautions ?? []),
+    ].filter((x): x is string => x !== null);
     return {
       section: section(
         "federal_grants",
@@ -774,10 +873,11 @@ const grants: NumberDataset = {
             grants: awards,
             largest_program: top[0]?.title ?? null,
             largest_program_usd: top[0]?.dollars ?? null,
+            ...hudRow,
           },
         ],
         "",
-        { note: [why, direct, net, cuts, asState, missing].filter(Boolean).join(" ") },
+        { note: cautions.join(" ") },
       ),
       card: {
         basis: "federal_record",
@@ -789,8 +889,9 @@ const grants: NumberDataset = {
           { label: "Awarded, net of cuts", value: usd(dollars) },
           { label: "Grants with a change in the year", value: count(awards) },
           ...top.map((p) => ({ label: `Program: ${p.title}`, value: usd(p.dollars) })),
+          ...(lines?.details ?? []),
         ],
-        cautions: [why, direct, net, cuts, asState, missing].filter((x): x is string => x !== null),
+        cautions,
       },
     };
   },

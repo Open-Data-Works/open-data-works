@@ -485,6 +485,90 @@ describe("federal grants", () => {
     expect(section.rows[0]).toMatchObject({ awarded_usd: 4_212_345, grants: 7 });
   });
 
+  const withHud = (f: BundledFiles, dollars: number[], group: 0 | 1 = 0): BundledFiles => ({
+    ...f,
+    hud: {
+      source: "hud_cpd_formula",
+      source_url: "https://example.gov",
+      fiscal_year: 2026,
+      fetched_at: "2026-12-24T00:00:00Z",
+      sha256: "0",
+      governments: { [city.id]: [dollars, group] },
+    },
+  });
+
+  it("puts HUD's next-year money under the total, never in it", () => {
+    const f = withHud(files([4_212_345, 7, []]), [600_000, 300_000, 0, 50_000, 0, 0]);
+    const { card, section } = read(f);
+    expect(card!.headline).toBe("Awarded $4.2 million in direct federal grants");
+    expect(card!.details.slice(2)).toEqual([
+      { label: "HUD community grants set aside for fiscal 2026", value: "$950,000" },
+      { label: "HUD 2026: Community Development Block Grant", value: "$600,000" },
+      { label: "HUD 2026: HOME, for affordable housing", value: "$300,000" },
+      { label: "HUD 2026: Housing for people with AIDS", value: "$50,000" },
+    ]);
+    const cautions = card!.cautions.join(" ");
+    expect(cautions).toContain("another year and are not part of the total");
+    expect(cautions).toContain("whole metro area");
+    expect(cautions).not.toMatch(/group of governments|smaller places that take part/);
+    expect(section.rows[0]).toMatchObject({
+      awarded_usd: 4_212_345,
+      hud_set_aside_usd: 950_000,
+      hud_block_grant_usd: 600_000,
+    });
+    const county = read(withHud(f, [1, 2, 0, 0, 0, 0], 1), { ...city, gov_type: "county" }).card!;
+    expect(county.cautions.join(" ")).toMatch(/group of governments.*smaller places/);
+  });
+
+  it("shows HUD's money alone when no grant was matched, and says so", () => {
+    const f = withHud(files([1, 1, []]), [187_918, 0, 0, 0, 0, 0]);
+    f.grants!.governments = {};
+    const { card, section } = read(f);
+    expect(card).toMatchObject({
+      headline: "$187,918 set aside by HUD for 2026",
+      period: "Oct 2025 to Sep 2026",
+    });
+    expect(card!.cautions.at(-1)).toMatch(
+      /^We matched no direct federal grant of fiscal year 2025/,
+    );
+    expect(section.rows[0]).toMatchObject({ awarded_usd: null, hud_set_aside_usd: 187_918 });
+  });
+
+  it("marks a group's money in the headline, the citation, the line and the row", () => {
+    const f = withHud(files([1, 1, []]), [0, 681_137, 0, 0, 0, 0], 1);
+    f.grants!.governments = {};
+    const all = read(f);
+    expect(all.card!.headline).toBe("$681,137 set aside by HUD for 2026, for a group it leads");
+    expect(all.card!.citation).toContain("2026, for a group of governments it leads. Source");
+    expect(all.card!.details[1]!.label).toMatch(/HOME.*\(for a group it leads\)$/);
+    expect(all.section.rows[0]!.hud_group_home_usd).toBe(681_137);
+    const part = withHud(f, [50, 70, 0, 0, 0, 0], 1);
+    expect(read(part).card!.headline).toBe("$120 set aside by HUD for 2026");
+    expect(read(part).card!.citation).toContain("2026, $70 of it for a group of governments");
+    const own = read(withHud(f, [50, 70, 0, 0, 0, 0]));
+    expect(own.card!.citation).not.toContain("group");
+    expect(own.section.rows[0]!.hud_group_home_usd).toBeNull();
+  });
+
+  it("names both sources, and HUD's own year when a place is not on its list", () => {
+    const f = withHud(files([1, 1, []]), [1, 0, 0, 0, 0, 0]);
+    expect(read(f).section.source).toMatch(/USAspending.*2025; HUD.*2026/);
+    f.hud!.fiscal_year = 2027;
+    f.hud!.governments = {};
+    expect(read(f).card!.cautions.join(" ")).toContain("fiscal year 2027 does not name");
+  });
+
+  it("never says a place that is not on HUD's list gets nothing", () => {
+    const f = withHud(files([1, 1, []]), [1, 0, 0, 0, 0, 0]);
+    f.hud!.governments = {};
+    expect(read(f).card!.cautions.join(" ")).toMatch(
+      /through their state.*does not mean it gets none/,
+    );
+    f.grants!.governments = {};
+    expect(read(f).card).toBeNull();
+    expect(read(f).section.checked).toMatch(/^Not matched\. .*does not mean it gets none/);
+  });
+
   it("explains programs that add up to more than the total, and the District", () => {
     const { card } = read(files([58_691, 2, [["20.106", 700_000]]]));
     expect(card!.cautions.join(" ")).toMatch(/more than the total, because .* were cut/);
