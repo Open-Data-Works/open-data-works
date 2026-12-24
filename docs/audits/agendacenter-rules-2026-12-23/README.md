@@ -133,3 +133,26 @@ fetched again, still gave exactly the stored items.
 - The first draw of 100 items came from only 35 agendas, so it was replaced before anyone read it.
 
 `live-check.json` has the verdicts by id.
+
+## Two more layouts, tried and not published (2026-12-24)
+
+Two additions to `2026-12-24.5`, each checked blind on agendas it had newly accepted and nobody had opened:
+1,118 fresh PDFs (one per site, no site used for tuning) plus the never-opened ones already held. Two readers
+on different models, blind to each other; seed 20261224. `layouts-check.json` has the verdicts by id.
+Where the readers disagreed (one item, step 1), the stricter verdict counts. The agendas in the file are
+numbered for this check only.
+
+| Step                                                  | Newly read, of the fresh refusals | Items right            | Agendas missing no business |
+| ----------------------------------------------------- | --------------------------------- | ---------------------- | --------------------------- |
+| 1. `.6`: numbered agendas one small detail refused    | 20 of 705                         | 96 of 100 (90.2-98.4%) | 25 of 28 (72.8-96.3%)       |
+| 2. `.7`: entries printed without numbers, on top of 1 | 23 of 685                         | 95 of 100 (88.8-97.8%) | 35 of 36 (85.8-99.5%)       |
+
+Neither changed or lost an agenda `.5` reads among the 1,118. Neither version is in `AGENDA_PDF_CHECKED_PARSERS`.
+
+- **Step 1 failed** the 95% on agendas. Two of the three misses are a numbered heading with nothing under it
+  ("BUSINESS ITEMS"), which the reader drops in the published version too; the third is an entry numbered "i."
+  printed before item 1.
+- **Step 2 passed on the line only**, and it contains step 1. Its five wrong items come from two agendas: a
+  file link taken as the section, and "6A." left in the title. A third agenda, outside the item sample, has
+  blank "Motion", "2nd" and "Vote" lines read as items. In all, 12 of its 399 items are known to be wrong.
+- Together they read 43 of 705 (6%) of the agendas refused for layout or missing numbers.
