@@ -233,6 +233,14 @@ rejected as `meetings_county_page` (`countyMeetingsPage`, `core/src/other-govern
 page that lists the town's meetings names it and stays. Read once per location when it is verified;
 old confirmations need a requeue (`--reason county-meetings-page`).
 
+**The site owner's portal is not the town's (chief, 2026-12-24).** A town whose website is a page on the
+county's site also shows the county's menu. A vendor link there is rejected as `site_owner_portal`
+(`ownerPortal`, `core/src/essentials-owner-portal.ts`) when the portal is the county's (its address names
+the county, or it is the county's own confirmed portal) AND the county's stored homepage has the same
+link with the same words. A link the page makes for the town itself, and a state's service, stay. Older
+confirmations: `essentials-requeue.mjs --list-owner-portals --ids-out ids.txt` (reads only), look at the
+list, then `essentials-requeue.mjs ids.txt --reject --reason site-owner-portal`.
+
 **Wrong-government guard (budget and code).** A budget or code page that passes the content check
 but names another government of the state (a county's finance page or code credited to a town, the
 town's code given to the same-named village, a neighbour's vendor tenant; `core/src/other-government.ts`)

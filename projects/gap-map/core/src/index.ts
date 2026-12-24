@@ -512,6 +512,7 @@ export {
   redetectRejected,
 } from "./essentials-redetect.js";
 export { samePageKey } from "./essentials-link-evidence.js";
+export { ownerPortalLocations } from "./essentials-owner-portal.js";
 export type { RedetectProposal, RedetectResult, RedetectStatus } from "./essentials-redetect.js";
 export {
   MAX_BLOCKED_LIST,

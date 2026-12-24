@@ -8,6 +8,8 @@
 //       (one-time: confirm locations stuck unreadable behind a vendor wall, see checkPage; no fetch)
 //   node projects/gap-map/scripts/essentials-requeue.mjs --list-held [--out held.json]
 //       (read-only: locations the wrong-government guard held, GET /admin/essentials/held)
+//   node projects/gap-map/scripts/essentials-requeue.mjs --list-owner-portals [--ids-out ids.txt]
+//       (read-only: links on a town's page that are its county's own portal; then --reject the ids)
 //   node projects/gap-map/scripts/essentials-requeue.mjs IDS_FILE --reason <slug> --release
 //       (a person read each held page and found it the government's own: confirm it)
 //
@@ -36,6 +38,20 @@ if (args.includes("--list-held")) {
   if (out) writeFileSync(out, JSON.stringify(items, null, 1));
   else for (const i of items) process.stdout.write(`${JSON.stringify(i)}\n`);
   process.stderr.write(`${items.length} held\n`);
+  process.exit(0);
+}
+if (args.includes("--list-owner-portals")) {
+  const call = adminClient(args);
+  const found = [];
+  for (let after = ""; after !== null; ) {
+    const r = await call("GET", `/admin/essentials/owner-portals?after=${after}`);
+    found.push(...r.locations);
+    after = r.next;
+  }
+  const idsOut = option(args, "ids-out", undefined);
+  if (idsOut) writeFileSync(idsOut, found.map((l) => `${l.id}\n`).join(""));
+  for (const l of found) process.stdout.write(`${JSON.stringify(l)}\n`);
+  process.stderr.write(`${found.length} found\n`);
   process.exit(0);
 }
 const rejudgeWalled = args.includes("--rejudge-walled");
