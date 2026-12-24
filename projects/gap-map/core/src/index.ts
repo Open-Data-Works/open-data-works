@@ -968,6 +968,8 @@ export type {
 } from "./meetings-checks.js";
 
 export {
+  nextLinkRound,
+  nothingNew,
   LINK_RECHECK_AGE_DAYS,
   MAX_EXTRACTION_LINK_IDS,
   extractionLinks,
