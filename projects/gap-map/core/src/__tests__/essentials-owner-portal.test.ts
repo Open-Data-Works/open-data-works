@@ -14,6 +14,8 @@ async function seeded(
   opts: {
     menu?: string;
     body?: string;
+    front?: string;
+    subpage?: string;
     town?: string;
     owner?: string;
     townSite?: string;
@@ -57,7 +59,12 @@ async function seeded(
     {
       key: `${TOWN_PREFIX}0.html`,
       url: opts.townSite ?? TOWN_PAGE,
-      body: `<nav>${menu}</nav>${opts.body ?? ""}`,
+      body: opts.front ?? `<nav>${menu}</nav>${opts.body ?? ""}`,
+    },
+    {
+      key: `${TOWN_PREFIX}1.html`,
+      url: `${opts.townSite ?? TOWN_PAGE}/meetings`,
+      body: `<nav>${menu}</nav>${opts.subpage ?? ""}`,
     },
   ];
   const bucket = {
@@ -179,6 +186,26 @@ describe("ownerPortal", () => {
     const s = await seeded({ body: `<p><a href="${PORTAL}">Town of Union minutes</a></p>` });
     s.add();
     expect(await ids(s)).toEqual([]);
+  });
+
+  it("keeps one that another page of the town links in its own words, or that is not in its menu", async () => {
+    const own = await seeded({ subpage: `<a href="${PORTAL}">Town of Union minutes</a>` });
+    own.add();
+    expect(await ids(own)).toEqual([]);
+    const noMenu = await seeded({ front: "<h1>Union</h1>" });
+    noMenu.add();
+    expect(await ids(noMenu)).toEqual([]);
+  });
+
+  it("knows the county's own host when it looks like a state's", async () => {
+    const home = "https://www.adamscounty.in.gov/";
+    const url = `${home}AgendaCenter`;
+    const s = await seeded({
+      ...{ ownerSite: home, townSite: `${home}281/Town-of-Union` },
+      menu: `<a href="${url}">Agendas &amp; Minutes</a>`,
+    });
+    const id = s.add({ url });
+    expect(await ids(s)).toEqual([id]);
   });
 
   it("finds the menu's words behind an earlier link to the same address", async () => {

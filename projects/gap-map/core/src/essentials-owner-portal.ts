@@ -5,8 +5,8 @@
  *
  * Narrow on purpose. All of it must hold: the portal is the site owner's (its address names the owner,
  * or it is the owner's own confirmed portal), and the owner's homepage has the same link with the
- * same words, so it belongs to the site's template, and the town's stored page has it in no other
- * words, and the address does not name the town. A link the page makes for the town itself stays
+ * same words, so it belongs to the site's template, and the town's stored pages have it in no
+ * other words, and the address does not name the town. A link the page makes for the town itself stays
  * (Darwin MN: "submitted minutes are found HERE", on the county's AgendaCenter), and so do a state's
  * services. Reads stored pages only.
  * @module
@@ -65,7 +65,8 @@ export async function ownerPortal(
   const host = siteHostOf(loc.website_url);
   if (host === null || isFrontPage(loc.website_url)) return null;
   const portalHost = siteHostOf(loc.url);
-  if (portalHost === null || STATE_HOST_RE.test(portalHost)) return null;
+  // A county's own host may look like a state's (adamscounty.in.gov).
+  if (portalHost === null || (portalHost !== host && STATE_HOST_RE.test(portalHost))) return null;
   const { results: owners } = await db
     .prepare(
       `SELECT g.id, g.name, g.gov_type AS govType, w.website_url, w.candidate_id,
@@ -112,7 +113,7 @@ export async function ownerPortal(
   if (menu === null) return null;
   const said = new Set(wordsOn(menu));
   if (!said.has(words(loc.label ?? ""))) return null;
-  // The town's page may link the same address itself, in its own words ("Town of Union minutes").
+  // The town's pages may link the same address itself, in its own words ("Town of Union minutes").
   const crawl = await db
     .prepare(
       `SELECT evidence_r2_prefix AS prefix FROM essential_crawls
@@ -121,8 +122,20 @@ export async function ownerPortal(
     )
     .bind(loc.government_id, loc.website_candidate_id)
     .first<{ prefix: string }>();
-  const own = crawl && (await storedPageAt(bucket, crawl.prefix, loc.website_url));
-  if (!own || wordsOn(own).some((w) => w !== "" && !said.has(w))) return null;
+  if (!crawl) return null;
+  const front = samePageKey(loc.website_url);
+  const folder = `${front.replace(/\/(index|default|home)\.[a-z]+$|\.[a-z]{3,5}$/, "")}/`;
+  let inMenu = false;
+  for await (const page of storedPages(bucket, crawl.prefix)) {
+    const at = [samePageKey(page.url), samePageKey(page.finalUrl)];
+    const isFront = at.includes(front);
+    if (!isFront && !at.some((a) => a.startsWith(folder))) continue;
+    const linked = wordsOn(page);
+    if (linked.some((w) => w !== "" && !said.has(w))) return null;
+    // Not on the town's front page: then it is no menu there, and a page of the town's own links it.
+    if (isFront) inMenu = linked.includes(words(loc.label ?? ""));
+  }
+  if (!inMenu) return null;
   return { owner_id: owner.id, key: menu.key };
 }
 
