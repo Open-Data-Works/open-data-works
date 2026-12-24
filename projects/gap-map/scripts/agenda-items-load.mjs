@@ -377,8 +377,7 @@ async function withoutRefusingSites(rows) {
   if (own.length === 0 || !hasAdmin(args)) return rows;
   const urls = (m) => [m.tenant, m.agendaUrl].filter(Boolean);
   siteRefuses = await refusingSites(args, {
-    governmentIds: own.map((m) => m.governmentId).filter(Boolean),
-    urls: own.flatMap(urls),
+    items: own.map((m) => ({ governmentId: m.governmentId, urls: urls(m) })),
   });
   const closed = new Set(own.filter((m) => urls(m).some(siteRefuses)));
   if (closed.size > 0)

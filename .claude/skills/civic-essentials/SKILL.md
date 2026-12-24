@@ -756,7 +756,7 @@ document text; local-government copyright varies by state.
    read whole (one that gives no answer at all is asked daily). One on Legistar,
    CivicClerk or eScribe that never loaded,
    failed on two days and was refused the last time (401, 403, 400, 404, 410) is held: asked every 90 days (`REFUSED_RETRY_DAYS`)
-   and counted apart in the report; it comes back by itself once it loads. The last line is the report; `PROBLEM` (exit 1) says why
+   and counted apart in the report; it comes back by itself once it loads. The last line is the report; it names how many AgendaCenter sources were not asked because the town's own site refused another reader of ours (`core/src/site-refusals.ts`; they keep their meetings and stay due); `PROBLEM` (exit 1) says why
    someone has to look. Exit 3: another long run is on (**Run marker** below), or one wrote in the last 5 minutes. A stopped run is resumed by
    running it again. `--count` says what is due and asks no platform; `--sweep-dry-run FILE` marks
    nothing: repeat it with the same FILE until nothing is left, then `meetings-load.mjs --apply-sweeps
@@ -1273,7 +1273,7 @@ Workers AI in the api (`POST /admin/ai-read/agenda-items`); every item is copied
 (dropped otherwise) and carries page, lines and an evidence band. Dry runs need the admin key and
 also write `<meeting>.ai.json` and `<meeting>.lines.json` (the hand check's input). Loading needs the
 chief's go-ahead and a hand check per the rule.
-Before its first request the loader asks which AgendaCenter sites refused any reader of ours
+Before its first request the loader (`meetings-load.mjs` too) asks which AgendaCenter sites refused any reader of ours
 (`lib/refusing-sites.mjs`) and leaves them out: it says how many, records nothing, and their meetings
 stay due. When the look-up fails it asks no site.
 

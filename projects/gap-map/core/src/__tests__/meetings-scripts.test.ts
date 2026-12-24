@@ -767,11 +767,17 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
   let port = 0;
   let busy = false;
   let due: Record<string, unknown>[] = [];
+  /** The sites POST /admin/sites/refusing names; null: it fails. */
+  let closed: string[] | null = [];
+  /** Look-ups that fail with a 502 before one is answered. */
+  let hiccups = 0;
+  const lookedUp: unknown[] = [];
   const posted: { path: string; body: Record<string, unknown> }[] = [];
   const preload = join(TREE, "fake-reload.mjs");
   const log = join(TREE, "reload.log");
   const source = (id: number, tenant: string, more: Record<string, unknown> = {}) => ({
     id,
+    governmentId: `g${id}`,
     platform: "civicclerk",
     tenant,
     lastComplete: "2026-12-10",
@@ -799,6 +805,7 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
          const to = { "into.example": "https://webapi.legistar.com/v1/shut/events", "webapi.legistar.com": "https://elsewhere.example/x" }[u.hostname];
          if (to && process.env.FAKE_REFUSING === "elsewhere" && u.pathname !== "/robots.txt") return Response.redirect(to, 302);
          if (u.hostname.startsWith("private") && u.pathname === "/robots.txt") return new Response("no", { status: 403 });
+         if (u.hostname === "moved.example") return Response.redirect("https://shut.example/robots.txt", 302);
          if (u.pathname === "/robots.txt") return new Response("", { status: 404 });
          const city = oneHost ? u.pathname.split("/")[2] : u.hostname.split(".")[0];
          if (oneHost && !process.env.FAKE_REFUSING.split(",").includes(city)) return Response.json([]);
@@ -826,8 +833,22 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
           if (path.includes("/busy"))
             return { busy, last: busy ? { ranAt: "2026-12-22T19:17:00.000Z" } : null, minutes: 5 };
           if (path.includes("/late")) return { sources: 9, late: 4 };
+          if (path.startsWith("/admin/meetings/sources?")) {
+            const q = new URL(path, "http://x").searchParams;
+            const [from, size] = [Number(q.get("offset")), Number(q.get("limit"))];
+            const items = due.slice(from, from + size);
+            return { items, next_offset: items.length === size ? from + size : null };
+          }
           if (path.includes("/due")) return { items: due, next_after_id: null };
-          if (path === "/admin/sites/refusing") return { sites: [] };
+          if (path === "/admin/sites/refusing") {
+            lookedUp.push((JSON.parse(text) as { government_ids: unknown }).government_ids);
+            if (closed === null) res.statusCode = 400;
+            if (hiccups-- > 0) {
+              res.statusCode = 502;
+              return { error: "x" };
+            }
+            return closed === null ? { error: "x" } : { sites: closed };
+          }
           posted.push({ path, body: JSON.parse(text) as Record<string, unknown> });
           return path.endsWith("/responses")
             ? {
@@ -850,6 +871,9 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
   beforeEach(() => {
     busy = false;
     due = [];
+    closed = [];
+    hiccups = 0;
+    lookedUp.length = 0;
     posted.length = 0;
     writeFileSync(log, "");
   });
@@ -925,6 +949,113 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
     expect(last(r.stdout)).toMatch(
       /^PROBLEM \(1 listings longer than a load reads\).* 0 read whole/,
     );
+  });
+
+  describe("an AgendaCenter whose site refused another reader of ours", () => {
+    const own = (id: number, host: string, more: Record<string, unknown> = {}) =>
+      source(id, `https://${host}`, { platform: "agendacenter", ...more });
+    const asked = () => readFileSync(log, "utf8");
+
+    it("is not asked, keeps its record, and is counted in the report without a PROBLEM", async () => {
+      closed = ["shut.example", "elsewhere.example"];
+      due = [
+        own(1, "www.shut.example", { lastComplete: "2026-11-01" }),
+        own(2, "open.example"),
+        source(3, "city"),
+      ];
+      const r = await reload();
+      expect(lookedUp).toEqual([["g1", "g2"]]);
+      expect(asked()).not.toContain("shut.example");
+      expect(asked()).toContain("https://open.example/AgendaCenter");
+      expect(asked()).toContain("city.api.civicclerk.com");
+      expect(posted.map((p) => p.body.meeting_source_id)).not.toContain(1);
+      expect(last(r.stdout), r.stderr).toMatch(/^Meetings reload \S+: 2 due, 2 read whole, 0 left/);
+      expect(last(r.stdout)).toContain(
+        "not asked, the town's own site refused another of our readers: 1 |",
+      );
+      expect(r.code).toBe(0);
+    });
+
+    it("a closed site its robots.txt leads to is not asked either, and nothing is recorded", async () => {
+      closed = ["shut.example"];
+      due = [own(1, "moved.example")];
+      const r = await reload();
+      expect(asked().trim()).toBe("https://moved.example/robots.txt");
+      expect(posted).toEqual([]);
+      expect(last(r.stdout)).toContain("0 due, 0 read whole, 0 left");
+      expect(last(r.stdout)).toContain("another of our readers: 1 |");
+      expect(r.code).toBe(0);
+    });
+
+    it("no site is asked when the look-up fails, and the report says PROBLEM", async () => {
+      closed = null;
+      due = [own(1, "open.example"), source(2, "city")];
+      const r = await reload();
+      expect(asked()).toBe("");
+      expect(last(r.stdout)).toMatch(/^PROBLEM/);
+      expect(r.code).toBe(1);
+    });
+
+    it("a passing fault of our api does not end the run", async () => {
+      hiccups = 1;
+      due = [source(1, "city"), own(2, "open.example")];
+      const r = await reload();
+      expect(lookedUp).toHaveLength(2);
+      expect(last(r.stdout), r.stderr).toMatch(/^Meetings reload \S+: 2 due, 2 read whole/);
+    });
+
+    it("no site is asked when an older api does not say whose the sources are", async () => {
+      due = [own(1, "open.example", { governmentId: undefined })];
+      const r = await reload();
+      expect(asked()).toBe("");
+      expect(last(r.stdout)).toMatch(/^PROBLEM/);
+    });
+
+    it("--limit counts the sources that may be asked", async () => {
+      closed = ["shut1.example", "shut2.example"];
+      due = ["shut1", "shut2", "open1", "open2"].map((h, i) => own(i + 1, `${h}.example`));
+      const loader = [join(SCRIPTS, "meetings-load.mjs"), "--platform", "agendacenter"];
+      const r = await runNode([...loader, "--limit", "1"], TREE, {
+        NODE_OPTIONS: `--import ${preload}`,
+        ADMIN_SECRET: "x",
+        GAPMAP_API_URL: `http://127.0.0.1:${port}`,
+        FAKE_LOG: log,
+        FAKE_REFUSING: "",
+      });
+      expect(r.stdout, r.stderr).toContain("2 AgendaCenter sources not asked");
+      expect(asked()).toContain("https://open1.example/AgendaCenter");
+      expect(asked()).not.toMatch(/shut|open2/);
+    });
+
+    it("the vendors' platforms go by their own rule: no look-up", async () => {
+      closed = ["city.api.civicclerk.com"];
+      due = [source(1, "city")];
+      const r = await reload();
+      expect(lookedUp).toEqual([]);
+      expect(last(r.stdout), r.stderr).toContain("1 due, 1 read whole, 0 left");
+      expect(last(r.stdout)).not.toContain("another of our readers");
+    });
+
+    it("is left out of a load from a file too, by the government its line names", async () => {
+      closed = ["shut.example"];
+      const file = join(TREE, "own-sources.tsv");
+      writeFileSync(
+        file,
+        "1\tagendacenter\thttps://shut.example\tg1\n2\tagendacenter\thttps://open.example\n",
+      );
+      const r = await runNode([join(SCRIPTS, "meetings-load.mjs"), "--sources", file], TREE, {
+        NODE_OPTIONS: `--import ${preload}`,
+        ADMIN_SECRET: "x",
+        GAPMAP_API_URL: `http://127.0.0.1:${port}`,
+        FAKE_LOG: log,
+        FAKE_REFUSING: "",
+      });
+      expect(lookedUp).toEqual([["g1"]]);
+      expect(asked()).not.toContain("shut.example");
+      expect(asked()).toContain("https://open.example/AgendaCenter");
+      expect(r.stdout, r.stderr).toContain("1 AgendaCenter sources not asked");
+      expect(r.stderr).toContain("1 AgendaCenter lines without a government id");
+    });
   });
 
   describe("other readers", () => {

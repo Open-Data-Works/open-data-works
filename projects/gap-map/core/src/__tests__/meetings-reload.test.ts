@@ -307,6 +307,14 @@ describe("reloadReport", () => {
     expect(r.problem).toBe(false);
   });
 
+  it("counts the towns whose own site refused another reader of ours, as no problem", () => {
+    const r = report({ ...ok, closedSites: 119 });
+    expect(r.line).toContain(
+      "no answer 2 | not asked, the town's own site refused another of our readers: 119 | not read",
+    );
+    expect(r.problem).toBe(false);
+  });
+
   it("says PROBLEM and why", () => {
     for (const [over, why] of [
       [{ refusedBy: ["legistar"] }, "legistar refused us; stopped asking"],

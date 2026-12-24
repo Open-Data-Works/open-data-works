@@ -108,6 +108,15 @@ export function addUnreadTally(
   return out;
 }
 
+/** One source, as a `--sources` file lists it. */
+export interface ListedSource {
+  id: number;
+  platform: string;
+  tenant: string;
+  /** Whose it is: with it the loader knows all its site ever answered us (site-refusals.ts). */
+  governmentId?: string;
+}
+
 /**
  * The sources no load has read yet, from pages of GET /admin/meetings/sources (least recently
  * fetched first, so never-fetched ones lead). `more` is true while every row of the pages so far
@@ -116,24 +125,30 @@ export function addUnreadTally(
 export function unreadSources(
   rows: readonly {
     id: number;
+    government_id: string;
     platform: string;
     tenant: string;
     status: string;
     last_fetched_at: string | null;
   }[],
-): { sources: { id: number; platform: string; tenant: string }[]; more: boolean } {
-  const sources: { id: number; platform: string; tenant: string }[] = [];
+): { sources: ListedSource[]; more: boolean } {
+  const sources: ListedSource[] = [];
   for (const r of rows) {
     if (r.last_fetched_at !== null) return { sources, more: false };
     if (r.status === "shared") continue; // never loaded (meetings.ts); the route leaves them out
-    sources.push({ id: r.id, platform: r.platform, tenant: r.tenant });
+    sources.push({
+      ...{ id: r.id, platform: r.platform, tenant: r.tenant },
+      governmentId: r.government_id,
+    });
   }
   return { sources, more: rows.length > 0 };
 }
 
 /** One line per source, as meetings-load.mjs --sources reads it. */
-export function sourcesTsv(sources: readonly { id: number; platform: string; tenant: string }[]) {
-  return sources.map((s) => `${s.id}\t${s.platform}\t${s.tenant}\n`).join("");
+export function sourcesTsv(sources: readonly ListedSource[]) {
+  return sources
+    .map((s) => [s.id, s.platform, s.tenant, s.governmentId].filter(Boolean).join("\t") + "\n")
+    .join("");
 }
 
 /**
@@ -145,16 +160,16 @@ export function sourcesTsv(sources: readonly { id: number; platform: string; ten
 export function parseSourcesTsv(
   text: string,
   opts: { platform?: string; limit?: number } = {},
-): { id: number; platform: MeetingPlatform; tenant: string }[] {
+): (ListedSource & { platform: MeetingPlatform })[] {
   const sources = text
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith("#"))
     .map((l) => {
-      const [id, p, tenant] = l.split("\t");
+      const [id, p, tenant, governmentId] = l.split("\t");
       if (!/^\d+$/.test(id ?? "") || !isMeetingPlatform(p) || !tenant)
         throw new Error(`bad sources line: ${l}`);
-      return { id: Number(id), platform: p, tenant };
+      return { id: Number(id), platform: p, tenant, ...(governmentId ? { governmentId } : {}) };
     })
     .filter((s) => opts.platform === undefined || s.platform === opts.platform);
   return opts.limit === undefined ? sources : sources.slice(0, opts.limit);

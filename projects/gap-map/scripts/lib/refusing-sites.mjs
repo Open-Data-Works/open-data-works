@@ -26,15 +26,26 @@ export async function dryRunWrote() {
 /** Before a process.exit, which would cut off a refusal still being written down. */
 export const refusalsRecorded = () => Promise.all(sending);
 
+const idsOf = (items) => items.map((it) => it.governmentId).filter(Boolean);
 const isLocal = (url) => /^(localhost$|127\.)/.test(siteHostOf(url) ?? "");
 
 /**
  * A function of an address or host: may we not ask it? `governmentIds` are those the addresses belong
- * to; without them only the refusals on record for some government's website are known. Needs our api:
+ * to; without them only the refusals on record for some government's website are known. For more
+ * governments than one request answers for give `items` instead, each government with its addresses: a
+ * site that answered us since it refused is open only in the request that names its government, so one
+ * that any request called closed is asked about again by its own governments. `retry(label, fn)` makes
+ * each request (lib/retry.mjs withRetry); without it a failed one ends the run. Needs our api:
  * without it nothing but `urls` on this machine may be asked, and the run ends. From then on every
  * site that refuses this run is closed for the rest of it, and written down for every reader.
  */
-export async function refusingSites(args, { governmentIds = [], urls = null } = {}) {
+export async function refusingSites(
+  args,
+  { items = null, retry = (_, fn) => fn(), ...given } = {},
+) {
+  const { governmentIds = [], urls = null } = items
+    ? { governmentIds: idsOf(items), urls: items.flatMap((i) => i.urls) }
+    : given;
   if (urls?.every(isLocal)) return () => false;
   if (!hasAdmin(args)) {
     process.stderr.write(
@@ -44,15 +55,35 @@ export async function refusingSites(args, { governmentIds = [], urls = null } = 
     process.exit(2);
   }
   const call = adminClient(args);
-  const ids = [...new Set(governmentIds.map(String))];
-  const sites = new Set();
-  let i = 0;
-  do {
-    const government_ids = ids.slice(i, i + MAX_REFUSING_GOVERNMENTS);
-    const got = await call("POST", "/admin/sites/refusing", { government_ids });
-    for (const s of got.sites) sites.add(s);
-    i += MAX_REFUSING_GOVERNMENTS;
-  } while (i < ids.length);
+  const closedFor = async (governments) => {
+    const ids = [...new Set(governments.map(String))];
+    const closed = new Set();
+    let i = 0;
+    do {
+      const government_ids = ids.slice(i, i + MAX_REFUSING_GOVERNMENTS);
+      const got = await retry("which sites refused us", () =>
+        call("POST", "/admin/sites/refusing", { government_ids }),
+      );
+      for (const s of got.sites) closed.add(s);
+      i += MAX_REFUSING_GOVERNMENTS;
+    } while (i < ids.length);
+    return { closed, requests: Math.ceil(i / MAX_REFUSING_GOVERNMENTS) };
+  };
+  const { closed: sites, requests } = await closedFor(governmentIds);
+  if (items && requests > 1) {
+    const isClosed = (url) => sites.has(siteHostOf(url));
+    const doubtful = items.filter((it) => it.governmentId && it.urls.some(isClosed));
+    if (doubtful.length > 0) {
+      // Only a refusal on record for the host, which every request knows of, can be out of date here.
+      // A site closed only by some government's own log stays closed. (Not seen: a refusal of a host
+      // on record that is also, and later, in the log of a government we have at another address;
+      // every refusal since 2026-12-24 is noted for its host.)
+      const { closed: onRecord } = await closedFor([]);
+      const { closed } = await closedFor(idsOf(doubtful));
+      for (const site of new Set(doubtful.flatMap((it) => it.urls.map(siteHostOf))))
+        if (onRecord.has(site) && !closed.has(site)) sites.delete(site);
+    }
+  }
   whenRefused((url, { status, body, wafAction }) => {
     const site = siteHostOf(url);
     // On that host each client answers for itself (lib/platform-refusal.mjs clientRefusals).
@@ -87,7 +118,9 @@ export async function refusingSites(args, { governmentIds = [], urls = null } = 
  */
 export async function withoutRefusing(args, items, { id, urls }) {
   const asked = items.map((item) => urls(item).filter(Boolean));
-  const refuses = await refusingSites(args, { governmentIds: items.map(id), urls: asked.flat() });
+  const refuses = await refusingSites(args, {
+    items: items.map((item, i) => ({ governmentId: id(item), urls: asked[i] })),
+  });
   leaveAlone(refuses);
   const open = items.filter((_, i) => !asked[i].some(refuses));
   if (open.length < items.length)
