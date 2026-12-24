@@ -787,6 +787,22 @@ describe("assessHomepage — unreachable and inconclusive", () => {
     ).toEqual(["blocked:challenge_page"]);
   });
 
+  it("a small homepage that only loads Google's reCAPTCHA script is the site; one not its own is no worse", () => {
+    const loader = `<script src="https://www.google.com/recaptcha/api.js" async defer></script>`;
+    const small = official("Sycamore, IL | Official Website", loader);
+    expect(small.length).toBeLessThan(10_000);
+    expect(assessHomepage(sycamore, page(small)).verdict).toBe("accepted");
+    const widget = official(
+      "Sycamore, IL | Official Website",
+      `${loader}<div class="g-recaptcha"></div>`,
+    );
+    expect(assessHomepage(sycamore, page(widget)).reasons).toEqual(["blocked:challenge_page"]);
+    const shell = `<title>Home</title>${loader}`;
+    expect(
+      assessHomepage(sycamore, page(shell, { finalUrl: "https://example-town.org/" })).reasons,
+    ).toEqual(["blocked:challenge_page"]);
+  });
+
   it("Cloudflare's page for a host that no longer resolves is unreachable, not a challenge", () => {
     const dead = (title: string, status: number) =>
       assessHomepage(
