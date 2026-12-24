@@ -252,6 +252,8 @@ export interface VerifySummary {
   outOfTime: number;
   /** Not asked: the site's last answer to one of our readers was a refusal (site-refusals.ts). */
   notAsked: number;
+  /** Their candidate ids, when there are any. */
+  notAskedIds?: number[];
 }
 
 interface ClaimedCandidate {
@@ -2340,8 +2342,10 @@ async function writeResults(
         summary.blockedByRobots++;
         reasons.push(`${ROBOTS_NO}${page.robots.reason}`);
         stmts.push(robotsBlockedRow(db, c, r.via, page.robots, doneIso));
-      } else if (page.notAsked) summary.notAsked++;
-      else summary.outOfTime++;
+      } else if (page.notAsked) {
+        summary.notAsked++;
+        (summary.notAskedIds ??= []).push(c.id);
+      } else summary.outOfTime++;
       const undecided = page.robots
         ? { verdict: a.verdict, verified_at: doneIso, reasons: JSON.stringify(a.reasons) }
         : { verdict: "pending", verified_at: null, reasons: c.reasons };

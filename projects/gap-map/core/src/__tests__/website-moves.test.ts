@@ -181,6 +181,10 @@ describe("reacting to a forwarded page", () => {
 
   it("asks again next hour when the verifier did not get to it", async () => {
     const t = await town(MOVED_WEB);
+    // An earlier check's mark says nothing about this run.
+    t.sqlite.exec(
+      `UPDATE website_candidates SET reasons = '["retry_after:2027-01-05T00:00:00.000Z"]'`,
+    );
     t.forwarded();
     const busy = { ...t.verify, serverOf: () => Promise.resolve("s1"), busyServer: () => true };
     for (let hour = 0; hour < 5; hour++)

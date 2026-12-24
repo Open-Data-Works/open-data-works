@@ -34,7 +34,7 @@ import {
   isVendorHost,
   movedHosts,
 } from "./website-move-log.js";
-import { RETRY_AFTER, WEBSITE_VERIFY_FLOW, verifyWebsiteCandidates } from "./website-verify.js";
+import { WEBSITE_VERIFY_FLOW, verifyWebsiteCandidates } from "./website-verify.js";
 import type { VerifyOptions, VerifySummary } from "./website-verify.js";
 
 /** Governments per run, for each of the re-checks and the moves followed. */
@@ -193,24 +193,9 @@ export async function recheckForwarded(
       )
       .bind(b.governmentId, b.startedId, b.candidateId)
       .first();
-    // Forwarded to a site that refused us: no row, only the day it may be asked again. Asking the
-    // old address every hour until then would tell us nothing.
-    const later = judged
-      ? null
-      : await db
-          .prepare(
-            `SELECT 1 AS n FROM website_candidates, json_each(reasons)
-             WHERE website_candidates.id = ? AND substr(json_each.value, 1, ?) = ?
-               AND substr(json_each.value, ?) > ?`,
-          )
-          .bind(
-            b.candidateId,
-            RETRY_AFTER.length,
-            RETRY_AFTER,
-            RETRY_AFTER.length + 1,
-            at.toISOString(),
-          )
-          .first();
+    // Forwarded to a site that refused us: no row. Asking the old address every hour until that site
+    // may be asked again would tell us nothing.
+    const later = verify?.notAskedIds?.includes(b.candidateId) ?? false;
     const status = judged ? "rechecked" : later ? "refused" : "postponed";
     await log(b.governmentId, status, { website_candidate_id: b.candidateId });
     if (status === "rechecked") rechecked++;
