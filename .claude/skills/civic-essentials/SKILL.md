@@ -1356,6 +1356,23 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    touches Legistar roll calls (CivicClerk votes come in the same answer and are re-written from
    it). Never run it while a full (non-`--pending`) Legistar loader run is going:
    a read landing between its select and its write would be overwritten by the older answer.
+   **CivicClerk verdicts over a reshape** (`core/src/agenda-verdict-carry.ts`): a changed meeting
+   keeps its cross-check verdict only when it was current, names the raw answer the reshape reads
+   (`treeSnapshotId`), and every live item has the same number, title and own heading. It is recorded
+   as a new `agenda_crosscheck` row, method `carried`, with `carriedFrom` (the original check's id and
+   date). It is not a new check: date a verdict with `verdictCheckedAtSql`, never `ran_at`.
+   Any other changed meeting becomes `not_checked`: run the cross-check after the reshape. The totals
+   print `verdicts` by fate and `droppedByReason` (`DROP_REASONS`; the gate file has each dropped
+   row's reason and title).
+   **Busy database:** `--apply` pauses 2 s after each page that wrote (`--pause-ms`). When D1 is
+   overloaded, a run waits a minute, and stops at the third time. Go on with `--after-id`
+   (`--apply`) or `--resume PARTIAL_GATE --gate NEW_FILE` (dry run; the gate file is saved every 10
+   pages). A carry is recorded before the items are written, so a write that fails part-way finds it
+   again when the page is repeated.
+   **Known misreads of the vote rule** (`approvedByVote`; blind read of 120 rows on 2026-12-24, 117
+   right): `passed` can be wrong when (1) the motion is recorded on the wrong row, e.g. minutes that
+   carry another item's motion, or a roll call saved as a vote to "approve"; (2) a bare "Approved"
+   may have approved what the item's text recommends, such as a continuance.
 
    **Daily re-read** (outcomes and roll calls arrive with the minutes): one command, nothing to
    judge. `ADMIN_SECRET=proxy-injected GAPMAP_API_URL=... node projects/gap-map/scripts/agenda-reread.mjs`
