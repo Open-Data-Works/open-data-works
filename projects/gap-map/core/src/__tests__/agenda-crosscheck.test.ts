@@ -491,12 +491,20 @@ describe("crosscheckAgenda v2: printing styles (matcher-v2)", () => {
       ["E", "F"],
     );
     expect(ok.verdict).toBe("match");
-    // An outer name before the section's own (withOuterHeadings): the PDF line prints its own.
-    const joined = (section: string) =>
-      check([{ itemNumber: "E.1", title: "Consideration of the Minutes", section }], lines, ["E"])
-        .missing;
-    expect(joined("REGULAR AGENDA: COUNTY CLERK - TERI STEPHENSON")).toEqual([]);
-    expect(joined("COUNTY CLERK - TERI STEPHENSON: PLANNING")).toHaveLength(1);
+    // An outer name before the section's own (withOuterHeadings): the PDF line prints its own. Only
+    // the raw tree tells it from a colon the clerk typed.
+    const missed = (section: string, names: string[]) =>
+      crosscheckAgenda(
+        [{ itemNumber: "E.1", title: "Consideration of the Minutes", section }],
+        [pad, ...lines].join("\n"),
+        ["E"],
+        { rows: names.map((title) => ({ number: null, title })) },
+      ).missing.length;
+    const clerk = "COUNTY CLERK - TERI STEPHENSON";
+    expect(missed(`Regular Agenda: ${clerk}`, ["Regular Agenda:", clerk])).toBe(0);
+    expect(missed(`A: Regular Agenda: ${clerk}`, ["A", "Regular Agenda", clerk])).toBe(0);
+    expect(missed(`Regular Agenda: ${clerk}`, [`Regular Agenda: ${clerk}`])).toBe(1);
+    expect(missed(`${clerk}: PLANNING`, [clerk, "PLANNING"])).toBe(1);
     // Filed under the wrong section in the tree: the nearest heading above is not its section, and
     // nothing else names it.
     const wrong = check(

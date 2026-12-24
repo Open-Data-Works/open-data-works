@@ -8039,6 +8039,12 @@ describe("CivicClerk headings over rows of business", () => {
       expect(sections([{ ...paving, n: "a." }, inner])).toEqual(["NEW BUSINESS", "Public Works"]);
     });
 
+    it("never repeats a name that differs only in case or marks", () => {
+      const inner = { name: "Public Works", n: "1.", kids: [paving], more: section };
+      const outer = { name: "PUBLIC WORKS:", n: "a.", kids: [inner], more: section };
+      expect(sections([outer])).toEqual(["NEW BUSINESS: Public Works"]);
+    });
+
     it("keeps the inner name alone when the outer row is an item itself", () => {
       const outer = "Resolution 2026-24: placing a levy on the ballot";
       expect(sections([{ name: outer, n: "a.", kids: [paving] }])).toEqual(["NEW BUSINESS", outer]);

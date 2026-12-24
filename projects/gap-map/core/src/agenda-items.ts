@@ -2776,12 +2776,20 @@ function withOuterHeadings(
   headings: ReadonlyMap<ParsedAgendaItem, Heading | null>,
 ): ParsedAgendaItem[] {
   const ids = new Set(items.map((i) => i.vendorItemId));
-  const shown = new Set(items.flatMap((i) => [i.title, i.section]));
+  const fold = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+  const shown = new Set(items.flatMap((i) => [fold(i.title), fold(i.section ?? "")]));
   return items.map((item) => {
     let section = item.section;
+    const added = new Set<string>();
     for (let h = headings.get(item)?.outer; h && section !== null; h = h.outer) {
       const name = h.name.slice(0, MAX_TEXT);
-      if ((h.id !== null && ids.has(h.id)) || shown.has(name)) continue;
+      const key = fold(name);
+      if ((h.id !== null && ids.has(h.id)) || shown.has(key) || added.has(key)) continue;
+      added.add(key);
       section = `${name.replace(/[\s:]+$/, "")}: ${section}`;
     }
     return section === item.section ? item : { ...item, section };
@@ -2796,7 +2804,8 @@ function withOuterHeadings(
  * its place in the agenda (1, 2, 3 ...), so sorting by sequence gives the answer's own order. Where
  * the platform gives two rows of one heading the same sortOrder, that is the order it lists them in,
  * which their printed numbers can contradict (11 of those answers).
- */ function inAgendaOrder(items: ParsedAgendaItem[]): ParsedAgendaItem[] {
+ */
+function inAgendaOrder(items: ParsedAgendaItem[]): ParsedAgendaItem[] {
   const rises = items.every((it, i) => {
     const before = i === 0 ? -Infinity : (items[i - 1]?.sequence ?? null);
     return it.sequence !== null && before !== null && it.sequence > before;

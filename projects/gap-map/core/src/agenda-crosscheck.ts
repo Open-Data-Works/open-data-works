@@ -791,15 +791,30 @@ function previousNumber(n: string | null): string | null {
 /**
  * Whether a PDF line is the section's name, exactly (case and punctuation aside), or that name
  * after a time printed in front of it ("8:30 AM  COUNTY CLERK"). "PUBLIC HEARINGS CONTINUED FROM
- * OCTOBER" is not "Public Hearings". A section may hold an outer name before its own ("Liquor
- * Licenses: 1. Renewals", withOuterHeadings in agenda-items.ts): the PDF prints its own on the line.
+ * OCTOBER" is not "Public Hearings".
  */
 function isSectionLine(text: string, section: string): boolean {
+  const name = normalizeAgendaText(section);
   const line = normalizeAgendaText(text.replace(/^\s*\d{1,2}:\d{2}\s*(?:[ap]\.?m\.?)?/i, ""));
-  const parts = section.split(": ");
-  return (
-    line !== "" && parts.some((_, i) => normalizeAgendaText(parts.slice(i).join(": ")) === line)
-  );
+  return name !== "" && line === name;
+}
+
+/**
+ * The item's own heading, as the PDF prints it, from a section that may hold outer names before it
+ * ("Liquor Licenses: 1. Renewals", withOuterHeadings in agenda-items.ts). An outer name is taken off
+ * only where it is a row of the raw tree and the whole is not: "Presentations: Planning" typed as
+ * one name stays whole.
+ */
+function ownHeading(section: string, treeNames: ReadonlySet<string>): string {
+  let rest = section;
+  while (!treeNames.has(normalizeAgendaText(rest))) {
+    let cut = rest.indexOf(": ");
+    while (cut >= 0 && !treeNames.has(normalizeAgendaText(rest.slice(0, cut))))
+      cut = rest.indexOf(": ", cut + 1);
+    if (cut < 0) return section;
+    rest = rest.slice(cut + 2);
+  }
+  return rest;
 }
 
 /**
@@ -1220,6 +1235,7 @@ export function crosscheckAgenda(
     if (!hasPlatformToken(r.title)) continue;
     tokenTitles.set(tokenKey(r.number, stripPlatformTokens(r.title)), titleWords(r.title));
   }
+  const treeNames = new Set((tree?.rows ?? []).map((r) => normalizeAgendaText(r.title)));
   // Every number the tree and the items print, for a row with no sibling (printedUnnumbered).
   const allNumbers = [...treeNumbers, ...items.map((i) => i.itemNumber ?? "")]
     .filter(Boolean)
@@ -1263,7 +1279,7 @@ export function crosscheckAgenda(
         lines,
         parts,
         lead,
-        item.section ?? "",
+        ownHeading(item.section ?? "", treeNames),
         abbreviated,
         claimed,
         (label) => startsAnotherTitle(label, item, items),
