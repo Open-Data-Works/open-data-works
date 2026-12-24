@@ -63,6 +63,7 @@ describe("bundledFiles", () => {
       "electric",
       "property_tax",
       "pensions",
+      "census_pensions",
     ]);
     vi.resetModules();
     const other = new TextEncoder().encode(FILE.replace("npdes", "npdez")).buffer as ArrayBuffer;
@@ -75,6 +76,7 @@ describe("bundledFiles", () => {
       "electric",
       "property_tax",
       "pensions",
+      "census_pensions",
     ]);
   });
 
@@ -98,6 +100,7 @@ describe("bundledFiles", () => {
       "electric",
       "property_tax",
       "pensions",
+      "census_pensions",
     ]);
   });
 

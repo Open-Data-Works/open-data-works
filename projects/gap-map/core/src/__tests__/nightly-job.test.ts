@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { parquetReadObjects } from "hyparquet";
 import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { NIGHTLY_DATA_DICTIONARY } from "../nightly-dictionary.js";
+import { dataDictionary } from "../data-dictionary.js";
 import {
   NIGHTLY_FILE_NAMES,
   NIGHTLY_KEEP,
@@ -233,7 +233,7 @@ const T0 = new Date("2026-12-16T04:45:00Z");
 describe("the dictionary the job carries", () => {
   it("is exactly release/v1/DATA-DICTIONARY.md (regenerate: node projects/gap-map/scripts/release-v1-docs.mjs)", () => {
     const file = new URL("../../../../../release/v1/DATA-DICTIONARY.md", import.meta.url);
-    expect(NIGHTLY_DATA_DICTIONARY).toBe(readFileSync(file.pathname, "utf8"));
+    expect(dataDictionary()).toBe(readFileSync(file.pathname, "utf8"));
   });
 });
 
@@ -286,7 +286,7 @@ describe("a full run", { timeout: 30_000 }, () => {
           "VERSION.txt",
         ].sort(),
       );
-      expect(new TextDecoder().decode(members["DATA-DICTIONARY.md"])).toBe(NIGHTLY_DATA_DICTIONARY);
+      expect(new TextDecoder().decode(members["DATA-DICTIONARY.md"])).toBe(dataDictionary());
       expect(new TextDecoder().decode(members["VERSION.txt"])).toContain(`build_date: 2026-12-16`);
       // content_sha256 is the hash over the data members, in pack order, as the script computes it.
       const content = createHash("sha256");

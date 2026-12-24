@@ -70,6 +70,8 @@ export interface VerifyJobOptions {
   limit: number;
   fetchImpl?: typeof fetch;
   now?: () => Date;
+  /** The server a host is on: its sites share one pace too (polite-get.ts). */
+  serverOf?: (host: string) => Promise<string>;
   /** Waits between two requests to one host; tests pass a no-op. */
   sleep?: (ms: number) => Promise<void>;
   /** The time by which turns at a site are kept (tests). */
@@ -140,6 +142,7 @@ export async function verifyEssentialsBatch(
     closed: (url) => closed(url),
     ...(opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots }),
     ...(opts.clock ? { clock: opts.clock } : {}),
+    ...(opts.serverOf ? { serverOf: opts.serverOf } : {}),
   });
   const summary: VerifyJobSummary = {
     queued: 0,

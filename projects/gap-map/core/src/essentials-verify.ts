@@ -377,6 +377,13 @@ export const VENDOR_EMPTY_SHELLS: readonly {
   // and on a self-hosted CitizenAccess path.
   { vendor: "accela", host: /(^|\.)accela\.com$/i, body: ACCELA_DEMO_RE },
   { vendor: "accela", host: /./, landed: /\/citizenaccess(\/|$)/i, body: ACCELA_DEMO_RE },
+  // Citizenserve answers 200 with a one-line "Not Enabled" page for a part of the portal the
+  // government has not switched on (two governments' stored pages of 2026-10-27, both confirmed).
+  {
+    vendor: "citizenserve",
+    host: /(^|\.)citizenserve\.com$/i,
+    body: /<title>\s*PORTAL NOT ENABLED\s*<\/title>/i,
+  },
 ];
 
 /**

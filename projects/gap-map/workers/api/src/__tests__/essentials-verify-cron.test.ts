@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_ESSENTIALS_VERIFY_BATCH,
   MAX_ESSENTIALS_VERIFY_BATCH,
@@ -40,6 +40,7 @@ const at = (minute: number) =>
 const asksForLocations = (sql: string[]) => sql.some((s) => s.includes("FROM essential_locations"));
 
 describe("essentials verification cron", () => {
+  afterEach(() => vi.unstubAllGlobals());
   it("reads the batch size from ESSENTIALS_VERIFY_BATCH: unset or invalid pauses, capped", () => {
     expect(essentialsVerifyBatchSize({ ESSENTIALS_VERIFY_BATCH: "15" })).toBe(15);
     expect(essentialsVerifyBatchSize({})).toBe(DEFAULT_ESSENTIALS_VERIFY_BATCH);
@@ -73,6 +74,35 @@ describe("essentials verification cron", () => {
       await scheduled(at(minute), e, ctx);
       expect(asksForLocations(sql)).toBe(false);
     }
+  });
+
+  it("looks up which server a page's site is on before it asks the site", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (url: string) => {
+      asked.push(url);
+      return Promise.reject(new Error("no network"));
+    });
+    const { env: e } = env("5");
+    const row = {
+      location_id: 1,
+      government_id: "1",
+      website_candidate_id: 1,
+      category: "meetings",
+      url: "https://town.example/agendas",
+      website_url: "https://town.example/",
+    };
+    const prepare = e.GAPMAP_DB.prepare.bind(e.GAPMAP_DB);
+    e.GAPMAP_DB.prepare = (sql: string) => {
+      const q = prepare(sql);
+      if (sql.includes("CROSS JOIN government_websites"))
+        q.all = (() => Promise.resolve({ results: [row] })) as unknown as typeof q.all;
+      return q;
+    };
+    await scheduled(at(3), e, ctx);
+    expect(asked).toEqual([
+      "https://cloudflare-dns.com/dns-query?name=town.example&type=A",
+      "https://town.example/robots.txt",
+    ]);
   });
 
   it("logs and carries on when the job fails", async () => {
