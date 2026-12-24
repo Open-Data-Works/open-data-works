@@ -390,7 +390,7 @@ process.stderr.write(
 
 if (dry) {
   writeFileSync(outFile ?? "essentials-crawl.json", JSON.stringify({ via, reports }));
-  process.stderr.write(`wrote ${outFile ?? "essentials-crawl.json"} (${dryRunWrote()})\n`);
+  process.stderr.write(`wrote ${outFile ?? "essentials-crawl.json"} (${await dryRunWrote()})\n`);
 } else {
   while (buffer.length > 0) enqueuePost(buffer.splice(0, MAX_CRAWL_REPORTS));
   await flushChain;

@@ -568,7 +568,7 @@ for (const loc of skipped) collect(noAnswerReport(loc));
 
 if (dry) {
   writeFileSync(outFile ?? "essentials-verify.json", JSON.stringify({ via, reports }));
-  process.stderr.write(`wrote ${outFile ?? "essentials-verify.json"} (${dryRunWrote()})\n`);
+  process.stderr.write(`wrote ${outFile ?? "essentials-verify.json"} (${await dryRunWrote()})\n`);
 } else {
   while (buffer.length > 0) enqueuePost(buffer.splice(0, MAX_VERIFY_REPORTS));
   await flushChain;

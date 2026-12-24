@@ -132,8 +132,10 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
       { url: urls[0], status: 403 },
       { url: urls[1], status: 200, body: page },
     ]);
-    expect(r.stderr).toContain("refused by a.example (HTTP 403): written down, dry run or not");
-    expect(r.stderr).toContain("dry run: no result posted, but 2 refusal(s) written down");
+    expect(r.stderr).toContain(
+      "refused by a.example (HTTP 403): to be written down, dry run or not",
+    );
+    expect(r.stderr).toContain("dry run: no result posted, but 2 of 2 refusal(s) met written down");
     notes.length = 0;
     const clean = await run("essentials-verify.mjs", args, {});
     expect(clean.stderr).toContain("dry run: nothing posted");

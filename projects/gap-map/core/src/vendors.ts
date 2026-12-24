@@ -209,6 +209,8 @@ const CLOUDPERMIT_SHARED_PATHS: ReadonlySet<string> = new Set([
   "dashboard",
   "login",
   "registration",
+  "privacy-policy",
+  "terms",
 ]);
 
 /**
@@ -223,10 +225,11 @@ function namesCloudpermitTenant(url: string): boolean {
   } catch {
     return false;
   }
-  if (/^(?:support|www)\./i.test(u.hostname)) return false;
+  // The app is served by region (us.); any other host is the vendor's own site or help centre.
+  if (!/^[a-z]{2}\.cloudpermit\.com$/i.test(u.hostname)) return false;
   const [first = "", second, third] = u.pathname.toLowerCase().split("/").slice(1);
   if (first === "gov") return second === "map" && Boolean(third);
-  return !CLOUDPERMIT_SHARED_PATHS.has(first);
+  return first.length > 2 && !CLOUDPERMIT_SHARED_PATHS.has(first); // `/en/login`: a language
 }
 
 /**

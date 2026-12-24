@@ -442,21 +442,32 @@ admin.post("/sites/refused", async (c) => {
   const at = new Date().toISOString();
   const wallKey =
     status !== undefined && body !== undefined && !isRefusalStatus(status)
-      ? await keepRefusalPage(c.env.SOURCES, { url, status, at, body })
+      ? await keepRefusalPage(c.env.SOURCES, { url, status, at, body }).catch((error: unknown) => {
+          log.error("refused page not kept", { error, error_kind: "r2" });
+          return null; // the refusal itself is still written down
+        })
       : null;
   const answer = { url, reader: "outside", refused: true, at, status, wallKey } as const;
   await noteSiteAnswer(c.env.GAPMAP_DB, answer);
   return c.json({ recorded: true });
 });
 const isHttpStatus = (s: unknown): s is number =>
-  Number.isInteger(s) && (s as number) >= 100 && (s as number) <= 599;
+  Number.isInteger(s) && (s as number) >= 100 && (s as number) <= 999; // some walls answer 999
 
-// POST /admin/sites/misread-refusal {host, reader, reason, page?: {url, status, at, body}, apply?} —
+// POST /admin/sites/misread-refusal {host, reader, reason, page?: {url, status, at, body},
+// government_ids?, apply?} —
 // one refusal on record was our own misreading of a page the site served with status 200: notes that
 // the site answered then, with the page kept as proof (core correctMisreadRefusal). Never lifts a
 // 401, 403, 429 or 451, never deletes. A dry run unless `apply` is true.
 admin.post("/sites/misread-refusal", async (c) => {
-  const { host, reader, reason, page, apply = false } = await readJson(c.req.raw);
+  const {
+    host,
+    reader,
+    reason,
+    page,
+    government_ids: ids = [],
+    apply = false,
+  } = await readJson(c.req.raw);
   if (typeof host !== "string" || host === "" || siteHostOf(host) !== host)
     return c.json({ error: "host must be one host, without www." }, 400);
   if (reader !== "worker" && reader !== "outside")
@@ -466,8 +477,10 @@ admin.post("/sites/misread-refusal", async (c) => {
   if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
   if (page !== undefined && !isPageRead(page))
     return c.json({ error: "page must be {url, status, at, body} as it was read" }, 400);
+  if (!Array.isArray(ids) || ids.length > 20 || !ids.every((id) => typeof id === "string"))
+    return c.json({ error: "government_ids must be 0..20 ids" }, 400);
   const out = await correctMisreadRefusal(c.env.GAPMAP_DB, c.env.SOURCES, {
-    ...{ host, reader, reason, apply },
+    ...{ host, reader, reason, apply, governmentIds: ids },
     ...(page === undefined ? {} : { page }),
   });
   if (!out.ok) return c.json({ error: out.error }, 409);

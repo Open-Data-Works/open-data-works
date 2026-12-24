@@ -101,6 +101,16 @@ describe("a refusal's page, and POST /admin/sites/misread-refusal", () => {
     expect(e.kept).toEqual([expect.stringMatching(/^site-refusals\/a\.example\/\d{8}T\d{6}Z-/)]);
   });
 
+  it("writes the refusal down when its page cannot be kept", async () => {
+    const e = withBucket();
+    const SOURCES = { put: () => Promise.reject(new Error("r2")) };
+    const broken = { ...e.env, SOURCES } as unknown as Env;
+    const body = { url: "https://a.example/x", status: 200, body: "<p>captcha</p>" };
+    expect((await post("/admin/sites/refused", body, broken)).status).toBe(200);
+    expect((await post("/admin/sites/refused", { ...body, status: 999 }, broken)).status).toBe(200);
+    expect(e.writes).toHaveLength(2);
+  });
+
   it("needs the key, one host, a reader, a reason and a whole page; refuses what it cannot prove", async () => {
     const e = withBucket();
     expect((await post(PATH, ok, e.env, "no")).status).toBe(401);

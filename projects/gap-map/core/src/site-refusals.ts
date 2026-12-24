@@ -182,6 +182,8 @@ export const SHARED_API_HOST = "webapi.legistar.com";
 const SAME_REFUSAL_MS = 60 * 60 * 1000;
 /** A script writes a refusal down right after the page it read. */
 const MISREAD_PAGE_MS = 5 * 60 * 1000;
+/** Refusals written down later have their status, all but a crawl's. */
+const STATUS_KEPT_SINCE = "2026-12-25";
 
 /**
  * Notes what a host said to a reader, for every government with pages there: each refusal, and the
@@ -204,17 +206,22 @@ export async function noteSiteAnswer(
   if (host === null || host === SHARED_API_HOST) return;
   const last = await db
     .prepare(
-      `SELECT status, ran_at, json_extract(detail, '$.http_status') AS http FROM flow_runs
+      `SELECT status, ran_at, json_extract(detail, '$.http_status') AS http,
+              json_extract(detail, '$.wall_r2_key') AS key FROM flow_runs
        WHERE flow = ? AND subject_id = ? AND method = ? ORDER BY ran_at DESC, id DESC LIMIT 1`,
     )
     .bind(SITE_REFUSAL_FLOW, host, a.reader)
-    .first<{ status: string; ran_at: string; http: number | null }>();
+    .first<{ status: string; ran_at: string; http: number | null; key: string | null }>();
   const stands = last?.status === "refused";
   // A page read before the refusal may be reported after it.
   if (!a.refused && (!stands || a.at <= last.ran_at)) return;
-  // The site's own no after a page we only took for one is news: it is not ours to take back.
-  const firm = isRefusalStatus(a.status ?? 0) && !isRefusalStatus(last?.http ?? 0);
-  if (a.refused && stands && !firm && Date.parse(a.at) - Date.parse(last.ran_at) < SAME_REFUSAL_MS)
+  // After a page we only took for a refusal, anything but that page again is news: the correction of
+  // the first (correctMisreadRefusal) must not lift the second.
+  const again =
+    isRefusalStatus(last?.http ?? 0) ||
+    (last?.http == null && last?.key == null && a.status === undefined) ||
+    (last?.key != null && a.wallKey != null && pageHash(last.key) === pageHash(a.wallKey));
+  if (a.refused && stands && again && Date.parse(a.at) - Date.parse(last.ran_at) < SAME_REFUSAL_MS)
     return;
   const detail = {
     ...(a.status === undefined ? {} : { http_status: a.status }),
@@ -234,6 +241,9 @@ export async function noteSiteAnswer(
     )
     .run();
 }
+
+/** The page's own hash, which ends every key a refused page is kept under. */
+const pageHash = (key: string): string => /-([0-9a-f]{24})(?:\.wall)?\.html$/.exec(key)?.[1] ?? key;
 
 /** Longest page kept as proof of a refusal, or of its misreading. */
 export const MAX_REFUSAL_PAGE_CHARS = 64_000;
@@ -271,18 +281,29 @@ export interface MisreadRefusal {
   reason: string;
   /** The page read then, for a refusal recorded without it. */
   page?: { url: string; status: number; at: string; body: string };
+  /** Governments to tell apart, in the answer, whose own logs keep the host closed. */
+  governmentIds?: readonly string[];
   /** False: say what would be written. */
   apply: boolean;
 }
 export type MisreadOutcome =
-  | { ok: true; applied: boolean; refusal_id: number; answered_at: string; proof: string | null }
+  | {
+      ok: true;
+      applied: boolean;
+      refusal_id: number;
+      answered_at: string;
+      proof: string | null;
+      /** Of `governmentIds`: those for whom another log (a page check, a crawl) still closes it. */
+      still_closed_for: string[];
+    }
   | { ok: false; error: string };
 
 /**
  * Notes that a site answered where we wrote down a refusal, and never deletes the refusal. Only our
  * own reading can be undone: the page must have come with status 200 and be no wall by today's rule,
  * and it must be the page of the reader's one standing refusal. A site that said no (401, 403, 429,
- * 451) stays closed. The note carries the moment of that refusal, so a later one still stands.
+ * 451) stays closed. The note carries the moment of that refusal, so a later one still stands: also
+ * the same misreading in a government's own page checks or crawls (`still_closed_for`).
  */
 export async function correctMisreadRefusal(
   db: D1Database,
@@ -292,7 +313,7 @@ export async function correctMisreadRefusal(
   const no = (error: string): MisreadOutcome => ({ ok: false, error });
   const { results } = await db
     .prepare(
-      `SELECT id, ran_at, json_extract(detail, '$.http_status') AS status,
+      `SELECT id, ran_at, note, json_extract(detail, '$.http_status') AS status,
               json_extract(detail, '$.wall_r2_key') AS key
        FROM flow_runs f WHERE flow = ?1 AND subject_id = ?2 AND method = ?3 AND status = 'refused'
          AND NOT EXISTS (SELECT 1 FROM flow_runs a WHERE a.flow = ?1 AND a.subject_id = ?2
@@ -300,19 +321,38 @@ export async function correctMisreadRefusal(
        ORDER BY ran_at LIMIT 2`,
     )
     .bind(SITE_REFUSAL_FLOW, m.host, m.reader)
-    .all<{ id: number; ran_at: string; status: number | null; key: string | null }>();
+    .all<{
+      id: number;
+      ran_at: string;
+      note: string | null;
+      status: number | null;
+      key: string | null;
+    }>();
   const row = results[0];
   if (row === undefined) return no("no refusal of this reader stands for this host");
   if (results.length > 1) return no("more than one refusal stands: one page cannot answer for all");
   if (row.status !== null && row.status !== 200)
     return no(`the refusal came with HTTP ${row.status}: it is the site's own, not a misreading`);
+  if (row.status === null) {
+    if (row.note !== null || row.ran_at >= STATUS_KEPT_SINCE)
+      return no("this refusal was written down without its status: it may be the site's own");
+    // What was logged at that same moment says what it was, when it came from a check of ours.
+    const real = await db
+      .prepare(
+        `SELECT 1 AS x FROM flow_runs WHERE ran_at = ? AND flow <> ?
+           AND (failure_reason LIKE '%wall_4%'
+             OR json_extract(detail, '$.http_status') IN (401, 403, 429, 451)) LIMIT 1`,
+      )
+      .bind(row.ran_at, SITE_REFUSAL_FLOW)
+      .first();
+    if (real) return no("a check logged at that moment was refused: it may be the site's own");
+  }
   let body: string;
   if (row.key !== null) {
     if (m.page) return no("the page of this refusal is kept: it is the proof, send no other");
     const object = await bucket.get(row.key);
     if (!object) return no("the page kept of this refusal cannot be read");
     body = await object.text();
-    if (row.status === null) return no("the refusal's status is not known");
   } else {
     if (!m.page) return no("no page of this refusal is kept: send the page that was read");
     if (siteHostOf(m.page.url) !== m.host || isPrivateUrl(m.page.url))
@@ -327,14 +367,17 @@ export async function correctMisreadRefusal(
   if (body.trim() === "") return no("an empty page proves nothing");
   if (isWall({ status: 200, body })) return no("today's rule still reads this page as a wall");
   const answeredAt = new Date(Date.parse(row.ran_at) + 1).toISOString();
-  if (!m.apply)
-    return {
-      ok: true,
-      applied: false,
-      refusal_id: row.id,
-      answered_at: answeredAt,
-      proof: row.key,
-    };
+  const stillClosedFor: string[] = [];
+  for (const id of m.governmentIds ?? []) {
+    const seen = await loadSiteAnswers(db, [id]);
+    seen.add({
+      ...{ url: m.host, landed: null, outside: m.reader === "outside" ? 1 : 0, refused: 0 },
+      ...{ since: answeredAt, at: answeredAt },
+    });
+    if (seen.refusal(m.host, m.reader, new Date())) stillClosedFor.push(id);
+  }
+  const answer = { refusal_id: row.id, answered_at: answeredAt, still_closed_for: stillClosedFor };
+  if (!m.apply) return { ok: true, applied: false, proof: row.key, ...answer };
   const proof = row.key ?? (await keepRefusalPage(bucket, m.page!));
   if (proof === null) return no("the page could not be kept");
   await db
@@ -351,7 +394,7 @@ export async function correctMisreadRefusal(
       JSON.stringify({ corrects: row.id, r2_key: proof, noted_at: new Date().toISOString() }),
     )
     .run();
-  return { ok: true, applied: true, refusal_id: row.id, answered_at: answeredAt, proof };
+  return { ok: true, applied: true, proof, ...answer };
 }
 
 /**

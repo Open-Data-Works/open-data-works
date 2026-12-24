@@ -208,7 +208,11 @@ export async function recordClientRefusal(
   });
   if (input.platform !== OWN_SITE) return;
   const url = `https://${clientKey(input.platform, input.client)}/`;
-  await noteSiteAnswer(db, { url, reader: "outside", refused: true, at });
+  const status = /wall_(\d{3})$/.exec(input.reason)?.[1];
+  await noteSiteAnswer(db, {
+    ...{ url, reader: "outside", refused: true, at },
+    status: status === undefined ? undefined : Number(status),
+  });
 }
 
 /** After a stop of the whole platform: the clients that only passed on the vendor's refusal. */

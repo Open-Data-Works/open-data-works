@@ -746,18 +746,24 @@ describe("a refusal that was our own misreading", () => {
   const WALL = "<title>Just a moment...</title>";
   const AT = "2026-12-24T08:16:32.000Z";
   const URL_ = "https://portal.example/UNION";
+  const KEY = `k-${"a".repeat(24)}.html`;
   const setup = async (kept: { status?: number; page?: string } = {}) => {
     const { db, sqlite } = await migratedD1();
-    const files = new Map<string, string>(kept.page === undefined ? [] : [["k.html", kept.page]]);
+    const files = new Map<string, string>(kept.page === undefined ? [] : [[KEY, kept.page]]);
     const r2 = {
       put: (k: string, v: string) => Promise.resolve(void files.set(k, v)),
       get: (k: string) =>
         Promise.resolve(files.has(k) ? { text: () => Promise.resolve(files.get(k)!) } : null),
     } as unknown as R2Bucket;
-    const note = (at: string, status?: number, reader: "worker" | "outside" = "outside") =>
+    const note = (
+      at: string,
+      status?: number,
+      reader: "worker" | "outside" = "outside",
+      wallKey = kept.page === undefined ? null : KEY,
+    ) =>
       noteSiteAnswer(db, {
         ...{ url: URL_, reader, refused: true, at, status },
-        wallKey: kept.page === undefined ? null : "k.html",
+        wallKey,
       });
     await note(AT, kept.status);
     const rows = () =>
@@ -769,7 +775,7 @@ describe("a refusal that was our own misreading", () => {
       });
     const closed = async (reader: "worker" | "outside" = "outside") =>
       (await loadSiteAnswers(db, [])).refusal(URL_, reader, NOW) !== null;
-    return { files, note, rows, fix, closed };
+    return { files, note, rows, fix, closed, sql: (q: string) => sqlite.exec(q) };
   };
   const page = { url: URL_, status: 200, at: "2026-12-24T08:16:23.000Z", body: LOGIN };
 
@@ -797,7 +803,7 @@ describe("a refusal that was our own misreading", () => {
   it("goes by the page kept with the refusal, when there is one", async () => {
     const t = await setup({ status: 200, page: LOGIN });
     expect(await t.fix({ page })).toMatchObject({ ok: false });
-    expect(await t.fix()).toMatchObject({ ok: true, proof: "k.html" });
+    expect(await t.fix()).toMatchObject({ ok: true, proof: KEY });
     expect(await (await setup({ status: 200, page: WALL })).fix()).toMatchObject({ ok: false });
   });
 
@@ -820,6 +826,47 @@ describe("a refusal that was our own misreading", () => {
     for (const more of no)
       expect(await t.fix(more), JSON.stringify(more)).toMatchObject({ ok: false });
     expect([t.rows().length, t.files.size]).toEqual([1, 0]);
+  });
+
+  it("does not go by a page when the refusal may have been the site's own", async () => {
+    const t = await setup();
+    t.sql(`INSERT INTO flow_runs (flow, subject_id, status, failure_reason, ran_at)
+      VALUES ('client_refusal', 'x', 'refused', 'wall_403', '${AT}')`);
+    expect(await t.fix({ page })).toMatchObject({ ok: false });
+    for (const set of ["note = 'from the log'", "ran_at = '2026-12-25T08:16:32.000Z'"]) {
+      const u = await setup();
+      u.sql(`UPDATE flow_runs SET ${set}`);
+      const later = { ...page, at: "2026-12-25T08:16:23.000Z" };
+      expect(await u.fix({ page: set.startsWith("ran") ? later : page })).toMatchObject({
+        ok: false,
+      });
+    }
+  });
+
+  it("a challenge soon after, whatever its status, blocks the correction; the same page does not", async () => {
+    for (const status of [200, 202, 503]) {
+      const t = await setup({ status: 200, page: LOGIN });
+      await t.note("2026-12-24T08:20:00.000Z", status, "outside", `x-${"b".repeat(24)}.wall.html`);
+      expect(await t.fix(), String(status)).toMatchObject({ ok: false });
+      expect(await t.closed()).toBe(true);
+    }
+    const same = await setup({ status: 200, page: LOGIN });
+    await same.note("2026-12-24T08:20:00.000Z", 200, "outside", `7-${"a".repeat(24)}.wall.html`);
+    expect(same.rows()).toHaveLength(1);
+  });
+
+  it("says for which governments another log still closes the host", async () => {
+    const t = await setup({ status: 200, page: LOGIN });
+    t.sql("PRAGMA foreign_keys = OFF");
+    t.sql(`INSERT INTO flow_runs (flow, subject_id, status, method, ran_at, detail) VALUES ('essentials_verify', '1',
+        'rejected', 'container', '2026-12-24T08:17:00.000Z',
+        '{"location_id":7,"reason":"blocked","http_status":200}')`);
+    t.sql(`INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+        host_kind, method, found_at, verdict) VALUES (7, '1', 10, 'permits_licensing', '${URL_}',
+        'vendor', 'vendor_link', '2026-10-01', 'pending')`);
+    expect(await t.fix({ governmentIds: ["1", "2"], apply: false })).toMatchObject({
+      still_closed_for: ["1"],
+    });
   });
 
   it("leaves a real refusal soon after standing", async () => {

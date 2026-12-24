@@ -646,6 +646,9 @@ describe("assessHomepage — unreachable and inconclusive", () => {
     expect(
       assessHomepage(sycamore, page("<title>Just a moment...</title><p>checking</p>")).reasons,
     ).toEqual(["blocked:challenge_page"]);
+    const firewall =
+      "<title>Error</title>This page can't be displayed. Contact support for additional information.<br/>The incident ID is: N/A.";
+    expect(assessHomepage(sycamore, page(firewall)).reasons).toEqual(["blocked:challenge_page"]);
   });
 
   it("a form's captcha on a real homepage is no wall (Weebly recaptchaUrl, a reCAPTCHA key)", () => {

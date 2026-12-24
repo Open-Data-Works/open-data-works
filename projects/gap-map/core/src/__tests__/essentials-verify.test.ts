@@ -376,6 +376,10 @@ describe("checkPage", () => {
       expect(at(shared), shared).toEqual(no);
     expect(at("/registration")).toEqual(no);
     expect(at("/support/home", "support.cloudpermit.com")).toEqual(no);
+    expect(at("/request-a-demo", "cloudpermit.com")).toEqual(no);
+    expect(at("/en/a", "help.cloudpermit.com")).toEqual(no);
+    expect(at("/privacy-policy")).toEqual(no);
+    expect(at("/en/registration")).toEqual(no);
   });
 
   it("rejects Accela's unconfigured 'City of Metropolis' demo tenant, but keeps a real one", () => {
@@ -1367,6 +1371,16 @@ describe("vendor walls", () => {
         )
         .get(),
     ).toEqual({ reason: "vendor_page_blocked" });
+  });
+
+  it("writes the refusal down although the page cannot be kept", async () => {
+    const { db, sqlite, linked } = await seededVendor();
+    const broken = { put: () => Promise.reject(new Error("r2")) } as unknown as R2Bucket;
+    const report = { ...walled(linked), status: 200, wallBody: "<p>captcha</p>" };
+    await expect(recordVerifications(db, broken, [report], "container")).rejects.toThrow("r2");
+    expect(
+      sqlite.prepare(`SELECT status, detail FROM flow_runs WHERE flow = 'site_refusal'`).all(),
+    ).toEqual([{ status: "refused", detail: '{"http_status":200}' }]);
   });
 
   it("keeps the page it called a block, named in the log and never as the evidence", async () => {

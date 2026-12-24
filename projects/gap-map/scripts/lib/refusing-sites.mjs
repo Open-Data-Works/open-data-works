@@ -15,11 +15,14 @@ import {
 } from "../../core/dist/index.js";
 
 const sending = [];
+let written = 0;
 /** The end of a dry run's report: what it did write down. */
-export const dryRunWrote = () =>
-  sending.length === 0
+export async function dryRunWrote() {
+  await refusalsRecorded();
+  return sending.length === 0
     ? "dry run: nothing posted"
-    : `dry run: no result posted, but ${sending.length} refusal(s) written down`;
+    : `dry run: no result posted, but ${written} of ${sending.length} refusal(s) met written down`;
+}
 /** Before a process.exit, which would cut off a refusal still being written down. */
 export const refusalsRecorded = () => Promise.all(sending);
 
@@ -57,14 +60,15 @@ export async function refusingSites(args, { governmentIds = [], urls = null } = 
     sites.add(site);
     // In a dry run too: the site said no to all of us, whatever this run was for.
     process.stderr.write(
-      `refused by ${site}${status ? ` (HTTP ${status})` : ""}: written down, dry run or not; none of our readers asks it for ${REFUSAL_RETRY_DAYS} days\n`,
+      `refused by ${site}${status ? ` (HTTP ${status})` : ""}: to be written down, dry run or not; none of our readers asks it for ${REFUSAL_RETRY_DAYS} days\n`,
     );
     const page =
       status && !isRefusalStatus(status) && body
         ? { body: String(body).slice(0, MAX_REFUSAL_PAGE_CHARS) }
         : {};
     sending.push(
-      call("POST", "/admin/sites/refused", { url, ...(status ? { status } : {}), ...page }).catch(
+      call("POST", "/admin/sites/refused", { url, ...(status ? { status } : {}), ...page }).then(
+        () => void written++,
         (err) => {
           process.exitCode = 1;
           process.stderr.write(`PROBLEM a refusal by ${site} was not recorded: ${err.message}\n`);

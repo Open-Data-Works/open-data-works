@@ -11,7 +11,7 @@
  * And a firewall's 200 "This page can't be displayed" with an incident ID.
  */
 const CHALLENGE_RE =
-  /<title>\s*(access denied|just a moment|one moment, please|attention required|request rejected|you are being redirected|your access to this site has been limited|verifying your browser)|errors\.edgesuite\.net|_incapsula_resource|cf-chl-|sgcaptcha|app\.ddosnull\.com|sucuri_cloudproxy_js|page can't be displayed\. contact support for additional information\.(?:<br\s*\/?>)?\s*the incident id is|document\.cookie\s*=\s*["']humans_\d+=/i;
+  /<title>\s*(access denied|just a moment|one moment, please|attention required|request rejected|you are being redirected|your access to this site has been limited|verifying your browser)|errors\.edgesuite\.net|_incapsula_resource|cf-chl-|sgcaptcha|app\.ddosnull\.com|sucuri_cloudproxy_js|document\.cookie\s*=\s*["']humans_\d+=/i;
 /**
  * The bare word "captcha" is a wall only on a page too small to be a site: a challenge page is a
  * few KB. On a real home it is a form's spam guard: Revize's `form_captcha` config, a reCAPTCHA
@@ -21,9 +21,21 @@ const CHALLENGE_RE =
  * of Accela's clients (2026-12-24). A challenge also shows its captcha.
  */
 const SMALL_CHALLENGE_RE = /captcha/i;
-const RECAPTCHA_LOADER_RE =
-  /<script\b[^>]*\bsrc\s*=\s*["']?(?:https?:)?\/\/www\.(?:google|recaptcha)\.(?:com|net)\/recaptcha\/api\.js[^>]*>\s*<\/script>/gi;
+/** An empty script element, then what it loads: in two steps, so a hostile page costs no time. */
+const EMPTY_SCRIPT_RE = /<script\b[^<>]*>\s*<\/script>/gi;
+const RECAPTCHA_SRC_RE =
+  /\ssrc\s*=\s*["']?(?:https?:)?\/\/www\.(?:google|recaptcha)\.(?:com|net)\/recaptcha\/api\.js/i;
+const withoutRecaptchaLoader = (html: string): string =>
+  html.replace(EMPTY_SCRIPT_RE, (tag) => (RECAPTCHA_SRC_RE.test(tag) ? "" : tag));
 const SMALL_PAGE_CHARS = 10_000;
+
+/** A firewall's page for a blocked request, with any status: website-assess.ts knows it too. */
+export const FIREWALL_PAGE_RE =
+  /page can't be displayed\. contact support for additional information\.(?:<br\s*\/?>)?\s*the incident id is/i;
+const isChallenge = (body: string): boolean => {
+  const start = body.slice(0, 5000);
+  return CHALLENGE_RE.test(start) || FIREWALL_PAGE_RE.test(start);
+};
 
 export interface FetchedPage {
   status: number;
@@ -36,9 +48,8 @@ export interface FetchedPage {
 export function isWall(p: Pick<FetchedPage, "status" | "body">): boolean {
   return (
     [401, 403, 429, 451].includes(p.status) ||
-    CHALLENGE_RE.test(p.body.slice(0, 5000)) ||
-    (p.body.length < SMALL_PAGE_CHARS &&
-      SMALL_CHALLENGE_RE.test(p.body.replace(RECAPTCHA_LOADER_RE, "")))
+    isChallenge(p.body) ||
+    (p.body.length < SMALL_PAGE_CHARS && SMALL_CHALLENGE_RE.test(withoutRecaptchaLoader(p.body)))
   );
 }
 
@@ -51,7 +62,7 @@ export function isWall(p: Pick<FetchedPage, "status" | "body">): boolean {
 export function robotsAnswer(p: FetchedPage): "file" | "wall" | "none" {
   // A file naming /captcha paths is no wall.
   if (p.status === 200 && !/<html|<!doctype/i.test(p.body.slice(0, 500))) return "file";
-  if (p.status === 429 || CHALLENGE_RE.test(p.body.slice(0, 5000))) return "wall";
+  if (p.status === 429 || isChallenge(p.body)) return "wall";
   if (p.status >= 400 && p.status < 500) return "none";
   return isWall(p) ? "wall" : "none";
 }

@@ -549,6 +549,10 @@ describe("polite fetch helpers", () => {
       isWall({ status: 200, body: `<title>Error</title>${said}<br/>The incident ID is: N/A.` }),
     ).toBe(true);
     expect(isWall({ status: 200, body: `<title>Help</title><p>${said}</p>` })).toBe(false);
+    const crafted = `<script src=//www.google.com/recaptcha/api.js `.repeat(180);
+    const started = performance.now();
+    expect(isWall({ status: 200, body: crafted })).toBe(true);
+    expect(performance.now() - started).toBeLessThan(50);
     // A small log-in page that loads Google's script is no wall; one that shows a captcha is.
     const loads = `<script src="https://www.google.com/recaptcha/api.js?render=explicit" async defer></script>`;
     const home = `<title>Welcome to the City of Union!</title>${loads}<div id="login"></div>`;
