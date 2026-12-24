@@ -229,18 +229,20 @@ describe("the stored state", () => {
       { platform: "agendacenter", client: "a.gov", reason: "wall_403", script, at: old },
       NOW,
     );
-    const read = (id: number, outcome: string, hours: number) =>
+    const read = (id: number, status: string, hours: number) =>
       sqlite
-        .prepare("UPDATE meeting_sources SET last_outcome = ?, last_fetched_at = ? WHERE id = ?")
-        .all(outcome, later(hours).toISOString(), id);
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, ran_at) VALUES ('meetings_load', ?, ?, ?)`,
+        )
+        .all(`meeting_source:${id}`, status, later(hours).toISOString());
     read(1, "loaded", -40 * 24);
-    read(2, "loaded", -24);
+    // A failed read is no answer, and takes back none.
+    read(1, "fetch_failed", -24);
+    read(2, "loaded", -48);
+    read(2, "fetch_failed", -24);
     const state = await loadClientRefusals(db, NOW);
     expect(state.clients.map((c) => c.client)).toEqual(["agenda"]);
     expect(state.again.map((c) => c.client).sort()).toEqual(["never-listed", "shuttown"]);
-    // A failed read is no answer.
-    read(2, "fetch_failed", -24);
-    expect((await loadClientRefusals(db, NOW)).again.map((c) => c.client)).toContain("good");
   });
 
   it("does not keep a client closed for the vendor's refusal, only for its own", async () => {
@@ -367,6 +369,17 @@ describe("a run on a shared host", () => {
       s.note("legistar", `new${i}`, "wall_403");
       if (i < CLIENTS_TO_STOP) s.note("legistar", "good", null);
     }
+    expect(s.stopped("legistar")).toBe(true);
+  });
+
+  it("counts one that has answered since, also when the api still names it", () => {
+    const { s } = run();
+    const known = ["a", "b", "c", "d", "e"];
+    const expectAll = () => known.forEach((c) => s.expect("legistar", c));
+    expectAll();
+    for (const c of known) s.note("legistar", c.toUpperCase(), null);
+    expectAll();
+    for (const c of known) s.note("legistar", c, "wall_403", REFUSALS_TO_STOP_KNOWN);
     expect(s.stopped("legistar")).toBe(true);
   });
 

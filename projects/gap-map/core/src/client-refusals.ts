@@ -21,6 +21,7 @@
  * @module
  */
 import { recordFlowRun } from "./flow-runs.js";
+import { MEETINGS_LOAD_FLOW } from "./meetings.js";
 import {
   OWN_SITE_PLATFORM as OWN_SITE,
   PLATFORM_REFUSAL_FLOW,
@@ -132,7 +133,7 @@ export async function loadClientRefusals(db: D1Database, now: Date): Promise<Cli
   };
 }
 
-/** Those among these clients of the shared host that no meeting list was read from since. */
+/** Those among these clients of the shared host whose meeting list was not read since, by the log. */
 async function notAnsweredSince(
   db: D1Database,
   refused: { platform: string; client: string; at: string }[],
@@ -140,9 +141,11 @@ async function notAnsweredSince(
   if (refused.length === 0) return [];
   const { results } = await db
     .prepare(
-      `SELECT lower(tenant) client, MAX(last_fetched_at) at FROM meeting_sources
-       WHERE platform = '${SHARED}' AND last_outcome <> 'fetch_failed'
-         AND lower(tenant) IN (SELECT value FROM json_each(?1))
+      `SELECT lower(ms.tenant) client,
+              MAX((SELECT MAX(f.ran_at) FROM flow_runs f WHERE f.flow = '${MEETINGS_LOAD_FLOW}'
+                   AND f.subject_id = 'meeting_source:' || ms.id AND f.status <> 'fetch_failed')) at
+       FROM meeting_sources ms
+       WHERE ms.platform = '${SHARED}' AND lower(ms.tenant) IN (SELECT value FROM json_each(?1))
        GROUP BY 1`,
     )
     .bind(JSON.stringify(refused.map((r) => r.client)))

@@ -130,8 +130,8 @@ export interface RefusalHooks {
  * CivicClerk and eScribe give every client a host of its own.
  *
  * On a shared host (SHARED_API_PLATFORM) a client that refuses is asked nothing more, and
- * CLIENTS_TO_STOP of them in the run (`expect` those that refused last time), a 429 or a refused robots.txt stop the platform. A website of
- * its own (OWN_SITE_PLATFORM) is asked nothing more after any refusal, and it speaks for itself: only
+ * CLIENTS_TO_STOP of them in the run (not those that refused last time: `expect`), a 429 or a refused
+ * robots.txt stop the platform. A website of its own (OWN_SITE_PLATFORM) is asked nothing more after any refusal, and it speaks for itself: only
  * refusals in a row, with no page from any other site between them, stop the platform, and even then
  * each stays closed.
  */
@@ -142,6 +142,8 @@ export class RefusalStop {
   private readonly before = new Set<string>();
   /** Refused us the last time they were asked, some while ago: `<platform>|<client>`. */
   private readonly lastRefused = new Set<string>();
+  /** Clients of a shared host that answered in this run: a refusal after that is news. */
+  private readonly answered = new Set<string>();
 
   constructor(private readonly hooks: RefusalHooks | null = null) {}
 
@@ -184,6 +186,8 @@ export class RefusalStop {
       if (s.closed && !wasClosed && remembersRefusals(platform))
         this.now(platform, () => this.hooks?.onStop(platform));
     } else if (failure === null || !/^(no_answer|robots|http_5)/.test(failure)) {
+      if (isSharedApiPlatform(platform))
+        this.answered.add(`${platform}|${clientKey(platform, tenant)}`);
       // An answer still on its way when the platform was closed changes nothing.
       if (s.closed) return;
       s.row.clear();
@@ -195,10 +199,12 @@ export class RefusalStop {
   }
 
   private isRepeat(platform: string, tenant: string, failure: string): boolean {
+    const key = `${platform}|${clientKey(platform, tenant)}`;
     return (
       isSharedApiPlatform(platform) &&
       isClientRefusal(platform, failure) &&
-      this.lastRefused.has(`${platform}|${clientKey(platform, tenant)}`)
+      this.lastRefused.has(key) &&
+      !this.answered.has(key)
     );
   }
 
