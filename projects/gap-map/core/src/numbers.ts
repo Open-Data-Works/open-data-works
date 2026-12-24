@@ -47,6 +47,8 @@ import {
 } from "./city-electric.js";
 import { LIBRARY_LABEL, LIBRARY_PAGE_URL, libraryFacts, type LibraryAnswer } from "./libraries.js";
 import { NBI_LABEL, NBI_PAGE_URL, bridgeFacts, type BridgeFacts } from "./nbi.js";
+import { TAX_STATES, isTaxState, taxFacts, type TaxPoint, type TaxState } from "./property-tax.js";
+import { fetchedDay } from "./state-file-match.js";
 import { OPIOID_SETTLEMENTS, OPIOID_SOURCES, isOpioidSource } from "./opioid-payments.js";
 import {
   day,
@@ -1860,6 +1862,150 @@ function turnoutScope(
   return "The counts cover the whole county, including its cities and towns.";
 }
 
+// ── Property tax (states' own files, shipped with the api) ────────────────────────────────────
+
+/** What the section says when a state's file has no line for a government. Never "no tax". */
+export const NO_TAX_LINE =
+  "Not matched. We found no figure for this government in the state's file. That does not mean it has no property tax.";
+
+/**
+ * toFixed alone turns 0.77745 into 0.7774: the binary number is a hair under its decimal. The nudge is
+ * far smaller than any digit the states give (at most six decimals).
+ */
+const roundHalfUp = (n: number, decimals: number): number =>
+  Math.round(n * 10 ** decimals + 1e-7) / 10 ** decimals;
+
+/** "$17.84", "$10.125": two decimals, more when the figure has them, up to the state's own most. */
+function rateText(rate: number, decimals: number): string {
+  const least = 10 ** -decimals;
+  if (rate > 0 && rate < least / 2) return `under $${least.toFixed(decimals)}`;
+  const s = roundHalfUp(rate, decimals).toFixed(decimals);
+  return `$${s.slice(0, s.indexOf(".") + 3)}${s.slice(s.indexOf(".") + 3).replace(/0+$/, "")}`;
+}
+/**
+ * "$5,000 more (4.3%)" against the year before. Worked out from the two figures as the card shows
+ * them (`decimals` places), so a reader who subtracts them gets the same answer.
+ */
+function changeText(
+  now: number,
+  before: number,
+  decimals: number,
+  money: (n: number) => string,
+): string {
+  const [a, b] = [roundHalfUp(now, decimals), roundHalfUp(before, decimals)];
+  if (a === b) return "No change";
+  const share = (100 * Math.abs(a - b)) / b;
+  const percent = share < 0.05 ? "under 0.1%" : `${share.toFixed(1)}%`;
+  return `${money(Math.abs(a - b))} ${a > b ? "more" : "less"}${b > 0 ? ` (${percent})` : ""}`;
+}
+
+const propertyTax: NumberDataset = {
+  id: "property_tax",
+  section: "property_tax",
+  label: "Property tax",
+  statements: () => [],
+  read(_results, place, files) {
+    const title = "Property tax";
+    const file = files.property_tax;
+    const empty = (source: string, date: string | null, why: string): Read => ({
+      section: section("property_tax", title, source, date, [], why),
+      card: null,
+    });
+    const code = place.state;
+    if (!file) return empty("State tax files", null, "We could not read our property tax file.");
+    const held = isTaxState(code) ? file.files[code] : undefined;
+    if (!isTaxState(code) || !held)
+      return empty("State tax files", null, `We hold no property tax file for ${stateName(code)}.`);
+    const st: TaxState = TAX_STATES[code];
+    const date = fetchedDay(held);
+    const facts = taxFacts(file, place.id);
+    if (!facts) return empty(st.publisher, date, NO_TAX_LINE);
+    const { newest, before, earlier, missing_year, jumps } = facts;
+    const [year, levy, rate] = newest;
+    const per = st.rate && `$${count(st.rate.per)} of ${st.rate.of}`;
+    const decimals = st.rate?.decimals ?? 2;
+    const money = (r: number): string => rateText(r, decimals);
+    const yearText = (y: number): string =>
+      st.year === "fiscal_year" ? `Budget year ending in ${y}` : `Tax year ${y}`;
+    const period = yearText(year);
+    const what =
+      levy !== null
+        ? `${shortUsd(levy)} in property tax`
+        : `Property tax rate of ${money(rate ?? 0)} per ${per}`;
+    const line = (label: string, i: 1 | 2, text: (n: number) => string): NumberDetail[] => {
+      const past = earlier.filter((p) => p[i] !== null);
+      return past.length
+        ? [
+            { label: `${label}, earlier years`, value: null, heading: true },
+            ...past.map((p: TaxPoint) => ({ label: String(p[0]), value: text(p[i]!) })),
+          ]
+        : [];
+    };
+    const cautions = [
+      missing_year !== null ? `The state's file has no ${missing_year} line for this place.` : null,
+      jumps.length
+        ? `${jumps.length === 1 ? `The figure for ${jumps[0]} is` : `The figures for ${jumps.join(", ")} are`} very different from the year before. We show each as the state's file gives it. The government can say what changed.`
+        : null,
+      "This is only this government's part. A property tax bill can also include schools, the county, a city or town, and special districts.",
+      st.rate
+        ? "A lower rate does not by itself mean a lower tax, because property values change too. Each state counts value its own way, so do not compare this rate with one in another state."
+        : null,
+      ...st.notes,
+      place.gov_type === "township" ? (st.town_note ?? null) : null,
+    ].filter((x): x is string => x !== null);
+    const cite = [
+      levy === null ? null : `${usd(levy)} in property tax`,
+      rate === null ? null : `a rate of ${money(rate)} per ${per}`,
+    ].filter(Boolean);
+    return {
+      section: section(
+        "property_tax",
+        title,
+        st.publisher,
+        date,
+        [newest, ...earlier].map(([y, l, r]) => ({
+          year: y,
+          levy_usd: l,
+          rate_usd: r,
+          rate_per: st.rate && `${st.rate.per} of ${st.rate.of}`,
+        })),
+        "",
+        { note: cautions.join(" ") },
+      ),
+      card: {
+        basis: "reported",
+        headline: what,
+        period,
+        source: { label: st.publisher, url: st.page_url },
+        citation: `${place.name}: ${cite.join(", ")} (${period.toLowerCase()}). Source: ${st.publisher}, ${st.page_url}`,
+        details: [
+          ...(levy === null ? [] : [{ label: "Property tax", value: usd(levy) }]),
+          ...(rate === null ? [] : [{ label: `Rate per ${per}`, value: money(rate) }]),
+          ...(before && levy !== null && before[1] !== null
+            ? [
+                {
+                  label: `Tax compared with ${before[0]}`,
+                  value: changeText(levy, before[1], 0, usd),
+                },
+              ]
+            : []),
+          ...(before && rate !== null && before[2] !== null
+            ? [
+                {
+                  label: `Rate compared with ${before[0]}`,
+                  value: changeText(rate, before[2], decimals, money),
+                },
+              ]
+            : []),
+          ...line("Property tax", 1, usd),
+          ...line("Rate", 2, money),
+        ],
+        cautions,
+      },
+    };
+  },
+};
+
 // ── The registry ──────────────────────────────────────────────────────────────────────────────
 
 /** Every dataset of the numbers block, in page order. Add a dataset by adding an entry. */
@@ -1875,6 +2021,7 @@ export const NUMBER_DATASETS: readonly NumberDataset[] = [
   turnout,
   libraries,
   electric,
+  propertyTax,
 ];
 
 /**

@@ -10,6 +10,7 @@ import type {
   ElectricBundle,
   HudBundle,
   LibraryBundle,
+  PropertyTaxBundle,
   TurnoutBundle,
   StoredFilePin,
   StoredFileState,
@@ -44,6 +45,7 @@ let grants: Promise<GrantBundle> | null = null;
 let turnout: Promise<TurnoutBundle> | null = null;
 let libraries: Promise<LibraryBundle> | null = null;
 let electric: Promise<ElectricBundle> | null = null; // scripts/load-electric.mjs
+let property_tax: Promise<PropertyTaxBundle> | null = null; // scripts/load-state-files.mjs
 let hud: Promise<HudBundle> | null = null; // scripts/load-hud.mjs
 const wastewater = storedFileReader(wastewaterPin, (reason, error) =>
   log.warn("stored file not shown", {
@@ -102,6 +104,9 @@ export async function bundledFiles(env: Pick<Env, "SOURCES" | "GAPMAP_DB">): Pro
   electric ??= import("./data/city-electric.json").then(
     (m) => m.default as unknown as ElectricBundle,
   );
+  property_tax ??= import("./data/property-tax.json").then(
+    (m) => m.default as unknown as PropertyTaxBundle,
+  );
   const plants = await publicPlants(env);
   return {
     bridges: await bridges,
@@ -110,6 +115,7 @@ export async function bundledFiles(env: Pick<Env, "SOURCES" | "GAPMAP_DB">): Pro
     libraries: await libraries,
     hud: await hud,
     electric: await electric,
+    property_tax: await property_tax,
     ...(plants ? { wastewater: plants } : {}),
   };
 }
