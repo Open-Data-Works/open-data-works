@@ -7,10 +7,16 @@
 // this module before it does anything.
 import "./proxy-relaunch.mjs";
 import { withDeadline } from "./retry.mjs";
-import { MAX_ROBOTS_REDIRECTS, redirectOf, siteOf } from "./redirects.mjs";
+import { MAX_ROBOTS_REDIRECTS, keptElsewhere, redirectOf, siteOf } from "./redirects.mjs";
 import { metRefusal, politeFetcher } from "./polite-request.mjs";
 import { serverPace } from "./server-pace.mjs";
-import { USER_AGENT, compactHtml, readRobots, robotsAllows } from "../../core/dist/index.js";
+import {
+  USER_AGENT,
+  compactHtml,
+  isRefusalStatus,
+  readRobots,
+  robotsAllows,
+} from "../../core/dist/index.js";
 
 export { USER_AGENT };
 let refuses = () => false;
@@ -165,6 +171,17 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
       if (signal?.aborted) return null;
       const { next, page } = await once(at);
       if (!next) {
+        // The vendor that keeps this site's robots.txt refused us, not the site: written down for
+        // the vendor, and the site is not asked, as when it had refused before.
+        if (
+          isRobots(url) &&
+          page &&
+          keptElsewhere(url, at) &&
+          (isRefusalStatus(page.status) || robotsAnswer(page) === "wall")
+        ) {
+          metRefusal(at);
+          return leftAlone(at);
+        }
         if (isRobots(url) && page && robotsAnswer(page) === "file") {
           const { delayMs } = parseRobots(page.body);
           if (delayMs <= MAX_CRAWL_DELAY_MS)
@@ -181,6 +198,7 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
       return await withDeadline(
         (async () => {
           const got = await getter.get(next, { accept: HTML_ACCEPT, timeoutMs, signal });
+          if ("refusedNow" in got) metRefusal(got.refusedNow);
           if ("notAsked" in got) return leftAlone(got.url);
           if (!("refused" in got)) return noteWall(await read(got.res, got.url), false);
           if (!refusals || got.refused === "robots_unreachable") return null;
@@ -226,6 +244,7 @@ export function slowGetter(delayMs) {
     const none = { status: 0, contentType: "", body: "" };
     try {
       const got = await slow.get(url, { accept: HTML_ACCEPT, timeoutMs, signal });
+      if ("refusedNow" in got) metRefusal(got.refusedNow);
       if ("notAsked" in got) return { ...none, refused: "site_refused", finalUrl: got.url };
       if (!("refused" in got)) return noteWall(await read(got.res, got.url), false);
       if (got.refused === "robots_unreachable") return null;

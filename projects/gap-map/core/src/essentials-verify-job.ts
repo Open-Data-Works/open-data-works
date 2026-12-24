@@ -34,7 +34,7 @@ import {
   verifyQueue,
 } from "./essentials-verify.js";
 import type { VerifyQueueItem, VerifyReport } from "./essentials-verify.js";
-import { closedTo, loadSiteAnswers, type SiteRefusal } from "./site-refusals.js";
+import { closedTo, loadSiteAnswers, noteSiteAnswer, type SiteRefusal } from "./site-refusals.js";
 import type { VendorCategory } from "./vendors.js";
 
 /** `notAsked`: the site behind it refused one of our readers before; the status is that answer's. */
@@ -234,6 +234,13 @@ export async function verifyEssentialsBatch(
         signal,
       });
       if ("refused" in got) return got;
+      if (got.refusedNow)
+        await noteSiteAnswer(db, {
+          url: got.refusedNow,
+          reader: "worker",
+          refused: true,
+          at: (opts.now?.() ?? new Date()).toISOString(),
+        });
       const { res } = got;
       const contentType = res.headers.get("content-type") ?? "";
       // A document (PDF, Word) is judged by its label, never read: do not pull it into memory.

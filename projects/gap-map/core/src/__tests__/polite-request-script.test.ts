@@ -36,6 +36,11 @@ beforeAll(async () => {
       res.writeHead(302, { location });
       res.end();
     };
+    if (host === "127.0.0.5") return go(`${to}/client/robots.txt`);
+    if (other && url === "/client/robots.txt") {
+      res.statusCode = 403;
+      return void res.end("no");
+    }
     if (other) {
       if (url === "/robots.txt")
         return void res.end("User-agent: CivicLedger\nDisallow: /closed\n");
@@ -166,6 +171,19 @@ describe("get (lib/polite.mjs)", () => {
     expect(asked("to")).toEqual(["/robots.txt", "/open"]);
     expect(asked("from")).not.toContain("/own");
     spaced();
+  }, 60_000);
+
+  it("gives a refusal of a client's robots.txt to the vendor that keeps it, not the client", async () => {
+    const out = await run<unknown>(
+      "polite.mjs",
+      `const told = [];
+       const { whenRefused } = await import(${JSON.stringify(pathToFileURL(join(tree.scripts, "lib/polite-request.mjs")).href)});
+       whenRefused((url) => told.push(url));
+       const client = from.replace("127.0.0.1", "127.0.0.5") + "/robots.txt";
+       return { got: await lib.get(client, { refusals: true }), told };`,
+    );
+    const at = `${to}/client/robots.txt`;
+    expect(out).toMatchObject({ got: { refused: "site_refused", finalUrl: at }, told: [at] });
   }, 60_000);
 
   it("keeps a site's Crawl-delay across a redirect on it", async () => {
