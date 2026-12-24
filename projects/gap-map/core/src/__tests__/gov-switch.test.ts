@@ -5,8 +5,10 @@ import {
   compareSites,
   isSameSite,
   runGovSwitches,
+  restoreLostSwitches,
   undoGovSwitches,
 } from "../gov-switch.js";
+import { storedLinkTo } from "../essentials-link-evidence.js";
 import { followMoves, moveMeetingSources } from "../website-moves.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
@@ -43,6 +45,8 @@ describe("the same site at two addresses", () => {
     const few = front({ paths: ["council"] });
     expect(isSameSite(compare(few, few))).toBe(false);
     expect(isSameSite(compare("", ""))).toBe(false);
+    // Drawn by scripts: a title and a vendor's stock menu are all there is to compare.
+    expect(isSameSite(compare(front({ text: "" }), front({ text: "" })))).toBe(false);
   });
   it("sees a .gov page that calls the old address its own", () => {
     expect(compare(front()).callsOldItsOwn).toBe(false);
@@ -59,7 +63,14 @@ describe("the same site at two addresses", () => {
 
 type Page = string | null;
 async function town(
-  o: { gov?: Page; old?: Page; govAt?: string; oldUrl?: string; govUrl?: string } = {},
+  o: {
+    gov?: Page;
+    old?: Page;
+    govAt?: string;
+    oldAt?: string;
+    oldUrl?: string;
+    govUrl?: string;
+  } = {},
 ) {
   const { db, sqlite } = await migratedD1();
   seedGovernments(sqlite, [
@@ -78,7 +89,7 @@ async function town(
          VALUES (?, '1', ?, 'directory', '2026-10-01', 'accepted', ?, ?, ?)`,
       )
       .all(id, url, url, at, `k${id}`);
-  add(1, o.oldUrl ?? OLD, "2026-10-08T00:00:00Z");
+  add(1, o.oldUrl ?? OLD, o.oldAt ?? "2026-12-20T00:00:00Z");
   add(2, o.govUrl ?? NEW, o.govAt ?? "2026-12-20T00:00:00Z");
   sqlite
     .prepare(
@@ -106,6 +117,10 @@ async function town(
   return { db, sqlite, rows, location, run, site };
 }
 
+const center = (id: number, candidate: number, url: string) =>
+  `INSERT INTO meeting_sources (id, government_id, website_candidate_id, platform, tenant, portal_url, created_at)
+   VALUES (${id}, '1', ${candidate}, 'agendacenter', '${url.slice(0, -1)}', '${url}AgendaCenter', '2026-11-01')`;
+
 describe("runGovSwitches (real SQL)", () => {
   it("only says so until it is told to apply", async () => {
     const t = await town();
@@ -132,6 +147,8 @@ describe("runGovSwitches (real SQL)", () => {
       await reason({ gov: "<title>Just a moment...</title>" }),
       await reason({ old: "<title>403 Forbidden</title><h1>Attention Required! captcha</h1>" }),
       await reason({ govAt: "2026-10-08T00:00:00Z" }),
+      await reason({ oldAt: "2026-10-08T00:00:00Z" }),
+      await reason({}, `${center(5, 1, OLD)};${center(6, 2, NEW)}`),
       await reason({ oldUrl: "https://www.county.example.org/oakmere/" }),
       await reason({ govUrl: "https://www.omtown.gov/" }),
       await reason({}, "UPDATE website_candidates SET verdict = 'rejected' WHERE id = 2"),
@@ -151,6 +168,8 @@ describe("runGovSwitches (real SQL)", () => {
       "unread",
       "unread",
       "check_too_old",
+      "check_too_old",
+      "two_agendacenters",
       "not_whole_site",
       "ranks_lower",
       "not_beside",
@@ -264,6 +283,74 @@ describe("runGovSwitches (real SQL)", () => {
     expect(await undoGovSwitches(t.db, ["1"], later)).toEqual([
       { government_id: "1", undone: false },
     ]);
+  });
+
+  const keys = (t: Awaited<ReturnType<typeof town>>) =>
+    t.rows("SELECT id, website_candidate_id c FROM essential_locations ORDER BY id");
+
+  it("leaves the .gov what is its own when it is undone, whatever its address is by then", async () => {
+    const t = await town();
+    t.location(1, `${OLD}council`);
+    t.location(2, `${NEW}meetings`, "confirmed", 2);
+    await t.run(true);
+    t.location(3, `${NEW}found-since`, "confirmed", 2);
+    t.sqlite.exec("UPDATE government_websites SET website_url = 'https://oakmere.gov/home'");
+    expect(await undoGovSwitches(t.db, ["1"], NOW)).toEqual([{ government_id: "1", undone: true }]);
+    expect(t.site()).toEqual({ website_url: OLD, candidate_id: 1 });
+    expect(keys(t)).toEqual([
+      { id: 1, c: 1 },
+      { id: 2, c: 2 },
+      { id: 3, c: 2 },
+    ]);
+  });
+
+  it("brings the rows back by itself once the verifier has put the old website back", async () => {
+    const t = await town();
+    t.location(1, `${OLD}council`);
+    await t.run(true);
+    expect(await restoreLostSwitches(t.db, { now: NOW })).toBe(0);
+    // The .gov failed a check: the verifier gave the website to the old candidate.
+    t.sqlite.exec(`UPDATE website_candidates SET verdict = 'rejected' WHERE id = 2;
+      UPDATE government_websites SET website_url = '${OLD}', candidate_id = 1`);
+    expect(await restoreLostSwitches(t.db, { now: NOW })).toBe(1);
+    expect(keys(t)).toEqual([{ id: 1, c: 1 }]);
+    expect(
+      t.rows(
+        "SELECT website_candidate_id c, status, location_id l FROM government_essentials WHERE category = 'meetings'",
+      ),
+    ).toEqual([{ c: 1, status: "found", l: 1 }]);
+    expect(await restoreLostSwitches(t.db, { now: NOW })).toBe(0);
+    // A third website: nothing to put back to.
+    const u = await town();
+    await u.run(true);
+    u.sqlite
+      .exec(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+        VALUES (3, '1', 'https://oakmere.example.org/', 'manual', '2026-12-01', 'accepted');
+      UPDATE government_websites SET candidate_id = 3`);
+    expect(await restoreLostSwitches(u.db, { now: NOW })).toBe(0);
+    expect(await undoGovSwitches(u.db, ["1"], NOW)).toMatchObject([{ undone: false }]);
+  });
+
+  it("keeps the stored page that proves a link we never opened", async () => {
+    const t = await town();
+    const portal = "https://library.municode.com/in/oakmere";
+    t.location(1, portal);
+    t.sqlite
+      .exec(`INSERT INTO essential_crawls (id, government_id, website_candidate_id, site_access, pages_fetched, evidence_r2_prefix, crawled_at)
+        VALUES (7, '1', 1, 'ok', 1, 'e/', '2026-10-09');
+      UPDATE essential_locations SET crawl_id = 7`);
+    const bucket = {
+      list: () => Promise.resolve({ objects: [{ key: "e/home" }] }),
+      get: () =>
+        Promise.resolve({
+          customMetadata: { url: OLD, final_url: OLD, http_status: "200" },
+          text: () => Promise.resolve(`<a href="${portal}">Code</a>`),
+        }),
+    } as unknown as R2Bucket;
+    const proof = { key: "e/home", url: OLD, readAt: "2026-10-09" };
+    expect(await storedLinkTo(t.db, bucket, 1)).toEqual(proof);
+    await t.run(true);
+    expect(await storedLinkTo(t.db, bucket, 1)).toEqual(proof);
   });
 
   it("reads at most its cap of candidates", async () => {

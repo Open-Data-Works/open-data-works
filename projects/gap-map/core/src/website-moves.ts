@@ -23,6 +23,7 @@
 import { crawlScope } from "./essentials-crawl.js";
 import { ESSENTIALS_REJECT_FLOW, requeueLocations } from "./essentials-verify.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { restoreLostSwitches } from "./gov-switch.js";
 import { refreshMeetingSources } from "./meetings.js";
 import { refusedUrl } from "./refused-urls.js";
 import { closedTo, hostSql, loadSiteAnswers, siteHostOf } from "./site-refusals.js";
@@ -428,6 +429,8 @@ export interface WebsiteMovesSummary {
   forwarded: ForwardRecheckSummary;
   moves: FollowSummary;
   sourcesMoved: number;
+  /** Governments whose rows went back with their old website (gov-switch.ts). */
+  switchesRestored: number;
 }
 
 /** The hourly run. The re-checks go last: they take minutes, the rest is a few queries. */
@@ -437,9 +440,15 @@ export async function runWebsiteMoves(
   opts: { limit: number; verify?: Omit<VerifyOptions, "limit" | "candidateIds" | "scheduled"> },
 ): Promise<WebsiteMovesSummary> {
   const now = (opts.verify?.now ?? (() => new Date()))();
+  const switchesRestored = await restoreLostSwitches(db, { now });
   const sourcesMoved = await moveMeetingSources(db, { now });
   const moves = await followMoves(db, { limit: opts.limit, now });
-  return { sourcesMoved, moves, forwarded: await recheckForwarded(db, bucket, opts) };
+  return {
+    switchesRestored,
+    sourcesMoved,
+    moves,
+    forwarded: await recheckForwarded(db, bucket, opts),
+  };
 }
 
 /** Every `status` logPastMoves answers with. */
