@@ -50,6 +50,7 @@ import {
   allowed,
   get,
   isWall,
+  paceByServer,
   robotsAnswer,
   parseRobots,
   sleep,
@@ -58,6 +59,7 @@ import {
   MIN_DELAY_MS,
   NO_ROBOTS,
 } from "./lib/polite.mjs";
+import { serverQueue } from "./lib/server-pace.mjs";
 import { RenderFailed, RenderUnavailable, renderer } from "./lib/render.mjs";
 import {
   MAX_VERIFY_PAGE_CHARS,
@@ -421,7 +423,9 @@ for (const loc of list) {
   if (slowSites) host = "the vendor's one server";
   byHost.set(host, [...(byHost.get(host) ?? []), loc]);
 }
-const hosts = [...byHost.values()];
+const hosts = [...byHost];
+// One host of a server at a time, and the server's pace: many towns' sites can share it.
+const queue = await serverQueue(hosts, ([host]) => host, paceByServer());
 const dry = Boolean(outFile || locationsFile);
 const call = dry ? null : adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const reports = []; // a dry run keeps everything for the file
@@ -469,8 +473,8 @@ function collect(r) {
 
 await Promise.all(
   Array.from({ length: Math.min(concurrency, hosts.length) }, async () => {
-    while (hosts.length > 0) {
-      const group = hosts.shift();
+    for (let turn; (turn = await queue.next()) !== null; turn.done()) {
+      const [, group] = turn.item;
       const deadline = Date.now() + HOST_DEADLINE_MS;
       for (const [i, loc] of group.entries()) {
         if (Date.now() > deadline) {

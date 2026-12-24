@@ -81,4 +81,29 @@ describe("lib/server-pace.mjs", () => {
     await pace.turn("x");
     expect(waits).toEqual([2000]);
   });
+  it("hands out one site of a server at a time, the others going ahead", async () => {
+    const { serverQueue } = (await import(pathToFileURL(LIB).href)) as {
+      serverQueue: (
+        items: string[],
+        hostOf: (item: string) => string | null,
+        pace: Pace,
+      ) => Promise<{ next: () => Promise<{ item: string; done: () => void } | null> }>;
+    };
+    const { pace } = await setUp({ a: ["1"], b: ["1"], c: ["2"] });
+    const queue = await serverQueue(["a", "b", "c", "x"], (h) => (h === "x" ? null : h), pace);
+    const first = await queue.next();
+    expect([first?.item, (await queue.next())?.item, (await queue.next())?.item]).toEqual([
+      "a",
+      "c",
+      "x",
+    ]);
+    let second: string | undefined;
+    const waiting = queue.next().then((turn) => (second = turn?.item));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(second).toBeUndefined();
+    first?.done();
+    await waiting;
+    expect(second).toBe("b");
+    expect(await queue.next()).toBeNull();
+  });
 });

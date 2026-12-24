@@ -598,6 +598,9 @@ absences).
 - Our real User-Agent (`USER_AGENT` in `core/src/polite-get.ts`, one for all readers). Never another one.
 - robots.txt: our token's group, else `*`; wildcards; Crawl-delay honoured, ≥ 2 s per host.
   A Revize site's robots.txt allows search engines only — record `blocked_robots`.
+- Crawl and verify also keep ≥ 2 s between requests to one **server**, which many small sites can
+  share (`paceByServer`, `scripts/lib/polite.mjs`), and read one of its sites at a time. In a crawl,
+  once two of its sites refuse us the rest are not asked and stay queued.
 - A robots.txt Crawl-delay above 30 s (`MAX_CRAWL_DELAY_MS`) asks crawlers to go slower than any run
   can honour: the site is not crawled and is recorded `blocked_robots`. Each site also has a
   wall-clock budget (`--site-deadline`, 120 s): when it runs out the pages read so far are reported
