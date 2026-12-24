@@ -494,11 +494,11 @@ describe("listAgendaMeetings: which AgendaCenter PDFs need not be read again", (
   it("a refusal the later parser cannot lift stands: a scan, not a layout", async () => {
     const { db, sqlite } = await seeded();
     const [[later, { parsers, except }]] = Object.entries(AGENDA_PDF_REFUSALS_STAND) as [
-      [string, { parsers: [string]; except: string }],
+      [string, { parsers: [string]; except: string[] }],
     ];
     const earlier = parsers[0];
     expect(later).toBe(AGENDA_PDF_PARSER_VERSION);
-    expect(REFUSED.error.startsWith(except)).toBe(true);
+    expect(except.some((e) => REFUSED.error.startsWith(e))).toBe(true);
     await read(db, sqlite, "2026-11-11T08:00:00.000Z", {
       items: [],
       error: "no text layer (scanned PDF)",

@@ -15,6 +15,7 @@
 // AgendaCenter "agendas" are whole packets (minutes, staff reports follow): reading stops at the
 // adjournment, when the top-level numbering starts over (the minutes repeat the agenda), or at the
 // first later page with no outline at all.
+import { readPlainEntries } from "./agenda-pdf-plain.js";
 import { getDocumentProxy } from "unpdf";
 import {
   AGENDA_PDF_POST_FORMAT,
@@ -38,7 +39,7 @@ export { MAX_AGENDA_PDF_BYTES };
  * AGENDA_PDF_REFUSALS_STAND (agenda-items.ts) with the refusals the change cannot lift, or every
  * refused PDF is downloaded again. (2026-12-24.2 and .3 were tried and never used: #179.)
  */
-export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-24.6";
+export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-24.7";
 
 const MAX_TITLE = 2000;
 /** A page's right margin is never taken to be left of this (points; a letter page is 612 wide). */
@@ -196,7 +197,7 @@ export function lineText(l: PdfLine): string {
   return s.replace(/\s+/g, " ").trim();
 }
 
-function lineRight(l: PdfLine): number {
+export function lineRight(l: PdfLine): number {
   const last = l.parts[l.parts.length - 1]!;
   return last.x + last.w;
 }
@@ -366,7 +367,7 @@ const ABBREVIATION_END_RE =
   /(?:\b(?:Inc|Co|Corp|Ltd|St|Ave|Rd|Dr|Blvd|Mr|Mrs|Ms|No|Nos|Ord|Res|Dept|Sec|Jr|Sr|vs|v|approx|etc)|\b[A-Z])\.$/;
 
 /** Whether the first word of the next line would not have fitted at the end of the line before. */
-function noRoomFor(right: number, next: PdfLine, text: string, margin: number): boolean {
+export function noRoomFor(right: number, next: PdfLine, text: string, margin: number): boolean {
   const width = lineRight(next) - next.parts[0]!.x;
   const perChar = width / Math.max(1, text.length);
   const word = text.split(" ")[0]!.length + 1;
@@ -385,13 +386,13 @@ const NOT_PAGE_HEAD_RE =
   /^(?:approv|adopt|accept|review|amend)|\b(?:consent|items?|resolution|ordinance|hearing|minutes)\b/i;
 /** Lines that are never agenda text: page numbers and "Page 2 of 7". */
 const PAGE_LINE_RE = /^(?:page\s*)?\d{1,3}(?:\s*(?:of|\/)\s*\d{1,3})?$/i;
-const BULLET_RE =
-  /^[\u2022\u25aa\u25cf\u25e6\u2023\u2043\u25a0\u25a1\u2013\u2014\u2219\uf0b7\uf0a7*-]\s*/;
+export const BULLET_RE =
+  /^[\u2022\u25aa\u25cf\u25e6\u2023\u2043\u25a0\u25a1\u27a2\u27a4\u2013\u2014\u2219\uf0b7\uf0a7*-]\s*/;
 /** The meeting's end: "Adjournment", "Motion to adjourn"; not "Adjourn to Executive Session" or an "Adjourned public hearing". */
-const ADJOURN_RE =
+export const ADJOURN_RE =
   /^(?:motion to )?adjourn(?:ment)?\b(?![\s\-\u2013\u2014:]*(?:to|into|until|for)\b)/i;
 /** Words a wrapped line can end on (the item goes on); "Swearing-In" ends. */
-const OPEN_END_RE =
+export const OPEN_END_RE =
   /(?:[,;:(&/\-\u2013\u2014]|(?<!-)\b(?:and|or|of|the|to|for|by|with|(?<!\/)a|an|in|on|at|from|as|that|re|regarding))$/i;
 /** A table-of-contents leader: "Call to Order ........ 1". */
 const LEADER_RUN_RE = /\s*[.\u2026][.\u2026\s]*\S{0,5}\s*$/;
@@ -403,7 +404,7 @@ const MID_LEADER_RE = /(?:\.\s?){4,}|\u2026(?:\s?[.\u2026])+/;
  * A line without its table-of-contents leader ("Call to Order ........ 1", "Request…..C-8"), or
  * without what a leader runs to ("Call meeting to order…….………Chairman [Name]", Wilkes Co NC).
  */
-function stripLeader(text: string): string {
+export function stripLeader(text: string): string {
   const mid = MID_LEADER_RE.exec(text);
   if (mid) {
     let at = mid.index;
@@ -427,7 +428,7 @@ function stripStrayDot(s: string): string {
 const DOCUMENT_WORD_RE =
   /^(?:(?:meeting|revised|amended|tentative|preliminary|official|draft)\s+)*agenda$/i;
 /** The section a heading line names; "" for one that names the document (no section). */
-function sectionName(text: string): string {
+export function sectionName(text: string): string {
   const t = stripStrayDot(text.replace(/[\s:\-\u2013\u2014]+$/, "")).slice(0, MAX_SECTION);
   return DOCUMENT_WORD_RE.test(t) || /\bmeeting agenda$/i.test(t) ? "" : t;
 }
@@ -438,7 +439,7 @@ const OPENING_LINE_RE =
 const HEADING_OPEN_END_RE =
   /(?:\b(?:and|or|of|the|to|for|if|in|on|at|by|with|from)|[,&\-\u2013])$/i;
 /** A slot printed with nothing in it: "Old Business - None", "CONSENT AGENDA – NONE", "(NONE)". */
-const NONE_RE = /(?:\s[-\u2013\u2014:]\s*|\s*\(\s*)none\s*\)?\.?$/i;
+export const NONE_RE = /(?:\s[-\u2013\u2014:]\s*|\s*\(\s*)none\s*\)?\.?$/i;
 /** The title of minutes printed after the agenda in a packet ("Ordinance Committee Minutes"). */
 const MINUTES_TITLE_RE = /^(?:draft\s+)?(?:[A-Za-z&'\u2019.-]+\s+){1,6}minutes$/i;
 const NOT_MINUTES_TITLE_RE = /\b(?:approv\w*|review\w*|previous|reading|adopt\w*|correct\w*|of)\b/i;
@@ -640,7 +641,7 @@ function afterLabel(l: PdfLine, markerLength: number): number | null {
 }
 
 /** A parent's title that names a section rather than an act. */
-function headingTitle(title: string): boolean {
+export function headingTitle(title: string): boolean {
   const t = title.replace(/[\s:\-\u2013\u2014]+$/, "");
   return (
     /[:\-\u2013\u2014]\s*$/.test(title) ||
@@ -652,7 +653,7 @@ function headingTitle(title: string): boolean {
   );
 }
 
-const GROUP_NAME_RE =
+export const GROUP_NAME_RE =
   /^(?:(?:old|new|unfinished|pending|ongoing|continuing|other|general|regular|administrative) business|consent (?:agenda|calendar|items?)|public hearings?|presentations?(?: and proclamations)?|proclamations?|(?:action|discussion|business|informational|information) items|items for (?:consideration|discussion|action)|communications|correspondence|ordinances|resolutions|reports)$/i;
 
 /** A parent's title that names a group of what it lists ("Opposition Hearings", "Agreements & Contracts"). */
@@ -660,15 +661,15 @@ const GROUP_TAIL_RE =
   /^[A-Za-z&/,'\u2019 -]{0,40}\b(?:hearings|business|reports|items|matters|communications|presentations|appointments|agreements|contracts|considerations|resolutions|ordinances|applications|appearances?|updates|events|announcements|recognitions|review)$/i;
 
 /** A line of minutes: what was moved, seconded and voted. */
-const MINUTES_RE =
+export const MINUTES_RE =
   /\b(?:seconded|moved to (?:approve|adopt|accept|table)|motion (?:carried|passed|failed)|vote:\s*\d|ayes?:\s*\d|called the [\w ,]{0,60}meeting to order)\b/i;
 
 /** Words an agenda's own items use (scores rival outlines). */
-const AGENDA_WORD_RE =
+export const AGENDA_WORD_RE =
   /\b(?:call(?:ed)? to order|roll call|pledge|invocation|minutes|adjourn\w*|public comments?|consent|old business|new business|unfinished business|approval of (?:the )?agenda)\b/i;
 
 /** Words an act starts with: "Approval of Minutes", "Review of ...", "Public Hearing ...". */
-const ACT_START_RE =
+export const ACT_START_RE =
   /^(?:approv|consider|discuss|review|adopt|accept|update|report|present|public|call|roll|pledge|invocation|request|motion|resolution|ordinance|appoint|award|authoriz|amend|confirm|ratif|hearing|second|first|final|vote|elect|swear|recogni|proclam|introduc|acknowledg)/i;
 /** A slot where the body hears something, an item even with text under it: "COMMITTEE REPORTS". */
 const SLOT_RE = /\b(?:reports?|announcements|updates|comments|minutes|news|remarks)$/i;
@@ -707,13 +708,13 @@ const NOT_A_NAME_RE =
   /\b(?:and|of|the|for|to|comments?|reports?|business|items?|session|updates?|remarks|announcements)\b|[\d&:]/i;
 
 /** A line that names a member: "COMMISSIONER SUTHERLAND", not "MAYOR AND COUNCIL COMMENTS". */
-function memberLine(text: string): boolean {
+export function memberLine(text: string): boolean {
   const m = MEMBER_TITLE_RE.exec(text.trim());
   return m !== null && !NOT_A_NAME_RE.test(m[1]!);
 }
 
 /** An unnumbered line that heads a list: ALL CAPS and short, or a section's name. */
-function sectionHeadingLine(text: string): boolean {
+export function sectionHeadingLine(text: string): boolean {
   // A rule of dashes or underscores is no heading; nor is a member's name (a roster's line).
   if (!/[A-Za-z]{2}/.test(text) || memberLine(text)) return false;
   return looksLikeHeading(text.replace(/\(S\)/g, "S")) || headingTitle(text.replace(/[:\s]+$/, ""));
@@ -729,6 +730,44 @@ export interface ParsedAgendaPdf extends ParsedAgenda {
  * (a scanned agenda): that is not an agenda with no items.
  */
 export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf {
+  const { trace, ...read } = readOutline(lines);
+  if (read.doubts.length === 0 && read.recognized) return read;
+  // Entries without a number were left out: read them too, or nothing.
+  const whole = read.doubts.every((d) => UNNUMBERED_DOUBTS.has(d))
+    ? readPlainEntries(lines, trace)
+    : null;
+  return whole ? { items: whole, dropped: read.dropped, recognized: true, doubts: [] } : read;
+}
+
+/** The doubts that say no more than: entries without a number stand beside the outline. */
+const UNNUMBERED_DOUBTS: ReadonlySet<AgendaPdfDoubt> = new Set([
+  "unnumbered_entries",
+  "unread_entries",
+  "too_few_items",
+]);
+
+/** An entry of the numbered outline, as the reader of the lines between them needs it. */
+export interface OutlineEntry {
+  /** The lines its title was read from. */
+  at: readonly number[];
+  title: string;
+  /** The item it became; null for a heading or an empty slot ("None"). */
+  item: ParsedAgendaItem | null;
+  heading: boolean;
+  x: number;
+  titleX: number;
+  top: boolean;
+  children: number;
+}
+export interface OutlineTrace {
+  entries: readonly OutlineEntry[];
+  /** Page numbers, running heads and feet, lines printed twice. */
+  edge: readonly boolean[];
+  right: (page: number) => number;
+}
+
+/** The numbered outline alone, and what it left out. */
+export function readOutline(lines: readonly PdfLine[]): ParsedAgendaPdf & { trace: OutlineTrace } {
   if (!lines.some((l) => /[A-Za-z]{2}/.test(lineText(l)))) {
     throw new AgendaParseError("no text layer (scanned PDF)");
   }
@@ -1209,6 +1248,7 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
 
   // Marker-only lines took no title; a parent whose title names a section is a heading.
   const kept: ParsedAgendaItem[] = [];
+  const keptOf = new Map<OpenItem, ParsedAgendaItem>();
   const seen = new Map<string, number>();
   const title = (it: OpenItem) =>
     stripStrayDot(stripLeader(it.lines.join(" ").replace(/\s+/g, " ")).trim())
@@ -1317,7 +1357,7 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
     const n = (seen.get(id) ?? 0) + 1;
     seen.set(id, n);
     if (n > 1) id = `${id}#${n}`;
-    kept.push({
+    const item: ParsedAgendaItem = {
       vendorItemId: id,
       itemNumber: it.stem,
       sequence: kept.length + 1,
@@ -1332,7 +1372,9 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
       outcomeRaw: null,
       votes: [],
       attachments: [],
-    });
+    };
+    kept.push(item);
+    keptOf.set(it, item);
   }
   // CivicPlus's outline of a meeting's files ("1. December 1, 2026 Council Meeting Agenda Packet",
   // "Documents: ...PDF"; Summit NJ, Brighton UT): the agenda is in a file it lists, not here.
@@ -1379,7 +1421,26 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
     right: (page) => pageRight.get(page) ?? 0,
   });
   if (unreadList && !doubts.includes("numbering_gap")) doubts.push("numbering_gap");
-  return { items: kept, dropped, recognized: kept.length > 0, doubts };
+  const trace: OutlineTrace = {
+    entries: items
+      .filter((it) => it.segment === best)
+      .map((it) => ({
+        at: it.at,
+        title: title(it),
+        item: keptOf.get(it) ?? null,
+        heading: heading(it),
+        x: it.markerX,
+        titleX: it.titleX,
+        top: it.parent === null,
+        children: it.children,
+      })),
+    edge: lines.map((l) => {
+      const t = lineText(l);
+      return t === "" || PAGE_LINE_RE.test(t) || reprinted.has(l) || headers.has(l) || repeated(l);
+    }),
+    right: (page) => pageRight.get(page) ?? 0,
+  };
+  return { items: kept, dropped, recognized: kept.length > 0, doubts, trace };
 }
 
 // ── Doubts ──────────────────────────────────────────────────────────────────────────────────
@@ -1416,7 +1477,7 @@ const UNREAD_ENTRY_RE =
   /^(?:(?:public|citizens?.{0,2}|audience|visitors?|open) (?:comments?|participation|forum|input|hearings?)|(?:approval|review|acceptance|adoption|reading) of\b.*|(?:approve|accept|adopt|review)\b.*\bminutes\b.*|minutes|(?:(?:old|new|unfinished|other|continued|general)(?: (?:and|&|\/) (?:old|new|other))? business)|consent (?:agenda|calendar|items?)|presentations?|proclamations?|(?:committee|staff|council|board|department|officers?.?|manager.{0,2}|mayor.{0,2}|treasurer.{0,2}|chair\w*.{0,2}) (?:reports?|comments?|updates?)|reports?|correspondence|communications|announcements|resolutions?|ordinances?|applications?(?: to be reviewed)?|executive session|additions\/deletions)\b[^.]{0,40}$/i;
 /** Entries the outline cannot hold: "A. #109-2026" (a number, no title), "Agenda Item # 1". */
 const WORDLESS_ENTRY_RE = /^(?:[A-Za-z0-9]{1,2}[.)]\s*#\s?\d[\d-]*$|agenda item\s*(?:#|no\b))/i;
-const BULLET_OR_TIME_RE =
+export const BULLET_OR_TIME_RE =
   /^(?:[\u2022\u25aa\u25cf\u25e6\u2023\u25a0\u25a1\u27a2\uf0b7\uf0a7*]\s*|\d{1,2}:\d{2}\s*(?:[ap]\.?\s?m\.?)?\s*[-\u2013]?\s*)+/i;
 
 /** What may stand in a column beside a title: its page in the packet, a link's label. */
@@ -1439,11 +1500,37 @@ const GARBLED_RE = /[A-Za-z]{22}|[a-z]{14}[A-Z]|[\\~^{}]|\S\||\|\S|\|.*\||\bltem
 const SECOND_ENTRY_RE = /[:;.]\s+adjourn(?:ment)?\b(?!\s+(?:to|into|until))/i;
 const FILE_NAME_RE = /\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png)\b/i;
 /** Rules, notices and instructions printed as a numbered list. */
-const NOTICE_RE =
+export const NOTICE_RE =
   /\b(?:pursuant to (?:chapter|the open|m\.?g\.?l|section)|hereby (?:advised|given|notified)|in accordance with the open|please (?:note|mute|contact|call|state|silence|limit|sign)|(?:speakers?|persons?|members of the public|anyone|individuals|citizens) (?:must|shall|may|will|should|wishing)|webinar|passcode|meeting id|dial[- ]in|https?:|www\.|raise your hand|time limit|minutes per (?:person|speaker)|\d\)? minute (?:maximum|limit) for|name and address of|disruptive conduct)\b/i;
 
 /** A comment period with its time limit is an item: "Public Comments (Please limit to 3 minutes)". */
-const COMMENT_SLOT_RE = /\b(?:comments?|public participation|public forum|open forum|citizens?)\b/i;
+export const COMMENT_SLOT_RE =
+  /\b(?:comments?|public participation|public forum|open forum|citizens?)\b/i;
+
+/** Whether a title or its section ends or starts mid-phrase, or holds what no title does. */
+export function misshapen(t: string, section: string | null): boolean {
+  return (
+    OPEN_END_RE.test(t.replace(/\s*(?:[:;]|;\s*(?:and|or))$/, "")) ||
+    FILE_NAME_RE.test(t) ||
+    GARBLED_RE.test(t) ||
+    SECOND_ENTRY_RE.test(t) ||
+    /^\d{1,2}:\d{2}\b/.test(t) ||
+    // An outline over the agenda's own numbers: "3. 17. Public Hearing CDBG ..." (Old Orchard ME).
+    /^\d{1,3}\.\s/.test(t) ||
+    // A sentence is no section; a short name with a full stop is ("Public Hearing.").
+    (/[^.]\.$/.test((section ?? "").replace(/\b(?:Inc|Co|Dept|St|No|etc)\.$/, "")) &&
+      !/^[^.]{3,40}\.$/.test(section ?? "")) ||
+    // Digits the PDF sets apart: "October 5th, 202 6".
+    /\b(?:20\d \d|2 0\d\d|20 \d\d)\b/.test(t) ||
+    // "iNaturalist Topics" is a name.
+    /^(?:[a-z](?![A-Z])|[,;.)\]])/.test(t) ||
+    /_{4}/.test(t) ||
+    t.length > 700 ||
+    unclosed(t) ||
+    unclosed(section ?? "") ||
+    OPEN_END_RE.test((section ?? "").replace(/[:\s\-\u2013\u2014]+$/, ""))
+  );
+}
 
 function agendaPdfDoubts(p: {
   lines: readonly PdfLine[];
@@ -1641,27 +1728,7 @@ function agendaPdfDoubts(p: {
     ) {
       out.add("title_shape");
     }
-    if (
-      OPEN_END_RE.test(t.replace(/\s*(?:[:;]|;\s*(?:and|or))$/, "")) ||
-      FILE_NAME_RE.test(t) ||
-      GARBLED_RE.test(t) ||
-      SECOND_ENTRY_RE.test(t) ||
-      /^\d{1,2}:\d{2}\b/.test(t) ||
-      // An outline over the agenda's own numbers: "3. 17. Public Hearing CDBG ..." (Old Orchard ME).
-      /^\d{1,3}\.\s/.test(t) ||
-      // A sentence is no section; a short name with a full stop is ("Public Hearing.").
-      (/[^.]\.$/.test((k.section ?? "").replace(/\b(?:Inc|Co|Dept|St|No|etc)\.$/, "")) &&
-        !/^[^.]{3,40}\.$/.test(k.section ?? "")) ||
-      // Digits the PDF sets apart: "October 5th, 202 6".
-      /\b(?:20\d \d|2 0\d\d|20 \d\d)\b/.test(t) ||
-      // "iNaturalist Topics" is a name.
-      /^(?:[a-z](?![A-Z])|[,;.)\]])/.test(t) ||
-      /_{4}/.test(t) ||
-      t.length > 700 ||
-      unclosed(t) ||
-      unclosed(k.section ?? "") ||
-      OPEN_END_RE.test((k.section ?? "").replace(/[:\s\-\u2013\u2014]+$/, ""))
-    ) {
+    if (misshapen(t, k.section)) {
       out.add("title_shape");
     }
   }
@@ -1677,7 +1744,7 @@ const NOTE_LINE_RE =
  * A title without the blank a clerk fills in by hand after it: "ROLL CALL ______", "City website
  * (____)". A blank for a number, an amount or a date is part of the title and stays (a doubt).
  */
-function withoutBlank(title: string): string {
+export function withoutBlank(title: string): string {
   const blank = /_{3,}\)?$/.exec(title);
   if (!blank) return title;
   const t = title.slice(0, blank.index).replace(/[\s(]+$/, "");
@@ -1711,7 +1778,7 @@ const NOTE_BUSINESS_RE =
   /\b(?:hearing|session|vote|workshop|contract|ordinance|resolution|agreement|following matters)\b/i;
 
 /** Whether an entry's title opens with a short name before its rule or its legal ground. */
-function namedSlot(t: string): boolean {
+export function namedSlot(t: string): boolean {
   if (
     /https?:|www\.|passcode|meeting id|webinar|^(?:accessib|notice|note|zoom|disclaimer)/i.test(t)
   ) {

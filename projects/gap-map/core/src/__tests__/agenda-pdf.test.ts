@@ -12,7 +12,7 @@ import {
   groupLines,
   lineText,
   parseAgendaPdf,
-  parseAgendaPdfLines,
+  readOutline as parseAgendaPdfLines,
   parseMarker,
   pdfTextLines,
   type PdfLine,

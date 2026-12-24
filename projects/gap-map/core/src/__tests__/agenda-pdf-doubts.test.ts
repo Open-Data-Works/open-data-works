@@ -5,7 +5,7 @@ import {
   AGENDA_PDF_DOUBTS,
   groupLines,
   lineText,
-  parseAgendaPdfLines,
+  readOutline as parseAgendaPdfLines,
   parseMarker,
   readAgendaPdf,
   withoutTimeColumn,

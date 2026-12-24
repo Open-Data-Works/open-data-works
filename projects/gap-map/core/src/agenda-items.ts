@@ -4498,15 +4498,20 @@ export interface AgendaMeetingsQuery {
 /**
  * What an AgendaCenter parser version cannot read either of what an earlier one refused, so those
  * PDFs are not downloaded again: every refusal of these versions but the ones whose reason starts
- * with `except`. 2026-12-24.6 reads more layouts; a scan, a list of documents or minutes it refuses
- * like the ones before it, and of 285 PDFs with no numbered items it read none.
+ * with one of `except`. 2026-12-24.7 reads more layouts and entries without a number; a scan, a list
+ * of documents or minutes it refuses like the ones before it.
  */
 export const AGENDA_PDF_REFUSALS_STAND: Readonly<
-  Record<string, { parsers: readonly string[]; except: string }>
+  Record<string, { parsers: readonly string[]; except: readonly string[] }>
 > = {
-  "agenda-pdf/2026-12-24.6": {
-    parsers: ["agenda-pdf/2026-12-24.1", "agenda-pdf/2026-12-24.4", "agenda-pdf/2026-12-24.5"],
-    except: "layout not read",
+  "agenda-pdf/2026-12-24.7": {
+    parsers: [
+      "agenda-pdf/2026-12-24.1",
+      "agenda-pdf/2026-12-24.4",
+      "agenda-pdf/2026-12-24.5",
+      "agenda-pdf/2026-12-24.6",
+    ],
+    except: ["layout not read", "no numbered items"],
   },
 };
 
@@ -4536,7 +4541,7 @@ export async function listAgendaMeetings(
     const parser = "json_extract(f.detail, '$.parser')";
     const earlier = stand
       ? ` OR (${parser} IN (${stand.parsers.map(param).join(", ")})
-                               AND substr(COALESCE(f.failure_reason, ''), 1, ${stand.except.length}) <> ${param(stand.except)})`
+                               ${stand.except.map((e) => `AND substr(COALESCE(f.failure_reason, ''), 1, ${e.length}) <> ${param(e)}`).join(" ")})`
       : "";
     const refused = `(${parser} = ${param(version)}${earlier})`;
     const recent = param(

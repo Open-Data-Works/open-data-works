@@ -1,7 +1,7 @@
 // Small details that made the rule reader refuse a whole, fully numbered agenda, each beside the
 // look-alike it must still refuse (core/src/agenda-pdf.ts). Lines are invented; the shapes are real.
 import { describe, expect, it } from "vitest";
-import { parseAgendaPdfLines, parseMarker, type PdfLine } from "../agenda-pdf.js";
+import { parseMarker, readOutline as parseAgendaPdfLines, type PdfLine } from "../agenda-pdf.js";
 
 /** A line 5 points a character wide, its marker and title as two runs. */
 const L = (y: number, x: number, text: string, page = 1): PdfLine => {
