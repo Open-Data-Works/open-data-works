@@ -3,7 +3,9 @@
 // top of the file. Never the scripts folder itself (script-tree.ts says why).
 import { spawn } from "node:child_process";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { createServer } from "node:http";
+import type { IncomingMessage, Server, ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, beforeEach } from "vitest";
@@ -26,10 +28,12 @@ export function runNode(
   args: string[],
   cwd: string,
   env: NodeJS.ProcessEnv = {},
+  onStart: (kill: (signal: NodeJS.Signals) => void) => void = () => {},
 ): Promise<{ code: number | null; stdout: string; stderr: string; ms: number }> {
   const t0 = Date.now();
   return new Promise((done) => {
     const child = spawn(process.execPath, args, { cwd, env: { ...localEnv(), ...env } });
+    onStart((signal) => void child.kill(signal));
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (d: Buffer) => (stdout += d.toString()));
@@ -54,6 +58,11 @@ export interface ScriptRig {
    * refusals it was sent. Emptied before each test.
    */
   refusals: ClientRefusals & { sent: Record<string, unknown>[] };
+  /**
+   * The environment of a dry run: our api's key, and an api that answers answersRunMarker only.
+   * Without them Legistar and AgendaCenter are not asked.
+   */
+  keyed: () => NodeJS.ProcessEnv;
 }
 
 /** Registers the file's setup and teardown. */
@@ -61,12 +70,23 @@ export function scriptRig(): ScriptRig {
   const TREE = mkdtempSync(join(tmpdir(), "gapmap-scripts-"));
   const SCRIPTS = join(TREE, "scripts");
   let markers: Awaited<ReturnType<typeof migratedD1>>;
+  let api: Server;
   beforeAll(async () => {
     cpSync(resolve(CORE, "../scripts"), SCRIPTS, { recursive: true });
     copyCoreBuild(join(TREE, "core"));
     markers = await migratedD1();
+    api = createServer((req, res) => {
+      if (answersRunMarker(req, res)) return;
+      res.statusCode = 404;
+      res.end("{}");
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
   }, 60_000);
-  afterAll(() => rmSync(TREE, { recursive: true, force: true }));
+  afterAll(() => {
+    api.closeAllConnections();
+    api.close();
+    rmSync(TREE, { recursive: true, force: true });
+  });
   const refusals: ScriptRig["refusals"] = { closed: [], clients: [], sent: [] };
   beforeEach(() => void Object.assign(refusals, { closed: [], clients: [], sent: [] }));
 
@@ -103,5 +123,9 @@ export function scriptRig(): ScriptRig {
     });
     return true;
   };
-  return { TREE, SCRIPTS, markers: () => markers, answersRunMarker, refusals };
+  const keyed = () => ({
+    ADMIN_SECRET: "x",
+    GAPMAP_API_URL: `http://127.0.0.1:${(api.address() as AddressInfo).port}`,
+  });
+  return { TREE, SCRIPTS, markers: () => markers, answersRunMarker, refusals, keyed };
 }

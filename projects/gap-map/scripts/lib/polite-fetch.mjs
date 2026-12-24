@@ -112,7 +112,7 @@ export function createPoliteFetcher({
   }
 
   /** The origin's robots rules, or {failure}. Read once per origin, before any other request. */
-  async function robotsFor(origin) {
+  async function robotsFor(origin, url) {
     if (!robotsByOrigin.has(origin)) {
       const r = await raw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
       lastHit.set(origin, Date.now());
@@ -120,7 +120,7 @@ export function createPoliteFetcher({
       const seen = r && { status: r.status, body: r.buf.toString("utf8") };
       if (seen && (isWall({ ...seen, body: "" }) || robotsAnswer(seen) === "wall")) {
         stop(`${origin}/robots.txt`, r.status);
-        await shared?.met(`${origin}/robots.txt`, r.status);
+        await shared?.met(url, r.status, true);
         // A plain 401 or 403 here only says there is no robots.txt (polite.mjs robotsAnswer).
         if (robotsAnswer(seen) === "wall") metRefusal(origin);
       }
@@ -168,7 +168,7 @@ export function createPoliteFetcher({
         if (await shared?.closed(url)) return { done: { outcome: "host_stopped", finalUrl: url } };
         const before = refused();
         if (before) return { done: before };
-        const robots = await robotsFor(origin);
+        const robots = await robotsFor(origin, url);
         const atRobots = refused();
         if (atRobots) return { done: atRobots };
         if (robots.failure) return { done: { outcome: robots.failure } };
@@ -187,7 +187,7 @@ export function createPoliteFetcher({
           metRefusal(url);
           stop(url, res.status);
           await shared?.met(url, res.status);
-        }
+        } else if (res && res.status < 500) await shared?.answered(url);
         return { r: res };
       });
       if (step.done) return step.done;

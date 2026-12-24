@@ -114,6 +114,95 @@ describe.each(Object.entries(QUEUES))("%s", (_, queue) => {
   });
 });
 
+describe("an AgendaCenter site", () => {
+  const site = (id: number, tenant: string) => `
+    UPDATE meeting_sources SET platform = 'agendacenter', tenant = '${tenant}' WHERE id = ${id};
+    UPDATE meetings SET platform = 'agendacenter', agenda_url = 'https://a.example/' WHERE id = ${id}`;
+
+  it.each(["listMeetingSources", "listDueMeetingSources", "listAgendaMeetings"])(
+    "%s leaves it out for 30 days after its refusal, however it is spelled, and only it",
+    async (queue) => {
+      const { db, sqlite } = await clients();
+      sqlite.exec(site(1, "https://www.Shut.gov"));
+      sqlite.exec(site(2, "https://open.gov"));
+      const open = async (now: Date) =>
+        (await QUEUES[queue]!(db, now)).filter((t) => t.includes(".gov")).sort();
+      expect(await open(NOW)).toEqual(["https://open.gov", "https://www.Shut.gov"]);
+      const input = parseClientRefusal(
+        { platform: "agendacenter", client: "http://shut.gov", reason: "wall_429", script },
+        NOW,
+      );
+      if ("error" in input) throw new Error(input.error);
+      await recordClientRefusal(db, input, NOW);
+      expect(await open(later(29 * 24))).toEqual(["https://open.gov"]);
+      expect(await open(later(31 * 24))).toHaveLength(2);
+      expect(await loadClientRefusals(db, NOW)).toEqual({
+        closed: [],
+        clients: [
+          { platform: "agendacenter", client: "shut.gov", until: later(30 * 24).toISOString() },
+        ],
+      });
+    },
+  );
+
+  it.each(["wall_403", "wall_429", "wall_200", "robots_wall_403"])(
+    "is asked nothing more after one %s, and the platform goes on",
+    async (reason) => {
+      const wrote: string[] = [];
+      const s = new RefusalStop({
+        onClient: (_, client, why) => Promise.resolve(void wrote.push(`${client} ${why}`)),
+        onStop: () => Promise.resolve(void wrote.push("stop")),
+      });
+      // More of them than stop a shared host, each with a page from another site after it.
+      const sites = Array.from({ length: CLIENTS_TO_STOP + 1 }, (_, i) => `https://www.s${i}.gov`);
+      for (const t of sites) {
+        s.note("agendacenter", t, reason);
+        s.note("agendacenter", "https://open.gov", null);
+      }
+      await s.settle();
+      expect(wrote).toEqual(sites.map((t) => `${t} ${reason}`));
+      expect(s.refused("agendacenter", "http://s1.gov")).toBe(true);
+      expect(s.refused("agendacenter", "https://open.gov")).toBe(false);
+      expect(s.stopped("agendacenter")).toBe(false);
+    },
+  );
+
+  it("stays closed when refusals in a row stop the run: its refusal is its answer", async () => {
+    const { db } = await clients();
+    const wrote: string[] = [];
+    const s = new RefusalStop({
+      onClient: (_, client) => Promise.resolve(void wrote.push(client)),
+      onStop: () => Promise.resolve(void wrote.push("stop")),
+    });
+    // The fourth was asked before the stop and answers after it.
+    const sites = ["a", "b", "c", "d"].map((t) => `https://${t}.gov`);
+    for (const t of sites) s.note("agendacenter", t, "wall_403");
+    await s.settle();
+    expect(wrote.sort()).toEqual([...sites, "stop"]);
+    expect(s.stopped("agendacenter")).toBe(true);
+    expect(s.passedOn("agendacenter")).toEqual([]);
+
+    const at = null;
+    for (const client of ["a.gov", "b.gov", "c.gov"])
+      await recordClientRefusal(
+        db,
+        { platform: "agendacenter", client, reason: "wall_403", script, at },
+        NOW,
+      );
+    // Not even when an older script names them.
+    const input = parsePlatformRefusal({
+      ...{ platform: "agendacenter", script, passed_on: ["https://b.gov"] },
+      refusals: sites.slice(0, 3).map((tenant) => ({ tenant, reason: "wall_403" })),
+    });
+    if ("error" in input) throw new Error(input.error);
+    await recordPlatformRefusal(db, input, NOW);
+    await releaseClients(db, input, NOW);
+    expect((await loadClientRefusals(db, NOW)).clients.map((c) => c.client)).toEqual([
+      ...["a.gov", "b.gov", "c.gov"],
+    ]);
+  });
+});
+
 describe("the stored state", () => {
   it("names the closed clients and the closed host, with their ends", async () => {
     const { db } = await clients();

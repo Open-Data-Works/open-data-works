@@ -10,6 +10,7 @@ import {
   verifyQueue,
 } from "../essentials-verify.js";
 import { verifyEssentialsBatch } from "../essentials-verify-job.js";
+import { recordClientRefusal } from "../client-refusals.js";
 import { discoveryTargets, rediscoveryTargets } from "../meetings-rediscover.js";
 import {
   REFUSAL_RETRY_DAYS,
@@ -198,6 +199,30 @@ describe("no queue hands a session a site that refused the Worker", () => {
     // Later silence says nothing about the refusal.
     refused.log("cron", ["network:timeout", "via:worker"], null, 3);
     expect(await queue.read(refused)).toHaveLength(0);
+  });
+
+  const agendaCenterRefuses = ({ db }: Town) =>
+    recordClientRefusal(
+      db,
+      {
+        ...{ platform: "agendacenter", client: SITE, reason: "robots_wall_403" },
+        ...{ script: "x.mjs", at: ago(2) },
+      },
+      NOW,
+    );
+  it.each(Object.entries(QUEUES))("%s, after its AgendaCenter refused a loader", async (_, q) => {
+    const t = await town();
+    q.set?.(t);
+    await agendaCenterRefuses(t);
+    expect(await q.read(t)).toHaveLength(0);
+  });
+  it("the link sweep and the other scripts are told of it too, and the Worker", async () => {
+    const t = await town();
+    await agendaCenterRefuses(t);
+    // What POST /admin/sites/refusing answers (scripts/lib/refusing-sites.mjs).
+    const answers = await loadSiteAnswers(t.db, [], { everywhere: true });
+    expect(answers.refusing("outside", NOW)).toEqual(["coeymans.example"]);
+    expect(answers.refusing("worker", NOW)).toEqual(["coeymans.example"]);
   });
 
   it("knows a refusal met on a page, in a crawl, and by another government on the same host", async () => {
