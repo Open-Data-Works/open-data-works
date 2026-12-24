@@ -5,6 +5,7 @@ import { EPA_WATER_AS_OF } from "../epa-water.js";
 import type { PermitRecord, PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
 import type { StoredElectric } from "../city-electric.js";
+import type { StoredTransit } from "../city-transit.js";
 import type { StoredLibrary } from "../libraries.js";
 import type { TurnoutBundle, TurnoutTuple } from "../voter-turnout.js";
 import type { BridgeTotals } from "../nbi.js";
@@ -813,6 +814,81 @@ describe("voters and turnout", () => {
     expect(why("municipal", "VT")).toContain("Not matched");
     expect(why("county", "AK")).toContain("whole state");
     expect(read({}, place).card).toBeNull();
+  });
+});
+
+describe("public transit", () => {
+  const place = { id: "1", name: "Elm", gov_type: "municipal", state: "OH" };
+  const FULL: StoredTransit = [
+    ["City of Elm, dba: Elm Rides"],
+    [1_234_567, 9_876_543, 0, 45_678],
+    [1_000_000, 1_100_000, 1_200_000],
+    ["Bus", "Demand Response"],
+    [],
+    [],
+    1,
+  ];
+  const read = (row: StoredTransit | null) =>
+    NUMBER_DATASETS.find((d) => d.id === "transit")!.read([], place, {
+      transit: {
+        source: "fta_ntd",
+        year: 2025,
+        fetched_at: "2026-12-24T15:45:57Z",
+        files: [],
+        governments: row ? { "1": row } : {},
+      },
+    });
+  const with_ = (over: Record<number, StoredTransit[number]>): StoredTransit =>
+    Object.assign([...FULL], over) as StoredTransit;
+
+  it("shows the agency's own name and the numbers unrounded", () => {
+    const { card, section } = read(FULL);
+    expect(card).toMatchObject({ headline: "1,234,567 transit trips in 2025", period: "2025" });
+    expect(card!.details.map((d) => d.value)).toEqual([
+      "City of Elm, dba: Elm Rides",
+      "1,234,567",
+      "$9,876,543",
+      "$0",
+      "$8.00",
+      "45,678",
+      "Bus, Demand Response",
+      "1,000,000",
+      "1,100,000",
+      "1,200,000",
+    ]);
+    expect(card!.citation).toContain(
+      "City of Elm, dba: Elm Rides (Elm, Ohio) reported 1,234,567 transit trips for 2025. Source: ",
+    );
+    expect(card!.cautions).toHaveLength(4);
+    expect(section.rows[0]).toMatchObject({ trips_2023: 1_100_000, questionable: null });
+  });
+
+  it("tells a zero from a missing number", () => {
+    const none = read(with_({ 1: [null, null, null, null], 2: [null, null, null] })).card!;
+    expect(none.headline).toBe("No trips reported for 2025");
+    expect(none.details.filter((d) => d.value === "No clear number")).toHaveLength(7);
+    expect(none.cautions.join(" ")).toContain("Do not read it as zero");
+    const zero = read(with_({ 1: [0, 5000, 0, 12] })).card!;
+    expect(zero.headline).toBe("0 transit trips in 2025");
+    expect(JSON.stringify(zero)).not.toMatch(/Cost per trip|Infinity/);
+    expect(zero.cautions.join(" ")).toMatch(/The 0 is what the file says\. Trips changed a lot/);
+  });
+
+  it("points out a jump, the federal marks and reports added up", () => {
+    const said = (over: Record<number, StoredTransit[number]>) =>
+      read(with_(over)).card!.cautions.join(" ");
+    expect(said({ 2: [null, null, 411_523] })).not.toContain("changed a lot");
+    expect(said({ 2: [null, null, 411_522] })).toContain("Trips changed a lot from 2024");
+    expect(said({ 4: ["fares", "hours", "trips 2023"] })).toContain(
+      "questionable: fares, hours of service, trips in 2023.",
+    );
+    expect(said({ 5: ["cost"] })).toContain("marks these numbers as waived: cost.");
+    expect(said({ 6: 11 })).toContain("in the federal database 11 times. We added the reports up");
+  });
+
+  it("says why there is no card, and never that a place has no transit", () => {
+    expect(read(null).card).toBeNull();
+    expect(read(null).section.checked).toMatch(/^Not matched\..*may run transit here\.$/);
   });
 });
 

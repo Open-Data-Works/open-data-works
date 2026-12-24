@@ -9,6 +9,7 @@ import type {
   FileCache,
   GrantBundle,
   ElectricBundle,
+  TransitBundle,
   HudBundle,
   LibraryBundle,
   PensionBundle,
@@ -47,6 +48,7 @@ let grants: Promise<GrantBundle> | null = null;
 let turnout: Promise<TurnoutBundle> | null = null;
 let libraries: Promise<LibraryBundle> | null = null;
 let electric: Promise<ElectricBundle> | null = null; // scripts/load-electric.mjs
+let transit: Promise<TransitBundle> | null = null; // scripts/load-transit.mjs
 let property_tax: Promise<PropertyTaxBundle> | null = null; // scripts/load-state-files.mjs
 let pensions: Promise<PensionBundle> | null = null; // the same script
 let census_pensions: Promise<CensusPensionBundle> | null = null; // scripts/load-census-pensions.mjs
@@ -108,6 +110,7 @@ export async function bundledFiles(env: Pick<Env, "SOURCES" | "GAPMAP_DB">): Pro
   electric ??= import("./data/city-electric.json").then(
     (m) => m.default as unknown as ElectricBundle,
   );
+  transit ??= import("./data/city-transit.json").then((m) => m.default as unknown as TransitBundle);
   property_tax ??= import("./data/property-tax.json").then(
     (m) => m.default as unknown as PropertyTaxBundle,
   );
@@ -123,6 +126,7 @@ export async function bundledFiles(env: Pick<Env, "SOURCES" | "GAPMAP_DB">): Pro
     libraries: await libraries,
     hud: await hud,
     electric: await electric,
+    transit: await transit,
     property_tax: await property_tax,
     pensions: await pensions,
     census_pensions: await census_pensions,

@@ -90,6 +90,7 @@ Some files hold public names the screen takes for private people, and cannot car
 | `libraries.json` (library names, some named after a person)                   | a library                                       |
 | `essentials-verify-pilot.json` (text of government pages)                     | an official, a place, an agency, ordinary words |
 | `city-electric.json` (names of electric utilities)                            | a utility                                       |
+| `city-transit.json` (names of transit agencies, some named after a place)     | a transit agency                                |
 | `pensions.json`, `census-pensions.json` (names of governments' pension plans) | a place                                         |
 
 - A text passes as a whole string only. An entry marked `inside` may stand in a longer string: the

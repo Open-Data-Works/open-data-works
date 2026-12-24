@@ -21,6 +21,7 @@ import {
 import type { PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
 import type { StoredElectric } from "../city-electric.js";
+import type { StoredTransit } from "../city-transit.js";
 import type { StoredHud } from "../hud-allocations.js";
 import type { StoredLibrary } from "../libraries.js";
 import type { CensusPensionBundle, InvestmentYear } from "../census-pensions.js";
@@ -146,6 +147,26 @@ const FILES: BundledFiles = {
       Array.from({ length: 40 }, (_, i): [string, StoredHud] => [
         String(150_000 + i * 7),
         [[900 + i, 800, 70, 60, 0, 0], i % 3 ? 0 : 1],
+      ]),
+    ),
+  },
+  transit: {
+    source: "fta_ntd",
+    year: 2025,
+    fetched_at: "2026-12-24T15:45:57Z",
+    files: [],
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, StoredTransit] => [
+        String(150_000 + i * 7),
+        [
+          [`City of Place ${i}`],
+          [(i % 2 ? 900 : 90_000) + i, 8000 + i, 700, 80],
+          [800, 850, 870],
+          ["Bus"],
+          [],
+          [],
+          1,
+        ],
       ]),
     ),
   },

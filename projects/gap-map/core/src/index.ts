@@ -2251,6 +2251,17 @@ export {
   parseElectric,
 } from "./city-electric.js";
 export type { ElectricBundle } from "./city-electric.js";
+// Transit that a city, town or county runs (scripts/load-transit.mjs).
+export {
+  TRANSIT_COLUMNS,
+  TRANSIT_FILES,
+  TRANSIT_SOURCE,
+  TRANSIT_YEAR,
+  buildTransit,
+  parseTransit,
+  transitFacts,
+} from "./city-transit.js";
+export type { TransitBundle } from "./city-transit.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,

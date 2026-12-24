@@ -924,6 +924,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string; s
   { section: "voter_turnout", word: "voting" },
   { section: "public_libraries", word: "libraries" },
   { section: "electric_utility", word: "electricity" },
+  { section: "public_transit", word: "transit" },
   { section: "property_tax", word: "property tax", state: true },
   { section: "pensions", word: "local pensions", state: true },
   { section: "pension_investments", word: "pension investments" },
@@ -1685,6 +1686,57 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
           "Minutes the average customer was without power in the year, major storms counted (SAIDI), as the utility reports it. Empty when not reported or when the report contradicts itself.",
       },
       { name: "short_form", description: "yes when it filed the short form for small utilities." },
+    ],
+  },
+  {
+    id: "public_transit",
+    title: "Public transit",
+    columns: [
+      { name: "agency", description: "The agency's name in the federal database." },
+      {
+        name: "year",
+        description: "Report year: the fiscal year used in the report, which ended in this year.",
+      },
+      {
+        name: "trips",
+        description:
+          "Boardings in the year. A ride with one change counts as two. A missing number is empty, not 0; a 0 is what the file says.",
+      },
+      {
+        name: "operating_cost_usd",
+        description:
+          "Cost of running the service, dollars, without buying vehicles or building. Empty when not reported or when the federal agency's two files disagree.",
+      },
+      {
+        name: "fares_usd",
+        description:
+          "Fares collected, dollars. Empty when not reported or when the federal agency's two files disagree.",
+      },
+      {
+        name: "cost_per_trip_usd",
+        description: "operating_cost_usd divided by trips, worked out by us.",
+      },
+      {
+        name: "service_hours",
+        description: "Hours that vehicles were in service, all vehicles added up.",
+      },
+      { name: "kinds_of_service", description: "Kinds of service, in the federal agency's words." },
+      { name: "trips_2022", description: "Trips in report year 2022." },
+      { name: "trips_2023", description: "Trips in report year 2023." },
+      { name: "trips_2024", description: "Trips in report year 2024." },
+      {
+        name: "questionable",
+        description: "Numbers here that the federal agency marks as questionable. Empty when none.",
+      },
+      {
+        name: "waived",
+        description:
+          "Numbers here that the federal agency marks as waived; its file does not say what was waived. Empty when none.",
+      },
+      {
+        name: "reports_added_up",
+        description: "Reports in the federal database added up for this government, mostly 1.",
+      },
     ],
   },
   {

@@ -45,6 +45,7 @@ import {
   ELECTRIC_RELEASED,
   electricFacts,
 } from "./city-electric.js";
+import { TRANSIT_LABEL, TRANSIT_PAGE_URL, transitFacts, type TransitMark } from "./city-transit.js";
 import { LIBRARY_LABEL, LIBRARY_PAGE_URL, libraryFacts, type LibraryAnswer } from "./libraries.js";
 import { NBI_LABEL, NBI_PAGE_URL, bridgeFacts, type BridgeFacts } from "./nbi.js";
 import {
@@ -1639,6 +1640,122 @@ const electric: NumberDataset = {
   },
 };
 
+// ── Public transit (National Transit Database, a file shipped with the api) ───────────────────
+
+const NO_TRANSIT =
+  "Not matched. We did not match a city or county transit agency in the federal data to this government. A regional authority, a neighboring government or a nonprofit may run transit here.";
+const TRANSIT_WORDS: Partial<Record<TransitMark, string>> = {
+  trips: "trips",
+  cost: "cost",
+  fares: "fares",
+  hours: "hours of service",
+};
+/** Trips this many times higher or lower than the year before are pointed out. */
+const TRANSIT_JUMP = 3;
+
+const transit: NumberDataset = {
+  id: "transit",
+  section: "public_transit",
+  label: "Public transit",
+  statements: () => [],
+  read(_results, place, files) {
+    const file = files.transit;
+    const empty = (source: string, date: string | null, why: string): Read => ({
+      section: section("public_transit", "Public transit", source, date, [], why),
+      card: null,
+    });
+    if (!file) return empty(TRANSIT_LABEL, null, "We could not read our public transit file.");
+    const source = `${TRANSIT_LABEL}, ${file.year}`;
+    const date = day(file.fetched_at);
+    const f = transitFacts(file, place.id);
+    if (!f) return empty(source, date, NO_TRANSIT);
+
+    const perTrip = f.trips && f.cost ? Math.round((f.cost / f.trips) * 100) / 100 : null;
+    const shown = (n: number | null, say: (n: number) => string = count): string =>
+      n === null ? "No clear number" : say(n);
+    const names = f.names.join("; ");
+    const words = (list: readonly TransitMark[]): string =>
+      list.map((n) => TRANSIT_WORDS[n] ?? n.replace(" ", " in ")).join(", ");
+    const last = f.before.at(-1);
+    const jump =
+      f.trips !== null &&
+      !!last?.trips &&
+      (f.trips >= last.trips * TRANSIT_JUMP || f.trips * TRANSIT_JUMP <= last.trips);
+    const headline =
+      f.trips === null
+        ? `No trips reported for ${file.year}`
+        : `${plural(f.trips, "transit trip")} in ${file.year}`;
+    const cautions = [
+      "A trip is one boarding, so a ride with one change counts as two.",
+      "This is what the agency reported to the federal government. It can carry people outside this place, so do not divide these numbers by the population.",
+      `The year is the fiscal year used in the report, which ended in ${file.year}.`,
+      "Cost is the cost of running the service, without buying vehicles or building.",
+      f.reports > 1
+        ? `This government is in the federal database ${f.reports} times. We added the reports up.`
+        : null,
+      f.trips === 0 ? "The 0 is what the file says." : null,
+      jump
+        ? `Trips changed a lot from ${last.year}. The service may have changed, or how it is counted and reported.`
+        : null,
+      f.questionable.length > 0
+        ? `The Federal Transit Administration marks these numbers as questionable: ${words(f.questionable)}.`
+        : null,
+      f.waived.length > 0
+        ? `The Federal Transit Administration marks these numbers as waived: ${words(f.waived)}. Its file does not say what was waived.`
+        : null,
+      [f.trips, f.cost, f.fares, f.hours, ...f.before.map((y) => y.trips)].includes(null)
+        ? "No clear number means that the agency reported none, or that the federal agency's two files do not agree. Do not read it as zero."
+        : null,
+    ].filter((x) => x !== null);
+    return {
+      section: section(
+        "public_transit",
+        "Public transit",
+        source,
+        date,
+        [
+          {
+            agency: names,
+            year: file.year,
+            trips: f.trips,
+            operating_cost_usd: f.cost,
+            fares_usd: f.fares,
+            cost_per_trip_usd: perTrip,
+            service_hours: f.hours,
+            kinds_of_service: f.modes.join(", "),
+            ...Object.fromEntries(f.before.map((y) => [`trips_${y.year}`, y.trips])),
+            questionable: words(f.questionable) || null,
+            waived: words(f.waived) || null,
+            reports_added_up: f.reports,
+          },
+        ],
+        "",
+        { note: cautions.join(" ") },
+      ),
+      card: {
+        basis: "reported",
+        headline,
+        period: String(file.year),
+        source: { label: "Federal Transit Administration", url: TRANSIT_PAGE_URL },
+        citation: `${names} (${place.name}, ${stateName(place.state)}) reported ${f.trips === null ? "no trips" : plural(f.trips, "transit trip")} for ${file.year}. Source: ${TRANSIT_LABEL}, report year ${file.year}, ${TRANSIT_PAGE_URL}`,
+        details: [
+          { label: f.names.length > 1 ? "Agencies" : "Agency", value: names },
+          { label: "Trips", value: shown(f.trips) },
+          { label: "Cost to run it", value: shown(f.cost, usd) },
+          { label: "Fares collected", value: shown(f.fares, usd) },
+          ...(perTrip === null
+            ? []
+            : [{ label: "Cost per trip", value: `$${perTrip.toFixed(2)}` }]),
+          { label: "Hours of service, all vehicles added up", value: shown(f.hours) },
+          { label: "Kinds of service", value: f.modes.join(", ") },
+          ...f.before.map((y) => ({ label: `Trips in ${y.year}`, value: shown(y.trips) })),
+        ],
+        cautions,
+      },
+    };
+  },
+};
+
 // ── Voters and turnout (EAC survey, a file shipped with the api) ──────────────────────────────
 
 /** Why there is no card. A missing row is never "nobody voted". */
@@ -2401,6 +2518,7 @@ export const NUMBER_DATASETS: readonly NumberDataset[] = [
   turnout,
   libraries,
   electric,
+  transit,
   propertyTax,
   pensions,
   pensionInvestments,
