@@ -15,13 +15,18 @@ export interface FetchedPage {
   body: string;
 }
 
+/** What makes an answer a wall: its status, or the words of the page that say so. Null: no wall. */
+export function wallMarker(p: Pick<FetchedPage, "status" | "body">): string | null {
+  if ([401, 403, 429, 451].includes(p.status)) return `status ${p.status}`;
+  const found =
+    CHALLENGE_RE.exec(p.body.slice(0, 5000)) ??
+    (p.body.length < SMALL_PAGE_CHARS ? SMALL_CHALLENGE_RE.exec(p.body) : null);
+  return found?.[0] ?? null;
+}
+
 /** A bot wall or challenge page (never worked around). */
 export function isWall(p: Pick<FetchedPage, "status" | "body">): boolean {
-  return (
-    [401, 403, 429, 451].includes(p.status) ||
-    CHALLENGE_RE.test(p.body.slice(0, 5000)) ||
-    (p.body.length < SMALL_PAGE_CHARS && SMALL_CHALLENGE_RE.test(p.body))
-  );
+  return wallMarker(p) !== null;
 }
 
 /** What a robots.txt fetch says (RFC 9309 §2.3.1): the file, a wall, or nothing to obey. */

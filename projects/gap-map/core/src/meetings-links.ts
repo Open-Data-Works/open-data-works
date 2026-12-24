@@ -12,6 +12,7 @@
  * so no migration; its (flow, subject_id, id) index serves "the latest check of these URLs".
  * @module
  */
+import { wallMarker } from "./bot-wall.js";
 import { isRefusalStatus, siteHostOf } from "./site-refusals.js";
 import {
   classifyDocText,
@@ -158,13 +159,26 @@ const SMALL_CHALLENGE_RE =
 const SMALL_PAGE_CHARS = 10_000;
 const WAF_ACTION_RE = /challenge|captcha|block/i;
 
-/** Whether an answer is a bot challenge, by the WAF's header or the page's own markers. */
-function isChallenge(r: LinkResponse): boolean {
-  if (r.wafAction && WAF_ACTION_RE.test(r.wafAction)) return true;
+/** What makes an answer a bot challenge: the WAF's header or the page's own words. Null: none. */
+function challengeMarker(r: Pick<LinkResponse, "wafAction" | "bodyStart">): string | null {
+  if (r.wafAction && WAF_ACTION_RE.test(r.wafAction)) return `waf ${r.wafAction}`;
   const body = r.bodyStart.slice(0, 32_000);
+  const found =
+    CHALLENGE_PAGE_RE.exec(body) ??
+    (body.length < SMALL_PAGE_CHARS ? SMALL_CHALLENGE_RE.exec(body) : null);
+  return found?.[0] ?? null;
+}
+
+/** For the record of a refusal: the first thing in the answer that made it one. */
+export function refusalMarker(r: {
+  status: number | null;
+  body: string;
+  wafAction?: string | null;
+}): string {
   return (
-    CHALLENGE_PAGE_RE.test(body) ||
-    (body.length < SMALL_PAGE_CHARS && SMALL_CHALLENGE_RE.test(body))
+    challengeMarker({ bodyStart: r.body, wafAction: r.wafAction ?? null }) ??
+    wallMarker({ status: r.status ?? 0, body: r.body }) ??
+    `status ${r.status}`
   );
 }
 
@@ -254,7 +268,7 @@ export function classifyLinkCheck(r: LinkResponse): {
 } {
   if (r.robotsBlocked) return { status: "unknown", reason: "blocked_robots" };
   if (r.httpStatus === null) return { status: "unknown", reason: "no_answer" };
-  if (r.wall || isRefusalStatus(r.httpStatus) || isChallenge(r)) {
+  if (r.wall || isRefusalStatus(r.httpStatus) || challengeMarker(r) !== null) {
     return { status: "unknown", reason: "blocked_waf" };
   }
   if (r.httpStatus === 404) return { status: "dead", reason: "not_found" };

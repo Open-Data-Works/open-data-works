@@ -783,7 +783,10 @@ document text; local-government copyright varies by state.
      Squarespace began to refuse us; neighbouring addresses count as one server, and one that
      refuses by a second of its sites is left for another day), recorded under the marker (`--beside-agenda-load` for the exception), a
      5-minute pause when the database is busy and the end at the third, nothing from 03:35 UTC. Start
-     it only when the nightly export has published; the same command resumes it.
+     it only when the nightly export has published; the same command resumes it. The
+     sweep keeps the proof of every refusal (marker, size, WAF header, the page's first 64 KB) in
+     `refusals.jsonl` in DIR (`--refusals`), so a page misread as a wall is found without asking again.
+     Never commit that file: it holds other people's pages.
 3. **Dry run first** (no admin key, except for Legistar and AgendaCenter; nothing written but the run marker and refusals when there is a key): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
