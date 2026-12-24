@@ -5,8 +5,12 @@ export const SHARED_ANSWER_MS = 5 * 60 * 1000;
 export const SHARED_ANSWER_CACHE_CONTROL = `public, max-age=60, s-maxage=${SHARED_ANSWER_MS / 1000}`;
 /** Answers kept per isolate; past it the oldest go. */
 export const SHARED_ANSWERS_MAX = 500;
-/** A read running longer than this is given up on, and one of those waiting starts another. */
-export const SHARED_WAIT_MS = 10_000;
+/**
+ * A read running longer than this is given up on, and one of those waiting starts another. Longer
+ * than two D1 statements at their 30 s limit (a search can be two), so a slow database is never
+ * asked twice for the same answer.
+ */
+export const SHARED_WAIT_MS = 65_000;
 
 /** Every SharedAnswers made, so tests can start clean. */
 const all = new Set<SharedAnswers<unknown>>();

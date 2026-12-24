@@ -14,6 +14,13 @@ export const COVERAGE_COUNT_UTC = { hour: 5, minute: 43 } as const;
 /** With nothing stored (a first deploy) or nothing readable, it is counted on these minutes. */
 export const COVERAGE_MISSING_EVERY_MINUTES = 5;
 
+/**
+ * When a count last started, written before it reads anything: with a busy database or no answer
+ * from R2, the next try waits. Just under an hour, so the hourly daily try is not skipped.
+ */
+export const COVERAGE_ATTEMPT_KEY = "coverage-attempt.json";
+export const COVERAGE_RETRY_MS = 55 * 60 * 1000;
+
 export interface StoredCoverage extends Coverage {
   /** When it was counted, ISO UTC. */
   as_of: string;
@@ -29,16 +36,27 @@ function isStoredCoverage(x: unknown): x is StoredCoverage {
   );
 }
 
+/** The object's JSON, or null when there is none or it is not JSON. A failed read throws. */
+async function readJson(bucket: R2Bucket, key: string): Promise<unknown> {
+  const object = await bucket.get(key);
+  if (!object) return null;
+  try {
+    return await object.json();
+  } catch (err) {
+    if (err instanceof SyntaxError) return null;
+    throw err;
+  }
+}
+
 /** The last count, or null when there is none (or it is not one). */
 export async function storedCoverage(bucket: R2Bucket): Promise<StoredCoverage | null> {
-  const object = await bucket.get(COVERAGE_KEY);
-  const value: unknown = object ? await object.json().catch(() => null) : null;
+  const value = await readJson(bucket, COVERAGE_KEY);
   return isStoredCoverage(value) ? value : null;
 }
 
 /**
  * The cron's part: true when it counted. An older count is replaced once a day; one that fails is
- * tried again an hour later, and the older count stays meanwhile.
+ * tried again about an hour later, and the older count stays meanwhile.
  */
 export async function refreshCoverage(
   db: D1Database,
@@ -52,6 +70,10 @@ export async function refreshCoverage(
   if (!daily && !ifMissing) return false;
   const last = await storedCoverage(bucket);
   if (last && !(daily && last.as_of.slice(0, 10) < now.toISOString().slice(0, 10))) return false;
+  const attempt = (await readJson(bucket, COVERAGE_ATTEMPT_KEY)) as { at?: unknown } | null;
+  const since = now.getTime() - Date.parse(String(attempt?.at));
+  if (since >= 0 && since < COVERAGE_RETRY_MS) return false;
+  await bucket.put(COVERAGE_ATTEMPT_KEY, JSON.stringify({ at: now.toISOString() }));
   const value: StoredCoverage = { as_of: now.toISOString(), ...(await publicCoverage(db)) };
   await bucket.put(COVERAGE_KEY, JSON.stringify(value), {
     httpMetadata: { contentType: "application/json" },

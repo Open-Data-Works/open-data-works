@@ -240,6 +240,18 @@ describe("GET /v1/search, shared answers", () => {
     expect((await search("mobile")).status).toBe(200);
   });
 
+  it("shares a slow read to its end: a busy database is not asked twice", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    core.searchGovernments.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 55_000));
+      return [];
+    });
+    const asked = Array.from({ length: 20 }, (_, i) => search("daphne", i));
+    await vi.advanceTimersByTimeAsync(55_000);
+    for (const r of asked) expect((await r).status).toBe(200);
+    expect(core.searchGovernments).toHaveBeenCalledTimes(1);
+  });
+
   it("gives up on a read that never settles, and starts one new read, not one each", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     core.searchGovernments.mockImplementationOnce(() => new Promise(() => {}));

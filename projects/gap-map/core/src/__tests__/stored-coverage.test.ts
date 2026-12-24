@@ -50,4 +50,34 @@ describe("the day's coverage counts", () => {
       expect(await tick("2026-12-24T12:08:00Z")).toBe(false);
     }
   });
+
+  it("does not count every five minutes while nothing can be stored: once an hour", async () => {
+    for (const broken of ["database", "bucket"]) {
+      const { tick, first, bucket } = setup();
+      if (broken === "database") first.mockRejectedValue(new Error("D1 DB is overloaded"));
+      else {
+        const put = bucket.put.bind(bucket);
+        bucket.put = ((k: string, v: string) =>
+          k === COVERAGE_KEY ? Promise.reject(new Error("R2 down")) : put(k, v)) as never;
+      }
+      let tries = 0;
+      const from = Date.parse("2026-12-24T12:00:00Z");
+      for (let m = 0; m < 24 * 60; m++)
+        await tick(new Date(from + m * 60_000).toISOString()).catch(() => tries++);
+      expect(tries, broken).toBeGreaterThan(20);
+      expect(tries, broken).toBeLessThanOrEqual(27);
+    }
+  });
+
+  it("counts nothing when the attempt cannot be noted, or a stored count cannot be read", async () => {
+    const a = setup();
+    a.bucket.put = () => Promise.reject(new Error("R2 down"));
+    await expect(a.tick("2026-12-24T12:03:00Z")).rejects.toThrow("R2 down");
+    const b = setup(yesterday);
+    b.bucket.get = (() =>
+      Promise.resolve({ json: () => Promise.reject(new Error("stream cut")) })) as never;
+    await expect(b.tick("2026-12-24T12:03:00Z")).rejects.toThrow("stream cut");
+    expect(a.first).not.toHaveBeenCalled();
+    expect(b.first).not.toHaveBeenCalled();
+  });
 });

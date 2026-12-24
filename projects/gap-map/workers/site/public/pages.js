@@ -32,7 +32,7 @@ async function coverage() {
       ),
       el("p", {
         class: "src",
-        text: `Source: GET /v1/coverage, counted once a day, last on ${c.as_of.slice(0, 10)}.`,
+        text: `Source: GET /v1/coverage, counted once a day${c.as_of ? `, last on ${c.as_of.slice(0, 10)}` : ""}.`,
       }),
     );
   } catch {
