@@ -22,8 +22,7 @@ centre), two Citizenserve portals that say they are not enabled (#257), and one 
 
 A small page that only loads Google's reCAPTCHA script was read as a bot wall. Counted: each host and
 reader (our Worker, or a script outside it) whose last answer on record is a refusal, 5,731 in all.
-The 376 hosts closed by the meeting link check of 2026-12-24 are not in this table: our database has
-no status for them.
+The 376 hosts closed by the meeting link check of 2026-12-24 are not in this table: our database has no status for them. The run's own record says 308 sites answered with status 200 (#263); their pages were not kept, so which of them were misread cannot be told.
 
 | What the refusal rests on                              |     n |
 | ------------------------------------------------------ | ----: |
