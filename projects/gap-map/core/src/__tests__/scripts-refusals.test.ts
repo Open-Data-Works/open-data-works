@@ -41,6 +41,7 @@ const NOT_A_GOVERNMENT: Record<string, string> = {
   "load-census-bps.mjs": "a national source",
   "load-census-employment.mjs": "a national source",
   "load-census-finance.mjs": "a national source",
+  "load-census-pensions.mjs": "a national source",
   "load-directory.mjs": "a directory's publisher",
   "load-electric.mjs": "a national source",
   "load-epa-water.mjs": "a national source",
@@ -57,7 +58,9 @@ const NOT_A_GOVERNMENT: Record<string, string> = {
 const read = (f: string) => readFileSync(join(SCRIPTS, f), "utf8");
 const fetching = readdirSync(SCRIPTS)
   .filter((f) => f.endsWith(".mjs"))
-  .filter((f) => /politeFetch|createPoliteFetcher|askRobots|parseRobots|robotsFor/.test(read(f)));
+  .filter((f) =>
+    /politeFetch|raw-files\.mjs|createPoliteFetcher|askRobots|parseRobots|robotsFor/.test(read(f)),
+  );
 
 describe("scripts leave alone the sites that refused us", () => {
   it("lists every script that asks other people's servers", () => {

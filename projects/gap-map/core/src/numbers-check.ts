@@ -14,6 +14,7 @@ import { readNumbers, type NumberCard, type NumberDataset, type NumberPlace } fr
 import type { BundledFiles, Cell, Row } from "./profile-section.js";
 import { displayName } from "./public-site.js";
 import { ELECTRIC_KEYS, electricFacts } from "./city-electric.js";
+import { INVESTMENT_ITEMS, NET_POSITION, investmentFacts } from "./census-pensions.js";
 import { pensionFacts } from "./pensions.js";
 import { TAX_STATES, taxJumped, type TaxState } from "./property-tax.js";
 import { hudFacts } from "./hud-allocations.js";
@@ -147,6 +148,32 @@ const PENSION_ASKS = [
   num("Promised", "Total pension liability over every plan of this government, whole dollars"),
   num("Set aside", "Plan assets over every plan of this government, whole dollars"),
 ];
+/** A plan's line without its share of the total or its percent sign. */
+const invested = (label: string, question: string): NumberAsk => ({
+  value: label,
+  question: `${question}, or "not reported"`,
+  kind: "number",
+  shown: (c) => exactDetail(label)(c)?.replace(/ \(.*\)$|%$/, ""),
+});
+const PLAN_ASKS = [
+  invested("Total investments", "Total cash and investments of its own pension plan, dollars"),
+  invested("Cash and short-term", "Cash and short-term investments of its plan, dollars"),
+  invested("Long-term investments", "Long-term investments of its plan, dollars"),
+  invested("Return for the year", "Money-weighted rate of return of its plan, percent"),
+  invested("Investment costs", "Investment costs of its plan, dollars"),
+  invested("Return the plan counts on", "Discount rate of its plan, percent"),
+];
+/** From the codes the card reads, so the reader is never sent to another line. */
+const PLAN_CODES = [
+  "total cash and investments",
+  "cash and short-term",
+  "long-term",
+  "money-weighted rate of return",
+  "investment costs",
+  "discount rate",
+]
+  .map((name, i) => `${INVESTMENT_ITEMS[i]} ${name}`)
+  .join(", ");
 const GRANT_ASKS = [
   num("Awarded, net of cuts", "Direct federal grants awarded in the year, net of cuts (dollars)"),
   num("Grants with a change in the year", "How many different grants had an action in the year"),
@@ -729,6 +756,64 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "Two places can share a name in one state. Use the kind and the county the question gives.",
     ],
   },
+  pension_investments: {
+    frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') plans,
+        json_extract(j.value, '$[1]') missing, json_extract(j.value, '$[2]') bodies
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    frameInput: ({ census_pensions: file }) =>
+      JSON.stringify(
+        Object.fromEntries(
+          Object.keys(file?.governments ?? {}).flatMap((id) => {
+            const f = file && investmentFacts(file, id);
+            if (!f) return [];
+            const missing = f.own.some((p) => !p.year || p.year.includes(null)) ? 1 : 0;
+            return [[id, [f.now ? f.own.length : 0, missing, f.bodies.length]]];
+          }),
+        ),
+      ),
+    context: [],
+    strata: [
+      { id: "one plan, all given", when: "plans = 1 AND missing = 0", n: 24, asks: PLAN_ASKS },
+      { id: "one plan, some missing", when: "plans = 1 AND missing = 1", n: 30, asks: PLAN_ASKS },
+      {
+        id: "several plans",
+        when: "plans > 1",
+        n: 18,
+        asks: [
+          num("Total of the plans", "Reported total cash and investments over its plans, dollars"),
+          {
+            value: "Plans with a reported total",
+            question:
+              "Its own plans with a reported total, and its own plans in all (as 'I of N'). In all: the plans in that year's survey, and any in the last full count (2017 or 2022) before it",
+            kind: "i_of_n",
+            shown: exactDetail("Plans with a reported total"),
+          },
+        ],
+      },
+      {
+        id: "only a separate body's plan",
+        when: "plans = 0 AND bodies = 1",
+        n: 8,
+        asks: [
+          {
+            ...PLAN_ASKS[0]!,
+            question:
+              "Total cash and investments of the hospital, utility, school or similar plan under this government, dollars",
+          },
+        ],
+      },
+    ],
+    rules: [
+      "Use the Census Bureau's unit files of the Annual Survey of Public Pensions, one row for each plan and item: Year|Name|Plan id|State|Type|Item|Value|Edit flag|Source flag|Weight. Type 1 is a county, 2 a city or village, 3 a town or township. For 2020 use the workbook, because the text file repeats 2019.",
+      "Whose a plan is: the plan lists give its number (first column, last six digits are the plan id) and the government's id: state 2 digits, type 1, county 3, government 3, then the plan's own digits.",
+      `Items: ${PLAN_CODES}. Check each code and flag in the layout document.`,
+      "A value counts as reported only without an imputation flag. Not reported: source flag I, or edit flag A, C, G, M or W, or no value, or no flags at all (a 0 without flags is an unanswered line). Where one of total, cash and long-term is a sum (source flag A), it is reported only when the other two are reported themselves and make it up. A discount rate of 0 is not reported.",
+      `A total that the same plan and year contradicts is left out, with its cash and long-term parts: answer "missing". That is a total of $0, or under half or over twice of the plan's net position (${NET_POSITION}, when reported and above 0); a net position that is 1,000 times smaller is only in thousands and contradicts nothing. A $0 total is also left out when the plan reports an amount above 0 in another year from 2017 on.`,
+      "Two plans with the same total to the dollar in one year may be one fund: count the amount once, and both plans as reported. One plan can stand under two numbers with the same name (a note in brackets aside): then it is one plan.",
+      "The year: the newest survey, from the last full count (2022) on, in which the largest share of the government's own plans has a reported total that is not left out. If no year from 2022 on has one, the same among the years 2017 to 2021. Write the year you used in your note.",
+      "Own plans leave out those of a hospital, utility, transit, library, school board or similar body, and those of several governments together (a regional or area police force, a police commission).",
+    ],
+  },
   electric: {
     frame: `SELECT j.key government_id, g.gov_type, g.name, json_extract(j.value, '$[0]') own_name,
         json_extract(j.value, '$[1]') short, json_extract(j.value, '$[2]') homes,
@@ -1033,7 +1118,7 @@ export function questionLeaks(rows: readonly NumbersSampleRow[]): number[] {
 export const MISSING_ANSWER = "missing";
 /** An answer the reader gives when the source cannot be read: not judged, listed. */
 export const UNREADABLE_ANSWER = "unreadable";
-const SHOWN_MISSING = /^(none listed|no result on file)$/i;
+const SHOWN_MISSING = /^(none listed|no result on file|not reported|left out, see the notes)$/i;
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 

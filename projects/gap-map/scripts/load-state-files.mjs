@@ -22,14 +22,11 @@
 // A new state: open its terms page first and write its address, the day and its words into the state's
 // entry in core (TAX_STATES, `terms`); no step runs for a state without them. If they limit reuse, stop.
 // A new year: add its address to FILES. Needs the built core (pnpm turbo build --filter=@gap-map/core).
-import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { extname, join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { option } from "./lib/admin.mjs";
-import { archiveFile } from "./lib/archive-upload.mjs";
-import { createPoliteFetcher } from "./lib/polite-fetch.mjs";
+import { fail, out, rawFiles, readGovernments, sheetsOf, unzip } from "./lib/raw-files.mjs";
 import {
   PENSIONS_ROWS_SOURCE,
   PENSION_STATES,
@@ -40,7 +37,6 @@ import {
   STATE_FILE_UNMATCHED,
   StateFileMatcher,
   TAX_STATES,
-  XLSX_MEMBERS,
   isPensionHeader,
   isTaxHeader,
   joinStateFile,
@@ -58,7 +54,6 @@ import {
   pensionEntries,
   pensionNearMisses,
   pensionRowPlace,
-  readXlsxSheet,
   stateFilePlaceKey,
   stateFileRowLines,
   stateFileTable,
@@ -66,7 +61,6 @@ import {
   taxHeaderStack,
   taxRowPlace,
   txCountyNumbers,
-  xlsxSheetMembers,
 } from "../core/dist/index.js";
 
 const NY = "https://www.osc.ny.gov/files/local-government/data/excel";
@@ -151,11 +145,6 @@ const KINDS = {
     noHeader: ["Sheet2"],
   },
 };
-const CONTENT_TYPES = {
-  ".csv": "text/csv",
-  ".zip": "application/zip",
-  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-};
 const MAX_BYTES = 50 * 1024 * 1024;
 
 const args = process.argv.slice(2);
@@ -163,11 +152,6 @@ const mode = args[0];
 const kind = option(args, "kind", "");
 const raw = option(args, "raw", undefined);
 const rowsDir = option(args, "rows", undefined);
-const out = (line) => process.stdout.write(`${line}\n`);
-const fail = (message) => {
-  process.stderr.write(`${message}\n`);
-  process.exit(2);
-};
 if (!["download", "build", "store"].includes(mode) || !Object.hasOwn(KINDS, kind) || !raw)
   fail(
     `usage: load-state-files.mjs download|build|store --kind ${Object.keys(KINDS).join("|")} --raw DIR (see the file's header)`,
@@ -181,121 +165,34 @@ for (const state of new Set(FILES[kind].map((f) => f.state))) {
   if (!t?.says || !/^https:/.test(t.page) || !/^\d{4}-\d\d-\d\d$/.test(t.opened))
     fail(`${state}: nobody has written down its terms page; open it before asking for a file`);
 }
-const manifestPath = join(raw, "files.json");
-const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : {};
-const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
-
 /** The every-column file of a raw one. */
 const rowsFile = ({ file }) => `${file.replace(/\.\w+$/, "")}-rows-v${STATE_FILE_ROWS_BUILD}.jsonl`;
+const { manifest, read, download, store } = rawFiles({
+  args,
+  raw,
+  files: FILES[kind],
+  maxBytes: MAX_BYTES,
+  looksRight: looksLikeStateFile,
+});
 
-/** A file's bytes, checked against what was downloaded. */
-function read({ file }) {
-  const had = manifest[file];
-  if (!had) fail(`${file} is not in ${manifestPath}: run download first`);
-  const buf = readFileSync(join(raw, file));
-  if (sha256(buf) !== had.sha256) fail(`${file} is not the file that was downloaded`);
-  return buf;
-}
-
-if (mode === "download") {
-  mkdirSync(raw, { recursive: true });
-  // A host that refused us stays refused on the next run too.
-  const stopsPath = join(raw, "stopped-hosts.json");
-  const { politeFetch, stoppedHosts } = createPoliteFetcher({
-    maxBytes: MAX_BYTES,
-    stopOnRefusal: true,
-    stopped: existsSync(stopsPath) ? JSON.parse(readFileSync(stopsPath, "utf8")) : {},
-  });
-  let missing = 0;
-  for (const { file, url } of FILES[kind]) {
-    if (manifest[file] && existsSync(join(raw, file))) continue;
-    const r = await politeFetch(url);
-    writeFileSync(stopsPath, `${JSON.stringify(stoppedHosts(), null, 2)}\n`);
-    const outcome =
-      r.outcome === "fetched" && !looksLikeStateFile(file, r.body) ? "not that file" : r.outcome;
-    if (outcome !== "fetched") {
-      missing++;
-      out(`${file}: not fetched (${outcome})`);
-      continue;
-    }
-    writeFileSync(join(raw, file), r.body);
-    manifest[file] = {
-      source_url: url,
-      fetched_at: r.fetchedAt.replace(/\.\d+Z$/, "Z"),
-      sha256: sha256(r.body),
-    };
-    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-    out(`${file}: ${r.body.length} bytes`);
-  }
-  if (missing) fail(`${missing} files missing; a build needs every one`);
-}
-
-if (mode === "store") {
-  for (const f of FILES[kind]) {
-    const bytes = read(f).length;
-    const stored = await archiveFile(args, join(raw, f.file), {
-      source,
-      ...manifest[f.file],
-      filename: f.file,
-      bytes,
-      content_type: CONTENT_TYPES[extname(f.file)],
-    });
-    out(
-      `${f.file}: ${stored.duplicate ? "already stored" : "stored"}, snapshot ${stored.snapshotId}`,
-    );
-    const path = join(rowsDir, rowsFile(f));
-    const built = readFileSync(path);
-    const about = JSON.parse(built.subarray(0, built.indexOf(10)).toString("utf8"));
-    if (about.raw.sha256 !== manifest[f.file].sha256) fail(`${path} was not built from ${f.file}`);
-    const rows = await archiveFile(args, path, {
-      source: KINDS[kind].rowsSource,
-      source_url: manifest[f.file].source_url,
-      fetched_at: manifest[f.file].fetched_at,
-      filename: rowsFile(f),
-      sha256: sha256(built),
-      bytes: built.length,
-      content_type: "application/jsonl",
-      built_from: stored.snapshotId,
-      build: STATE_FILE_ROWS_BUILD,
-    });
-    out(
-      `  every column: ${rows.duplicate ? "already stored" : "stored"}, snapshot ${rows.snapshotId}`,
-    );
-  }
-}
-
-/** One member of a zip as text; no name: the only one it holds. Throws when it is not there. */
-const unzip = (f, name) =>
-  execFileSync("unzip", ["-p", join(raw, f.file), ...(name ? [name] : [])], {
-    encoding: "utf8",
-    maxBuffer: 512 * 1024 * 1024,
-    stdio: ["ignore", "pipe", "ignore"],
+if (mode === "download") await download();
+if (mode === "store")
+  await store({
+    source,
+    rowsSource: KINDS[kind].rowsSource,
+    build: STATE_FILE_ROWS_BUILD,
+    rowsDir,
+    rowsFile,
   });
 
 /** Every sheet of a workbook as plain values, by name. */
 function sheets(f) {
   read(f);
-  // A workbook without styles or shared texts has no such member.
-  const member = (name) => {
-    try {
-      return unzip(f, name);
-    } catch {
-      return "";
-    }
-  };
-  const [shared, styles] = [member(XLSX_MEMBERS.sharedStrings), member(XLSX_MEMBERS.styles)];
-  return new Map(
-    xlsxSheetMembers(member(XLSX_MEMBERS.workbook), member(XLSX_MEMBERS.rels)).map((s) => [
-      s.name,
-      Array.from(readXlsxSheet(s.name, member(s.member), shared, styles).rows, (r) =>
-        Array.from(r ?? [], (c) => c?.value ?? null),
-      ),
-    ]),
-  );
+  return sheetsOf(join(raw, f.file));
 }
 function csv(f) {
   const bytes = read(f);
-  const text = f.file.endsWith(".zip") ? unzip(f) : bytes.toString("utf8");
+  const text = f.file.endsWith(".zip") ? unzip(join(raw, f.file)) : bytes.toString("utf8");
   return parseCsv(text.replace(/^\uFEFF/, ""));
 }
 /** The sheet of a name, whatever its case: Texas writes SUMMARY one year and Summary another. */
@@ -393,37 +290,6 @@ const PARSE = {
     CT: (f) => parseCtPensions(csv(f)),
   },
 };
-
-function readGovernments(path) {
-  const types = { 1: "county", 2: "municipal", 3: "township" };
-  const [head, ...rows] = parseCsv(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
-  const at = (name) => {
-    const i = head.indexOf(name);
-    if (i < 0) fail(`${path} has no ${name} column`);
-    return i;
-  };
-  const [id, name, type, fs, fc, fp, county, active] = [
-    "CENSUS_ID_PID6",
-    "UNIT_NAME",
-    "UNIT_TYPE",
-    "FIPS_STATE",
-    "FIPS_COUNTY",
-    "FIPS_PLACE",
-    "COUNTY_AREA_NAME",
-    "IS_ACTIVE",
-  ].map(at);
-  return rows
-    .filter((r) => r[active] === "Y" && types[r[type]?.[0]])
-    .map((r) => ({
-      id: r[id].padStart(6, "0"),
-      name: r[name],
-      gov_type: types[r[type][0]],
-      fips_state: r[fs],
-      fips_county: r[fc],
-      fips_place: r[fp],
-      county_name: r[county],
-    }));
-}
 
 /** State + county + place FIPS of each city in each county it reaches into. */
 function readPlaceCounties(path) {

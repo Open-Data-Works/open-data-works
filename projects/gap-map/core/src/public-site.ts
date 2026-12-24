@@ -907,6 +907,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string; s
   { section: "electric_utility", word: "electricity" },
   { section: "property_tax", word: "property tax", state: true },
   { section: "pensions", word: "local pensions", state: true },
+  { section: "pension_investments", word: "pension investments" },
 ];
 
 /**
@@ -1715,6 +1716,58 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         name: "promised_minus_set_aside_usd",
         description:
           "Promised minus set aside, dollars. Negative when more is set aside than promised.",
+      },
+    ],
+  },
+  {
+    id: "pension_investments",
+    title: "Pension investments",
+    columns: [
+      {
+        name: "year",
+        description:
+          "The survey year. It covers the plan's budget year that ended between July of the year before and June of this one.",
+      },
+      {
+        name: "plan",
+        description: "The plan's name as the survey writes it.",
+      },
+      {
+        name: "part_of_total",
+        description:
+          '"yes" for the government\'s own plan. "no" for a plan of a hospital, utility, school board or similar body, which the card keeps out of the total.',
+      },
+      {
+        name: "investments_usd",
+        description:
+          "Total cash and investments the plan reported, dollars. Empty: not reported, only estimated by the Census Bureau, or left out by us.",
+      },
+      {
+        name: "cash_usd",
+        description: "Part of it in cash and short-term investments, dollars.",
+      },
+      {
+        name: "long_term_usd",
+        description: "Part of it in long-term investments, dollars.",
+      },
+      {
+        name: "return_pct",
+        description:
+          "What the plan's money earned or lost in the year, percent (annual money-weighted rate of return).",
+      },
+      {
+        name: "investment_costs_usd",
+        description: "What the plan paid to have the money invested, dollars.",
+      },
+      {
+        name: "assumed_return_pct",
+        description:
+          "The rate the plan uses to value future pensions, percent (discount rate). It is mostly the return the plan expects over many years.",
+      },
+      {
+        name: "left_out",
+        description:
+          '"yes" where the survey has a total that its other figures for the plan contradict, so we leave it and its parts out.',
       },
     ],
   },
