@@ -64,6 +64,7 @@ export const REPO_URL = "https://github.com/Open-Data-Works/open-data-works";
 const NAV = [
   ["/explore", "Explore", "Filter all governments, export a list"],
   ["/data", "Data", "Free bulk files and API"],
+  ["/topics", "Topics", "Data centers, tax breaks, opioid money, more"],
   ["/findings", "Findings", "Questions answered from the data"],
   ["/accuracy", "Accuracy", "How we check, misses included"],
   ["/about", "About", ""],

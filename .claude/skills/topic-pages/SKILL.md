@@ -16,8 +16,8 @@ every field. Only rows with status `shown` are read, for the page and the downlo
 ## Publish or refresh a topic
 
 1. Refresh `rows.json` and `meta.json` with the trackers' own script (skill `topic-trackers`). Both files are public, so they
-   must already be clean: no private person's name, email, phone or home address, and no row that
-   only reports a resident's comment. A quote is at most 300 characters (`TOPIC_QUOTE_MAX`): the
+   must already be clean: no private person's name, email, phone or home address. A row that only
+   reports a resident's words is marked `resident_words` and shown with a note. A quote is at most 300 characters (`TOPIC_QUOTE_MAX`): the
    words that show the point, with "..." where cut.
 2. Hand check a fresh seeded sample of that exact `rows.json` (`trackers.mjs sample`): 60 rows, or
    every shown row when there are fewer. Is the quote in the official record, and are the place,
@@ -61,3 +61,11 @@ plain first sentence, the data folder and, if useful, a second filter (`facet`, 
 - The guards in `topics.ts` (`publicText`, `contactDetail`, `isResidentComment`) are a second line,
   not the fix.
 - Look at the page in a browser before publishing, at phone and desktop width.
+
+## Names and links on the page
+
+The bundled data file masks private people's names. `withNames` (topics-page.ts) fills them in from
+the published titles, for the page and the CSV, and keeps them for five minutes; when the api does
+not answer, the mask stays. Each row links its "Official record" (the page for people) and, when it
+is another address, the "Data source" the words were read from. `/topics` is in `SITE_NAV`, and the
+home page lists the published topics (`HOME_TOPICS` in app.js; a test compares them).

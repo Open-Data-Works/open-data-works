@@ -46,7 +46,7 @@ describe("trackers.mjs", { timeout: 30_000 }, () => {
     mkdirSync(files);
     const said = `Appeal by ${NAME}`;
     writeFileSync(join(files, "manifest.json"), JSON.stringify({ build_date: "2026-12-24", files: [] })); // prettier-ignore
-    writeFileSync(join(files, "odw-agenda-items.csv"), `item_id,meeting_id,government_id,section,title,matter_file,action\n1,2,3,${said},"${said}, 12 Elm Street, of the ordinance",${said},Approve the appeal by ${NAME}\n`); // prettier-ignore
+    writeFileSync(join(files, "odw-agenda-items.csv"), `item_id,meeting_id,government_id,agenda_check,section,title,matter_file,action\n1,2,3,not_checked,${said},"${said}, 12 Elm Street, of the ordinance",${said},Approve the appeal by ${NAME}\n`); // prettier-ignore
     writeFileSync(join(files, "odw-meetings.csv"), `meeting_id,body,title\n2,${said},${said}\n`);
     writeFileSync(join(files, "odw-governments.csv"), "government_id,name,state,population\n3,TOWN,OH,10\n"); // prettier-ignore
     const url = pathToFileURL(join(tree.scripts, "lib/trackers-export.mjs")).href;
@@ -56,6 +56,7 @@ describe("trackers.mjs", { timeout: 30_000 }, () => {
     const items = JSON.parse(out) as { title: string }[];
     expect(items).toHaveLength(1);
     expect(items[0]!.title).toContain("Appeal by [name withheld]");
+    expect(items[0]).toMatchObject({ label: "agenda_not_matched" });
     expect(JSON.stringify(items)).not.toMatch(/Zquorvath|Elm Street/);
   });
   it("writes no private name: not from a title, a stored motion, a reader's reason or a verdict", () => {
@@ -64,8 +65,9 @@ describe("trackers.mjs", { timeout: 30_000 }, () => {
     mkdirSync(join(dir, "stored"), { recursive: true });
     mkdirSync(home);
     writeFileSync(join(dir, "manifest.json"), JSON.stringify({ build_date: "2026-12-24", files: [] })); // prettier-ignore
-    const item = (id: number, title: string) => `${id},2,3,civicclerk,Hearings,"${title}",,,,9\n`;
-    writeFileSync(join(dir, "odw-agenda-items.csv"), `item_id,meeting_id,government_id,platform,section,title,matter_file,action,outcome,snapshot_id\n${item(1, keep)}${item(4, drop)}`); // prettier-ignore
+    const item = (id: number, title: string) =>
+      `${id},2,3,civicclerk,matched,Hearings,"${title}",,,,9\n`;
+    writeFileSync(join(dir, "odw-agenda-items.csv"), `item_id,meeting_id,government_id,platform,agenda_check,section,title,matter_file,action,outcome,snapshot_id\n${item(1, keep)}${item(4, drop)}`); // prettier-ignore
     writeFileSync(join(dir, "odw-meetings.csv"), "meeting_id,body,title,meeting_date,detail_url\n2,City Council,Regular,2026-05-01,https://example.gov/1\n"); // prettier-ignore
     writeFileSync(join(dir, "odw-governments.csv"), "government_id,name,state,population\n3,CITY OF EXAMPLE,OH,10\n"); // prettier-ignore
     const body = JSON.stringify([{ agendaObjectItemName: keep, minutesItemVotes: [{ motionName: `Approve the appeal by ${NAME}`, passFail: 1, yesVotes: 5, noVotes: 0 }] }]); // prettier-ignore
@@ -96,6 +98,15 @@ describe("trackers.mjs", { timeout: 30_000 }, () => {
       // A failed check may end the run with an error; what it wrote is what counts.
     }
     expect(committed()).toContain("private_name");
+    expect(committed()).not.toContain("Zquorvath");
+
+    // Items the public files still leave out come from a file of their own, and pass the same mask.
+    const extra = join(root, "extra.json");
+    const more = { item_id: "8", meeting_id: "2", government_id: "3", platform: "civicclerk", section: `Appeal by ${NAME}`, title: `Second appeal by ${NAME} about data centers`, matter_file: "", action: `Deny the appeal by ${NAME}`, outcome: "failed", snapshot_id: "9", topic_id: "demo", label: "agenda_not_matched", meeting: { meeting_id: "2", body: "City Council", title: "Regular", meeting_date: "2026-06-01", detail_url: "https://example.gov/2" }, government: { government_id: "3", name: "CITY OF EXAMPLE", state: "OH", population: "10" } }; // prettier-ignore
+    writeFileSync(extra, JSON.stringify({ items: [more] }));
+    run("candidates", "--extra", extra);
+    expect(readFileSync(join(dir, "demo/read.jsonl"), "utf8")).toContain("Second appeal by");
+    expect(readFileSync(join(dir, "demo/read.jsonl"), "utf8")).not.toContain("Zquorvath");
     expect(committed()).not.toContain("Zquorvath");
   }, 60_000);
 });

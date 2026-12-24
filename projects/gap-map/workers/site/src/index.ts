@@ -24,6 +24,7 @@ export const PUBLIC_API_PATHS: readonly RegExp[] = [
   /^\/v1\/search$/,
   /^\/v1\/coverage$/,
   /^\/v1\/dictionary$/,
+  /^\/v1\/agenda-items\/titles$/,
   /^\/v1\/governments\/[A-Za-z0-9]{1,20}$/,
   /^\/v1\/governments\/[A-Za-z0-9]{1,20}\/export$/,
   /^\/v1\/governments\/[A-Za-z0-9]{1,20}\/meetings$/,
@@ -190,7 +191,10 @@ export default {
     // Topic trackers: only those whose hand check passed on the data file in this bundle
     // (core/src/topics.ts). Anything else here is the assets' ordinary 404 page.
     if (url.pathname === TOPICS_PATH || url.pathname.startsWith(`${TOPICS_PATH}/`))
-      return serveTopics(request, url) ?? env.ASSETS.fetch(request);
+      return (
+        (await serveTopics(request, url, { titles: titlesFrom(env.API_SVC) })) ??
+        env.ASSETS.fetch(request)
+      );
     if (url.pathname === SITEMAP_PATH) return serveSitemap(request, env);
     // The home page's rotating facts: findings from the registry plus the day's coverage counts.
     if (url.pathname === FACTS_PATH)
@@ -242,6 +246,25 @@ export default {
     );
   },
 } satisfies ExportedHandler<Env>;
+
+/** Asks the api for the published titles of agenda items; an error leaves the names masked. */
+const titlesFrom =
+  (api: Fetcher) =>
+  async (ids: readonly number[]): Promise<Record<string, string>> => {
+    try {
+      const url = new URL("/v1/agenda-items/titles", "https://api.internal");
+      url.searchParams.set("ids", ids.join(","));
+      const res = await api.fetch(
+        new Request(url, { signal: AbortSignal.timeout(TITLES_WAIT_MS) }),
+      );
+      if (!res.ok) throw new Error(`titles answered ${res.status}`);
+      return (await res.json<{ titles: Record<string, string> }>()).titles;
+    } catch (err) {
+      log.warn("titles for a topic page failed", { error: err, error_kind: "service_binding" });
+      throw err;
+    }
+  };
+const TITLES_WAIT_MS = 3_000;
 
 async function forward(request: Request, env: Env): Promise<Response> {
   try {

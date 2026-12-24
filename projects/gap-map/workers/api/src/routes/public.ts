@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import {
+  AGENDA_TITLES_MAX,
   EXPORT_MEETINGS_MAX,
   GOVERNMENT_FIELDS,
   MEETINGS_SHOWN,
@@ -15,7 +16,9 @@ import {
   foldName,
   governmentMeetings,
   governmentProfile,
+  parseTitleIds,
   meetingPlatformDocs,
+  publishedTitles,
   REPORT_BODY_MAX_BYTES,
   REPORT_KINDS,
   REPORT_SECTIONS,
@@ -85,6 +88,14 @@ export function publicRouteDocs() {
       params: [{ name: "id", description: "Census government id." }],
       per_minute: PROFILE_PER_MINUTE,
       response: `{ total, upcoming: { shown, more }, bodies: [{ name, count, meetings }], sources }; the next ${UPCOMING_SHOWN} upcoming meetings, up to ${EXPORT_MEETINGS_MAX} in all.`,
+    },
+    {
+      method: "GET",
+      path: "/v1/agenda-items/titles",
+      summary: "The published titles of agenda items, by item id (the ids of the nightly files).",
+      params: [{ name: "ids", description: `Item ids, by commas, ${AGENDA_TITLES_MAX} at most.` }],
+      per_minute: PROFILE_PER_MINUTE,
+      response: "{ titles: { [id]: title } }; an item that is not public is left out.",
     },
     {
       method: "POST",
@@ -283,6 +294,18 @@ publicRoute.get(
     if (!page) return c.json({ error: "Government not found." }, 404);
     c.header("Cache-Control", "public, max-age=300");
     return c.json(page);
+  },
+);
+
+publicRoute.get(
+  "/agenda-items/titles",
+  publicLimit("agenda-titles", PROFILE_PER_MINUTE, "PROFILE_LIMITER"),
+  async (c) => {
+    const ids = parseTitleIds(c.req.query("ids"));
+    if (!ids)
+      return c.json({ error: `ids must be 1 to ${AGENDA_TITLES_MAX} item ids, by commas.` }, 400);
+    c.header("Cache-Control", "public, max-age=300");
+    return c.json({ titles: await publishedTitles(c.env.GAPMAP_DB, ids) });
   },
 );
 

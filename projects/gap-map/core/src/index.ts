@@ -2627,6 +2627,7 @@ export type {
   SectionMoves,
 } from "./reshape-gate.js";
 export * from "./agenda-outcome.js";
+export { AGENDA_TITLES_MAX, parseTitleIds, publishedTitles } from "./agenda-titles.js";
 export {
   BLANK_FACET,
   TOPICS,
@@ -2635,12 +2636,16 @@ export {
   TOPIC_MIN_SAMPLE,
   TOPIC_QUOTE_MAX,
   TOPIC_ROWS_FILE,
+  TOPIC_ROW_NOTES,
   TopicDataError,
   buildTopicsFile,
   contactDetail,
   facetCounts,
+  fillNames,
   filterTopicRows,
   isResidentComment,
+  RESIDENT_WORDS_NOTE,
+  topicRowNotes,
   outcomeWords,
   parseTopicFilter,
   publicText,

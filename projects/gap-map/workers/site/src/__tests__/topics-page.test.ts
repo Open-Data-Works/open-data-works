@@ -3,6 +3,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
+  SITE_NAV,
+  RESIDENT_WORDS_NOTE,
+  TOPIC_ROW_NOTES,
   SITE_FOOTER_HTML,
   SITE_HEADER_HTML,
   TOPICS,
@@ -25,8 +28,10 @@ import {
   PAGE_SIZE,
   TOPICS_FILE,
   addTopicsToSitemap,
+  forgetTitles,
   renderTopicsIndex,
   serveTopics,
+  withNames,
 } from "../topics-page.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -101,9 +106,9 @@ const FILE = file(topic("surveillance-technology", many));
 const PATH = "/topics/police-surveillance-technology";
 const serve = (path: string, f: TopicsFile = FILE, method = "GET") => {
   const url = new URL(`https://site.test${path}`);
-  return serveTopics(new Request(url, { method }), url, f);
+  return serveTopics(new Request(url, { method }), url, { file: f });
 };
-const html = async (path: string, f: TopicsFile = FILE) => await serve(path, f)!.text();
+const html = async (path: string, f: TopicsFile = FILE) => (await serve(path, f))!.text();
 const items = (h: string) => h.match(/class="rpt titem"/g)?.length ?? 0;
 
 describe("the committed data file", () => {
@@ -131,7 +136,9 @@ describe("the committed data file", () => {
         ]) {
           expect(publicText(s, t.meta.reviewed_names), `${r.id} name`).toBe(s);
           expect(contactDetail(s), `${r.id} contact detail`).toBeNull();
-          expect(isResidentComment(s, r.title), `${r.id} resident's words`).toBe(false);
+          // Allowed only on a row that says so: the page then prints a note (docs/pr-gate.md).
+          if (!r.resident_words)
+            expect(isResidentComment(s, r.title), `${r.id} resident's words`).toBe(false);
         }
   }, 30_000);
 });
@@ -144,7 +151,7 @@ describe("an unpublished topic", () => {
     topic("opioid-settlements", many, {}, { publishable: false }),
   );
 
-  it("has no page, download or index, for every topic in the registry", () => {
+  it("has no page, download or index, for every topic in the registry", async () => {
     for (const f of [file(), failing])
       for (const p of [
         "/topics",
@@ -155,7 +162,7 @@ describe("an unpublished topic", () => {
           `/topics/${t.slug}.csv`,
         ]),
       ])
-        expect(serve(p, f), p).toBeNull();
+        expect(await serve(p, f), p).toBeNull();
   });
 
   it("is not in the index, the sitemap or the findings page beside one that passed", async () => {
@@ -169,8 +176,8 @@ describe("an unpublished topic", () => {
       expect(h).toContain(PATH);
       expect(h).not.toContain("/topics/data-centers");
     }
-    expect(serve("/topics/data-centers", mixed)).toBeNull();
-    expect(serve("/topics/data-centers.csv", mixed)).toBeNull();
+    expect(await serve("/topics/data-centers", mixed)).toBeNull();
+    expect(await serve("/topics/data-centers.csv", mixed)).toBeNull();
   });
 
   it("answers with the site's 404 page through the worker", async () => {
@@ -185,7 +192,10 @@ describe("an unpublished topic", () => {
   });
 
   it("leaves /findings and the sitemap as they were when nothing is published", () => {
-    expect(renderFindingsPage(undefined, [])).not.toContain("/topics");
+    // The menu's own link is on every page.
+    expect(renderFindingsPage(undefined, []).replaceAll('<a href="/topics">', "")).not.toContain(
+      "/topics",
+    );
     expect(addTopicsToSitemap("<urlset></urlset>", [])).toBe("<urlset></urlset>");
   });
 
@@ -201,7 +211,7 @@ describe("an unpublished topic", () => {
 
 describe("a topic page", () => {
   it("shows the numbers, dates, coverage, accuracy, download, citation and report link", async () => {
-    const res = serve(PATH)!;
+    const res = (await serve(PATH))!;
     expect(res.headers.get("content-type")).toContain("text/html");
     const h = await res.text();
     const t = TOPICS.find((x) => x.id === "surveillance-technology")!;
@@ -314,7 +324,7 @@ describe("a topic page", () => {
 
 describe("the download and the methods", () => {
   it("downloads the rows the filter shows", async () => {
-    const res = serve(`${PATH}.csv?state=OH`)!;
+    const res = (await serve(`${PATH}.csv?state=OH`))!;
     expect(res.headers.get("content-type")).toContain("text/csv");
     expect(res.headers.get("content-disposition")).toBe(
       'attachment; filename="odw-police-surveillance-technology-2026-06-01-filtered.csv"',
@@ -337,8 +347,8 @@ describe("the download and the methods", () => {
   });
 
   it("is read-only and answers HEAD without a body", async () => {
-    expect(serve(PATH, FILE, "POST")!.status).toBe(405);
-    const head = serve(PATH, FILE, "HEAD")!;
+    expect((await serve(PATH, FILE, "POST"))!.status).toBe(405);
+    const head = (await serve(PATH, FILE, "HEAD"))!;
     expect(head.status).toBe(200);
     expect(await head.text()).toBe("");
   });
@@ -350,5 +360,79 @@ describe("the download and the methods", () => {
     expect(out).toContain(`<loc>https://opendataworks.org${PATH}</loc>`);
     expect(out.trim().endsWith("</urlset>")).toBe(true);
     expect(xml).not.toContain("/topics");
+  });
+});
+
+describe("names, notes and the way in", () => {
+  const masked = { ...FILE, topics: [topic("surveillance-technology", [
+    one(1, { quote: "Hearing on cameras for [name withheld], owner", items: [11, 12] }),
+    one(2, { label: "agenda_not_matched", source_url: "https://example.legistar.com/item/2" }),
+  ])] }; // prettier-ignore
+  const ask = (titles?: (ids: readonly number[]) => Promise<Record<string, string>>, path = PATH) =>
+    serveTopics(new Request(`https://site.test${path}`), new URL(`https://site.test${path}`), {
+      file: masked,
+      ...(titles ? { titles } : {}),
+    });
+
+  it("fills a masked name from the published title, on the page and in the CSV, asking once", async () => {
+    forgetTitles();
+    const titles = vi.fn((_: readonly number[]) =>
+      Promise.resolve({ "12": "Hearing on cameras for Acme LLC, owner of a shop" }),
+    );
+    const h = await (await ask(titles))!.text();
+    expect(h).toContain("Hearing on cameras for Acme LLC, owner</blockquote>");
+    expect(await (await ask(titles, `${PATH}.csv`))!.text()).toContain("for Acme LLC, owner");
+    expect(titles.mock.calls).toEqual([[[11, 12]]]);
+    // A filter finds the filled words too.
+    expect(await (await ask(titles, `${PATH}?q=acme+llc`))!.text()).toContain("1</b> item");
+  });
+  it("keeps the mask when the matter's items name different people", async () => {
+    forgetTitles();
+    const h = await (await ask(() =>
+      Promise.resolve({
+        "11": "Hearing on cameras for Acme LLC, owner",
+        "12": "Hearing on cameras for Beta LLC, owner",
+      }),
+    ))!.text();
+    expect(h).toContain("for [name withheld], owner");
+  });
+  it("keeps the mask when titles cannot be read, and waits before it asks again", async () => {
+    forgetTitles();
+    const down = vi.fn(() => Promise.reject(new Error("down")));
+    for (let i = 0; i < 2; i++)
+      expect(await (await ask(down))!.text()).toContain("for [name withheld], owner");
+    expect(down).toHaveBeenCalledTimes(1);
+    const data = masked.topics[0]!;
+    await withNames(data, down, Date.now() + 31_000);
+    expect(down).toHaveBeenCalledTimes(2);
+  });
+  it("shows the note of a labelled row, and a data source only where it is another address", async () => {
+    const h = await (await ask())!.text();
+    expect(h.match(/class="sm tnote"/g)).toHaveLength(1);
+    expect(h).toContain(TOPIC_ROW_NOTES["agenda_not_matched"]!.split("; ")[1]!.split("'")[0]!);
+    expect(h.match(/>Data source</g)).toHaveLength(1);
+    expect(await (await ask(undefined, `${PATH}.csv`))!.text()).toContain("we have not matched");
+  });
+  it("says when the record names no technology, and when only a resident spoke", async () => {
+    const file = { ...FILE, topics: [topic("surveillance-technology", [
+      one(1, { detail: { vendor: "Flock Safety" }, resident_words: true }),
+      one(2, { detail: { technology: "Drones" } }),
+    ])] }; // prettier-ignore
+    const url = `https://site.test${PATH}`;
+    const h = await (await serveTopics(new Request(url), new URL(url), { file }))!.text();
+    expect(h.match(/not named in the title/g)).toHaveLength(1);
+    expect(h).toContain(RESIDENT_WORDS_NOTE);
+    expect(h.match(/class="sm tnote"/g)).toHaveLength(1);
+  });
+  it("is in the menu and on the home page, for exactly the published topics", () => {
+    expect(SITE_NAV.map((n) => n.href)).toContain("/topics");
+    const home = readFileSync(join(siteDir, "public/app.js"), "utf8");
+    const list = /const HOME_TOPICS = \[([\s\S]*?)\n\];/.exec(home)![1]!;
+    const slugs = [...list.matchAll(/\["([a-z-]+)"/g)].map((m) => m[1]);
+    expect(slugs.sort()).toEqual(
+      publishedTopics(TOPICS_FILE)
+        .map((p) => p.topic.slug)
+        .sort(),
+    );
   });
 });

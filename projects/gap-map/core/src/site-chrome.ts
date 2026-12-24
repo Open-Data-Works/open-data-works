@@ -11,6 +11,7 @@ export const SITE_REPO_URL = "https://github.com/Open-Data-Works/open-data-works
 export const SITE_NAV: readonly { href: string; label: string; description: string }[] = [
   { href: "/explore", label: "Explore", description: "Filter all governments, export a list" },
   { href: "/data", label: "Data", description: "Free bulk files and API" },
+  { href: "/topics", label: "Topics", description: "Data centers, tax breaks, opioid money, more" },
   { href: "/findings", label: "Findings", description: "Questions answered from the data" },
   { href: "/accuracy", label: "Accuracy", description: "How we check, misses included" },
   { href: "/about", label: "About", description: "" },
