@@ -94,6 +94,19 @@ function noteWall(page, isRobots) {
   return page;
 }
 
+/** A response as `get` gives it; null for the egress proxy's own error. */
+async function read(res, at) {
+  // Links past a huge inline <head> survive: compactHtml empties scripts and styles first.
+  const body = compactHtml((await res.text()).slice(0, MAX_READ_CHARS), MAX_BODY_CHARS);
+  if (res.status >= 500 && PROXY_ERROR_RE.test(body)) return null;
+  return {
+    status: res.status,
+    finalUrl: res.url || at,
+    contentType: res.headers.get("content-type") ?? "",
+    body,
+  };
+}
+
 /**
  * One page; null when nothing answered. The caller has read the robots.txt of `url` and waited its
  * delay. Where it redirects to is read by the core getter, which asks that address's own robots.txt
@@ -106,17 +119,6 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
   // deadline abandons it should the abort never take effect (see withDeadline: an unsettled fetch
   // must not end the process with exit 13). Neither can fire while the event loop is blocked by
   // synchronous work: keep CPU-heavy code (regexes over site-supplied input) linear.
-  const read = async (res, at) => {
-    // Links past a huge inline <head> survive: compactHtml empties scripts and styles first.
-    const body = compactHtml((await res.text()).slice(0, MAX_READ_CHARS), MAX_BODY_CHARS);
-    if (res.status >= 500 && PROXY_ERROR_RE.test(body)) return null;
-    return {
-      status: res.status,
-      finalUrl: res.url || at,
-      contentType: res.headers.get("content-type") ?? "",
-      body,
-    };
-  };
   const once = (at) =>
     withDeadline(
       (async () => {
@@ -192,4 +194,27 @@ export function resolve(url, base) {
   } catch {
     return null;
   }
+}
+
+/**
+ * `get` with `refusals`, for the pages of one vendor whose server asks for `delayMs` between requests
+ * (core slowSiteDelayMs): every request, robots.txt and redirects too, waits that long after the last.
+ */
+export function slowGetter(delayMs) {
+  const { getter: slow } = politeFetcher({
+    refusedBefore: (url) => refuses(url),
+    oneServerMs: delayMs,
+  });
+  return async (url, { timeoutMs = TIMEOUT_MS, signal } = {}) => {
+    const none = { status: 0, contentType: "", body: "" };
+    try {
+      const got = await slow.get(url, { accept: HTML_ACCEPT, timeoutMs, signal });
+      if ("notAsked" in got) return { ...none, refused: "site_refused", finalUrl: got.url };
+      if (!("refused" in got)) return noteWall(await read(got.res, got.url), false);
+      if (got.refused === "robots_unreachable") return null;
+      return { ...none, refused: got.refused, finalUrl: got.blockedUrl };
+    } catch {
+      return null;
+    }
+  };
 }

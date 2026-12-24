@@ -805,6 +805,15 @@ const rep = (locationId: number, over: Record<string, unknown> = {}) => ({
 });
 
 describe("verifyQueue", () => {
+  it("gives a page that asks for a minute between requests to nobody but who asks for those", async () => {
+    const { db, sqlite, meetings } = await withPending();
+    const url = "http://uniontown.iqm2.com/Citizens/Default.aspx";
+    sqlite.prepare(`UPDATE essential_locations SET url = ? WHERE id = ?`).all(url, meetings);
+    expect((await verifyQueue(db)).map((l) => l.url)).not.toContain(url);
+    expect(await verifyQueue(db)).toHaveLength(2);
+    expect(await verifyQueue(db, { reader: "worker" })).toHaveLength(2);
+    expect((await verifyQueue(db, { slowSites: true })).map((l) => l.url)).toEqual([url]);
+  });
   it("lists pending locations of current websites, most populous first, with filters", async () => {
     const { db, sqlite, meetings } = await withPending();
     expect((await verifyQueue(db)).map((l) => l.government_id)).toEqual(["1", "1", "2"]);

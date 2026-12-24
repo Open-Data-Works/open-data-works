@@ -94,6 +94,7 @@ essentials.post("/crawls", async (c) => {
 
 // GET /admin/essentials/verify-queue?limit=100&state=OH&category=meetings — pending locations of
 // the websites lane A currently stands behind, most populous first (≤ MAX_VERIFY_QUEUE).
+// slow_sites=1: only the pages essentials-verify.mjs --slow-sites opens.
 essentials.get("/verify-queue", async (c) => {
   const state = c.req.query("state")?.toUpperCase() ?? null;
   if (state !== null && !STATE_RE.test(state))
@@ -104,6 +105,7 @@ essentials.get("/verify-queue", async (c) => {
   const limit = Number.parseInt(c.req.query("limit") ?? "100", 10) || 100;
   const items = await verifyQueue(c.env.GAPMAP_DB, {
     limit: Math.min(limit, MAX_VERIFY_QUEUE),
+    slowSites: c.req.query("slow_sites") === "1",
     state,
     category,
   });
