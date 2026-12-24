@@ -80,6 +80,8 @@ export interface VerifyJobOptions {
   serverOf?: (host: string) => Promise<string>;
   /** A server another run is asking: its pages stay in the queue, for a later tick. */
   busyServer?: (server: string) => boolean;
+  /** How many other runs ask a server (polite-get.ts). */
+  runsOn?: (server: string) => number;
   /** Waits between two requests to one host; tests pass a no-op. */
   sleep?: (ms: number) => Promise<void>;
   /** The time by which turns at a site are kept (tests). */
@@ -154,6 +156,7 @@ export async function verifyEssentialsBatch(
     ...(opts.clock ? { clock: opts.clock } : {}),
     ...(opts.serverOf ? { serverOf: opts.serverOf } : {}),
     ...(opts.busyServer ? { busyServer: opts.busyServer } : {}),
+    ...(opts.runsOn ? { runsOn: opts.runsOn } : {}),
   });
   const summary: VerifyJobSummary = {
     queued: 0,
@@ -181,8 +184,8 @@ export async function verifyEssentialsBatch(
   // One location per host: the next tick, a minute on, keeps the host's delay.
   const seen = new Set<string>();
   const { serverOf, busyServer } = opts;
-  // Spare ones, for those whose server another run is asking.
-  const most = busyServer ? 2 * opts.limit : opts.limit;
+  // All of the queue read, for those whose server another run is asking must not fill the tick.
+  const most = busyServer ? queue.length : opts.limit;
   const candidates: VerifyQueueItem[] = [];
   const batch: VerifyQueueItem[] = [];
   const refused: VerifyQueueItem[] = [];

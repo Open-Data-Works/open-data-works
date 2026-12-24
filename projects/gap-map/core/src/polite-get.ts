@@ -186,6 +186,8 @@ export interface PoliteOptions {
   serverOf?: (host: string) => Promise<string>;
   /** A server another run is asking now (server-use.ts): not asked, as when the time is up. */
   busyServer?: (server: string) => boolean;
+  /** How many other runs ask a server: each request there waits as many times longer. */
+  runsOn?: (server: string) => number;
   /** When each site may next be asked; share one to keep the gap across runs in one process. */
   slots?: Map<string, number>;
   /** Whether a site may not be asked (site-refusals.ts closedTo): checked at every hop. */
@@ -197,6 +199,8 @@ export interface PoliteOptions {
  * each minute, and two may overlap). Best effort: other instances keep their own.
  */
 export const siteSlots = new Map<string, number>();
+
+const SERVER_SLOT = "server ";
 
 /** What a request may carry besides our User-Agent and Accept. */
 export interface RequestExtras {
@@ -234,9 +238,13 @@ export class PoliteGetter {
     const at = Math.max(now, this.nextSlot.get(site) ?? 0, this.nextSlot.get(server ?? "") ?? 0);
     if (at > this.endsAt) throw new OutOfTimeError(`no turn for ${site} within this run`);
     this.nextSlot.set(site, at + Math.max(delayMs, this.opts.oneServerMs ?? 0));
-    if (server !== null) this.nextSlot.set(server, at + MIN_DELAY_MS);
+    if (server !== null) this.nextSlot.set(server, at + MIN_DELAY_MS * (1 + this.sharers(server)));
     if (at > now) await this.sleep(at - now);
     return at;
+  }
+
+  private sharers(slot: string): number {
+    return this.opts.runsOn?.(slot.slice(SERVER_SLOT.length)) ?? 0;
   }
 
   /** The slot of a site's server; looked up once a run, so a site does not change lanes in it. */
@@ -247,7 +255,7 @@ export class PoliteGetter {
     if (!server) this.servers.set(host, (server = this.opts.serverOf(host)));
     const key = await server;
     if (this.opts.busyServer?.(key)) throw new OutOfTimeError(`another run is asking ${key}`);
-    return `server ${key}`;
+    return SERVER_SLOT + key;
   }
 
   private paceKey(url: string): string {

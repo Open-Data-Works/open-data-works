@@ -16,6 +16,7 @@ const env = {
       const s = {
         bind: () => s,
         run: () => Promise.resolve({ meta: { changes: 1 } }),
+        first: () => Promise.resolve(null),
         all: () =>
           Promise.resolve({
             results: [{ detail: JSON.stringify({ group: "b", servers: ["192.0.2", "192.0.3"] }) }],
@@ -37,6 +38,12 @@ describe("POST /admin/server-use", () => {
     expect((await post(RUN, "wrong")).status).toBe(401);
     expect((await post(null)).status).toBe(400);
     expect((await post({ ...RUN, servers: [1] })).status).toBe(400);
+  });
+  it("shows the runs and the cron's row, to the admin only", async () => {
+    const get = (key: string) =>
+      app.request("/admin/server-use", { headers: { Authorization: `Bearer ${key}` } }, env);
+    expect((await get("wrong")).status).toBe(401);
+    expect(await (await get(TEST_ADMIN_KEY)).json()).toMatchObject({ cron: null });
   });
   it("answers which servers the other runs ask", async () => {
     const res = await post(RUN);

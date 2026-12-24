@@ -3,9 +3,12 @@ import {
   MAX_SERVERS_IN_USE,
   SERVER_USE_EXPIRY_SECONDS,
   SERVER_USE_FLOW,
+  WAIT_HOURS,
   busyServers,
+  cronTurns,
   noteServerUse,
   parseServerUse,
+  serverUseStatus,
 } from "../server-use.js";
 import { migratedD1 } from "./sqlite-d1.js";
 
@@ -57,6 +60,100 @@ describe("noteServerUse", () => {
       ["192.0.4", 1],
     ]);
     expect(rows(sqlite)).toBe(3);
+  });
+});
+
+describe("cronTurns", () => {
+  const S = "192.0.2";
+  const H = 3600;
+  const stats = { serverLookups: 3, serverLookupsFailed: 1 };
+  /** A load that asks S goes on, and the cron ticks: what the load hears, and the cron's status. */
+  const setUp = async () => {
+    const { db, sqlite } = await migratedD1();
+    const load = (s: number) => noteServerUse(db, run("a", [S]), at(s));
+    const tick = async (s: number) => {
+      const turns = await cronTurns(db, at(s));
+      const busy = turns.busyServer(S);
+      await turns.finish(stats);
+      return busy;
+    };
+    return { db, sqlite, load, tick };
+  };
+
+  it("lets a site wait, and after a day says so, then has its turn for an hour", async () => {
+    const { load, tick } = await setUp();
+    const D = WAIT_HOURS * H;
+    await load(0);
+    expect(await tick(1)).toBe(true);
+    await load(D - 60);
+    expect(await tick(D - 59)).toBe(true);
+    expect((await load(D - 30)).size).toBe(0);
+    // Due: it is announced first, and not used before the load can have heard.
+    expect(await tick(D + 1)).toBe(true);
+    expect([...(await load(D + 30))]).toEqual([[S, 1]]);
+    expect(await tick(D + 60)).toBe(true);
+    await load(D + 120);
+    expect(await tick(D + 125)).toBe(false);
+    for (let s = D + 200; s < D + H; s += 100) {
+      await load(s);
+      expect(await tick(s + 1), String(s)).toBe(false);
+    }
+    // The hour is over: the wait starts again, and the load has the server to itself.
+    for (let s = D + H; s < D + H + 300; s += 100) {
+      await load(s);
+      await tick(s + 1);
+    }
+    expect((await load(D + H + 310)).size).toBe(0);
+    expect(await tick(D + H + 311)).toBe(true);
+  });
+
+  it("says it again when the runs may have forgotten: its row had expired", async () => {
+    const { load, tick } = await setUp();
+    const D = WAIT_HOURS * H;
+    await load(0);
+    await tick(1);
+    await load(D);
+    await tick(D + 1);
+    await load(D + 600);
+    expect(await tick(D + 601)).toBe(true);
+    await load(D + 720);
+    expect(await tick(D + 725)).toBe(false);
+  });
+
+  it("knows how many runs are there, and nothing waits once they are gone", async () => {
+    const { db, load, tick } = await setUp();
+    await load(0);
+    await noteServerUse(db, run("b", [S]), at(1));
+    expect((await cronTurns(db, at(2))).runsOn(S)).toBe(2);
+    await tick(2);
+    expect((await serverUseStatus(db, at(3))).cron!.waiting).toEqual([
+      { server: S, since: at(2).toISOString() },
+    ]);
+    expect(await tick(H)).toBe(false);
+    expect((await serverUseStatus(db, at(H))).cron!.waiting).toEqual([]);
+  });
+
+  it("keeps one row, with the day's look-ups, and shows who is on", async () => {
+    const { db, sqlite, load, tick } = await setUp();
+    expect(await serverUseStatus(db, at(0))).toEqual({ runs: [], cron: null });
+    await load(0);
+    await tick(1);
+    await tick(2);
+    expect(await serverUseStatus(db, at(3))).toMatchObject({
+      runs: [{ script: "a.mjs", servers: 1 }],
+      cron: { day: "2026-12-24", lookups: 6, failed: 2, lastSeen: at(2).toISOString() },
+    });
+    expect(rows(sqlite)).toBe(2);
+    await tick(24 * H);
+    expect((await serverUseStatus(db, at(24 * H))).cron).toMatchObject({ lookups: 3, failed: 1 });
+  });
+
+  it("never stops a tick when the database does not answer", async () => {
+    const fail = () => Promise.reject(new Error("overloaded"));
+    const stmt = { bind: () => stmt, all: fail, first: fail, run: fail };
+    const turns = await cronTurns({ prepare: () => stmt } as unknown as D1Database);
+    expect(turns.busyServer(S)).toBe(false);
+    await expect(turns.finish(stats)).resolves.toBeUndefined();
   });
 });
 
