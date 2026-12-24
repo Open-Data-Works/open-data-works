@@ -48,9 +48,13 @@ export interface TrackerTopic {
    * are plain labels (several are joined by "; "). Its words come from the data's detail_labels.
    */
   facet: string | null;
+  /** Another topic that may hold the same items: each page links to the other. */
+  related?: string;
 }
 
 const APPROVAL = "odw-tracker-pages-2026-12-23";
+/** Six more, each only after the same checks. Settlements waits: the principal sees it first. */
+const APPROVAL_SIX = "odw-usage-plan-2026-12-23";
 
 export const TOPICS: readonly TrackerTopic[] = [
   {
@@ -92,6 +96,58 @@ export const TOPICS: readonly TrackerTopic[] = [
     approval: APPROVAL,
     folder: "surveillance-technology",
     facet: "technology",
+    related: "government-ai",
+  },
+  {
+    id: "no-competitive-bidding",
+    slug: "contracts-without-bidding",
+    title: "Contracts described as sole source or bids waived",
+    summary:
+      "This is a list of local government agenda items whose titles describe a purchase as sole source, or waive competitive bidding for it.",
+    approval: APPROVAL_SIX,
+    folder: "no-competitive-bidding",
+    facet: null,
+  },
+  {
+    id: "housing-zoning",
+    slug: "housing-and-zoning-rules",
+    title: "Housing and zoning rules in local meetings",
+    summary:
+      "This is a list of local government agenda items about rules on what homes may be built or rented, such as accessory dwelling units, short-term rentals and parking requirements.",
+    approval: APPROVAL_SIX,
+    folder: "housing-zoning",
+    facet: null,
+  },
+  {
+    id: "government-ai",
+    slug: "government-ai",
+    title: "How local governments use AI",
+    summary:
+      "This is a list of local government agenda items about the government's own use of artificial intelligence: policies, purchases and staff reports.",
+    approval: APPROVAL_SIX,
+    folder: "government-ai",
+    facet: null,
+    related: "surveillance-technology",
+  },
+  {
+    id: "energy-siting",
+    slug: "energy-siting",
+    title: "Where solar, wind, batteries and power lines go",
+    summary:
+      "This is a list of local government agenda items about where solar, wind, battery storage and transmission projects may go: moratoriums, zoning rules and named projects.",
+    approval: APPROVAL_SIX,
+    folder: "energy-siting",
+    facet: "technology",
+  },
+  {
+    id: "immigration-enforcement",
+    slug: "immigration-enforcement",
+    title: "Immigration enforcement in local government records",
+    summary:
+      "This is a list of local government agenda items about immigration enforcement: agreements with federal agencies, local policies, and resolutions.",
+    approval: APPROVAL_SIX,
+    folder: "immigration-enforcement",
+    facet: null,
   },
 ];
 

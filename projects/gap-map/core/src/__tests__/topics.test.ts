@@ -121,15 +121,24 @@ const build = async (rows: Obj[], accuracy: Obj = {}, metaPart: Obj = {}) => {
 };
 
 describe("the topic registry", () => {
-  it("holds exactly the four topics the principal approved, each with a unique address", () => {
-    // A fifth topic needs its own approval ruling: add it here with that ruling.
+  it("holds exactly the topics the principal approved, each with a unique address", () => {
+    // Another topic needs its own approval ruling: add it here with that ruling. The second ruling also
+    // covers settlements, which stays out until the principal has seen a private preview.
     expect(TOPICS.map((t) => [t.id, t.approval])).toEqual([
       ["data-centers", "odw-tracker-pages-2026-12-23"],
       ["tax-incentives", "odw-tracker-pages-2026-12-23"],
       ["opioid-settlements", "odw-tracker-pages-2026-12-23"],
       ["surveillance-technology", "odw-tracker-pages-2026-12-23"],
+      ["no-competitive-bidding", "odw-usage-plan-2026-12-23"],
+      ["housing-zoning", "odw-usage-plan-2026-12-23"],
+      ["government-ai", "odw-usage-plan-2026-12-23"],
+      ["energy-siting", "odw-usage-plan-2026-12-23"],
+      ["immigration-enforcement", "odw-usage-plan-2026-12-23"],
     ]);
     expect(new Set(TOPICS.map((t) => t.slug)).size).toBe(TOPICS.length);
+    // A pair of topics that share items link to each other.
+    for (const t of TOPICS.filter((x) => x.related))
+      expect(TOPICS.find((x) => x.id === t.related)?.related, t.id).toBe(t.id);
     for (const t of TOPICS) {
       expect(t.slug).toMatch(/^[a-z]+(-[a-z]+)*$/);
       expect(["state", "place", "q", "id", "page", "kind"]).not.toContain(t.facet);
@@ -193,14 +202,14 @@ describe("the publish gate", () => {
     expect(built.file.topics.map((t) => [t.id, t.rows.length, t.file_rows])).toEqual([
       ["surveillance-technology", 1, 1],
     ]);
-    expect(built.left_out.map((t) => t.reason)).toEqual(["no data", "no data", "no data"]);
+    expect(built.left_out.map((t) => t.reason)).toEqual(TOPICS.slice(1).map(() => "no data"));
     expect(publishedTopics(built.file).map((p) => p.topic.slug)).toEqual([
       "police-surveillance-technology",
     ]);
     const reason = async (a: Obj, m: Obj = {}) => {
       const b = await build([row()], a, m);
       expect(b.file.topics).toEqual([]);
-      return b.left_out.at(-1)!.reason;
+      return b.left_out.find((t) => t.id === "surveillance-technology")!.reason;
     };
     // The file changed after its check: the old check no longer counts.
     expect(await reason({ data_sha256: SHA })).toMatch(/another data file/);
