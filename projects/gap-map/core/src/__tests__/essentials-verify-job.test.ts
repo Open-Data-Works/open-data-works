@@ -3,6 +3,7 @@ import { RENDER_HELD_STATUS, verifyEssentialsBatch } from "../essentials-verify-
 import { isWall, robotsAnswer } from "../bot-wall.js";
 import { USER_AGENT } from "../polite-get.js";
 import { verifyQueue } from "../essentials-verify.js";
+import { readStoredLocation } from "../stored-pages.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 const AGENDAS = `<html><head><title>Agendas &amp; Minutes | Union Township</title></head><body>
@@ -176,6 +177,26 @@ describe("verifyEssentialsBatch", () => {
     expect(calls.filter((c) => c.url === "https://union.gov/agendas")).toHaveLength(1);
     // The refusal itself is kept, to be able to prove it.
     expect(puts).toEqual([expect.stringMatching(/\.wall\.html$/)]);
+  });
+
+  it("keeps what a wall served for robots.txt, and says that it was not the page", async () => {
+    const { db, ids } = await seed(["union.gov"]);
+    const challenge = "<title>Just a moment...</title>";
+    const { fetchImpl, calls } = fakeFetch({
+      "https://union.gov/robots.txt": { status: 503, body: challenge },
+    });
+    const kept = new Map<string, string>();
+    const bucket = {
+      put: (key: string, body: string) => Promise.resolve(kept.set(key, body)),
+      get: (key: string) => Promise.resolve({ text: () => Promise.resolve(kept.get(key)) }),
+    } as unknown as R2Bucket;
+    await verifyEssentialsBatch(db, bucket, { limit: 5, fetchImpl, ...noWait });
+    expect(calls.map((c) => c.url)).toEqual(["https://union.gov/robots.txt"]);
+    expect(await readStoredLocation(db, bucket, ids[0]!)).toMatchObject({
+      verdict: "unreadable",
+      page: null,
+      blocked: { served_for: "robots.txt", http_status: 503, page: challenge },
+    });
   });
 
   it("logs no answer as an attempt: pending until the third", async () => {

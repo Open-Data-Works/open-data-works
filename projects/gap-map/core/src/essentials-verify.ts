@@ -1174,6 +1174,8 @@ export interface VerifyReport {
    * in the log row only (`wall_r2_key`): never the location's evidence, which says a page was read.
    */
   wallBody?: string | undefined;
+  /** `wallBody` was served for robots.txt, with this status: the page itself was not asked for. */
+  wallRobotsStatus?: number | undefined;
   /** See VerifyPage.tenantFound; null or absent when not probed. */
   tenantFound?: boolean | null | undefined;
   /** See VerifyPage.homeEcho; null or absent when not compared. */
@@ -1217,6 +1219,9 @@ export function parseVerifyReports(body: unknown): ParseResult {
     const wall = r["wall_body"] ?? null;
     if (wall !== null && (typeof wall !== "string" || access !== "blocked_waf" || !asked))
       return { ok: false, error: `reports[${i}].wall_body is the page of a site that refused us` };
+    const robotsStatus = r["wall_robots_status"] ?? null;
+    if (robotsStatus !== null && (!Number.isInteger(robotsStatus) || wall === null))
+      return { ok: false, error: `reports[${i}].wall_robots_status goes with wall_body, a number` };
     const rendered = r["rendered_body"] ?? null;
     if (rendered !== null && typeof rendered !== "string")
       return { ok: false, error: `reports[${i}].rendered_body must be a string` };
@@ -1242,6 +1247,7 @@ export function parseVerifyReports(body: unknown): ParseResult {
       contentType: type,
       body: text.slice(0, MAX_VERIFY_PAGE_CHARS),
       ...(wall === null ? {} : { wallBody: wall }),
+      ...(robotsStatus === null ? {} : { wallRobotsStatus: robotsStatus as number }),
       tenantFound: tenant,
       homeEcho: echo,
       renderedBody: rendered === null ? null : rendered.slice(0, MAX_VERIFY_PAGE_CHARS),
@@ -1566,7 +1572,7 @@ export async function recordVerifications(
         reason: outcome.reason,
         http_status: r.status,
         ...asked(r),
-        ...(wallKey === null ? {} : { wall_r2_key: wallKey }),
+        ...wallLog(r, wallKey),
         ...elsewhere(loc, r.finalUrl),
         ...(typeof r.tenantFound === "boolean" ? { tenant_found: r.tenantFound } : {}),
         ...(typeof r.homeEcho === "boolean" ? { home_echo: r.homeEcho } : {}),
@@ -1632,7 +1638,9 @@ async function recheckAttempt(
   httpStatus: number,
   summary: EssentialsVerifySummary,
   now: () => Date,
-  report: Partial<Pick<VerifyReport, "notAsked" | "finalUrl">> & { wallKey?: string | null } = {},
+  report: Partial<Pick<VerifyReport, "notAsked" | "finalUrl" | "wallRobotsStatus">> & {
+    wallKey?: string | null;
+  } = {},
 ): Promise<void> {
   const prior = await db
     .prepare(
@@ -1662,7 +1670,7 @@ async function recheckAttempt(
     http_status: httpStatus,
     attempt,
     ...asked(report),
-    ...(report.wallKey ? { wall_r2_key: report.wallKey } : {}),
+    ...wallLog(report, report.wallKey ?? null),
     ...elsewhere(loc, report.finalUrl),
   };
   await recordFlowRun(db, {
@@ -1714,6 +1722,12 @@ export function renderedKey(rawKey: string): string {
   return rawKey.replace(/\.html$/, "-rendered.html");
 }
 
+/** What the log row says of a block: the kept page, and robots.txt's status when that was refused. */
+const wallLog = (r: Pick<VerifyReport, "wallRobotsStatus">, key: string | null) => ({
+  ...(key === null ? {} : { wall_r2_key: key }),
+  ...(r.wallRobotsStatus === undefined ? {} : { wall_robots_status: r.wallRobotsStatus }),
+});
+
 /** Keeps the page a check called a block, apart from any page read; its key, or null for none. */
 async function keepWallPage(
   bucket: R2Bucket,
@@ -1732,7 +1746,8 @@ async function keepWallPage(
       location_id: String(loc.id),
       url: loc.url,
       final_url: r.finalUrl,
-      http_status: String(r.status),
+      http_status: String(r.wallRobotsStatus ?? r.status),
+      ...(r.wallRobotsStatus === undefined ? {} : { served_for: "robots.txt" }),
       fetched_at: r.fetchedAt,
       via,
     },

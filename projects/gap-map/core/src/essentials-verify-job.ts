@@ -32,7 +32,11 @@ import { closedTo, loadSiteAnswers, type SiteRefusal } from "./site-refusals.js"
 import type { VendorCategory } from "./vendors.js";
 
 /** `notAsked`: the site behind it refused one of our readers before; the status is that answer's. */
-type FetchedPage = WallPage & { notAsked?: SiteRefusal };
+type FetchedPage = WallPage & {
+  notAsked?: SiteRefusal;
+  /** The answer came for robots.txt, and was this; the page was not asked for. */
+  robotsSaid?: { status: number; body: string };
+};
 
 export const ESSENTIALS_VERIFY_VIA = "cron";
 /** The flow_runs status of a budget page left for the container script's browser. */
@@ -217,6 +221,7 @@ export async function verifyEssentialsBatch(
         finalUrl: got.url,
         contentType,
         body,
+        ...(got.said ? { robotsSaid: got.said } : {}),
         ...(got.notAsked ? { notAsked: got.notAsked } : {}),
       };
     } catch {
@@ -298,7 +303,8 @@ export async function verifyEssentialsBatch(
     if (isWall(page))
       return {
         ...miss(loc, "blocked_waf", page.status, page.finalUrl),
-        wallBody: page.body,
+        wallBody: page.robotsSaid?.body ?? page.body,
+        ...(page.robotsSaid ? { wallRobotsStatus: page.robotsSaid.status } : {}),
         ...(page.notAsked ? { notAsked: true as const } : {}),
       };
     const extra: { homeEcho?: boolean } =

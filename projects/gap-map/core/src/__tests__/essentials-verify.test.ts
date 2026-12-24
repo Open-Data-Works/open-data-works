@@ -1380,7 +1380,7 @@ describe("vendor walls", () => {
       id: linked,
       verdict: "confirmed",
       page: null,
-      blocked: { http_status: 200, page: "as stored" },
+      blocked: { served_for: "page", http_status: 200, page: "as stored" },
     });
     expect(await readStoredLocation(db, stored, 9999)).toBeNull();
   });

@@ -136,19 +136,29 @@ type RobotsAnswer =
   | { kind: "unreachable"; status: number }
   /**
    * A bot wall (403, 429) or Cloudflare's own 52x answered: that is the site's answer to us, its
-   * pages included. Only the status is passed on: what was served for robots.txt is not the page.
+   * pages included. What was served for robots.txt is not the page: it is passed on apart (`said`).
    */
   | {
       kind: "site_answer";
       status: number;
       /** Where it answered from: a lapsed domain bounces robots.txt to another site too. */
       landed: string;
+      said: { status: number; body: string };
     };
 
 export type PoliteAnswer =
-  /** `byRobotsTxt`: the site answered so for its robots.txt; the page itself was not asked for. */
+  /**
+   * `byRobotsTxt`: the site answered so for its robots.txt, `said` as it came; the page itself was
+   * not asked for.
+   */
   /** `notAsked`: this site, or the one a redirect led to, refused one of our readers before. */
-  | { res: Response; url: string; byRobotsTxt?: true; notAsked?: SiteRefusal }
+  | {
+      res: Response;
+      url: string;
+      byRobotsTxt?: true;
+      said?: { status: number; body: string };
+      notAsked?: SiteRefusal;
+    }
   /** `status`: what robots.txt answered, for `robots_unreachable`. */
   | { refused: RobotsRefusal; blockedUrl: string; status?: number };
 
@@ -293,6 +303,7 @@ export class PoliteGetter {
           res: new Response(null, { status: robots.status }),
           url: landing(url, robots.landed),
           byRobotsTxt: true,
+          said: robots.said,
         };
       const { policy } = robots;
       if (!robotsAllows(policy, url)) return { refused: "disallowed", blockedUrl: url };
@@ -338,18 +349,19 @@ async function redirectTarget(res: Response, from: string): Promise<string | nul
 async function readAnswer(res: Response, landed: string): Promise<RobotsAnswer> {
   const body = await readChars(res, MAX_ROBOTS_CHARS);
   const { status } = res;
-  if (status >= 520 && status <= 530) return { kind: "site_answer", status, landed };
+  const answered = { landed, said: { status, body } };
+  if (status >= 520 && status <= 530) return { kind: "site_answer", status, ...answered };
   const said = robotsAnswer({
     status,
     finalUrl: landed,
     contentType: res.headers.get("content-type") ?? "",
     body,
   });
-  if (status === 429) return { kind: "site_answer", status, landed };
+  if (status === 429) return { kind: "site_answer", status, ...answered };
   // A missing file's 404 page, or a full page, may carry a bot vendor's script and be no wall.
   const missing = status === 404 || status === 410;
   if (said === "wall" && !missing && body.length < CHALLENGE_PAGE_CHARS)
-    return { kind: "site_answer", status: 403, landed };
+    return { kind: "site_answer", status: 403, ...answered };
   if (status >= 500) return { kind: "unreachable", status };
   return { kind: "policy", policy: readRobots(said === "file" ? body : "") };
 }

@@ -24,6 +24,11 @@ describe("essentials-verify.mjs dry run", { timeout: 30_000 }, () => {
   beforeAll(async () => {
     server = createServer((req, res) => {
       hits.push(req.url ?? "");
+      if (req.url === "/robots.txt" && req.headers.host?.startsWith("127.0.0.98")) {
+        res.statusCode = 403;
+        res.end("<title>Access Denied</title>");
+        return;
+      }
       if (req.url === "/robots.txt") {
         // The rule that froze verify for hours as a regex; and a crawl delay longer than the
         // per-location deadline the test passes.
@@ -100,7 +105,11 @@ describe("essentials-verify.mjs dry run", { timeout: 30_000 }, () => {
     const dir = mkdtempSync(join(tmpdir(), "verify-"));
     const out = join(dir, "out.json");
     const url = `http://127.0.0.1:${port}/walled`;
-    writeFileSync(join(dir, "locs.tsv"), `1\tg1\t9\tmeetings\t${url}`);
+    const byRobots = `http://127.0.0.98:${port}/agendas`;
+    writeFileSync(
+      join(dir, "locs.tsv"),
+      `1\tg1\t9\tmeetings\t${url}\n2\tg2\t9\tmeetings\t${byRobots}`,
+    );
     const r = await runNode(
       [
         join(SCRIPTS, "essentials-verify.mjs"),
@@ -109,13 +118,20 @@ describe("essentials-verify.mjs dry run", { timeout: 30_000 }, () => {
       dir,
     );
     expect(r.code, r.stderr).toBe(0);
-    const { reports } = JSON.parse(readFileSync(out, "utf8")) as { reports: unknown[] };
-    expect(reports).toEqual([
+    const { reports } = JSON.parse(readFileSync(out, "utf8")) as {
+      reports: { location_id: number }[];
+    };
+    expect(reports.sort((a, b) => a.location_id - b.location_id)).toEqual([
       expect.objectContaining({
         access: "blocked_waf",
         status: 200,
         body: "",
         wall_body: `<title>Portal</title><div class="captcha"></div>`,
+      }),
+      expect.objectContaining({
+        access: "blocked_waf",
+        wall_body: "<title>Access Denied</title>",
+        wall_robots_status: 403,
       }),
     ]);
   });

@@ -84,7 +84,13 @@ export interface StoredLocation {
   /** The page its verdict rests on; null when none was read. */
   page: string | null;
   /** The last page a check of it called a block, when one was kept. */
-  blocked: { at: string; http_status: number | null; page: string | null } | null;
+  blocked: {
+    at: string;
+    /** What was refused: the page, or robots.txt before it (the page was then not asked for). */
+    served_for: "page" | "robots.txt";
+    http_status: number | null;
+    page: string | null;
+  } | null;
 }
 
 /** One civic page by its location id, each stored page cut to MAX_VERIFY_PAGE_CHARS; null: no such id. */
@@ -105,6 +111,7 @@ export async function readStoredLocation(
   const wall = await db
     .prepare(
       `SELECT ran_at AS at, json_extract(detail, '$.http_status') AS http_status,
+              json_extract(detail, '$.wall_robots_status') AS robots_status,
               json_extract(detail, '$.wall_r2_key') AS key
        FROM flow_runs
        WHERE flow = ? AND subject_id = ? AND json_extract(detail, '$.location_id') = ?
@@ -112,7 +119,12 @@ export async function readStoredLocation(
        ORDER BY id DESC LIMIT 1`,
     )
     .bind(ESSENTIALS_VERIFY_FLOW, row.government_id, id)
-    .first<{ at: string; http_status: number | null; key: string }>();
+    .first<{
+      at: string;
+      http_status: number | null;
+      robots_status: number | null;
+      key: string;
+    }>();
   const read = async (key: string | null) => {
     const object = key === null ? null : await bucket.get(key);
     return object ? (await object.text()).slice(0, MAX_VERIFY_PAGE_CHARS) : null;
@@ -121,6 +133,11 @@ export async function readStoredLocation(
   return {
     ...location,
     page: await read(key),
-    blocked: wall && { at: wall.at, http_status: wall.http_status, page: await read(wall.key) },
+    blocked: wall && {
+      at: wall.at,
+      served_for: wall.robots_status === null ? "page" : "robots.txt",
+      http_status: wall.robots_status ?? wall.http_status,
+      page: await read(wall.key),
+    },
   };
 }
