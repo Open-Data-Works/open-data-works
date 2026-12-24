@@ -116,7 +116,7 @@ One row per meeting listed by a meeting platform the government's website links 
 | `body` | string | `meetings.body` | TEXT | as the government published it. board, council or committee |
 | `title` | string | `meetings.title` | TEXT | as the government published it |
 | `meeting_date` | string | `meetings.meeting_date` | TEXT NOT NULL | YYYY-MM-DD, local |
-| `meeting_time` | string | `meetings.meeting_time` | TEXT | HH:MM, local, when the platform gives one |
+| `meeting_time` | string | `meetings.meeting_time` | TEXT | empty for 00:00 and 23:59, which a meeting site stores when nobody typed a time. HH:MM, local, when the platform gives one |
 | `cancelled` | integer | `meetings.cancelled` | INTEGER NOT NULL |  |
 | `meeting_type` | string | `meeting_details.meeting_type` | TEXT | regular \| special \| work_session \| hearing \| other |
 | `agenda_url` | string | `meetings.agenda_url` | TEXT |  |

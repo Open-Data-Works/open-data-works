@@ -8,6 +8,7 @@
  * appears anywhere. A fresh code path reads only the columns named here.
  * @module
  */
+import { START_TIME_NOTE, startTimeSql } from "./meeting-time.js";
 import { HUD_YEAR } from "./hud-allocations.js";
 import { websiteCheckText } from "./website-check.js";
 import { buildZip, type ZipEntry } from "./zip.js";
@@ -497,7 +498,7 @@ const MEETINGS_FROM = `FROM meetings m
 const BODY_SQL = publicTextSql("meeting", "m", "body");
 const TITLE_SQL = publicTextSql("meeting", "m", "title");
 const MEETING_COLUMNS = `m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}) AS body, ${TITLE_SQL} AS title,
-  m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform, m.meeting_time time`;
+  m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform, ${startTimeSql("m")} time`;
 
 /** Rows ahead looked through for the next meeting, past closed days and events. */
 const NEXT_MEETING_ROWS = 10;
@@ -1318,7 +1319,7 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       { name: "platform", description: "Meeting platform the record was read from." },
       {
         name: "time",
-        description: "Start time as listed (HH:MM, local), when the platform gives one.",
+        description: `Start time as listed (HH:MM, local), when the platform gives one; ${START_TIME_NOTE}.`,
       },
       {
         name: "entry",

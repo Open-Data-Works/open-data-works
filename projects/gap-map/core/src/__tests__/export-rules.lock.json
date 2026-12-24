@@ -15,9 +15,9 @@
     }
   },
   "meetings_full": {
-    "rules": "agenda_check_rule=2 export_rules=8 name_screen_rules=full-v1 outcome_reading_rule=2",
+    "rules": "agenda_check_rule=2 export_rules=9 name_screen_rules=full-v1 outcome_reading_rule=2",
     "tables": {
-      "meetings": "0a48d9cbdf213091",
+      "meetings": "6bedf4069aab26ca",
       "meeting_pages": "f3ac5ebc63636142",
       "agenda_items": "8463519720e72fd4",
       "agenda_item_votes": "18c63dc22a89160b"
