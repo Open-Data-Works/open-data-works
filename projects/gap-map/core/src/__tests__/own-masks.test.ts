@@ -1,7 +1,8 @@
 // While text shows as published, an export page that holds a mask of ours is refused, unless the
 // government printed those words itself.
 import { describe, expect, it, vi } from "vitest";
-import { v1ExportPage, type V1SqlTableName } from "../release-v1.js";
+import { defaultReads } from "../nightly-job.js";
+import { V1_MEETING_PAGES, v1ExportPage, type V1SqlTableName } from "../release-v1.js";
 import { NAME_MASK } from "../name-screen.js";
 import type * as NameScreen from "../name-screen.js";
 import { TAKEDOWN_MASK } from "../takedowns.js";
@@ -49,6 +50,25 @@ describe("our own masks in the public files", () => {
     if (table !== "meetings") return;
     screen.on = true;
     await expect(v1ExportPage(db, table, 0, 1000)).rejects.toThrow("a mask of ours");
+  });
+
+  it("does the same for own-website meetings, in the read the nightly job uses", async () => {
+    const db = await seeded();
+    const page = () => defaultReads.page(db, V1_MEETING_PAGES, { state: "TX", after: 0 });
+    screen.on = false;
+    expect((await page()).rows.length).toBeGreaterThan(0);
+    screen.on = true;
+    await expect(page()).rejects.toThrow(
+      /^meeting_pages: \d+ rows hold a mask of ours .*\(extraction_id [\d, ]+\)$/,
+    );
+    screen.on = false;
+    await db
+      .prepare("UPDATE page_meeting_extractions SET title = ?")
+      .bind(`Agenda, claim of ${NAME_MASK}`)
+      .run();
+    expect((await page()).rows.map((r) => r["page_title"])).toContain(
+      `Agenda, claim of ${NAME_MASK}`,
+    );
   });
 
   it("lets through a name removed on request", async () => {

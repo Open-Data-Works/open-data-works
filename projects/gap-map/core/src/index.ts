@@ -657,6 +657,7 @@ export {
   v1PageSql,
   v1CountSql,
   shapeV1Row,
+  refuseOwnPageMasks,
   shapeMeetingPageRows,
   v1CsvHeader,
   v1CsvLines,

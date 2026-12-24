@@ -1806,6 +1806,42 @@ const OWN_MASKS = [
   "[case title withheld]",
 ];
 
+const masksIn = (v: unknown) =>
+  typeof v === "string" ? OWN_MASKS.filter((m) => v.includes(m)) : [];
+/** Whether a shown text holds a mask of ours that its stored original does not. */
+const masked = (shown: unknown, original: unknown): boolean =>
+  masksIn(shown).some((m) => !masksIn(original).includes(m));
+
+function throwOwnMasks(table: string, id: string, ours: readonly unknown[]): void {
+  if (ours.length > 0)
+    throw new V1ExportError(
+      `${table}: ${ours.length} rows hold a mask of ours that the government did not print (${id} ${ours.slice(0, 5).join(", ")})`,
+    );
+}
+
+/**
+ * refuseOwnMasks for a file's own-website meetings; `items` are what the rows were shaped from and
+ * carry the stored board and link text.
+ */
+export function refuseOwnPageMasks(
+  items: readonly { id: number; body: string | null; title: string | null }[],
+  rows: readonly V1Row[],
+): void {
+  if (SCREEN_MODE !== "full") return;
+  const originals = new Map<V1Value | undefined, (typeof items)[number]>(
+    items.map((i) => [i.id, i]),
+  );
+  const ours = rows.filter((r) => {
+    const original = originals.get(r["extraction_id"]);
+    return masked(r["body"], original?.body) || masked(r["page_title"], original?.title);
+  });
+  throwOwnMasks(
+    "meeting_pages",
+    "extraction_id",
+    ours.map((r) => r["extraction_id"]),
+  );
+}
+
 /**
  * While text is shown as published, refuses rows that hold a mask of ours: public record hidden by
  * mistake. A government may print the same words itself, so a row counts only when its stored
@@ -1819,8 +1855,6 @@ export async function refuseOwnMasks(
 ): Promise<void> {
   const stored = STORED_TEXT[table];
   if (SCREEN_MODE !== "full" || !stored) return;
-  const masksIn = (v: unknown) =>
-    typeof v === "string" ? OWN_MASKS.filter((m) => v.includes(m)) : [];
   const hits = rows.filter((r) => stored.columns.some((c) => masksIn(r[c]).length > 0));
   const ours: V1Value[] = [];
   for (let i = 0; i < hits.length; i += 100) {
@@ -1835,15 +1869,10 @@ export async function refuseOwnMasks(
     const originals = new Map(results.map((o) => [o["id"], o]));
     for (const r of some) {
       const original = originals.get(r[stored.id]);
-      const printed = (c: string) => masksIn(original?.[c]);
-      if (stored.columns.some((c) => masksIn(r[c]).some((m) => !printed(c).includes(m))))
-        ours.push(r[stored.id] ?? null);
+      if (stored.columns.some((c) => masked(r[c], original?.[c]))) ours.push(r[stored.id] ?? null);
     }
   }
-  if (ours.length > 0)
-    throw new V1ExportError(
-      `${table}: ${ours.length} rows hold a mask of ours that the government did not print (${stored.id} ${ours.slice(0, 5).join(", ")})`,
-    );
+  throwOwnMasks(table, stored.id, ours);
 }
 
 /** One keyset page of a SQL-gated v1 table, shaped and checked. */
