@@ -11,6 +11,7 @@ import {
   MAX_CRAWL_DELAY_MS,
   USER_AGENT,
 } from "./polite.mjs";
+import { metRefusal } from "./polite-request.mjs";
 
 const TIMEOUT_MS = 30_000;
 const MAX_REDIRECTS = 5;
@@ -32,7 +33,8 @@ const WALL_SCAN_BYTES = 65_536;
  * `stopList` (lib/stop-list.mjs) shares the list with other commands. A `host_stopped` answer
  * carries `stoppedBy`, the status of that first refusal.
  * `serviceOf(host)` names what one refusal ends when many hosts are one service (every tenant of a
- * vendor); `neverAsk(host)` true answers `never_asked`. Both hold on every redirect hop too. (On
+ * vendor); `neverAsk(host)` true answers `never_asked`, and `refusedBefore(host)` true
+ * (lib/refusing-sites.mjs) `host_stopped`. Both hold on every redirect hop too. (On
  * 2026-12-23 readers told to stop at a refusal went on; a rule in code cannot be missed.)
  */
 export function createPoliteFetcher({
@@ -43,6 +45,7 @@ export function createPoliteFetcher({
   serviceOf = (host) => host,
   stopList = null,
   neverAsk = () => false,
+  refusedBefore = () => false,
   shared = null,
 } = {}) {
   /** service (a host, by default) -> {status, url, at}: those that refused us. */
@@ -118,6 +121,8 @@ export function createPoliteFetcher({
       if (seen && (isWall({ ...seen, body: "" }) || robotsAnswer(seen) === "wall")) {
         stop(`${origin}/robots.txt`, r.status);
         await shared?.met(`${origin}/robots.txt`, r.status);
+        // A plain 401 or 403 here only says there is no robots.txt (polite.mjs robotsAnswer).
+        if (robotsAnswer(seen) === "wall") metRefusal(origin);
       }
       let rules;
       if (!r) rules = { failure: "no_answer" };
@@ -158,6 +163,8 @@ export function createPoliteFetcher({
           return why ? { outcome: "host_stopped", stoppedBy: why.status, finalUrl: url } : null;
         };
         if (neverAsk(new URL(url).host)) return { done: { outcome: "never_asked", finalUrl: url } };
+        if (refusedBefore(new URL(url).host))
+          return { done: { outcome: "host_stopped", stoppedBy: 403, finalUrl: url } };
         if (await shared?.closed(url)) return { done: { outcome: "host_stopped", finalUrl: url } };
         const before = refused();
         if (before) return { done: before };
@@ -177,6 +184,7 @@ export function createPoliteFetcher({
         lastHit.set(origin, Date.now());
         // Judged inside the queue, so a request already waiting for this host is not sent.
         if (res && isWall({ status: res.status, body: wallText(res) })) {
+          metRefusal(url);
           stop(url, res.status);
           await shared?.met(url, res.status);
         }

@@ -278,7 +278,7 @@ confirmed before 2026-12-02, `budget-guards-2026-12`), strict (ops 28, elections
 confirmed before 2026-12-16, `strict-guards-2026-12`), with News Flash listings (ops 31,
 `newsflash-2026-12`) drained before strict. A cohort row on a host that blocks the Worker
 (CivicClerk, Legistar: `WORKER_BLOCKED_HOST_RE`) is logged `skipped_worker_blocked` and never
-sent to the cron; recheck those with `essentials-verify.mjs` from a session. A location already requeued under the cohort's
+sent to the cron, nor to a session: a refusal is final for every reader (`core/src/site-refusals.ts`). A location already requeued under the cohort's
 reason, by hand or by the cron, is not listed again; an address verification refuses is logged
 `skipped_refused` under the same reason and left alone. A cohort found empty is not read again for
 `COHORT_RECHECK_HOURS` (24; flow `essentials_requeue_cohort`): each read costs the whole category. It logs `essentials auto-requeue tick`

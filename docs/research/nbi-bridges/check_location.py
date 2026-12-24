@@ -1,3 +1,7 @@
+# DO NOT RUN. Kept as the record of how this research was done. It asks other people's sites under an
+# old name of ours, and without today's rules (robots.txt first, no site that refused us).
+raise SystemExit("Do not run: kept as a record. Use projects/gap-map/scripts/check-fetch.mjs")
+
 # Location check (argument 2: 'partial' draws from the "at least" governments, else from totals): is a published bridge's own coordinate inside the government it was joined to?
 import csv,sys,json,random,time,urllib.request
 from concurrent.futures import ThreadPoolExecutor

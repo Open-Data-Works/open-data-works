@@ -57,6 +57,8 @@ export interface FetchedPage {
   robots?: { reason: string; blockedUrl: string; status?: number };
   /** Never fetched: the run's time was up before this site's turn. Nothing is known. */
   outOfTime?: boolean;
+  /** Never fetched: the site refused one of our readers (site-refusals.ts); the status is that answer's. */
+  notAsked?: { at: string; until: string | null };
 }
 
 export interface Assessment {
@@ -705,7 +707,7 @@ const SMALL_CHALLENGE_RE =
 const SMALL_PAGE_CHARS = 10_000;
 const CHALLENGE_PAGE_CHARS = 20_000;
 /** 405: no site refuses a homepage GET but a firewall (swancreektwp.org, 200 from elsewhere). */
-const BLOCKED_STATUSES = new Set([401, 403, 405, 406, 429, 503]);
+const BLOCKED_STATUSES = new Set([401, 403, 405, 406, 429, 451, 503]);
 /**
  * A visitor stopped for where they are, by a service that answers 200 on its own host
  * (springfieldsd.gov sends Cloudflare's network to geoblocked.im).
@@ -2351,8 +2353,8 @@ function judgeHomepage(
       verdict: "inconclusive",
       score: 0,
       reasons: [
-        // A captcha served as a 405 says more than its status.
-        blocked && !(page.status === 405 && challenge)
+        // A challenge served as a 405 or a 503 says more than its status.
+        blocked && !([405, 503].includes(page.status) && challenge)
           ? `blocked:http_${page.status}`
           : "blocked:challenge_page",
       ],

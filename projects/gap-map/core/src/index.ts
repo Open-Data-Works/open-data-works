@@ -109,6 +109,7 @@ export {
   fetchPage,
   fetchCandidate,
   verifyWebsiteCandidates,
+  markRefusedWorker,
   repairConfirmedDates,
   requeueCandidates,
   rejectCandidates,
@@ -2573,3 +2574,13 @@ export type {
   WastewaterMatch,
   WastewaterMatchReason,
 } from "./epa-wastewater.js";
+export {
+  MAX_REFUSING_GOVERNMENTS,
+  SHARED_API_HOST,
+  backfillSiteRefusals,
+  noteSiteAnswer,
+  isRefusalStatus,
+  isWorkerBlocked,
+  loadSiteAnswers,
+  siteHostOf,
+} from "./site-refusals.js";

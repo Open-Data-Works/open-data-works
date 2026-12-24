@@ -8,6 +8,7 @@ import { withRetry } from "./retry.mjs";
 import { isRobotsText, isWall, robotsAnswer } from "./polite.mjs";
 import {
   RefusalStop,
+  SHARED_API_HOST,
   SHARED_API_PLATFORM,
   isRefusal,
   isSharedApiPlatform,
@@ -114,8 +115,6 @@ export async function endRefusals(refusals, api, outDir) {
   }
   return stopped;
 }
-
-const SHARED_API_HOST = "webapi.legistar.com";
 
 /**
  * For createPoliteFetcher in a hand check: who may not be asked on the shared host, and where a
