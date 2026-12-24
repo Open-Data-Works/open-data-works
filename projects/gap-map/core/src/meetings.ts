@@ -2007,7 +2007,9 @@ async function agendaCenterSpellings(
  * A government's AgendaCenter moved with its website (website-moves.ts): the source on the old
  * domain takes the new one, so its meetings stay the same rows. A second source would list every
  * meeting twice. Only for a source whose host the log says the website moved from, and only while
- * the government has no source on the new host.
+ * the government has no source on the new host. A new portal that is not `clear` (shared, or held as
+ * another government's) moves nothing, or the meetings already published would be hidden with it:
+ * its location is `waiting`, and gets no source of its own either.
  */
 async function moveAgendaCenters(
   db: D1Database,
@@ -2016,8 +2018,9 @@ async function moveAgendaCenters(
     platform: MeetingPlatform;
     tenant: string;
   }[],
+  clear: (locationId: number) => boolean,
   at: string,
-): Promise<number> {
+): Promise<{ moved: number; waiting: Set<number> }> {
   const sites = wanted.filter((w) => w.platform === "agendacenter");
   const ids = [...new Set(sites.map((w) => w.row.government_id))];
   const moves = new Map<string, Set<string>>();
@@ -2034,6 +2037,7 @@ async function moveAgendaCenters(
       moves.set(r.subject_id, (moves.get(r.subject_id) ?? new Set()).add(r.host));
   }
   let moved = 0;
+  const waiting = new Set<number>();
   for (const w of sites) {
     const from = moves.get(w.row.government_id);
     if (!from) continue;
@@ -2047,6 +2051,10 @@ async function moveAgendaCenters(
     if (sources.some((s) => bareHost(s.tenant) === bareHost(w.tenant))) continue;
     const old = sources.find((s) => s.status !== "shared" && from.has(bareHost(s.tenant) ?? ""));
     if (!old) continue;
+    if (!clear(w.row.id)) {
+      waiting.add(w.row.id);
+      continue;
+    }
     await db.batch([
       db
         .prepare(
@@ -2069,7 +2077,7 @@ async function moveAgendaCenters(
     ]);
     moved++;
   }
-  return moved;
+  return { moved, waiting };
 }
 
 /** The addresses an AgendaCenter source had before it moved, its present one left out. */
@@ -2222,16 +2230,22 @@ export async function refreshMeetingSources(
       })),
   );
   const held = new Set(holds.map((h) => h.locationId));
-  // Shared or held portals too: the one source then takes that status below, and loses it with it.
-  const movedSources = await moveAgendaCenters(db, wanted, at);
+  const byOthers = new Set(wanted.filter(claimedByOthers).map((w) => w.row.id));
+  const centers = await moveAgendaCenters(
+    db,
+    wanted,
+    (id) => !byOthers.has(id) && !held.has(id),
+    at,
+  );
   const spelling = await agendaCenterSpellings(db, wanted);
 
   let shared = 0;
   const statements: D1PreparedStatement[] = [];
   for (const w of wanted) {
-    const byOthers = claimedByOthers(w);
-    if (byOthers) shared++;
-    const isShared = byOthers || held.has(w.row.id);
+    const others = byOthers.has(w.row.id);
+    if (others) shared++;
+    if (centers.waiting.has(w.row.id)) continue;
+    const isShared = others || held.has(w.row.id);
     const r = w.row;
     statements.push(
       db
@@ -2260,7 +2274,7 @@ export async function refreshMeetingSources(
         ),
     );
   }
-  let changed = movedSources;
+  let changed = centers.moved;
   for (let i = 0; i < statements.length; i += 50) {
     const out = (await db.batch(statements.slice(i, i + 50))) as {
       meta?: { changes?: number };

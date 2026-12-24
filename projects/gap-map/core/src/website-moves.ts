@@ -34,7 +34,7 @@ import {
   isVendorHost,
   movedHosts,
 } from "./website-move-log.js";
-import { WEBSITE_VERIFY_FLOW, verifyWebsiteCandidates } from "./website-verify.js";
+import { RETRY_AFTER, WEBSITE_VERIFY_FLOW, verifyWebsiteCandidates } from "./website-verify.js";
 import type { VerifyOptions, VerifySummary } from "./website-verify.js";
 
 /** Governments per run, for each of the re-checks and the moves followed. */
@@ -45,6 +45,11 @@ const MAX_SOURCES_PER_RUN = 5;
 export const FORWARD_RECHECK_DAYS = 30;
 /** Re-checks begun for one signal that never ended (a run cut short) before it is given up. */
 const MAX_UNFINISHED = 3;
+/** Runs a signal is taken up in at all, postponed ones included: two days of a busy server. */
+const MAX_STARTED = 48;
+/** A new address that is not (yet) the government's own portal is looked at again after this. */
+const SOURCE_WAIT_DAYS = 7;
+const SOURCE_WAITING_FLOW = "meeting_source_move_waiting";
 const MOVES_MINUTE = 8;
 
 /** Every `flow_runs.status` of FORWARD_RECHECK_FLOW. */
@@ -52,7 +57,7 @@ export const FORWARD_RECHECK_STATUSES = [
   "started", // the current website is being handed to the verifier
   "rechecked", // the verifier judged it
   "postponed", // it did not get to it (its server busy, the run out of time): asked again next run
-  "refused", // the website refused us before: not asked
+  "refused", // the website, or where it forwards, refused us: not asked, or not asked further
   "superseded", // the website is another one, or was found again, since the page was forwarded
   "outside", // the website is one only the outside checker can read
 ] as const;
@@ -112,10 +117,13 @@ export async function recheckForwarded(
        WHERE f.flow = ?1
          AND NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow = ?2 AND r.subject_id = f.subject_id
                            AND r.status NOT IN ('started', 'postponed')
-                           AND (r.id > f.id OR (r.status = 'rechecked' AND r.ran_at > ?3)))
+                           AND (r.id > f.id OR (r.status IN ('rechecked', 'refused') AND r.ran_at > ?3)))
          AND (SELECT COALESCE(SUM(r.status = 'started') - SUM(r.status = 'postponed'), 0)
               FROM flow_runs r WHERE r.flow = ?2 AND r.subject_id = f.subject_id AND r.id > f.id)
              < ${MAX_UNFINISHED}
+         AND (SELECT COUNT(*) FROM flow_runs r
+              WHERE r.flow = ?2 AND r.subject_id = f.subject_id AND r.id > f.id
+                AND r.status = 'started') < ${MAX_STARTED}
        GROUP BY f.subject_id
        -- One that was postponed goes behind the others, so a busy server holds up only its own.
        ORDER BY (SELECT COALESCE(MAX(r.id), 0) FROM flow_runs r
@@ -175,6 +183,7 @@ export async function recheckForwarded(
           scheduled: true,
         });
   let rechecked = 0;
+  let postponed = 0;
   for (const b of begun) {
     // Every check the verifier made, a refusal by robots.txt included, is in its own log.
     const judged = await db
@@ -184,15 +193,33 @@ export async function recheckForwarded(
       )
       .bind(b.governmentId, b.startedId, b.candidateId)
       .first();
-    await log(b.governmentId, judged ? "rechecked" : "postponed", {
-      website_candidate_id: b.candidateId,
-    });
-    if (judged) rechecked++;
+    // Forwarded to a site that refused us: no row, only the day it may be asked again. Asking the
+    // old address every hour until then would tell us nothing.
+    const later = judged
+      ? null
+      : await db
+          .prepare(
+            `SELECT 1 AS n FROM website_candidates, json_each(reasons)
+             WHERE website_candidates.id = ? AND substr(json_each.value, 1, ?) = ?
+               AND substr(json_each.value, ?) > ?`,
+          )
+          .bind(
+            b.candidateId,
+            RETRY_AFTER.length,
+            RETRY_AFTER,
+            RETRY_AFTER.length + 1,
+            at.toISOString(),
+          )
+          .first();
+    const status = judged ? "rechecked" : later ? "refused" : "postponed";
+    await log(b.governmentId, status, { website_candidate_id: b.candidateId });
+    if (status === "rechecked") rechecked++;
+    if (status === "postponed") postponed++;
   }
   return {
     rechecked,
-    postponed: begun.length - rechecked,
-    skipped: results.length - begun.length,
+    postponed,
+    skipped: results.length - rechecked - postponed,
     verify,
   };
 }
@@ -283,7 +310,8 @@ export async function followMoves(
 
 /**
  * The confirmed links on every host this website has moved from, not only the last: a second move can
- * come before the first one's links were judged.
+ * come before the first one's links were judged. Not a host it was only a page of: the links there
+ * are that host's owner's.
  */
 async function proposeOnNewHost(
   db: D1Database,
@@ -293,18 +321,24 @@ async function proposeOnNewHost(
   move: { to: string },
   now: Date,
 ): Promise<number> {
+  const { results: moves } = await db
+    .prepare(
+      `SELECT json_extract(detail, '$.from') AS host, json_extract(detail, '$.from_url') AS url
+       FROM flow_runs WHERE flow = '${MOVED_FLOW}' AND subject_id = ? AND id <= ?
+         AND json_extract(detail, '$.candidate_id') = ?`,
+    )
+    .bind(gov.government_id, moveId, gov.candidate_id)
+    .all<{ host: string; url: string }>();
+  const from = moves.filter((v) => isWholeSite(v.url)).map((v) => v.host);
   const { results: links } = await db
     .prepare(
       `SELECT id, url FROM essential_locations
        WHERE government_id = ?1 AND website_candidate_id = ?2 AND verdict = 'confirmed'
          AND ${hostSql("url")} <> ?3
-         AND ${hostSql("url")} IN (
-           SELECT json_extract(detail, '$.from') FROM flow_runs
-           WHERE flow = '${MOVED_FLOW}' AND subject_id = ?1 AND id <= ?4
-             AND json_extract(detail, '$.candidate_id') = ?2)
+         AND ${hostSql("url")} IN (SELECT value FROM json_each(?4))
        ORDER BY id`,
     )
-    .bind(gov.government_id, gov.candidate_id, move.to, moveId)
+    .bind(gov.government_id, gov.candidate_id, move.to, JSON.stringify(from))
     .all<{ id: number; url: string }>();
   const site = new URL(websiteUrl);
   const reason = `website_move:${moveId}`;
@@ -354,15 +388,18 @@ async function proposeOnNewHost(
 
 /**
  * Moves the AgendaCenter source of a government whose website moved, once verification confirmed the
- * AgendaCenter's link on the new host. refreshMeetingSources does it, with its own holds.
+ * AgendaCenter's link on the new host. refreshMeetingSources does it, with its own holds: a portal
+ * that is shared, or another government's, leaves the source as it is, to be looked at again later.
  */
 export async function moveMeetingSources(
   db: D1Database,
   opts: { limit?: number; now?: Date } = {},
 ): Promise<number> {
+  const now = opts.now ?? new Date();
+  const since = new Date(now.getTime() - SOURCE_WAIT_DAYS * 86_400_000).toISOString();
   const { results } = await db
     .prepare(
-      `SELECT MIN(el.id) AS id
+      `SELECT MIN(el.id) AS id, m.subject_id AS government_id
        FROM flow_runs m
        JOIN government_websites w ON w.government_id = m.subject_id AND w.status = 'found'
        JOIN essential_locations el ON el.government_id = w.government_id
@@ -376,18 +413,28 @@ export async function moveMeetingSources(
          AND NOT EXISTS (SELECT 1 FROM meeting_sources s WHERE s.government_id = m.subject_id
                            AND s.platform = 'agendacenter'
                            AND ${hostSql("s.tenant")} = ${hostSql("w.website_url")})
+         AND NOT EXISTS (SELECT 1 FROM flow_runs h WHERE h.flow = '${SOURCE_WAITING_FLOW}'
+                           AND h.subject_id = m.subject_id AND h.ran_at > ?3)
        GROUP BY m.subject_id ORDER BY MIN(el.id) LIMIT ?2`,
     )
-    .bind(MOVED_FLOW, Math.min(opts.limit ?? MAX_SOURCES_PER_RUN, MAX_SOURCES_PER_RUN))
-    .all<{ id: number }>();
+    .bind(MOVED_FLOW, Math.min(opts.limit ?? MAX_SOURCES_PER_RUN, MAX_SOURCES_PER_RUN), since)
+    .all<{ id: number; government_id: string }>();
   let moved = 0;
-  for (const { id } of results) {
+  for (const { id, government_id } of results) {
     const r = await refreshMeetingSources(db, {
       afterId: id - 1,
       limit: 1,
-      ...(opts.now ? { now: opts.now } : {}),
+      now,
     });
     if (r.changed > 0) moved++;
+    else
+      await recordFlowRun(db, {
+        flow: SOURCE_WAITING_FLOW,
+        subjectId: government_id,
+        status: "waiting",
+        detail: { location_id: id },
+        ranAt: now.toISOString(),
+      });
   }
   return moved;
 }

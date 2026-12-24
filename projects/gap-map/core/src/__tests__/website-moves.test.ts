@@ -193,6 +193,21 @@ describe("reacting to a forwarded page", () => {
     expect(t.site()).toMatchObject({ website_url: `${NEW}/` });
   });
 
+  it("asks once when the site it forwards to refused us", async () => {
+    const t = await town(MOVED_WEB);
+    t.sqlite.exec(`INSERT INTO flow_runs (flow, subject_id, status, method, note, detail, ran_at)
+      VALUES ('website_verify', 'g1', 'inconclusive', 'worker', '${NEW}/',
+        '{"candidate_id":9,"http_status":403,"final_url":"${NEW}/","reasons":["blocked"]}',
+        '2026-12-20T00:00:00Z')`);
+    t.forwarded();
+    expect(await recheck(t)).toMatchObject({ rechecked: 0, postponed: 0, skipped: 1 });
+    const asked = t.asked.length;
+    expect(t.asked.some((u) => u.startsWith(NEW))).toBe(false);
+    t.forwarded("g1", "oakmere.org", "2026-12-24T13:00:00Z");
+    expect(await recheck(t)).toMatchObject({ rechecked: 0, postponed: 0, skipped: 0 });
+    expect(t.asked).toHaveLength(asked);
+  });
+
   it("gives up a re-check that is cut short every time", async () => {
     const t = await town(MOVED_WEB);
     t.forwarded();
@@ -379,6 +394,19 @@ describe("following a move", () => {
     expect(await followMoves(t.db, { limit: 20 })).toMatchObject({ followed: 1, proposed: 2 });
   });
 
+  it("carries no link of a host the website was only a page of", async () => {
+    const t = await moved();
+    t.location(9, "https://county.org/AgendaCenter");
+    t.sqlite.exec(`INSERT INTO flow_runs (id, flow, subject_id, status, detail, ran_at)
+      VALUES (0, 'website_moved', 'g1', 'moved', '{"candidate_id":1,"from":"county.org",
+        "to":"oakmere.org","from_url":"https://county.org/360/Oakmere"}', '2026-01-01')`);
+    await followMoves(t.db, { limit: 20 });
+    expect(t.statuses("website_move_followed")).toEqual(["superseded", "followed"]);
+    expect(
+      t.rows("SELECT url FROM essential_locations WHERE url LIKE '%.gov%' ORDER BY url"),
+    ).toEqual([{ url: `${NEW}/AgendaCenter` }, { url: `${NEW}/Archive.aspx?AMID=36` }]);
+  });
+
   it("keeps a doubled slash a path, and judges again a page rejected before the move", async () => {
     const t = await moved();
     t.sqlite.exec(`UPDATE essential_locations SET url = '${OLD}//AgendaCenter' WHERE id = 1`);
@@ -455,7 +483,13 @@ describe("the AgendaCenter moves with the website", () => {
     const sources = () =>
       t.rows("SELECT id, tenant, status FROM meeting_sources WHERE government_id = 'g1'");
     await refreshMeetingSources(t.db);
-    expect(sources()).toEqual([{ id: 7, tenant: NEW, status: "shared" }]);
+    // Not hidden with the new portal, and no second source.
+    expect(sources()).toEqual([{ id: 7, tenant: OLD, status: "active" }]);
+    // Looked at once a week, not every hour.
+    expect(await moveMeetingSources(t.db, { now: new Date(NOW) })).toBe(0);
+    expect(t.statuses("meeting_source_move_waiting")).toEqual(["waiting"]);
+    await moveMeetingSources(t.db, { now: new Date(NOW) });
+    expect(t.statuses("meeting_source_move_waiting")).toEqual(["waiting"]);
     t.sqlite.exec("UPDATE essential_locations SET verdict = 'rejected' WHERE id = 3");
     await refreshMeetingSources(t.db);
     expect(sources()).toEqual([{ id: 7, tenant: NEW, status: "active" }]);
