@@ -223,7 +223,9 @@ const REFUSED_WEBSITES_SQL = `SELECT c.url AS url, c.final_url AS landed,
 
 /** SQL: the host of an address, as siteHostOf gives it. */
 const hostSql = (url: string): string => {
-  const rest = `lower(substr(${url}, instr(${url}, '//') + 2))`;
+  // Some listed addresses have no scheme.
+  const at = `CASE instr(${url}, '//') WHEN 0 THEN 1 ELSE instr(${url}, '//') + 2 END`;
+  const rest = `lower(substr(${url}, ${at}))`;
   const host = `substr(${rest}, 1, instr(${rest} || '/', '/') - 1)`;
   return `CASE WHEN ${host} LIKE 'www.%' THEN substr(${host}, 5) ELSE ${host} END`;
 };
@@ -273,14 +275,8 @@ export async function backfillSiteRefusals(
     const reader: SiteReader = r.outside ? "outside" : "worker";
     return r.refused && answers.standing(r.host, reader) !== null ? [{ ...r, reader }] : [];
   });
-  if (apply) {
-    const row = (host: string, reader: string, status: string, at: string) =>
-      db
-        .prepare(
-          `INSERT INTO flow_runs (flow, subject_id, status, method, note, ran_at)
-           VALUES ('${SITE_REFUSAL_FLOW}', ?, ?, ?, 'from the page-check log', ?)`,
-        )
-        .bind(host, status, reader, at);
+  if (apply && found.length > 0) {
+    const row = (...values: [host: string, reader: string, status: string, at: string]) => values;
     const hosts = new Set(found.map((r) => r.host));
     const writes = [
       // When each reader was first answered decides who may ask after the wait.
@@ -292,7 +288,19 @@ export async function backfillSiteRefusals(
         ...(r.at === r.since ? [] : [row(r.host, r.reader, "refused", r.at)]),
       ]),
     ];
-    for (let i = 0; i < writes.length; i += 50) await db.batch(writes.slice(i, i + 50));
+    // Some thousands of rows: a statement each would run into D1's queries per request.
+    await db.batch(
+      Array.from({ length: Math.ceil(writes.length / 1000) }, (_, i) =>
+        db
+          .prepare(
+            `INSERT INTO flow_runs (flow, subject_id, method, status, note, ran_at)
+             SELECT '${SITE_REFUSAL_FLOW}', json_extract(value, '$[0]'), json_extract(value, '$[1]'),
+                    json_extract(value, '$[2]'), 'from the log', json_extract(value, '$[3]')
+             FROM json_each(?1)`,
+          )
+          .bind(JSON.stringify(writes.slice(i * 1000, (i + 1) * 1000))),
+      ),
+    );
   }
   return found.map((r) => ({ host: r.host, reader: r.reader, refused_at: r.at }));
 }

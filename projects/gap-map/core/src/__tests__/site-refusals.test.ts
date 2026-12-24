@@ -467,6 +467,16 @@ describe("the ways a refusal could get lost", () => {
     expect((await loadSiteAnswers(t.db, [])).refusing("outside", new Date(ago(55)))).toEqual([]);
     expect(await backfillSiteRefusals(t.db, true)).toEqual(found);
     expect(await backfillSiteRefusals(t.db, true)).toEqual([]);
+    // A crawl's and a listed website's too, with or without a scheme.
+    t.sqlite
+      .exec(`INSERT INTO essential_crawls (government_id, website_candidate_id, site_access, crawled_at)
+        VALUES ('1', 10, 'blocked_waf', '${ago(3)}');
+      INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at, reasons)
+        VALUES (12, '1', 'www.listed.example', 'directory', '2026-10-01', 'inconclusive', '${ago(4)}', '["blocked:http_403","via:worker"]')`);
+    expect(await backfillSiteRefusals(t.db, false)).toEqual([
+      { host: "coeymans.example", reader: "outside", refused_at: ago(3) },
+      { host: "listed.example", reader: "worker", refused_at: ago(4) },
+    ]);
     const noted = await loadSiteAnswers(t.db, []);
     // The session had been answered there before: it waits, as the Worker does.
     expect(noted.refusing("outside", new Date(ago(55)))).toEqual(["codes.example"]);
