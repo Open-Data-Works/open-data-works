@@ -627,6 +627,8 @@ export function statedAmounts(amounts: readonly number[]): string | null {
   return parts.length ? [...new Set(parts)].join("; ") : null;
 }
 
+/** The build adds the votes to the wording only where the portal gave no result. */
+const VOTES_ONLY_RE = /; vote \d+ to \d+$/;
 const PASS_RE =
   /^(?:item |motion |resolution |ordinance )?(?:approved?|adopt(?:ed)?|pass(?:ed)?|enact(?:ed)?|carried)\b/i;
 const FAIL_RE =
@@ -649,11 +651,7 @@ export function outcomeWords(r: Pick<TopicRow, "outcome" | "outcome_text">): str
   const agrees =
     mark === "passed" ? PASS_RE.test(said) && !UNSURE_RE.test(said) : FAIL_RE.test(said);
   // "Approve" is only the motion's name; its votes carried it (carriedByCount in the build script).
-  if (
-    mark === "passed" &&
-    /; vote \d+ to \d+$/.test(said) &&
-    !/\b(?:approved|adopted|passed|carried|enacted)\b/i.test(said)
-  )
+  if (mark === "passed" && VOTES_ONLY_RE.test(said) && !/^(?:approved|adopted)\b/i.test(said))
     return `Passed by the votes listed (“${said}”); the portal gives no result`;
   if (mark && agrees)
     return `Recorded outcome: ${mark}${said.toLowerCase() === mark ? "" : ` (“${said}”)`}`;
@@ -826,7 +824,7 @@ export function topicCsv(data: TopicData, rows: readonly TopicRow[]): string {
         meeting_body: r.body,
         kind: data.meta.categories[r.category] ?? r.category,
         description: r.title,
-        portal_vote_mark: r.outcome,
+        portal_vote_mark: VOTES_ONLY_RE.test(r.outcome_text ?? "") ? null : r.outcome,
         outcome_in_the_record: r.outcome_text,
         amounts_stated: statedAmounts(r.amounts),
         quote: r.quote,

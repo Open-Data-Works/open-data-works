@@ -436,13 +436,41 @@ describe("buildRows", () => {
     // A matter that needs two thirds can fail with a majority; two people may be a committee.
     for (const [yes, no] of [[4, 3], [8, 7], [2, 0], [1, 0], [0, 3]] as const) // prettier-ignore
       expect(row(yes, no), `${yes} to ${no}`).toMatchObject({ outcome: "other", category: "open" });
-    // Still only a step: another body's vote, a first reading.
-    const committee = { meeting: { ...item().meeting, body: "Planning Commission" } };
-    expect(row(5, 0, "Approve", committee).outcome).toBe("other");
-    expect(row(5, 0, "Approve", { title: "First reading of an ordinance on data centers" }).outcome).toBe("other"); // prettier-ignore
-    for (const action of ["Rec. Approve", "Disapprove", "Approve to table", "Do not approve", "Approve Amendment 1", "Deny", "Recommend approval"]) // prettier-ignore
-      expect(t.carriedByCount("7 to 0", action), action).toBe(false);
-    expect(t.carriedByCount(null, "Approve")).toBe(false);
+    // Only a step: another body's vote.
+    for (const body of ["Planning Commission", "Finance Subcommittee", "P&Z", "Parks Advisory Board"]) // prettier-ignore
+      expect(row(5, 0, "Approve", { meeting: { ...item().meeting, body } }).outcome, body).toBe("other"); // prettier-ignore
+    // A step, or an approval that turns the matter down.
+    for (const title of [
+      "First reading of an ordinance on data centers",
+      "Ordinance on data centers, 1st Reading",
+      "Ordinance on data centers (Introduction)",
+      "Resolution to deny a rezoning for data centers",
+      "Resolution denying a permit for data centers",
+      "Disapproval of the data center plan",
+      "Resolution not to approve data centers",
+      "Motion to table the ordinance on data centers",
+      "Resolution recommending rules on data centers",
+    ])
+      expect(row(5, 0, "Approve", { title }).outcome, title).toBe("other");
+    expect(row(5, 0, "Approve", { title: "Discuss/Approve/Disapprove data center rules" }).outcome).toBe("passed"); // prettier-ignore
+  });
+  it("takes only a plain approval's wording for one", () => {
+    const by = (action: string, tally: string | null = "7 to 0") => t.carriedByCount({ action, tally, title: "Rules" }); // prettier-ignore
+    for (const a of ["Approve", "approved", "Adopt", "Motion to approve", "Move to adopt the resolution", "approve the agenda item as presented."]) // prettier-ignore
+      expect(by(a), a).toBe(true);
+    for (const a of ["Rec. Approve", "Disapprove", "Approve to table", "Do not approve", "Approve Amendment 1", "Deny", "Motion to approve failed", "Approve - failed", "Rescind approval", "Oppose adoption", "Approve denying the permit", "Approve 1st reading", "Approve introduction", "Approve and forward to City Council", "Approve as recommended"]) // prettier-ignore
+      expect(by(a), a).toBe(false);
+    expect(by("Approve", null)).toBe(false);
+  });
+  it("lets a later vote by count follow an earlier result, and says both on one day", () => {
+    const votes = t.votesOf(JSON.stringify({ agendaObjectItemName: item().title, minutesItemVotes: [{ motionName: "Approve", passFail: -1, yesVotes: 5, noVotes: 0 }] })); // prettier-ignore
+    const stored = (i: any) => ({ source_url: null, sha256: "x", text: t.wordsOf(item().title), votes: i.item_id === "2" ? votes : [] }); // prettier-ignore
+    const at = (id: string, day: string, over: object) => item({ item_id: id, platform: "civicclerk", ...over, meeting: { ...item().meeting, meeting_date: day } }); // prettier-ignore
+    const failed = at("1", "2026-05-01", { action: "Motion failed", outcome: "failed" });
+    const later = at("2", "2026-06-01", { action: "Approve", outcome: "other" });
+    expect(build([failed, later], { stored }).rows[0]).toMatchObject({ date: "2026-06-01", outcome: "passed" }); // prettier-ignore
+    const sameDay = at("2", "2026-05-01", { action: "Approve", outcome: "other" });
+    expect(build([failed, sameDay], { stored }).rows[0]).toMatchObject({ outcome: "other", outcome_text: "Approve; Motion failed" }); // prettier-ignore
   });
   it("masks a withheld name in every text, also of rows and details carried over", () => {
     const withheld = [t.nameHash("Avery Sample")];

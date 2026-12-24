@@ -581,5 +581,12 @@ describe("filters, counts and the download", () => {
     expect(parseCsv(topicCsv(data, []))).toEqual([topicCsvColumns(data)]);
     const risky = shape(row({ quote: "=HYPERLINK(1)" })).rows;
     expect(topicCsv(data, risky)).toContain("'=HYPERLINK(1)");
+    // The portal gave no mark where only the listed votes settle it.
+    const mark = (outcome_text: string) => {
+      const [top, line] = parseCsv(topicCsv(data, shape(row({ outcome: "passed", outcome_text })).rows)); // prettier-ignore
+      return line![top!.indexOf("portal_vote_mark")];
+    };
+    expect(mark("Approve; vote 7 to 0")).toBe("");
+    expect(mark("Approved")).toBe("passed");
   });
 });

@@ -56,8 +56,9 @@ screen takes for people. **Publish a page only when `publishable` is true.**
   by hand (`read_outcomes` in `topics.json`, `outcome_basis` `document`).
 - When the portal lists the votes on a plain motion to approve but gives no result, the row is
   `passed` if at least three voted in favour and they are two thirds or more (`carriedByCount`);
-  otherwise it stays `other` with the count. On 2026-12-24 that rule gave the portal's own result on
-  all 6,112 stored motions that have both. Of 7,314 motions of any kind with a result and more votes
+  otherwise it stays `other` with the count. A committee's vote, a first reading and a title that
+  denies the matter never count. On 2026-12-24 that rule gave the portal's own result on
+  all 5,198 stored motions that have both. Of 7,314 motions of any kind with a result and more votes
   in favour than against, 8 had failed, so a bare majority is not enough.
 - Held rows are not for showing and carry no quote. `not_in_public_data`: a pilot row whose item is
   not in the nightly public files, mostly CivicClerk items whose agenda has not been cross-checked
