@@ -45,15 +45,15 @@ describe("lib/agendacenter-pace.mjs", () => {
     const { at } = await askedAt(["a", "b", "c"], { a: "1.1.1.1", b: "1.1.1.1", c: "2.2.2.2" });
     expect(at).toEqual([0, 0, 2000]);
   });
-  it("asks one vendor's block once a second, and each address in it every 2 seconds", async () => {
+  it("asks one vendor's block once a second, and each server in it every 2 seconds", async () => {
     const hosts = Array.from({ length: 6 }, (_, i) => `h${i}`);
     const { at } = await askedAt(
       hosts,
-      Object.fromEntries(hosts.map((h, i) => [h, `208.90.19${i % 2}.${i}`])),
+      Object.fromEntries(hosts.map((h, i) => [h, `208.90.${188 + (i % 4)}.${i}`])),
     );
     expect(at).toEqual([0, 1000, 2000, 3000, 4000, 5000]);
     const one = await askedAt(["a", "b", "c"], {
-      ...{ a: "208.90.188.1", b: "208.90.188.1", c: "208.90.188.1" },
+      ...{ a: "208.90.188.1", b: "208.90.188.1", c: "208.90.188.9" },
     });
     expect(Math.min(...gaps(one.at))).toBeGreaterThanOrEqual(2000);
   });
@@ -64,7 +64,11 @@ describe("lib/agendacenter-pace.mjs", () => {
   });
   it("gives the sites it cannot look up one lane together: never no pace", async () => {
     const { at, tries } = await askedAt(["a", "b", "c"], {});
-    expect(tries).toEqual({ a: 4, b: 4, c: 4 });
+    expect(tries).toEqual({ a: 5, b: 5, c: 5 });
     expect(gaps(at)).toEqual([2000, 2000]);
+  });
+  it("does not slow the ranges next to the block", async () => {
+    const { at } = await askedAt(["a", "b"], { a: "208.90.187.1", b: "208.90.192.1" });
+    expect(at).toEqual([0, 0]);
   });
 });

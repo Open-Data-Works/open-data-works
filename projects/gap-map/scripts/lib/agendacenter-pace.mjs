@@ -1,37 +1,21 @@
-// The pace of a run over AgendaCenter sites. They are governments' own, but many share a server: 524
-// of 2,249 one address, which 12 sites at a time asked up to 54 times a minute (2026-12-24).
-import { promises as dns } from "node:dns";
+// The pace of a run over AgendaCenter sites, and in the listing load over a vendor's city hosts. The
+// sites are governments' own, but many share a server: 524 of 2,249 one address, which 12 sites at a
+// time asked up to 54 times a minute (2026-12-24).
 import { serverPace } from "./server-pace.mjs";
 
-/** One vendor's block with hundreds of the sites: about 60 requests a minute across it (the chief). */
-const BLOCK_RE = /^208\.90\.(?:18[89]|19[01])\./;
+/**
+ * One vendor's block with hundreds of the sites, 208.90.188.0 to 208.90.191.255: about 60 requests a
+ * minute across it (the chief). `serverOf` names a server by its /24.
+ */
+const BLOCK_RE = /^208\.90\.(?:18[89]|19[01])$/;
 const BLOCK_DELAY_MS = 1000;
-/** Tries per name: our resolver refuses some look-ups when it is busy. */
-const TRIES = 4;
 
 /**
- * `turn(host)` waits until the host's server, and its block, may be asked. Sites whose address cannot
- * be found share one server's pace: never none.
+ * `turn(host)` waits until the host's server, and its block, may be asked. Sites whose look-up keeps
+ * failing share one server's pace (server-pace.mjs): never none.
  */
-export function agendaCenterPace({
-  minDelayMs,
-  resolve = (host) => dns.resolve4(host),
-  now = Date.now,
-  wait = (ms) => new Promise((done) => setTimeout(done, ms)),
-} = {}) {
-  const addressesOf = async (host) => {
-    for (let attempt = 1; attempt <= TRIES; attempt++) {
-      try {
-        const addresses = await resolve(host);
-        if (addresses.length > 0) return addresses;
-      } catch {
-        // The next try, or the shared lane.
-      }
-      if (attempt < TRIES) await wait(attempt * 500);
-    }
-    return ["address not found"];
-  };
-  const servers = serverPace({ minDelayMs, resolve: addressesOf, now, wait });
+export function agendaCenterPace({ minDelayMs, resolve, now, wait } = {}) {
+  const servers = serverPace({ minDelayMs, resolve, now, wait });
   const block = serverPace({ minDelayMs: BLOCK_DELAY_MS, resolve: () => ["block"], now, wait });
   return {
     async turn(host) {
