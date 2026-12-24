@@ -1479,14 +1479,22 @@ export async function recordVerifications(
       continue;
     }
     const refused = r.access === "blocked_waf" || (r.access === "ok" && isRefusalStatus(r.status));
+    // A page that cannot be kept stops the run as before, once the refusal is written down.
+    let lost: { error: unknown } | null = null;
+    const wallKey = await keepWallPage(bucket, loc, r, via).catch((error: unknown) => {
+      lost = { error };
+      return null;
+    });
     if (!r.notAsked && (refused || (r.access === "ok" && r.status < 500)))
       await noteSiteAnswer(db, {
         url: r.finalUrl || loc.url,
         reader: via === "cron" ? "worker" : "outside",
         refused,
         at: r.fetchedAt,
+        status: r.wallRobotsStatus ?? r.status,
+        wallKey,
       });
-    const wallKey = await keepWallPage(bucket, loc, r, via);
+    if (lost !== null) throw (lost as { error: unknown }).error;
     let outcome = checkPage({
       notAsked: r.notAsked,
       category: loc.category as VendorCategory,

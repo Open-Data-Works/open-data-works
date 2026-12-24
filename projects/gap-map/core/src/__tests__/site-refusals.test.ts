@@ -17,6 +17,7 @@ import {
   REFUSED_WORKER,
   SITE_REFUSAL_STATUSES,
   SiteAnswers,
+  correctMisreadRefusal,
   MAX_NOTED_HOSTS,
   isRefusalReason,
   isWorkerBlocked,
@@ -737,5 +738,183 @@ describe("the ways a refusal could get lost", () => {
     expect(
       parseVerifyReports({ via: "container", reports: [{ ...report, access: "ok" }] }).ok,
     ).toBe(false);
+  });
+});
+
+describe("a refusal that was our own misreading", () => {
+  const LOGIN = `<title>Welcome to the City of Union!</title><script src="https://www.google.com/recaptcha/api.js"></script>`;
+  const WALL = "<title>Just a moment...</title>";
+  const AT = "2026-12-24T08:16:32.000Z";
+  const URL_ = "https://portal.example/UNION";
+  const KEY = `k-${"a".repeat(24)}.html`;
+  const setup = async (kept: { status?: number; page?: string } = {}) => {
+    const { db, sqlite } = await migratedD1();
+    const files = new Map<string, string>(kept.page === undefined ? [] : [[KEY, kept.page]]);
+    const r2 = {
+      put: (k: string, v: string) => Promise.resolve(void files.set(k, v)),
+      get: (k: string) =>
+        Promise.resolve(files.has(k) ? { text: () => Promise.resolve(files.get(k)!) } : null),
+    } as unknown as R2Bucket;
+    const note = (
+      at: string,
+      status?: number,
+      reader: "worker" | "outside" = "outside",
+      wallKey: string | null = kept.page === undefined ? null : KEY,
+    ) =>
+      noteSiteAnswer(db, {
+        ...{ url: URL_, reader, refused: true, at, status },
+        wallKey,
+      });
+    await note(AT, kept.status);
+    const rows = () =>
+      sqlite.prepare("SELECT * FROM flow_runs WHERE flow = 'site_refusal' ORDER BY id").all();
+    const fix = (more: Partial<Parameters<typeof correctMisreadRefusal>[2]> = {}) =>
+      correctMisreadRefusal(db, r2, {
+        ...{ host: "portal.example", reader: "outside", reason: "captcha-loader", apply: true },
+        ...more,
+      });
+    const closed = async (reader: "worker" | "outside" = "outside") =>
+      (await loadSiteAnswers(db, [])).refusal(URL_, reader, NOW) !== null;
+    return { files, note, rows, fix, closed, sql: (q: string) => sqlite.exec(q) };
+  };
+  const page = { url: URL_, status: 200, at: "2026-12-24T08:16:23.000Z", body: LOGIN };
+
+  it("is noted as an answer with the page kept, and nothing is deleted; a dry run writes nothing", async () => {
+    const t = await setup();
+    expect(await t.closed()).toBe(true);
+    expect(await t.fix({ page, apply: false })).toMatchObject({ ok: true, applied: false });
+    expect([t.rows().length, t.files.size]).toEqual([1, 0]);
+    const done = await t.fix({ page });
+    expect(done).toMatchObject({
+      ok: true,
+      applied: true,
+      answered_at: "2026-12-24T08:16:32.001Z",
+    });
+    expect([...t.files.values()]).toEqual([LOGIN]);
+    expect(t.rows()).toMatchObject([
+      { status: "refused", ran_at: AT },
+      { status: "answered", method: "outside", note: "misread: captcha-loader" },
+    ]);
+    expect(await t.closed()).toBe(false);
+    expect(await t.closed("worker")).toBe(false);
+    expect(await t.fix({ page })).toMatchObject({ ok: false }); // nothing stands any more
+  });
+
+  it("goes by the page kept with the refusal, when there is one", async () => {
+    const t = await setup({ status: 200, page: LOGIN });
+    expect(await t.fix({ page })).toMatchObject({ ok: false });
+    expect(await t.fix()).toMatchObject({ ok: true, proof: KEY });
+    expect(await (await setup({ status: 200, page: WALL })).fix()).toMatchObject({ ok: false });
+  });
+
+  it("keeps to what the link check calls a challenge too", async () => {
+    const human = "<h1>Verify you are human</h1>";
+    expect(await (await setup({ status: 200, page: human })).fix()).toMatchObject({ ok: false });
+  });
+
+  it("never lifts the site's own no, nor what one page cannot prove", async () => {
+    for (const status of [401, 403, 429, 451, 503])
+      expect(await (await setup({ status })).fix({ page }), String(status)).toMatchObject({
+        ok: false,
+      });
+    const t = await setup();
+    const no = [
+      {},
+      { page: { ...page, status: 403 } },
+      { page: { ...page, body: WALL } },
+      { page: { ...page, body: " " } },
+      { page: { ...page, url: "https://other.example/" } },
+      { page: { ...page, at: "2026-12-23T08:16:23.000Z" } },
+      { page, reader: "worker" as const },
+      { page, host: "other.example" },
+    ];
+    for (const more of no)
+      expect(await t.fix(more), JSON.stringify(more)).toMatchObject({ ok: false });
+    expect([t.rows().length, t.files.size]).toEqual([1, 0]);
+  });
+
+  it("does not go by a page when the refusal may have been the site's own", async () => {
+    const t = await setup();
+    t.sql(`INSERT INTO flow_runs (flow, subject_id, status, failure_reason, ran_at)
+      VALUES ('client_refusal', 'legistar:portal.example', 'refused', 'wall_403',
+        '2026-12-24T08:16:35.000Z')`);
+    expect(await t.fix({ page })).toMatchObject({ ok: false });
+    for (const set of ["note = 'from the log'", "ran_at = '2026-12-25T08:16:32.000Z'"]) {
+      const u = await setup();
+      u.sql(`UPDATE flow_runs SET ${set}`);
+      const later = { ...page, at: "2026-12-25T08:16:23.000Z" };
+      expect(await u.fix({ page: set.startsWith("ran") ? later : page })).toMatchObject({
+        ok: false,
+      });
+    }
+  });
+
+  it("a challenge soon after, whatever its status, blocks the correction; the same page does not", async () => {
+    for (const status of [200, 202, 503]) {
+      const t = await setup({ status: 200, page: LOGIN });
+      await t.note("2026-12-24T08:20:00.000Z", status, "outside", `x-${"b".repeat(24)}.wall.html`);
+      expect(await t.fix(), String(status)).toMatchObject({ ok: false });
+      expect(await t.closed()).toBe(true);
+    }
+    const same = await setup({ status: 200, page: LOGIN });
+    await same.note("2026-12-24T08:20:00.000Z", 200, "outside", `7-${"a".repeat(24)}.wall.html`);
+    expect(same.rows()).toHaveLength(1);
+  });
+
+  it("says for which governments another log still closes the host", async () => {
+    const t = await setup({ status: 200, page: LOGIN });
+    t.sql("PRAGMA foreign_keys = OFF");
+    t.sql(`INSERT INTO flow_runs (flow, subject_id, status, method, ran_at, detail) VALUES ('essentials_verify', '1',
+        'rejected', 'container', '2026-12-24T08:17:00.000Z',
+        '{"location_id":7,"reason":"blocked","http_status":200}')`);
+    t.sql(`INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+        host_kind, method, found_at, verdict) VALUES (7, '1', 10, 'permits_licensing', '${URL_}',
+        'vendor', 'vendor_link', '2026-10-01', 'pending')`);
+    expect(await t.fix({ governmentIds: ["1", "2"], apply: false })).toMatchObject({
+      still_closed: true,
+    });
+  });
+
+  it("counts the same reading noted again without its page, and no other", async () => {
+    const t = await setup({ status: 200, page: LOGIN });
+    await t.note("2026-12-24T08:17:00.000Z", undefined, "outside", null); // a crawl's own report
+    const done = await t.fix();
+    expect(done).toMatchObject({ ok: true, answered_at: "2026-12-24T08:17:00.001Z" });
+    expect(done.ok && done.refusal_ids).toHaveLength(2);
+    expect(await t.closed()).toBe(false);
+    // A website check keeps no page: it may have met a real challenge.
+    const late = await setup({ status: 200, page: LOGIN });
+    await late.note("2026-12-24T08:18:00.000Z", 200, "outside", null);
+    expect(await late.fix()).toMatchObject({ ok: false });
+  });
+
+  it("the same page with a 403 is the site's own no", async () => {
+    const t = await setup({ status: 200, page: LOGIN });
+    await t.note("2026-12-24T08:20:00.000Z", 403);
+    expect(t.rows()).toHaveLength(2);
+    expect(await t.fix()).toMatchObject({ ok: false });
+  });
+
+  it("asks for the very page that was read, and minds any 4xx logged within the hour", async () => {
+    const t = await setup({ status: 200 });
+    const other = { ...page, url: "https://portal.example/login" };
+    expect(await t.fix({ page: other })).toMatchObject({ ok: false });
+    t.sql("UPDATE flow_runs SET detail = NULL");
+    t.sql(`INSERT INTO flow_runs (flow, subject_id, status, ran_at, note, detail) VALUES
+      ('website_verify', '1', 'inconclusive', '2026-12-24T08:50:00.000Z', 'https://portal.example/',
+       '{"http_status":406}')`);
+    expect(await t.fix({ page })).toMatchObject({ ok: false });
+    t.sql("DELETE FROM flow_runs WHERE flow = 'website_verify'");
+    expect(await t.fix({ page })).toMatchObject({ ok: true });
+  });
+
+  it("leaves a real refusal soon after standing", async () => {
+    const t = await setup();
+    await t.note("2026-12-24T08:20:00.000Z"); // the same one met again: not noted twice
+    expect(t.rows()).toHaveLength(1);
+    await t.note("2026-12-24T08:21:00.000Z", 403);
+    expect(t.rows()).toHaveLength(2);
+    expect(await t.fix({ page })).toMatchObject({ ok: false });
+    expect(await t.closed()).toBe(true);
   });
 });

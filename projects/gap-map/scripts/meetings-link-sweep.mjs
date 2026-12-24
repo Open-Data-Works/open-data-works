@@ -405,7 +405,14 @@ await Promise.all(
           keepProof(answer, seen);
           refusedHosts.add(hostname);
           await pace.refused(hostname);
-          metRefusal(seen.finalUrl ?? url);
+          metRefusal(
+            seen.finalUrl ?? url,
+            // A challenge named by its header may show a harmless page: noted without one, so that
+            // the page is never taken as proof of a misreading.
+            seen.wafAction
+              ? {}
+              : (seen.robotsPage ?? { status: seen.httpStatus, body: seen.bodyStart }),
+          );
         }
       }
     }

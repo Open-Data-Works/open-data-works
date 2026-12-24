@@ -2316,6 +2316,7 @@ async function writeResults(
         reader: r.via === "worker" ? "worker" : "outside",
         refused,
         at: doneIso,
+        status: page.status,
       });
     if (page.refusedNow)
       await noteSiteAnswer(db, {

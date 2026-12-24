@@ -19,6 +19,11 @@ import {
   noteUnnotedHosts,
   unnotedRefusingHosts,
   noteSiteAnswer,
+  keepRefusalPage,
+  isRefusalStatus,
+  correctMisreadRefusal,
+  MAX_REFUSAL_PAGE_CHARS,
+  type MisreadRefusal,
   siteHostOf,
   markRefusedWorker,
   MAX_REFUSING_GOVERNMENTS,
@@ -429,20 +434,76 @@ admin.post("/sites/refusing", async (c) => {
   return c.json({ sites: answers.refusing("outside", new Date()) });
 });
 
-// POST /admin/sites/refused {url} — a script met a refusal at this address: its host is closed to
-// every reader of ours (core noteSiteAnswer). Sent by scripts/lib/refusing-sites.mjs.
+// POST /admin/sites/refused {url, status?, body?} — a script met a refusal at this address: its host
+// is closed to every reader of ours (core noteSiteAnswer). A page that came with a status that is no
+// refusal by itself is kept, to be able to show it was one. Sent by scripts/lib/refusing-sites.mjs.
 admin.post("/sites/refused", async (c) => {
-  const { url } = await readJson(c.req.raw);
+  const { url, status, body } = await readJson(c.req.raw);
   if (typeof url !== "string" || !/^https?:\/\//i.test(url) || siteHostOf(url) === null)
     return c.json({ error: "url must be the http(s) address that refused us" }, 400);
-  await noteSiteAnswer(c.env.GAPMAP_DB, {
-    url,
-    reader: "outside",
-    refused: true,
-    at: new Date().toISOString(),
-  });
+  if (status !== undefined && !isHttpStatus(status))
+    return c.json({ error: "status must be the HTTP status it answered with" }, 400);
+  if (body !== undefined && (typeof body !== "string" || body.length > MAX_REFUSAL_PAGE_CHARS))
+    return c.json({ error: `body must be a page of at most ${MAX_REFUSAL_PAGE_CHARS} chars` }, 400);
+  const at = new Date().toISOString();
+  const wallKey =
+    status !== undefined && body !== undefined && !isRefusalStatus(status)
+      ? await keepRefusalPage(c.env.SOURCES, { url, status, at, body }).catch((error: unknown) => {
+          log.error("refused page not kept", { error, error_kind: "r2" });
+          return null; // the refusal itself is still written down
+        })
+      : null;
+  const answer = { url, reader: "outside", refused: true, at, status, wallKey } as const;
+  await noteSiteAnswer(c.env.GAPMAP_DB, answer);
   return c.json({ recorded: true });
 });
+const isHttpStatus = (s: unknown): s is number =>
+  Number.isInteger(s) && (s as number) >= 100 && (s as number) <= 999; // some walls answer 999
+
+// POST /admin/sites/misread-refusal {host, reader, reason, page?: {url, status, at, body},
+// government_ids?, apply?} —
+// one refusal on record was our own misreading of a page the site served with status 200: notes that
+// the site answered then, with the page kept as proof (core correctMisreadRefusal). Never lifts a
+// 401, 403, 429 or 451, never deletes. A dry run unless `apply` is true.
+admin.post("/sites/misread-refusal", async (c) => {
+  const {
+    host,
+    reader,
+    reason,
+    page,
+    government_ids: ids = [],
+    apply = false,
+  } = await readJson(c.req.raw);
+  if (typeof host !== "string" || host === "" || siteHostOf(host) !== host)
+    return c.json({ error: "host must be one host, without www." }, 400);
+  if (reader !== "worker" && reader !== "outside")
+    return c.json({ error: "reader must be worker or outside: whose refusal it is" }, 400);
+  if (typeof reason !== "string" || !REQUEUE_REASON_RE.test(reason))
+    return c.json({ error: `reason must be a short slug matching ${REQUEUE_REASON_RE}` }, 400);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  if (page !== undefined && !isPageRead(page))
+    return c.json({ error: "page must be {url, status, at, body} as it was read" }, 400);
+  if (!Array.isArray(ids) || ids.length > 20 || !ids.every((id) => typeof id === "string"))
+    return c.json({ error: "government_ids must be 0..20 ids" }, 400);
+  const out = await correctMisreadRefusal(c.env.GAPMAP_DB, c.env.SOURCES, {
+    ...{ host, reader, reason, apply, governmentIds: ids },
+    ...(page === undefined ? {} : { page }),
+  });
+  if (!out.ok) return c.json({ error: out.error }, 409);
+  log.info("misread refusal (admin)", { host, reader, reason, applied: out.applied });
+  return c.json(out);
+});
+const isPageRead = (p: unknown): p is NonNullable<MisreadRefusal["page"]> => {
+  if (p === null || typeof p !== "object") return false;
+  const { url, status, at, body } = p as Record<string, unknown>;
+  return (
+    typeof url === "string" &&
+    isHttpStatus(status) &&
+    typeof at === "string" &&
+    !Number.isNaN(Date.parse(at)) &&
+    typeof body === "string"
+  );
+};
 
 // POST /admin/websites/requeue {candidate_ids, reason} — send accepted candidates back to be
 // checked again (a rule change, or evidence found to be bad): each goes to `pending`, the

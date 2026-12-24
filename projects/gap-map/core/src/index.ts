@@ -499,6 +499,7 @@ export {
   vendorTenant,
 } from "./other-government.js";
 export type { GovName, OtherGovernmentInput, OtherGovernmentSignal } from "./other-government.js";
+export { isWall, robotsAnswer } from "./bot-wall.js";
 export { REFUSED_URL_KINDS, isLoginPage, refusedUrl } from "./refused-urls.js";
 export type { RefusedUrlKind } from "./refused-urls.js";
 export {
@@ -2711,13 +2712,18 @@ export {
   SHARED_API_HOST,
   SITE_REFUSAL_STATUSES,
   type SiteNote,
+  type MisreadRefusal,
   type UnnotedHost,
   MAX_NOTED_HOSTS,
   MAX_NOTES_PER_HOST,
   noteUnnotedHosts,
   unnotedRefusingHosts,
   noteSiteAnswer,
+  keepRefusalPage,
+  correctMisreadRefusal,
+  MAX_REFUSAL_PAGE_CHARS,
   isRefusalStatus,
+  REFUSAL_RETRY_DAYS,
   isWorkerBlocked,
   loadSiteAnswers,
   siteHostOf,

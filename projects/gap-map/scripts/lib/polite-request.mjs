@@ -22,11 +22,12 @@ export class RobotsRefused extends Error {
 }
 
 let tell = null;
-/** `fn(url)` hears of every refusal a script meets from now on (lib/refusing-sites.mjs). */
+/** `fn(url, {status, body})` hears of every refusal met from now on (lib/refusing-sites.mjs). */
 export function whenRefused(fn) {
   tell = fn;
 }
-export const metRefusal = (url) => tell?.(url);
+/** `page`: what came with it, `{status, body}`. A page with a status 200 is proof we may need. */
+export const metRefusal = (url, page = {}) => tell?.(url, page);
 
 /** The site refused one of our readers before (lib/refusing-sites.mjs): not asked. */
 export class SiteRefusedBefore extends Error {}
@@ -59,7 +60,7 @@ export function politeFetcher({ refusedBefore = () => false, ...options } = {}) 
     if ("notAsked" in got) throw new SiteRefusedBefore(`${got.url}: the site refused us before`);
     if (!("refused" in got)) {
       // The getter answers for a walled site without a request: its response has no address.
-      if (isRefusalStatus(got.res.status)) metRefusal(got.url);
+      if (isRefusalStatus(got.res.status)) metRefusal(got.url, { status: got.res.status });
       if (!got.res.url) Object.defineProperty(got.res, "url", { value: got.url });
       return got.res;
     }

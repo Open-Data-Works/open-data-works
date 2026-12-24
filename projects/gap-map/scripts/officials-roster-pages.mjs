@@ -128,7 +128,7 @@ async function robotsFor(origin, host) {
   let r;
   for (let hop = 0; ; hop++) {
     r = await rawGet(url, "text/plain,*/*;q=0.5", new URL(url).host);
-    if (r.status === 429) metRefusal(url);
+    if (r.status === 429) metRefusal(url, r);
     if (r.status === 429 || r.status >= 500) throw new Stop(`${url} answered ${r.status}`);
     if (r.status < 300 || r.status >= 400 || !r.location) break;
     // A redirected robots.txt is still this host's file (RFC 9309): followed, spaced per host.
@@ -155,7 +155,7 @@ async function fetchPage(url) {
   if (!allowed(robots, url)) return { failure: "robots" };
   const page = await rawGet(url, "text/html,application/xhtml+xml,*/*;q=0.8", u.host);
   if (page.status === 0) return { failure: `no_answer: ${page.error}` };
-  if (isWall(page)) metRefusal(url);
+  if (isWall(page)) metRefusal(url, page);
   if (page.status === 429 || page.status >= 500) throw new Stop(`${url} answered ${page.status}`);
   // A bot wall is never worked around: that site's page is skipped, the run goes on.
   if (isWall(page)) return { failure: `wall_${page.status}` };

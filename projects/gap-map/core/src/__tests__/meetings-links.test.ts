@@ -372,6 +372,14 @@ describe("classifyLinkCheck: bot challenges are never live (tasks/odw-meetings-s
     expect(html(agenda)).toEqual({ status: "live", reason: "ok" });
   });
 
+  it("a small page that only loads Google's reCAPTCHA script is no wall", () => {
+    const loader = `<script src="https://www.google.com/recaptcha/api.js"></script>`;
+    expect(html(`<html><head>${loader}</head><body>Agenda</body></html>`).reason).not.toBe(
+      "blocked_waf",
+    );
+    expect(html(`<html><head>${loader}</head><body>Solve the captcha</body></html>`)).toEqual(WAF);
+  });
+
   it("a PDF is read by its type, not its bytes", () => {
     expect(classifyLinkCheck(answer({ bodyStart: "" }))).toEqual({ status: "live", reason: "ok" });
   });
