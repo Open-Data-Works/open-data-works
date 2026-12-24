@@ -705,7 +705,7 @@ const SMALL_CHALLENGE_RE =
 const SMALL_PAGE_CHARS = 10_000;
 const CHALLENGE_PAGE_CHARS = 20_000;
 /** 405: no site refuses a homepage GET but a firewall (swancreektwp.org, 200 from elsewhere). */
-const BLOCKED_STATUSES = new Set([401, 403, 405, 406, 429, 503]);
+const BLOCKED_STATUSES = new Set([401, 403, 405, 406, 429, 451, 503]);
 /**
  * A visitor stopped for where they are, by a service that answers 200 on its own host
  * (springfieldsd.gov sends Cloudflare's network to geoblocked.im).

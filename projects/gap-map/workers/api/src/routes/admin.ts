@@ -13,6 +13,8 @@ import {
   MAX_VERIFY_BATCH,
   loadSiteAnswers,
   backfillSiteRefusals,
+  noteSiteAnswer,
+  siteHostOf,
   markRefusedWorker,
   MAX_REFUSING_GOVERNMENTS,
   repairConfirmedDates,
@@ -346,6 +348,21 @@ admin.post("/sites/refusing", async (c) => {
     return c.json({ error: `government_ids must be 0..${MAX_REFUSING_GOVERNMENTS} ids` }, 400);
   const answers = await loadSiteAnswers(c.env.GAPMAP_DB, ids as string[], { everywhere: true });
   return c.json({ sites: answers.refusing("outside", new Date()) });
+});
+
+// POST /admin/sites/refused {url} — a script met a refusal at this address: its host is closed to
+// every reader of ours (core noteSiteAnswer). Sent by scripts/lib/refusing-sites.mjs.
+admin.post("/sites/refused", async (c) => {
+  const { url } = await readJson(c.req.raw);
+  if (typeof url !== "string" || !/^https?:\/\//i.test(url) || siteHostOf(url) === null)
+    return c.json({ error: "url must be the http(s) address that refused us" }, 400);
+  await noteSiteAnswer(c.env.GAPMAP_DB, {
+    url,
+    reader: "outside",
+    refused: true,
+    at: new Date().toISOString(),
+  });
+  return c.json({ recorded: true });
 });
 
 // POST /admin/websites/requeue {candidate_ids, reason} — send accepted candidates back to be

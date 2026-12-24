@@ -34,7 +34,7 @@
  * @module
  */
 import { ESSENTIALS_STANDARD_FLOW } from "./flow-names.js";
-import { withoutRefusing } from "./site-refusals.js";
+import { QUEUE_PAGE, refusalFilter } from "./site-refusals.js";
 import {
   CATEGORY_RULES,
   DETECT_METHODS,
@@ -623,16 +623,17 @@ export async function standardCheckQueue(
   };
   // Without the sites that refused us (site-refusals.ts), page by page: empty means nothing is left.
   const rows: Row[] = [];
+  const open = refusalFilter(db);
+  const page = Math.max(limit, QUEUE_PAGE);
   for (let after = opts.after ?? ""; rows.length < limit; ) {
-    const { results } = await query.bind(opts.state ?? null, after, limit).all<Row>();
-    const open = await withoutRefusing(
-      db,
+    const { results } = await query.bind(opts.state ?? null, after, page).all<Row>();
+    const kept = await open(
       results,
       (r) => r.id,
       (r) => [r.website_url, r.landing_url],
     );
-    for (const r of open) if (rows.length < limit) rows.push(r);
-    if (results.length < limit) break;
+    for (const r of kept) if (rows.length < limit) rows.push(r);
+    if (results.length < page) break;
     after = results[results.length - 1]!.id;
   }
   return rows.map((r) => ({

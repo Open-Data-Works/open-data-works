@@ -6,7 +6,7 @@
 // the page that links it as evidence), so verification judges it and the source refresh turns a
 // confirmed one into a meeting source, as for any other location. Nothing here writes; the script
 // (scripts/meetings-rediscover.mjs) fetches politely and posts.
-import { withoutRefusing } from "./site-refusals.js";
+import { refusalFilter } from "./site-refusals.js";
 import { extractOutboundLinksWithText } from "./html.js";
 import {
   MEETING_PLATFORMS,
@@ -280,8 +280,7 @@ export async function rediscoveryTargets(
       });
     }
   }
-  return withoutRefusing(
-    db,
+  return refusalFilter(db)(
     out,
     (t) => t.government_id,
     (t) => [t.website_url, ...t.pages],

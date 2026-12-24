@@ -534,6 +534,93 @@ describe("the ways a refusal could get lost", () => {
     expect(answers.refusal(SITE, "outside", new Date(+NOW + 11 * DAY))).toBeNull();
   });
 
+  it("a website refused at one government's page of a shared host, for either reader", async () => {
+    const t = await town();
+    t.sqlite.exec(`CREATE TEMP TABLE g AS SELECT * FROM governments; UPDATE g SET id = '2';
+      INSERT INTO governments SELECT * FROM g;
+      INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at, reasons)
+        VALUES (20, '2', '${SITE}towns/b', 'directory', '2026-10-01', 'accepted', '2026-10-08', '[]');
+      INSERT OR REPLACE INTO government_websites (government_id, website_url, status, candidate_id, updated_at)
+        VALUES ('2', '${SITE}towns/b', 'found', 20, '2026-10-08')`);
+    const id = location(t, `${SITE}towns/b/code`);
+    t.sqlite.exec(
+      `UPDATE essential_locations SET government_id = '2', website_candidate_id = 20 WHERE id = ${id}`,
+    );
+    const page = { status: 403, finalUrl: SITE, contentType: null, body: "" };
+    await recordExternalPages(t.db, bucket, [{ candidateId: 10, page }], "container", () => NOW);
+    const { asked, opts } = asking(() => new Response("", { status: 200 }));
+    await verifyEssentialsBatch(t.db, bucket, { limit: 5, ...opts });
+    expect(asked).toEqual([]);
+  });
+
+  it("a crawl refused where its homepage redirects", async () => {
+    const t = await town();
+    const landed = { siteAccess: "blocked_waf" as const, refusedUrl: "https://new.example/" };
+    const crawl = { governmentId: "1", candidateId: 10, crawledAt: ago(1), pages: [] };
+    await recordCrawls(t.db, bucket, [{ ...crawl, ...landed, sitemapUrls: null }], "container");
+    location(t, "https://new.example/code");
+    expect(await verifyQueue(t.db, { now: NOW })).toEqual([]);
+  });
+
+  it("a 451, which withdraws nothing", async () => {
+    const t = await town();
+    const { opts } = asking(() => new Response("", { status: 451 }));
+    await verifyWebsiteCandidates(t.db, bucket, { limit: 5, candidateIds: [10], ...opts });
+    expect(t.sqlite.prepare("SELECT status FROM government_websites").get()).toMatchObject({
+      status: "found",
+    });
+    const page = await town();
+    const id = addLocation(page);
+    await verifyEssentialsBatch(page.db, bucket, { limit: 5, ...opts });
+    expect(row(page, id)).toMatchObject({ verdict: "unreadable" });
+  });
+
+  it("the date of a refusal is its own, not that of the last confirmation", async () => {
+    const t = await town();
+    t.sqlite.exec(`UPDATE website_candidates SET verified_at = '${ago(140)}',
+      reasons = '["blocked:http_403","via:container","retry_after:${ago(-29)}"]'`);
+    const answers = await loadSiteAnswers(t.db, [], { everywhere: true });
+    expect(answers.standing(SITE, "outside")).toBe(ago(1));
+    expect(answers.refusing("outside", NOW)).toEqual(["coeymans.example"]);
+  });
+
+  it("no website is published because of its source when nobody asked for it", async () => {
+    const t = await town();
+    t.log("container", ["blocked:http_403", "via:container"], 403, 5);
+    t.sqlite.exec(`DELETE FROM government_websites;
+      UPDATE website_candidates SET source = 'cisa_dotgov', verdict = 'pending', verified_at = NULL, reasons = NULL`);
+    const { asked, opts } = asking(() => new Response("", { status: 200 }));
+    await verifyWebsiteCandidates(t.db, bucket, { limit: 5, candidateIds: [10], ...opts });
+    expect(asked).toEqual([]);
+    expect(t.sqlite.prepare("SELECT verdict FROM website_candidates").get()).toMatchObject({
+      verdict: "inconclusive",
+    });
+    expect(
+      t.sqlite.prepare("SELECT 1 FROM government_websites WHERE status = 'found'").all(),
+    ).toEqual([]);
+  });
+
+  it("a queue steps over many refusing sites without many queries, whatever its limit", async () => {
+    const t = await town();
+    const add = t.sqlite.prepare(`INSERT INTO website_candidates
+      (id, government_id, url, source, found_at, verdict, verified_at, reasons)
+      VALUES (?, ?, ?, 'directory', '2026-10-01', 'accepted', '2026-10-08', '["blocked:http_403","via:worker"]')`);
+    t.sqlite.exec("CREATE TEMP TABLE g AS SELECT * FROM governments");
+    for (let i = 1000; i < 1450; i++) {
+      t.sqlite.exec(`UPDATE g SET id = '${i}'; INSERT INTO governments SELECT * FROM g`);
+      add.all(i, String(i), `https://s${i}.example/`);
+      t.sqlite
+        .exec(`INSERT OR REPLACE INTO government_websites (government_id, website_url, status, candidate_id, updated_at)
+        VALUES ('${i}', 'https://s${i}.example/', 'found', ${i}, '2026-10-08')`);
+    }
+    let queries = 0;
+    const db = {
+      prepare: (sql: string) => (queries++, t.db.prepare(sql)),
+    } as unknown as D1Database;
+    expect((await essentialsQueue(db, { limit: 1 })).map((r) => r.id)).toEqual(["1"]);
+    expect(queries).toBeLessThan(40);
+  });
+
   it("a script may report a page it did not ask for only as refused", () => {
     const report = {
       ...{ location_id: 1, fetched_at: ago(0), status: 403, final_url: SITE, body: "" },

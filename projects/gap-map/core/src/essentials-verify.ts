@@ -22,6 +22,8 @@ import {
 import type { EssentialVerdict } from "./essentials-crawl.js";
 import { recordFlowRun } from "./flow-runs.js";
 import {
+  QUEUE_PAGE,
+  type SiteAnswers,
   isRefusalStatus,
   isWorkerBlocked,
   loadSiteAnswers,
@@ -330,7 +332,7 @@ function vendorWallConfirms(page: VerifyPage): boolean {
   return (
     page.access === "blocked_waf" ||
     page.access === "blocked_robots" ||
-    (page.access === "ok" && [401, 403, 429].includes(page.status))
+    (page.access === "ok" && isRefusalStatus(page.status))
   );
 }
 
@@ -472,7 +474,7 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
   if (page.access === "no_answer") return { verdict: "unreadable", reason: "no_answer" };
   if (page.status === 404 || page.status === 410)
     return { verdict: "rejected", reason: "not_found" };
-  if ([401, 403, 429].includes(page.status)) return { verdict: "unreadable", reason: "blocked" };
+  if (isRefusalStatus(page.status)) return { verdict: "unreadable", reason: "blocked" };
   if (page.status >= 500 || page.status === 0)
     return { verdict: "unreadable", reason: "server_error" };
   if (page.status !== 200) return { verdict: "rejected", reason: "not_found" };
@@ -1729,7 +1731,10 @@ export async function verifyQueue(
                   AND h.ran_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-7 days'))`
     : "";
   const out: VerifyQueueItem[] = [];
-  for (let offset = 0; out.length < limit; offset += limit) {
+  // The cron settles what it may not ask for, so its first rows are enough.
+  const page = reader === "outside" ? Math.max(limit, QUEUE_PAGE) : limit;
+  let into: SiteAnswers | undefined;
+  for (let offset = 0; out.length < limit; offset += page) {
     const { results } = await db
       .prepare(
         `SELECT l.id AS location_id, l.government_id, l.website_candidate_id, l.category, l.url,
@@ -1748,13 +1753,14 @@ export async function verifyQueue(
                   g.population DESC, l.government_id, l.id
          LIMIT ?3 OFFSET ?4`,
       )
-      .bind(opts.state ?? null, opts.category ?? null, limit, offset)
+      .bind(opts.state ?? null, opts.category ?? null, page, offset)
       .all<VerifyQueueItem>();
     const answers = await loadSiteAnswers(
       db,
       results.map((r) => r.government_id),
-      { everywhere: reader === "outside" },
+      into ? { into } : { everywhere: reader === "outside" },
     );
+    into = answers;
     for (const r of results) {
       if (out.length === limit) break;
       if (refusedUrl(r.url) !== null) continue;
@@ -1762,7 +1768,7 @@ export async function verifyQueue(
       if (!refused) out.push(r);
       else if (reader === "worker") out.push({ ...r, refused: true });
     }
-    if (results.length < limit) break;
+    if (results.length < page) break;
   }
   return out;
 }

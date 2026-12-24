@@ -14,7 +14,7 @@
  */
 import { isVendorOriginHost } from "./cisa-dotgov.js";
 import { recordFlowRun } from "./flow-runs.js";
-import { noteSiteAnswer, withoutRefusing } from "./site-refusals.js";
+import { QUEUE_PAGE, noteSiteAnswer, refusalFilter } from "./site-refusals.js";
 import { compactHtml, extractOutboundLinksWithText } from "./html.js";
 import type { OutboundLink } from "./html.js";
 import { isHomepageEcho, pageFeatures } from "./page-features.js";
@@ -131,7 +131,7 @@ export interface CrawlReport {
   pages: CrawledPage[];
   /** null when the site has no sitemap. */
   sitemapUrls: string[] | null;
-  /** The page where a wall came down halfway. */
+  /** The page that refused us: the homepage, or one where a wall came down halfway. */
   refusedUrl?: string;
 }
 
@@ -688,11 +688,12 @@ export async function recordCrawls(
     }
     if (writes.length > 0) await db.batch(writes);
     await refreshEssentials(db, r.governmentId, r.candidateId, at);
-    if (r.refusedUrl !== undefined)
+    const refused = r.refusedUrl !== undefined || r.siteAccess === "blocked_waf";
+    if (refused || r.siteAccess === "ok")
       await noteSiteAnswer(db, {
-        url: r.refusedUrl,
+        url: r.refusedUrl ?? (refused ? null : r.pages[0]?.finalUrl) ?? current.website_url,
         reader: "outside",
-        refused: true,
+        refused,
         at: r.crawledAt,
       });
     await recordFlowRun(db, {
@@ -1162,16 +1163,17 @@ export async function essentialsQueue(
   // Without the sites that refused us (site-refusals.ts), page by page: an empty answer means
   // nothing is left. A random order starts over on each page, so a government comes once.
   const out = new Map<string, EssentialsQueueItem>();
-  for (let at = offset; out.size < limit; at += limit) {
-    const { results } = await query.bind(opts.state ?? null, limit, at).all<EssentialsQueueItem>();
-    const open = await withoutRefusing(
-      db,
+  const open = refusalFilter(db);
+  const page = Math.max(limit, QUEUE_PAGE);
+  for (let at = offset; out.size < limit; at += page) {
+    const { results } = await query.bind(opts.state ?? null, page, at).all<EssentialsQueueItem>();
+    const rows = await open(
       results,
       (r) => r.id,
       (r) => [r.website_url],
     );
-    for (const r of open) if (out.size < limit) out.set(r.id, r);
-    if (results.length < limit) break;
+    for (const r of rows) if (out.size < limit) out.set(r.id, r);
+    if (results.length < page) break;
   }
   return [...out.values()];
 }

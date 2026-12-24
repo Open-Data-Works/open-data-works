@@ -11,6 +11,7 @@ import {
   MAX_CRAWL_DELAY_MS,
   USER_AGENT,
 } from "./polite.mjs";
+import { metRefusal } from "./polite-request.mjs";
 
 const TIMEOUT_MS = 30_000;
 const MAX_REDIRECTS = 5;
@@ -51,6 +52,7 @@ export function createPoliteFetcher({
   /** origin -> {status, at}: what each robots.txt request answered (status null: no answer). */
   const robotsSeen = new Map();
   const stop = (url, status) => {
+    metRefusal(url);
     const service = serviceOf(new URL(url).host);
     if (!stopOnRefusal || stops.has(service)) return;
     const why = { status, url, at: new Date().toISOString() };

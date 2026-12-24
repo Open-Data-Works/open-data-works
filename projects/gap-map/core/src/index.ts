@@ -2565,6 +2565,7 @@ export type {
 export {
   MAX_REFUSING_GOVERNMENTS,
   backfillSiteRefusals,
+  noteSiteAnswer,
   isRefusalStatus,
   isWorkerBlocked,
   loadSiteAnswers,

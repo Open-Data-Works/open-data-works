@@ -83,8 +83,14 @@ async function crawl(site) {
   const robotsPage = await get(`${origin}/robots.txt`);
   if (robotsPage === null) return null; // no answer: nothing to say about the site
   const robotsKind = robotsAnswer(robotsPage);
-  if (robotsKind === "wall")
-    return { ...base, site_access: "blocked_waf", pages: [], sitemap_urls: null };
+  const walledAt = (p) => ({
+    ...base,
+    site_access: "blocked_waf",
+    pages: [],
+    sitemap_urls: null,
+    refused_url: p.finalUrl,
+  });
+  if (robotsKind === "wall") return walledAt(robotsPage);
   const robots = robotsKind === "file" ? parseRobots(robotsPage.body) : NO_ROBOTS;
   if (!allowed(robots, site.url) || robots.delayMs > MAX_CRAWL_DELAY_MS)
     return { ...base, site_access: "blocked_robots", pages: [], sitemap_urls: null };
@@ -97,7 +103,7 @@ async function crawl(site) {
   if (home.refused === "site_refused") return null; // it redirects to a site that refused us
   if (home.refused)
     return { ...base, site_access: "blocked_robots", pages: [], sitemap_urls: null };
-  if (isWall(home)) return { ...base, site_access: "blocked_waf", pages: [], sitemap_urls: null };
+  if (isWall(home)) return walledAt(home);
   const pages = [{ url: site.url, final_url: home.finalUrl, status: home.status, body: home.body }];
   // On a vendor origin the landing is the site (landedScope): its pages and links are there.
   const scope = landedScope(site.url, home.finalUrl);

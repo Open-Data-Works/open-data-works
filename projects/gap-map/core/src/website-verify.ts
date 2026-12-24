@@ -59,7 +59,9 @@ import {
   refusedReasonsSql,
   type SiteAnswers,
   type SiteRefusal,
-  withoutRefusing,
+  QUEUE_PAGE,
+  noteSiteAnswer,
+  refusalFilter,
 } from "./site-refusals.js";
 import { EXTERNAL_WEEKLY_RETRY_DAYS, type EXTERNAL_WEEKLY_SCOPE } from "./external-weekly.js";
 
@@ -1364,7 +1366,8 @@ async function assessAndStore(
     linked = followed.linked ?? linked;
     if (linked?.outOfTime) return unread(linked, "inconclusive", [OUT_OF_TIME]);
   }
-  const judged = acceptOnSource(candidate.source, assessed);
+  // Its source is no reason to publish a site nobody asked for.
+  const judged = page.notAsked ? assessed : acceptOnSource(candidate.source, assessed);
   const asked = page.notAsked ? [NOT_ASKED] : [];
   const assessment = { ...judged, reasons: [...judged.reasons, ...asked, `via:${via}`] };
   // The linked section is evidence too: a later reader can see what cleared the doubt.
@@ -2166,7 +2169,8 @@ function keptRow(
   retryAt: string,
   mark?: string,
 ): D1PreparedStatement {
-  const said = mark === undefined ? c.reasons : [...unmarked(c.reasons, mark), mark];
+  const asked = unmarked(c.reasons, NOT_ASKED);
+  const said = mark === undefined ? asked : [...asked.filter((x) => x !== mark), mark];
   const reasons = withRetry(said, retryAt);
   return db
     .prepare(
@@ -2231,6 +2235,14 @@ async function writeResults(
   const alternates = await chooseAlternates(db, govs, losing, condemned);
   for (const r of ordered) {
     const { candidate: c, page, assessment: a } = r;
+    const refused = isRefused(r.assessment);
+    if (!page.notAsked && !page.robots && page.status !== null && (refused || page.status < 500))
+      await noteSiteAnswer(db, {
+        url: page.finalUrl,
+        reader: r.via === "worker" ? "worker" : "outside",
+        refused,
+        at: doneIso,
+      });
     const gov = govs.get(c.government_id);
     const current = gov?.website_candidate_id === c.id;
     if (page.robots || page.outOfTime || (page.notAsked && (c.was || current))) {
@@ -2251,7 +2263,15 @@ async function writeResults(
       // The current website, claimed by a run that died: what it said is gone, but it stood.
       const was = c.was ?? (current ? { verdict: "accepted", verified_at: null } : undefined);
       const kept = page.notAsked
-        ? JSON.stringify(withRetry(c.reasons, retryAfterRefusal(page.notAsked, doneIso)))
+        ? JSON.stringify(
+            withRetry(
+              // Its date is no refusal's, so the row is none (site-refusals.ts).
+              page.notAsked.until === null
+                ? [...unmarked(c.reasons, NOT_ASKED), NOT_ASKED]
+                : c.reasons,
+              retryAfterRefusal(page.notAsked, doneIso),
+            ),
+          )
         : c.reasons;
       const row = was
         ? { ...was, reasons: page.robots ? JSON.stringify(reasons) : kept }
@@ -2744,6 +2764,8 @@ export async function externalQueue(
   );
   const wanted = Math.min(Math.max(limit, 1), 500);
   const out: ExternalQueueItem[] = [];
+  const open = refusalFilter(db, now);
+  const size = Math.max(wanted, QUEUE_PAGE);
   // Page by page: an answer with nothing in it means nothing is left.
   for (let after = afterId; ; ) {
     const { results } = await query
@@ -2751,19 +2773,17 @@ export async function externalQueue(
         after,
         retryAfter,
         staleBefore,
-        wanted,
+        size,
         new Date(now.getTime() - UNLOADABLE_RECHECK_DAYS * day).toISOString(),
         now.toISOString(),
       )
       .all<ExternalQueueItem & { government_id: string }>();
-    const open = await withoutRefusing(
-      db,
+    const rows = await open(
       results,
       (r) => r.government_id,
       (r) => [r.url, r.fetch_url],
-      now,
     );
-    for (const r of open) {
+    for (const r of rows) {
       out.push({
         id: r.id,
         url: r.url,
@@ -2775,7 +2795,7 @@ export async function externalQueue(
       });
       if (out.length === wanted) return out;
     }
-    if (results.length < wanted) return out;
+    if (results.length < size) return out;
     after = results[results.length - 1]!.id;
   }
 }

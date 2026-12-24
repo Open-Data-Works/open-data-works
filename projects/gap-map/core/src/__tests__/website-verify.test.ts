@@ -312,6 +312,7 @@ function fakeDb(
                         : [],
           }),
         run: () => Promise.resolve({ meta: { changes: 0 } }),
+        first: () => Promise.resolve(null),
       };
       return api;
     },

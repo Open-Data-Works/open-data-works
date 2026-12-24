@@ -54,6 +54,7 @@ import {
   sitemapLocs,
   standardPathResult,
   standardPathUrls,
+  siteHostOf,
 } from "../core/dist/index.js";
 
 logUncaught();
@@ -156,7 +157,10 @@ async function check(site) {
     return robotsByOrigin.get(o);
   };
   let walled = false;
-  /** One polite fetch: {page} | {robots} | {noAnswer} | {wall}. */
+  /**
+   * One polite fetch: {page} | {robots} | {noAnswer} | {wall}. An address that leads to another site
+   * which refuses us is one we may not read, like `robots`; this site has refused nothing.
+   */
   const fetchOne = async (url) => {
     if (walled) return { wall: true };
     const r = await robotsFor(url);
@@ -166,9 +170,10 @@ async function check(site) {
     await hostTurn(url, r.delayMs);
     const p = await get(url, { refusals: true });
     if (p === null) return { noAnswer: true };
-    if (p.refused === "site_refused") return { noAnswer: true };
+    if (p.refused === "site_refused") return { robots: true, elsewhere: true };
     if (p.refused) return { robots: true };
     if (isWall(p)) {
+      if (siteHostOf(p.finalUrl) !== siteHostOf(url)) return { robots: true, elsewhere: true };
       walled = true;
       return { wall: true, status: p.status };
     }
@@ -177,6 +182,7 @@ async function check(site) {
 
   const homeAnswer = await fetchOne(site.website_url);
   if (homeAnswer.wall) return bare("blocked_waf");
+  if (homeAnswer.elsewhere) return bare("unreachable");
   if (homeAnswer.robots) return bare("blocked_robots");
   if (!homeAnswer.page || homeAnswer.page.status !== 200) return bare("unreachable");
   const home = homeAnswer.page;

@@ -18,7 +18,7 @@ export interface FetchedPage {
 /** A bot wall or challenge page (never worked around). */
 export function isWall(p: Pick<FetchedPage, "status" | "body">): boolean {
   return (
-    [401, 403, 429].includes(p.status) ||
+    [401, 403, 429, 451].includes(p.status) ||
     CHALLENGE_RE.test(p.body.slice(0, 5000)) ||
     (p.body.length < SMALL_PAGE_CHARS && SMALL_CHALLENGE_RE.test(p.body))
   );

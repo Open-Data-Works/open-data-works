@@ -8,7 +8,7 @@
 import "./proxy-relaunch.mjs";
 import { withDeadline } from "./retry.mjs";
 import { MAX_ROBOTS_REDIRECTS, redirectOf, siteOf } from "./redirects.mjs";
-import { politeFetcher } from "./polite-request.mjs";
+import { metRefusal, politeFetcher } from "./polite-request.mjs";
 import { USER_AGENT, compactHtml, readRobots, robotsAllows } from "../../core/dist/index.js";
 
 export { USER_AGENT };
@@ -53,7 +53,7 @@ const SMALL_PAGE_CHARS = 10_000;
 
 /** A bot wall or challenge page (never worked around: the crawl records blocked_waf). */
 export const isWall = (p) =>
-  [401, 403, 429].includes(p.status) ||
+  [401, 403, 429, 451].includes(p.status) ||
   CHALLENGE_RE.test(p.body.slice(0, 5000)) ||
   (p.body.length < SMALL_PAGE_CHARS && SMALL_CHALLENGE_RE.test(p.body));
 
@@ -87,6 +87,12 @@ export const sleep = (ms, signal) =>
       { once: true },
     );
   });
+
+/** Tells our api of a wall (whenRefused): the page's, or one in place of robots.txt. */
+function noteWall(page, isRobots) {
+  if (page && (isRobots ? robotsAnswer(page) === "wall" : isWall(page))) metRefusal(page.finalUrl);
+  return page;
+}
 
 /**
  * One page; null when nothing answered. The caller has read the robots.txt of `url` and waited its
@@ -146,7 +152,7 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
             for (const u of [url, at])
               delayBySite.set(siteOf(u), Math.max(delayMs, delayBySite.get(siteOf(u)) ?? 0));
         }
-        return page;
+        return noteWall(page, isRobots(url));
       }
       if (isRobots(url)) {
         if (!isRobots(next) || hop === MAX_ROBOTS_REDIRECTS) return page;
@@ -157,7 +163,7 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
         (async () => {
           const got = await getter.get(next, { accept: HTML_ACCEPT, timeoutMs, signal });
           if ("notAsked" in got) return leftAlone(got.url);
-          if (!("refused" in got)) return read(got.res, got.url);
+          if (!("refused" in got)) return noteWall(await read(got.res, got.url), false);
           if (!refusals || got.refused === "robots_unreachable") return null;
           const closed = { refused: got.refused, finalUrl: got.blockedUrl };
           return { ...closed, status: 0, contentType: "", body: "" };

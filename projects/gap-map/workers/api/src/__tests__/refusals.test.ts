@@ -15,11 +15,13 @@ function env() {
   const writes: string[] = [];
   const db = {
     prepare: (sql: string) => {
-      if (/^\s*UPDATE/.test(sql)) writes.push(sql);
+      if (/^\s*(UPDATE|INSERT)/.test(sql)) writes.push(sql);
       const stmt = {
         bind: () => stmt,
+        first: () => Promise.resolve(null),
+        run: () => Promise.resolve({}),
         all: () =>
-          Promise.resolve({ results: sql.includes("WHERE c.verified_at") ? [REFUSED] : [] }),
+          Promise.resolve({ results: sql.includes("at AS since, at FROM") ? [REFUSED] : [] }),
       };
       return stmt;
     },
@@ -58,6 +60,21 @@ describe("POST /admin/sites/refusing", () => {
       Array(MAX_REFUSING_GOVERNMENTS + 1).fill("1"),
     ])
       expect((await post("/admin/sites/refusing", { government_ids }, env().env)).status).toBe(400);
+  });
+});
+
+describe("POST /admin/sites/refused", () => {
+  it("writes down the host of an address that refused a script", async () => {
+    const e = env();
+    expect(
+      (await post("/admin/sites/refused", { url: "https://a.example/x" }, e.env, "no")).status,
+    ).toBe(401);
+    for (const url of [undefined, 5, "a.example", "ftp://a.example/"])
+      expect((await post("/admin/sites/refused", { url }, e.env)).status).toBe(400);
+    expect(e.writes).toEqual([]);
+    const res = await post("/admin/sites/refused", { url: "https://a.example/x" }, e.env);
+    expect(await res.json()).toEqual({ recorded: true });
+    expect(e.writes).toHaveLength(1);
   });
 });
 

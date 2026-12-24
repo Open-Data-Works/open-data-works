@@ -7,6 +7,7 @@ import {
   MAX_CRAWL_DELAY_MS,
   robotsAllows,
   PoliteGetter,
+  isRefusalStatus,
   whyRefused,
 } from "../../core/dist/index.js";
 
@@ -19,6 +20,13 @@ export class RobotsRefused extends Error {
     this.url = url;
   }
 }
+
+let tell = null;
+/** `fn(url)` hears of every refusal a script meets from now on (lib/refusing-sites.mjs). */
+export function whenRefused(fn) {
+  tell = fn;
+}
+export const metRefusal = (url) => tell?.(url);
 
 /** The site refused one of our readers before (lib/refusing-sites.mjs): not asked. */
 export class SiteRefusedBefore extends Error {}
@@ -49,6 +57,7 @@ export function politeFetcher({ refusedBefore = () => false } = {}) {
     if ("notAsked" in got) throw new SiteRefusedBefore(`${got.url}: the site refused us before`);
     if (!("refused" in got)) {
       // The getter answers for a walled site without a request: its response has no address.
+      if (isRefusalStatus(got.res.status)) metRefusal(got.url);
       if (!got.res.url) Object.defineProperty(got.res, "url", { value: got.url });
       return got.res;
     }

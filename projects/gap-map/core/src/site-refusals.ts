@@ -25,7 +25,6 @@ import {
   SITE_REFUSAL_FLOW,
   WEBSITE_VERIFY_FLOW,
 } from "./flow-names.js";
-import { recordFlowRun } from "./flow-runs.js";
 
 /** The api Worker, on Cloudflare's network, or anything a session runs outside it. */
 export type SiteReader = "worker" | "outside";
@@ -175,6 +174,11 @@ export const closedTo =
 /** Every value `flow_runs.status` takes for SITE_REFUSAL_FLOW; `method` is the reader. */
 export const SITE_REFUSAL_STATUSES = ["refused", "answered"] as const;
 
+/** One host for all of a vendor's clients: a refusal there is one client's, not the host's. */
+const SHARED_API_HOST = "webapi.legistar.com";
+/** A refusal met twice at once (by a script, and in what it then posts) is noted once. */
+const SAME_REFUSAL_MS = 60 * 60 * 1000;
+
 /**
  * Notes what a host said to a reader, for every government with pages there: each refusal, and the
  * first answer after one.
@@ -184,25 +188,38 @@ export async function noteSiteAnswer(
   a: { url: string; reader: SiteReader; refused: boolean; at: string },
 ): Promise<void> {
   const host = siteHostOf(a.url);
-  if (host === null) return;
-  if (!a.refused) {
-    const last = await db
-      .prepare(
-        `SELECT status FROM flow_runs WHERE flow = ? AND subject_id = ? AND method = ?
-         ORDER BY id DESC LIMIT 1`,
-      )
-      .bind(SITE_REFUSAL_FLOW, host, a.reader)
-      .first<{ status: string }>();
-    if (last?.status !== "refused") return;
-  }
-  await recordFlowRun(db, {
-    flow: SITE_REFUSAL_FLOW,
-    subjectId: host,
-    status: a.refused ? "refused" : "answered",
-    method: a.reader,
-    ranAt: a.at,
-  });
+  if (host === null || host === SHARED_API_HOST) return;
+  const last = await db
+    .prepare(
+      `SELECT status, ran_at FROM flow_runs WHERE flow = ? AND subject_id = ? AND method = ?
+       ORDER BY id DESC LIMIT 1`,
+    )
+    .bind(SITE_REFUSAL_FLOW, host, a.reader)
+    .first<{ status: string; ran_at: string }>();
+  const stands = last?.status === "refused";
+  if (!a.refused && !stands) return;
+  if (a.refused && stands && Date.parse(a.at) - Date.parse(last.ran_at) < SAME_REFUSAL_MS) return;
+  await db
+    .prepare(
+      "INSERT INTO flow_runs (flow, subject_id, status, method, ran_at) VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind(SITE_REFUSAL_FLOW, host, a.refused ? "refused" : "answered", a.reader, a.at)
+    .run();
 }
+
+/**
+ * SQL: every website on record that refused us when last asked. One kept after a refusal keeps the
+ * date of the check that confirmed it; when it refused is REFUSAL_RETRY_DAYS before its retry_after.
+ */
+const REFUSED_WEBSITES_SQL = `SELECT c.url AS url, c.final_url AS landed,
+    (c.reasons LIKE '%"via:%' AND c.reasons NOT LIKE '%"via:worker"%'
+      AND c.reasons NOT LIKE '%"${REFUSED_WORKER}"%') AS outside,
+    COALESCE(CASE WHEN c.reasons LIKE '%"retry_after:%'
+      THEN strftime('%Y-%m-%dT%H:%M:%fZ', substr(c.reasons, instr(c.reasons, 'retry_after:') + 12, 24),
+                    '-${REFUSAL_RETRY_DAYS} days') END, c.verified_at) AS at
+  FROM website_candidates c
+  WHERE (${refusedReasonsSql("c.reasons")} OR c.reasons LIKE '%"${REFUSED_WORKER}"%')
+    AND c.reasons NOT LIKE '%"${NOT_ASKED}"%'`;
 
 /** SQL: the host of an address, as siteHostOf gives it. */
 const hostSql = (url: string): string => {
@@ -212,8 +229,9 @@ const hostSql = (url: string): string => {
 };
 
 /**
- * Once, for the page checks made before noteSiteAnswer: the hosts away from governments' own sites
- * whose last answer to a reader was a refusal. Reads the whole page-check log (about 2 seconds).
+ * Once, for what was read before noteSiteAnswer: the hosts whose last answer to a reader was a
+ * refusal, from the page checks away from governments' own sites, the crawls and the websites on
+ * record. Reads the whole page-check log (about 2 seconds).
  * Hosts already noted are left out; nothing is written unless `apply`.
  */
 export async function backfillSiteRefusals(
@@ -234,7 +252,19 @@ export async function backfillSiteRefusals(
               OR json_extract(f.detail, '$.reason') IN ('blocked', 'vendor_page_blocked'))
          AND ${hostSql("l.url")} NOT IN
            (SELECT subject_id FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}')
-       GROUP BY 1, 2, 3`,
+       GROUP BY 1, 2, 3
+       UNION ALL
+       SELECT ${hostSql("c.url")}, 1, e.site_access = 'blocked_waf', MIN(e.crawled_at), MAX(e.crawled_at)
+       FROM essential_crawls e JOIN website_candidates c ON c.id = e.website_candidate_id
+       WHERE e.site_access IN ('ok', 'blocked_waf')
+         AND ${hostSql("c.url")} NOT IN
+           (SELECT subject_id FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}')
+       GROUP BY 1, 3
+       UNION ALL
+       SELECT ${hostSql("k.url")}, k.outside, 1, MIN(k.at), MAX(k.at) FROM (${REFUSED_WEBSITES_SQL}) k
+       WHERE ${hostSql("k.url")} NOT IN
+           (SELECT subject_id FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}')
+       GROUP BY 1, 2`,
     )
     .all<{ host: string; outside: number; refused: number; since: string; at: string }>();
   const answers = new SiteAnswers();
@@ -275,14 +305,14 @@ export const MAX_REFUSING_GOVERNMENTS = 1_000;
 /**
  * What the sites of these governments last answered. `everywhere` adds the refusals on record for
  * any government's website, for a host several share (a county's site with its towns' pages): one
- * scan of the candidates, so not for the cron.
+ * scan of the candidates, so not for the cron. `into`: more governments for answers already loaded.
  */
 export async function loadSiteAnswers(
   db: D1Database,
   governmentIds: readonly string[],
-  opts: { everywhere?: boolean } = {},
+  opts: { everywhere?: boolean; into?: SiteAnswers } = {},
 ): Promise<SiteAnswers> {
-  const answers = new SiteAnswers();
+  const answers = opts.into ?? new SiteAnswers();
   const ids = [...new Set(governmentIds)];
   const statements: D1PreparedStatement[] = [];
   for (let i = 0; i < ids.length; i += LOAD_CHUNK) {
@@ -361,33 +391,22 @@ export async function loadSiteAnswers(
         .bind(chunk),
     );
   }
-  statements.push(
-    db
-      .prepare(
-        `SELECT subject_id AS url, NULL AS landed, method = 'outside' AS outside,
+  if (!opts.into)
+    statements.push(
+      db
+        .prepare(
+          `SELECT subject_id AS url, NULL AS landed, method = 'outside' AS outside,
                 status = 'refused' AS refused, MIN(ran_at) AS since, MAX(ran_at) AS at
          FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}' GROUP BY 1, 3, 4`,
-      )
-      .bind(),
-  );
+        )
+        .bind(),
+    );
   if (opts.everywhere)
     statements.push(
       db
         .prepare(
-          `SELECT c.url AS url, c.final_url AS landed,
-                (c.reasons LIKE '%"via:%' AND c.reasons NOT LIKE '%"via:worker"%') AS outside,
-                1 AS refused, c.verified_at AS since, c.verified_at AS at
-         FROM website_candidates c
-         WHERE c.verified_at IS NOT NULL AND ${refusedReasonsSql("c.reasons")}
-           AND c.reasons NOT LIKE '%"${NOT_ASKED}"%'
-         UNION ALL
-         -- A website kept after it refused the Worker: retry_after is REFUSAL_RETRY_DAYS later.
-         SELECT k.url, NULL, 0, 1, k.at, k.at FROM (
-           SELECT c.url, strftime('%Y-%m-%dT%H:%M:%fZ',
-                    substr(c.reasons, instr(c.reasons, 'retry_after:') + 12, 24),
-                    '-${REFUSAL_RETRY_DAYS} days') AS at
-           FROM website_candidates c WHERE c.reasons LIKE '%"${REFUSED_WORKER}"%') k
-         WHERE k.at IS NOT NULL`,
+          `SELECT url, landed, outside, 1 AS refused, at AS since, at FROM (${REFUSED_WEBSITES_SQL})
+           WHERE at IS NOT NULL`,
         )
         .bind(),
     );
@@ -396,16 +415,32 @@ export async function loadSiteAnswers(
   return answers;
 }
 
-/** The rows a session may ask for: those whose site has not refused us (`urls` of each row). */
-export async function withoutRefusing<T>(
+/**
+ * Rows a queue looks at per query. Not the caller's `limit`: sites that refused us never leave some
+ * queues, and stepping over them one by one runs into D1's queries per request.
+ */
+export const QUEUE_PAGE = 200;
+
+/** Keeps the rows a session may ask for, page after page: those whose site has not refused us. */
+export function refusalFilter(
   db: D1Database,
+  now: Date = new Date(),
+): <T>(
   rows: readonly T[],
   governmentOf: (row: T) => string,
   urls: (row: T) => readonly (string | null)[],
-  now: Date = new Date(),
-): Promise<T[]> {
-  const answers = await loadSiteAnswers(db, rows.map(governmentOf), { everywhere: true });
-  return rows.filter((r) =>
-    urls(r).every((u) => u === null || answers.refusal(u, "outside", now) === null),
-  );
+) => Promise<T[]> {
+  let into: SiteAnswers | undefined;
+  return async (rows, governmentOf, urls) => {
+    // What is known everywhere is read with the first page only.
+    const answers = await loadSiteAnswers(
+      db,
+      rows.map(governmentOf),
+      into ? { into } : { everywhere: true },
+    );
+    into = answers;
+    return rows.filter((r) =>
+      urls(r).every((u) => u === null || answers.refusal(u, "outside", now) === null),
+    );
+  };
 }
