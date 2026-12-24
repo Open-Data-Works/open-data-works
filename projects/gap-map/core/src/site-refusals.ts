@@ -58,7 +58,8 @@ const outsideSql = (f: string): string =>
 export function siteHostOf(url: string): string | null {
   try {
     const u = new URL(/^https?:\/\//i.test(url) ? url : `http://${url.trim()}`);
-    return u.hostname.toLowerCase().replace(/^www\./, "") || null;
+    // "x.gov." is x.gov, with the dot a name may end in.
+    return u.hostname.toLowerCase().replace(/^www\.|\.+$/g, "") || null;
   } catch {
     return null;
   }

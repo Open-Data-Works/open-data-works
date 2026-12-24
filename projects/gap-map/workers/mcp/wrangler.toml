@@ -8,6 +8,13 @@ compatibility_flags = ["nodejs_compat"]
 binding = "API_SVC"
 service = "gap-map-api"
 
+# Which sites refused us: an entrypoint of the api without a public address (api src/site-refusals.ts).
+# deploy.yml deploys the api first, so it exists when this worker binds to it.
+[[services]]
+binding = "SITE_REFUSALS"
+service = "gap-map-api"
+entrypoint = "SiteRefusals"
+
 # OAuth state store — managed by @cloudflare/workers-oauth-provider
 # ID substituted by CI from vars.MCP_OAUTH_KV_ID
 [[kv_namespaces]]

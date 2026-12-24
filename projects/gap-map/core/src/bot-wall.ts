@@ -51,6 +51,21 @@ export function wallMarker(p: Pick<FetchedPage, "status" | "body">): string | nu
   return challenge(p.body) ?? SMALL_CHALLENGE_RE.exec(withoutRecaptchaLoader(p.body))?.[0] ?? null;
 }
 
+/**
+ * Whether an answer of any kind is a refusal that may close its site to all our readers: narrower than
+ * isWall, which is for pages. The word "captcha" in a robots.txt, a JSON answer or a small "not found"
+ * page with a form is no refusal.
+ */
+export function isSiteRefusal(p: {
+  status: number;
+  contentType: string | null;
+  body: string;
+}): boolean {
+  if ([401, 403, 429, 451].includes(p.status)) return true;
+  const isPage = p.contentType ? /html/i.test(p.contentType) : /^\s*</.test(p.body);
+  return isPage && p.status !== 404 && p.status !== 410 && isWall(p);
+}
+
 /** A bot wall or challenge page (never worked around). */
 export function isWall(p: Pick<FetchedPage, "status" | "body">): boolean {
   return wallMarker(p) !== null;
