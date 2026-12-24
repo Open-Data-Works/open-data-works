@@ -59,6 +59,8 @@ describe("bundledFiles", () => {
       "grants",
       "turnout",
       "libraries",
+      "hud",
+      "electric",
     ]);
     vi.resetModules();
     const other = new TextEncoder().encode(FILE.replace("npdes", "npdez")).buffer as ArrayBuffer;
@@ -67,6 +69,8 @@ describe("bundledFiles", () => {
       "grants",
       "turnout",
       "libraries",
+      "hud",
+      "electric",
     ]);
   });
 
@@ -86,6 +90,8 @@ describe("bundledFiles", () => {
       "grants",
       "turnout",
       "libraries",
+      "hud",
+      "electric",
     ]);
   });
 

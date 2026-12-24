@@ -25,6 +25,22 @@ export const RESHAPE_GATE = {
   minRight: 0.95,
 } as const;
 
+/**
+ * Why a stored row is no item of its answer any more. None looks at what the title says of a person.
+ */
+export const DROP_REASONS = {
+  heading: "a heading: it has rows under it, or is a section",
+  file_label: "a file's label, filed as a row",
+  placeholder: "a pointer to the agenda file, a template's heading or a blank row",
+  note: "a note or a file under an item, with no number of its own",
+  no_number: "a row with neither an outline nor a file number",
+  no_name: "a row with no name",
+  deleted: "deleted by the clerk in the platform",
+  folded_line: "a lettered line no longer read apart from its row",
+  not_in_answer: "not in the stored answer, or not listed by this platform's parser",
+} as const;
+export type DropReason = keyof typeof DROP_REASONS;
+
 /** One row a reshape changes: its section before and after. */
 export interface SectionChange {
   kind: SectionChangeKind;
@@ -35,6 +51,9 @@ export interface SectionChange {
   tenant: string;
   before: string | null;
   after: string | null;
+  /** Dropped rows: why the parse does not list the row (DROP_REASONS), and its title. */
+  reason?: DropReason;
+  title?: string;
 }
 
 /** Rows a reshape changes in one tenant, by kind. */
@@ -82,6 +101,17 @@ export function reshapeIds(v: unknown): number[] | null {
 /** One change, whole: the row, the kind and both sections. */
 function changeKey(x: SectionChange): string {
   return JSON.stringify([x.kind, x.meetingId, x.vendorItemId, x.before, x.after]);
+}
+
+/** Dropped rows counted by reason. */
+export function dropReasonsOf(rows: readonly SectionChange[]): Partial<Record<DropReason, number>> {
+  const out: Partial<Record<DropReason, number>> = {};
+  for (const r of rows)
+    if (r.kind === "dropped") {
+      const k = r.reason ?? "not_in_answer";
+      out[k] = (out[k] ?? 0) + 1;
+    }
+  return out;
 }
 
 /** Counts changes per tenant, most losses first. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_REFUSING_GOVERNMENTS } from "@gap-map/core";
+import { MAX_NOTED_HOSTS, MAX_REFUSING_GOVERNMENTS } from "@gap-map/core";
 import { app, type Env } from "../index.js";
 import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
 
@@ -19,7 +19,7 @@ function env() {
       const stmt = {
         bind: () => stmt,
         first: () => Promise.resolve(null),
-        run: () => Promise.resolve({}),
+        run: () => Promise.resolve({ meta: { changes: 1 } }),
         all: () =>
           Promise.resolve({ results: sql.includes("at AS since, at FROM") ? [REFUSED] : [] }),
       };
@@ -82,8 +82,48 @@ describe("POST /admin/websites/refusal-marks", () => {
   it("is a dry run unless told to apply", async () => {
     const e = env();
     const res = await post("/admin/websites/refusal-marks", {}, e.env);
-    expect(await res.json()).toEqual({ applied: false, count: 0, rows: [], hosts: [] });
+    expect(await res.json()).toEqual({ applied: false, count: 0, rows: [] });
     expect(e.writes).toEqual([]);
     expect((await post("/admin/websites/refusal-marks", { apply: "yes" }, e.env)).status).toBe(400);
+  });
+});
+
+describe("noting old refusals in steps", () => {
+  const PATH = "/admin/sites/note-refusing";
+  const note = { reader: "worker", status: "refused", at: "2026-12-01T00:00:00.000Z" };
+  const row = { host: "codes.example", notes: [note] };
+
+  it("lists without writing, and writes a step", async () => {
+    const e = env();
+    const list = (key: string) =>
+      app.request(
+        "/admin/sites/unnoted-refusing",
+        { headers: { Authorization: `Bearer ${key}` } },
+        e.env,
+      );
+    expect((await list("no")).status).toBe(401);
+    expect(await (await list(TEST_ADMIN_KEY)).json()).toEqual({ count: 0, hosts: [] });
+    expect(e.writes).toEqual([]);
+    expect((await post(PATH, { hosts: [row] }, e.env, "no")).status).toBe(401);
+    expect(await (await post(PATH, { hosts: [row] }, e.env)).json()).toEqual({
+      ...{ hosts: 1, written: 1 },
+    });
+    expect(e.writes).toHaveLength(1);
+  });
+
+  it("refuses anything but that route's rows", async () => {
+    const e = env();
+    for (const hosts of [
+      undefined,
+      [null],
+      [{ host: "", notes: [note] }],
+      [{ host: "a.example" }],
+      [{ ...row, notes: [{ ...note, reader: "cron" }] }],
+      [{ ...row, notes: [{ ...note, status: "x" }] }],
+      [{ ...row, notes: [{ ...note, at: "yesterday" }] }],
+      Array(MAX_NOTED_HOSTS + 1).fill(row),
+    ])
+      expect((await post(PATH, { hosts }, e.env)).status).toBe(400);
+    expect(e.writes).toEqual([]);
   });
 });

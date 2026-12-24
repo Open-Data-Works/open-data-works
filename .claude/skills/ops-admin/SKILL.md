@@ -230,6 +230,8 @@ any network; the one it refused asks again after 30 days. `core/src/site-refusal
 and every queue applies it, so never fetch such a site by hand either. Published websites stay, with
 their dates and the "blocks automated visits" wording. `POST /admin/websites/refusal-marks {apply}`
 marks current websites that were read from outside after the Worker had been refused.
+`node projects/gap-map/scripts/note-refusing-hosts.mjs [--apply]` notes the hosts that refused before
+refusals were kept by host: one read of the check log, then small writes with a pause; safe to repeat.
 
 **Outside Cloudflare.** Some sites time out on Cloudflare's network only. From an
 agent session, `node projects/gap-map/scripts/verify-external.mjs` walks

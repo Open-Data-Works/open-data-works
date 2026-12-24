@@ -6,6 +6,8 @@
 import type { WastewaterBundle } from "./epa-wastewater.js";
 import type { GrantBundle } from "./federal-grants.js";
 import type { BridgeBundle } from "./nbi.js";
+import type { ElectricBundle } from "./city-electric.js";
+import type { HudBundle } from "./hud-allocations.js";
 import type { LibraryBundle } from "./libraries.js";
 import type { TurnoutBundle } from "./voter-turnout.js";
 import { STATE_NAMES } from "./website-assess.js";
@@ -19,6 +21,9 @@ export interface BundledFiles {
   grants?: GrantBundle;
   turnout?: TurnoutBundle;
   libraries?: LibraryBundle;
+  electric?: ElectricBundle;
+  /** A line on the Federal grants card, not a card of its own. */
+  hud?: HudBundle;
   /** Read from R2 (stored-files.ts): absent until its file is stored, and then nothing is shown. */
   wastewater?: WastewaterBundle;
 }
@@ -150,6 +155,7 @@ export const SECTION_IDS = [
   "opioid_payments",
   "voter_turnout",
   "public_libraries",
+  "electric_utility",
 ] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
@@ -199,6 +205,7 @@ export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
   opioid_payments: "read",
   voter_turnout: "read",
   public_libraries: "read",
+  electric_utility: "read",
 };
 
 /** What a section is not, where a reader could take it for something else (Section.not_from). */
@@ -210,13 +217,14 @@ export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   employment: "From the Census survey of public employment, not the government's payroll records.",
   building_permits: "From the Census permits survey, not the government's own permit office.",
   bridges: "From the federal bridge inventory, not the government's own inspection reports.",
-  federal_grants: "From the federal spending database, not the government's own books.",
+  federal_grants: "From federal records of grants, not the government's own books.",
   drinking_water: "From the EPA's records, not the water system's own reports.",
   sewage_plants: "From the EPA's permit records, not the government's own reports.",
   opioid_payments:
     "From the settlement administrators' payment tables, not the government's books.",
   voter_turnout: "From a federal survey of election offices, not the official election results.",
   public_libraries: "From a federal survey of public libraries, not the library's own reports.",
+  electric_utility: "From a federal survey of electric utilities, not the utility's own reports.",
 };
 
 interface Rows<T> {

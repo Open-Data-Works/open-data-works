@@ -203,7 +203,7 @@ meetings.post("/responses", async (c) => {
 
 // GET /admin/meetings/client-refusals — who may not be asked now on the platform with one host for all
 // its clients (core client-refusals.ts): {closed: [{platform, until}], clients: [{platform, client,
-// until}]}. Read-only; every loader asks before its first request.
+// until}], again: [{platform, client}]: open again, refused last time}. Read-only; every loader asks before its first request.
 meetings.get("/client-refusals", async (c) =>
   c.json(await loadClientRefusals(c.env.GAPMAP_DB, new Date())),
 );

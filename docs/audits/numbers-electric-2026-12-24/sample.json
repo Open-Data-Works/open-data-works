@@ -1,0 +1,972 @@
+[
+  {
+    "n": 1,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "204559",
+    "value": "Utility",
+    "shown": "City of Owensboro - (KY)",
+    "read": "City of Owensboro - (KY)",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "184095",
+    "value": "Customers",
+    "shown": "4,195",
+    "read": "4195",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "136587",
+    "value": "Utility",
+    "shown": "Village of Prairie Du Sac - (WI)",
+    "read": "Village of Prairie Du Sac - (WI)",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "205464",
+    "value": "Customers",
+    "shown": "24,339",
+    "read": "24339",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "207712",
+    "value": "Utility",
+    "shown": "Newnan Wtr, Sewer & Light Comm",
+    "read": "Newnan Wtr, Sewer & Light Comm",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "177258",
+    "value": "Customers",
+    "shown": "1,278",
+    "read": "1278",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "124257",
+    "value": "Utility",
+    "shown": "City of Leesburg - (FL)",
+    "read": "City of Leesburg - (FL)",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "122861",
+    "value": "Customers",
+    "shown": "40,997",
+    "read": "40997",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "194670",
+    "value": "Utility",
+    "shown": "Crawfordsville Elec, Lgt & Pwr",
+    "read": "Crawfordsville Elec, Lgt & Pwr",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "166690",
+    "value": "Customers",
+    "shown": "98,331",
+    "read": "98331",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "204218",
+    "value": "Utility",
+    "shown": "City of Calhoun - (GA)",
+    "read": "City of Calhoun - (GA)",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "193176",
+    "value": "Customers",
+    "shown": "34,150",
+    "read": "34150",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "209932",
+    "value": "Utility",
+    "shown": "City of Gillette - (WY)",
+    "read": "City of Gillette - (WY)",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "electric",
+    "stratum": "city",
+    "government_id": "209512",
+    "value": "Customers",
+    "shown": "19,560",
+    "read": "19560",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "208720",
+    "value": "Utility",
+    "shown": "City of Syracuse - (NE)",
+    "read": "City of Syracuse - (NE)",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "164676",
+    "value": "Customers",
+    "shown": "878",
+    "read": "878",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "169588",
+    "value": "Utility",
+    "shown": "City of Chappell - (NE)",
+    "read": "City of Chappell - (NE)",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "208072",
+    "value": "Customers",
+    "shown": "1,579",
+    "read": "1579",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "115076",
+    "value": "Utility",
+    "shown": "City of Argyle - (WI)",
+    "read": "City of Argyle - (WI)",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "190671",
+    "value": "Customers",
+    "shown": "1,954",
+    "read": "1954",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "208598",
+    "value": "Utility",
+    "shown": "City of Centralia - (MO)",
+    "read": "City of Centralia - (MO)",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "126034",
+    "value": "Customers",
+    "shown": "874",
+    "read": "874",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "111411",
+    "value": "Utility",
+    "shown": "City of New Cordell - (OK)",
+    "read": "City of New Cordell - (OK)",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "127814",
+    "value": "Customers",
+    "shown": "1,600",
+    "read": "1600",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "173448",
+    "value": "Utility",
+    "shown": "City of Wetumka - (OK)",
+    "read": "City of Wetumka - (OK)",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "104732",
+    "value": "Customers",
+    "shown": "1,200",
+    "read": "1200",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "194587",
+    "value": "Utility",
+    "shown": "Chillicothe Municipal Utils (MO)",
+    "read": "Chillicothe Municipal Utils (MO)",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "133044",
+    "value": "Customers",
+    "shown": "8,791",
+    "read": "8791",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "161876",
+    "value": "Utility",
+    "shown": "City of Fairburn - (GA)",
+    "read": "City of Fairburn - (GA)",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "136960",
+    "value": "Customers",
+    "shown": "300",
+    "read": "300",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "113665",
+    "value": "Utility",
+    "shown": "City of Liberty - (TX)",
+    "read": "City of Liberty - (TX)",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "electric",
+    "stratum": "small city",
+    "government_id": "186415",
+    "value": "Customers",
+    "shown": "1,858",
+    "read": "1858",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "183963",
+    "value": "Utility",
+    "shown": "Town of Wolfeboro - (NH)",
+    "read": "Town of Wolfeboro - (NH)",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "166507",
+    "value": "Customers",
+    "shown": "468",
+    "read": "468",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "175662",
+    "value": "Utility",
+    "shown": "Carroll County - (TN)",
+    "read": "Carroll County - (TN)",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "128121",
+    "value": "Customers",
+    "shown": "7,295",
+    "read": "7295",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "140798",
+    "value": "Utility",
+    "shown": "Florence Utility Comm",
+    "read": "Florence Utility Comm",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "106102",
+    "value": "Customers",
+    "shown": "13,594",
+    "read": "13594",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "166549",
+    "value": "Utility",
+    "shown": "Hull Municipal Light Plant - (MA)",
+    "read": "Hull Municipal Light Plant - (MA)",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "166487",
+    "value": "Customers",
+    "shown": "3,536",
+    "read": "3536",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "166242",
+    "value": "Utility",
+    "shown": "Matinicus Plantation Elec Co",
+    "read": "Matinicus Plantation Elec Co",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "183916",
+    "value": "Customers",
+    "shown": "15,812",
+    "read": "15812",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "166575",
+    "value": "Utility",
+    "shown": "Town of Templeton - (MA)",
+    "read": "Town of Templeton - (MA)",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "208268",
+    "value": "Customers",
+    "shown": "7,618",
+    "read": "7618",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "190447",
+    "value": "Utility",
+    "shown": "City of Hingham - (MA)",
+    "read": "City of Hingham - (MA)",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "170041",
+    "value": "Customers",
+    "shown": "4,064",
+    "read": "4064",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "166520",
+    "value": "Utility",
+    "shown": "Town of Belmont - (MA)",
+    "read": "Town of Belmont - (MA)",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "electric",
+    "stratum": "county or town",
+    "government_id": "193474",
+    "value": "Customers",
+    "shown": "8,314",
+    "read": "8314",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "184095",
+    "value": "Utility",
+    "shown": "New London Electric&Water Util",
+    "read": "New London Electric&Water Util",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "207712",
+    "value": "Customers",
+    "shown": "11,119",
+    "read": "11119",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "193263",
+    "value": "Utility",
+    "shown": "Darlington Light & Power Co",
+    "read": "Darlington Light & Power Co",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "208502",
+    "value": "Customers",
+    "shown": "3,777",
+    "read": "3777",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "211246",
+    "value": "Customers",
+    "shown": "17,780",
+    "read": "17780",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "125998",
+    "value": "Utility",
+    "shown": "Flora Utilities",
+    "read": "Flora Utilities",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "100035",
+    "value": "Customers",
+    "shown": "19,570",
+    "read": "19570",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "122526",
+    "value": "Utility",
+    "shown": "Cullman Power Board",
+    "read": "Cullman Power Board",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "109117",
+    "value": "Customers",
+    "shown": "3,222",
+    "read": "3222",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "114283",
+    "value": "Utility",
+    "shown": "Beaver City Corporation",
+    "read": "Beaver City Corporation",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "105415",
+    "value": "Customers",
+    "shown": "4,241",
+    "read": "4241",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "114302",
+    "value": "Utility",
+    "shown": "Parowan City Corporation",
+    "read": "Parowan City Corporation",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "167547",
+    "value": "Customers",
+    "shown": "5,880",
+    "read": "5880",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "205078",
+    "value": "Utility",
+    "shown": "Greenville Utilities Comm",
+    "read": "Greenville Utilities Comm",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "electric",
+    "stratum": "another name",
+    "government_id": "175662",
+    "value": "Customers",
+    "shown": "15,612",
+    "read": "15612",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "electric",
+    "stratum": "read one by one",
+    "government_id": "122861",
+    "value": "Utility",
+    "shown": "City Water and Light Plant - (AR)",
+    "read": "City Water and Light Plant - (AR)",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "electric",
+    "stratum": "read one by one",
+    "government_id": "166076",
+    "value": "Customers",
+    "shown": "73,039",
+    "read": "73039",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "electric",
+    "stratum": "read one by one",
+    "government_id": "123098",
+    "value": "Utility",
+    "shown": "Pittsburg Power Company",
+    "read": "Pittsburg Power Company",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "electric",
+    "stratum": "read one by one",
+    "government_id": "166242",
+    "value": "Customers",
+    "shown": "132",
+    "read": "132",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "electric",
+    "stratum": "read one by one",
+    "government_id": "133009",
+    "value": "Utility",
+    "shown": "City of Pryor - (OK)",
+    "read": "City of Pryor - (OK)",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "electric",
+    "stratum": "read one by one",
+    "government_id": "101942",
+    "value": "Customers",
+    "shown": "540,950",
+    "read": "540950",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "204559",
+    "value": "Average home bill, per month",
+    "shown": "$107.23",
+    "read": "107.23",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "184095",
+    "value": "Homes among them",
+    "shown": "3,539",
+    "read": "3539",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "136587",
+    "value": "Average home bill, per month",
+    "shown": "$79.13",
+    "read": "79.13",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "205464",
+    "value": "Homes among them",
+    "shown": "20,283",
+    "read": "20283",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "207712",
+    "value": "Average home bill, per month",
+    "shown": "$119.29",
+    "read": "119.29",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "177258",
+    "value": "Homes among them",
+    "shown": "1,056",
+    "read": "1056",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "124257",
+    "value": "Average home bill, per month",
+    "shown": "$131.88",
+    "read": "131.88",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "122861",
+    "value": "Homes among them",
+    "shown": "35,335",
+    "read": "35335",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "194670",
+    "value": "Average home bill, per month",
+    "shown": "$109.12",
+    "read": "109.12",
+    "verdict": "correct"
+  },
+  {
+    "n": 79,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "166690",
+    "value": "Homes among them",
+    "shown": "87,026",
+    "read": "87026",
+    "verdict": "correct"
+  },
+  {
+    "n": 80,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "204218",
+    "value": "Average home bill, per month",
+    "shown": "$121.38",
+    "read": "121.38",
+    "verdict": "correct"
+  },
+  {
+    "n": 81,
+    "dataset": "electric",
+    "stratum": "homes",
+    "government_id": "193176",
+    "value": "Homes among them",
+    "shown": "29,403",
+    "read": "29403",
+    "verdict": "correct"
+  },
+  {
+    "n": 82,
+    "dataset": "electric",
+    "stratum": "price",
+    "government_id": "204559",
+    "value": "Average price for all customers, cents per kilowatt-hour",
+    "shown": "11.03",
+    "read": "11.03",
+    "verdict": "correct"
+  },
+  {
+    "n": 83,
+    "dataset": "electric",
+    "stratum": "price",
+    "government_id": "208720",
+    "value": "Paid for power by all customers",
+    "shown": "$2,052,000",
+    "read": "2052000",
+    "verdict": "correct"
+  },
+  {
+    "n": 84,
+    "dataset": "electric",
+    "stratum": "price",
+    "government_id": "164676",
+    "value": "Average price for all customers, cents per kilowatt-hour",
+    "shown": "10.95",
+    "read": "10.95",
+    "verdict": "correct"
+  },
+  {
+    "n": 85,
+    "dataset": "electric",
+    "stratum": "price",
+    "government_id": "184095",
+    "value": "Paid for power by all customers",
+    "shown": "$17,880,000",
+    "read": "17880000",
+    "verdict": "correct"
+  },
+  {
+    "n": 86,
+    "dataset": "electric",
+    "stratum": "price",
+    "government_id": "169588",
+    "value": "Average price for all customers, cents per kilowatt-hour",
+    "shown": "9.84",
+    "read": "9.84",
+    "verdict": "correct"
+  },
+  {
+    "n": 87,
+    "dataset": "electric",
+    "stratum": "price",
+    "government_id": "208072",
+    "value": "Paid for power by all customers",
+    "shown": "$2,765,000",
+    "read": "2765000",
+    "verdict": "correct"
+  },
+  {
+    "n": 88,
+    "dataset": "electric",
+    "stratum": "price",
+    "government_id": "115076",
+    "value": "Average price for all customers, cents per kilowatt-hour",
+    "shown": "11.09",
+    "read": "11.09",
+    "verdict": "correct"
+  },
+  {
+    "n": 89,
+    "dataset": "electric",
+    "stratum": "price",
+    "government_id": "190671",
+    "value": "Paid for power by all customers",
+    "shown": "$5,493,000",
+    "read": "5493000",
+    "verdict": "correct"
+  },
+  {
+    "n": 90,
+    "dataset": "electric",
+    "stratum": "time without power",
+    "government_id": "204559",
+    "value": "Minutes without power, average customer",
+    "shown": "87",
+    "read": "87",
+    "verdict": "correct"
+  },
+  {
+    "n": 91,
+    "dataset": "electric",
+    "stratum": "time without power",
+    "government_id": "205464",
+    "value": "Minutes without power, average customer",
+    "shown": "85",
+    "read": "85",
+    "verdict": "correct"
+  },
+  {
+    "n": 92,
+    "dataset": "electric",
+    "stratum": "time without power",
+    "government_id": "207712",
+    "value": "Minutes without power, average customer",
+    "shown": "57",
+    "read": "57",
+    "verdict": "correct"
+  },
+  {
+    "n": 93,
+    "dataset": "electric",
+    "stratum": "time without power",
+    "government_id": "194670",
+    "value": "Minutes without power, average customer",
+    "shown": "18",
+    "read": "18",
+    "verdict": "correct"
+  },
+  {
+    "n": 94,
+    "dataset": "electric",
+    "stratum": "time without power",
+    "government_id": "166690",
+    "value": "Minutes without power, average customer",
+    "shown": "422",
+    "read": "92",
+    "verdict": "wrong"
+  },
+  {
+    "n": 95,
+    "dataset": "electric",
+    "stratum": "time without power",
+    "government_id": "204218",
+    "value": "Minutes without power, average customer",
+    "shown": "117",
+    "read": "117",
+    "verdict": "correct"
+  },
+  {
+    "n": 96,
+    "dataset": "electric",
+    "stratum": "time without power",
+    "government_id": "193176",
+    "value": "Minutes without power, average customer",
+    "shown": "51",
+    "read": "51",
+    "verdict": "correct"
+  },
+  {
+    "n": 97,
+    "dataset": "electric",
+    "stratum": "time without power",
+    "government_id": "209512",
+    "value": "Minutes without power, average customer",
+    "shown": "229",
+    "read": "229",
+    "verdict": "correct"
+  }
+]

@@ -13,6 +13,8 @@ import { NBI_MERGED_GOVERNMENTS } from "./nbi.js";
 import { readNumbers, type NumberCard, type NumberDataset, type NumberPlace } from "./numbers.js";
 import type { BundledFiles, Cell, Row } from "./profile-section.js";
 import { displayName } from "./public-site.js";
+import { ELECTRIC_KEYS, electricFacts } from "./city-electric.js";
+import { hudFacts } from "./hud-allocations.js";
 import { libraryFacts, plainName } from "./libraries.js";
 import { TURNOUT_CITY_BOARDS } from "./voter-turnout.js";
 
@@ -104,6 +106,28 @@ const GRANT_ASKS = [
   num("Grants with a change in the year", "How many different grants had an action in the year"),
 ];
 
+/** HUD's own file, not USAspending's: drawn apart with `--only HUD` (scripts/numbers-check.mjs). */
+const HUD_TOTAL = num(
+  "HUD community grants set aside",
+  "HUD's community grants set aside for this government, all programs added up (dollars)",
+);
+const HUD_WHOSE: NumberAsk = {
+  value: "HUD HOME money is",
+  question:
+    "Is HUD's HOME amount for this government alone, or for a group of governments (a consortium) that it leads? Answer: own, or group",
+  kind: "text",
+  shown: (c) =>
+    c.cautions.some((x) => x.includes("for a group of governments")) ? "group" : "own",
+};
+const hudProgram = (column: string, label: string): NumberAsk => ({
+  value: `HUD ${column}`,
+  question: `HUD's ${column} amount for this government (dollars)`,
+  kind: "number",
+  shown: (c) =>
+    c.details.find((d) => d.label.startsWith("HUD ") && d.label.includes(`: ${label}`))?.value ??
+    undefined,
+});
+
 const firstPlant = (label: string, question: string): NumberAsk => ({
   value: label,
   question,
@@ -123,6 +147,16 @@ const LIBRARY_ASKS: NumberAsk[] = [
     shown: detail("Library"),
   },
   num("Visits", "Library visits in the year"),
+];
+const ELECTRIC_ASKS: NumberAsk[] = [
+  {
+    value: "Utility",
+    question:
+      "The electric utility this government owns: its name exactly as in the file. Answer missing if the file has none that is clearly its own",
+    kind: "text",
+    shown: detail("Utility"),
+  },
+  num("Customers", "All customers who buy power from it (all states and parts A and B added up)"),
 ];
 const SEWAGE_ASKS = [
   num("Sewage plants", "How many active sewage plant permits this government holds"),
@@ -315,13 +349,24 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
   },
   grants: {
     frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') dollars,
-        json_extract(j.value, '$[1]') awards, json_extract(j.value, '$[2]') departments
+        json_extract(j.value, '$[1]') awards, json_extract(j.value, '$[2]') departments,
+        json_extract(j.value, '$[3]') hud
       FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
-    frameInput: ({ grants }) => {
+    frameInput: ({ grants, hud }) => {
       const parts = new Set(grants?.in_parts);
       const rows = Object.entries(grants?.governments ?? {});
+      /** Its programs, "alone" without a grants total, "group" for shared HOME money. */
+      const listed = (id: string): string => {
+        const h = hudFacts(hud, id);
+        return h
+          ? ` ${h.programs.map((p) => p.id).join(" ")} ${h.consortium ? "group " : ""}${grants?.governments[id] ? "" : "alone "}`
+          : "";
+      };
       return JSON.stringify(
-        Object.fromEntries(rows.map(([id, t]) => [id, [t[0], t[1], parts.has(id) ? 1 : 0]])),
+        Object.fromEntries([
+          ...Object.keys(hud?.governments ?? {}).map((id) => [id, [null, null, 0, listed(id)]]),
+          ...rows.map(([id, t]) => [id, [t[0], t[1], parts.has(id) ? 1 : 0, listed(id)]]),
+        ]),
       );
     },
     context: [],
@@ -333,6 +378,38 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       { id: "with departments", when: "departments = 1", n: 10, asks: GRANT_ASKS },
       { id: "below zero", when: "dollars < 0", n: 12, asks: [GRANT_ASKS[0]!] },
       { id: "net zero", when: "dollars = 0", n: 6, asks: GRANT_ASKS },
+      { id: "HUD county", when: "hud <> '' AND gov_type = 'county'", n: 14, asks: [HUD_TOTAL] },
+      { id: "HUD city", when: "hud <> '' AND gov_type = 'municipal'", n: 18, asks: [HUD_TOTAL] },
+      { id: "HUD town", when: "hud <> '' AND gov_type = 'township'", n: 16, asks: [HUD_TOTAL] },
+      { id: "HUD and no total", when: "hud LIKE '% alone %'", n: 8, asks: [HUD_TOTAL] },
+      {
+        id: "HUD block grant",
+        when: "hud LIKE '% CDBG %'",
+        n: 8,
+        asks: [hudProgram("CDBG", "Community Development Block Grant")],
+      },
+      {
+        id: "HUD housing",
+        when: "hud LIKE '% HOME %'",
+        n: 8,
+        asks: [hudProgram("HOME", "HOME, for affordable housing")],
+      },
+      { id: "HUD group", when: "hud LIKE '% group %'", n: 14, asks: [HUD_WHOSE] },
+      {
+        id: "HUD no group",
+        when: "hud LIKE '% HOME %' AND hud NOT LIKE '% group %'",
+        n: 10,
+        asks: [HUD_WHOSE],
+      },
+      {
+        id: "HUD homelessness and AIDS",
+        when: "hud LIKE '% ESG %' AND hud LIKE '% HOPWA %'",
+        n: 8,
+        asks: [
+          hudProgram("ESG", "Emergency Solutions Grants"),
+          hudProgram("HOPWA", "Housing for people with AIDS"),
+        ],
+      },
     ],
     // The page shows whole dollars; the files hold cents.
     tolerance: 0.5,
@@ -342,6 +419,7 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "Leave out separate bodies, even when their recorded parent is this government: housing authorities and commissions, other authorities, districts, schools, colleges, hospitals, libraries, companies, charities, water and other utility boards, airport boards, planning commissions, volunteer fire companies, joint city-county bodies, Louisiana sheriffs, tribes and regional councils.",
       "A department counts when its name holds this government's name, or when its recorded parent is this government: police, aviation, transit, health, a county attorney, a county human services or health care agency.",
       "A town and a village or city can share a name in one county. Use the kind of government the name states.",
+      "HUD questions: use HUD's list of formula allocations (one row per grantee; CDBG, RHP, HOME, ESG, HOPWA and HTF are the programs). In New York and Michigan it writes Town or Twp for a town or township; a bare name is the city or village, unless only a town or township has that name. A merged city and county has one government. A city's own row and the row of a group it leads both count as its own. CNSRT is filled when the HOME amount is for a consortium the grantee leads. Answer missing when the list does not name this government.",
     ],
   },
   water: {
@@ -502,6 +580,100 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "A township and a city can share a name in one county. Say missing when you cannot tell whose library it is.",
       "A flag column (F_...) that starts with R or E means the library reported the number. Any other flag means the survey's authors filled it in: then answer missing.",
       "Copy the numbers as they are, also when they look odd.",
+    ],
+  },
+  electric: {
+    frame: `SELECT j.key government_id, g.gov_type, g.name, json_extract(j.value, '$[0]') own_name,
+        json_extract(j.value, '$[1]') short, json_extract(j.value, '$[2]') homes,
+        json_extract(j.value, '$[3]') minutes, json_extract(j.value, '$[4]') listed
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    // Only utilities that gave their customers: a missing number has nothing to compare.
+    frameInput: ({ electric }) => {
+      const listed = new Set(Object.values(ELECTRIC_KEYS));
+      return JSON.stringify(
+        Object.fromEntries(
+          Object.keys(electric?.governments ?? {}).flatMap((id) => {
+            const f = electricFacts(electric, id)!;
+            return f.customers === null
+              ? []
+              : [
+                  [
+                    id,
+                    [
+                      plainName(f.name),
+                      f.short_form ? 1 : 0,
+                      f.homes,
+                      f.minutes_out,
+                      listed.has(id) ? 1 : 0,
+                    ],
+                  ],
+                ];
+          }),
+        ),
+      );
+    },
+    context: [],
+    strata: [
+      { id: "city", when: "gov_type = 'municipal' AND short = 0", n: 14, asks: ELECTRIC_ASKS },
+      {
+        id: "small city",
+        when: "gov_type = 'municipal' AND short = 1",
+        n: 18,
+        asks: ELECTRIC_ASKS,
+      },
+      { id: "county or town", when: "gov_type <> 'municipal'", n: 16, asks: ELECTRIC_ASKS },
+      {
+        id: "another name",
+        when: "instr(own_name, ' OF ') = 0 AND listed = 0",
+        n: 18,
+        asks: ELECTRIC_ASKS,
+      },
+      { id: "read one by one", when: "listed = 1", n: 6, asks: ELECTRIC_ASKS },
+      {
+        id: "homes",
+        when: "homes >= 100",
+        n: 12,
+        asks: [
+          num(
+            "Average home bill, per month",
+            "Average bill of a residential customer per month: residential revenue / residential customers / 12, in dollars and cents",
+          ),
+          num("Homes among them", "Residential customers"),
+        ],
+      },
+      {
+        id: "price",
+        when: "1",
+        n: 8,
+        asks: [
+          num(
+            "Average price for all customers, cents per kilowatt-hour",
+            "Total revenue / total sales, in cents per kilowatt-hour, two decimals",
+          ),
+          num(
+            "Paid for power by all customers",
+            "Total revenue, in dollars (the file gives thousands)",
+          ),
+        ],
+      },
+      {
+        id: "time without power",
+        when: "minutes IS NOT NULL",
+        n: 8,
+        asks: [
+          num(
+            "Minutes without power, average customer",
+            "SAIDI for all events, major event days included, rounded to a whole minute (IEEE standard, else the other standard)",
+          ),
+        ],
+      },
+    ],
+    rules: [
+      "Use form EIA-861 for 2025. Sales_Ult_Cust_2025.xlsx has the larger utilities (count Parts A and B, not C or D, and add up a utility's states), Short_Form_2025.xlsx the small ones, Reliability_2025.xlsx the time without power, Service_Territory_2025.xlsx the counties each utility serves.",
+      "Find the utility that this government itself owns. Its Ownership is Municipal, and its name begins with the government's name or is well known to be its own. Check the state and the counties served against the government's county.",
+      "Power districts, ports, tribes, cooperatives, companies and utilities that several governments share are not this government's own.",
+      "A town and a village or city can share a name in one county. The form often writes City for a town or village: use the government that fits the name best, and say missing when you cannot tell.",
+      "A dot means the utility gave no answer.",
     ],
   },
   sewage: {

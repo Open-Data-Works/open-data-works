@@ -8,6 +8,7 @@
  * appears anywhere. A fresh code path reads only the columns named here.
  * @module
  */
+import { HUD_YEAR } from "./hud-allocations.js";
 import { websiteCheckText } from "./website-check.js";
 import { buildZip, type ZipEntry } from "./zip.js";
 import { STATE_NAMES } from "./website-assess.js";
@@ -900,6 +901,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "opioid_payments", word: "opioid payments" },
   { section: "voter_turnout", word: "voting" },
   { section: "public_libraries", word: "libraries" },
+  { section: "electric_utility", word: "electricity" },
 ];
 
 /**
@@ -1453,11 +1455,24 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       {
         name: "awarded_usd",
         description:
-          "Direct federal grants awarded in the federal fiscal year, net of cuts, dollars. Zero or less when cuts to older grants matched or passed the new awards. Money passed through the state is not included.",
+          "Direct federal grants awarded in the federal fiscal year, net of cuts, dollars. Zero or less when cuts to older grants matched or passed the new awards. Empty when we matched no grant, which does not mean there was none. Money passed through the state is not included.",
       },
       { name: "grants", description: "Grants with a new award or a change in the year." },
       { name: "largest_program", description: "The federal program that gave the most." },
       { name: "largest_program_usd", description: "What that program awarded, net, dollars." },
+      {
+        name: "hud_set_aside_usd",
+        description: `Community grants HUD set aside by formula for federal fiscal year ${HUD_YEAR}, dollars. Another year than awarded_usd: do not add them. Part can be for others too: see hud_group_home_usd, and money for housing people with AIDS usually covers the whole metro area. Empty when the government is not on HUD's list; it may still get such money through its state or county.`,
+      },
+      {
+        name: "hud_block_grant_usd",
+        description: "Of that, the Community Development Block Grant, dollars.",
+      },
+      {
+        name: "hud_group_home_usd",
+        description:
+          "Of hud_set_aside_usd, HOME housing money for a group of governments this one leads, dollars. Empty when it leads none.",
+      },
     ],
   },
   {
@@ -1562,7 +1577,8 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       { name: "bookmobiles", description: "Bookmobiles." },
       {
         name: "visits",
-        description: "Visits in the year. Empty when the library did not report it; never zero.",
+        description:
+          "Visits in the year. A missing number is empty, not 0; a 0 is what the file says.",
       },
       {
         name: "visits_estimated",
@@ -1597,6 +1613,46 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         description:
           "People in the library's legal service area, by the state library agency. It can differ from this government's population. Empty when several libraries are added up, because they can serve the same people.",
       },
+    ],
+  },
+  {
+    id: "electric_utility",
+    title: "Electric utility",
+    columns: [
+      { name: "utility", description: "The utility's name in the federal survey." },
+      { name: "year", description: "Calendar year." },
+      {
+        name: "customers",
+        description:
+          "Customers who buy power from it: homes, businesses and others, inside and outside the place. A missing number is empty, not 0; a 0 is what the file says.",
+      },
+      {
+        name: "home_customers",
+        description:
+          "Of those, homes. Empty for small utilities, which file a short form without it.",
+      },
+      {
+        name: "home_bill_usd_month",
+        description:
+          "Average electric bill of a home per month, dollars, worked out from the utility's yearly totals: what homes paid, divided by the number of homes and by 12.",
+      },
+      {
+        name: "home_cents_per_kwh",
+        description: "What homes paid per kilowatt-hour on average, cents, fixed charges included.",
+      },
+      {
+        name: "all_cents_per_kwh",
+        description:
+          "What all customers paid per kilowatt-hour on average, cents. Large businesses often pay less, so do not compare it with home_cents_per_kwh. Empty when some customers buy only the power and another company bills for delivery.",
+      },
+      { name: "power_sold_mwh", description: "Power sold in the year, megawatt-hours." },
+      { name: "power_sales_usd", description: "What customers paid for power, dollars." },
+      {
+        name: "minutes_without_power",
+        description:
+          "Minutes the average customer was without power in the year, major storms counted (SAIDI), as the utility reports it. Empty when not reported or when the report contradicts itself.",
+      },
+      { name: "short_form", description: "yes when it filed the short form for small utilities." },
     ],
   },
 ];

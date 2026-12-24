@@ -11,7 +11,17 @@
 // Item type and topic come from the platform's matter type plus keyword rules (`rules-v1`), never
 // an LLM call; `topic_tag_source` records which tagger set the topic so a better one can replace
 // it later, and it is not published.
-import type { PassedGate, SectionChange } from "./reshape-gate.js";
+import type { DropReason, PassedGate, SectionChange } from "./reshape-gate.js";
+import {
+  carryVerdict,
+  currentVerdict,
+  type CurrentVerdict,
+  judgedHash,
+  type JudgedItem,
+  verdictFate,
+  type VerdictFate,
+  verdictHolds,
+} from "./agenda-verdict-carry.js";
 import { AI_CONFIDENCE, isAiEvidence, isAiReaderVersion, type AiEvidence } from "./ai-reader.js";
 import { clientOpenSql } from "./client-refusals.js";
 import { consentMotionsFor } from "./consent-motions.js";
@@ -270,6 +280,8 @@ export interface ParsedAgenda {
    * otherwise never does.
    */
   notItems?: string[];
+  /** CivicClerk: why each row of the answer that is no item is none, by row id. */
+  unlisted?: ReadonlyMap<string, DropReason>;
 }
 
 export class AgendaParseError extends Error {}
@@ -2561,7 +2573,9 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
   const data = obj(parseJson(text));
   if (!Array.isArray(data.items)) throw new AgendaParseError("CivicClerk meeting must have items");
   const items: ParsedAgendaItem[] = [];
+  const headings = new Map<ParsedAgendaItem, Heading | null>();
   const notItems: string[] = [];
+  const unlisted = new Map<string, DropReason>();
   let dropped = 0;
   // Some boards build the whole agenda as numbered section rows with nothing under them (Parker
   // CO's advisory boards: "I. Call to Order", "IV. Committee Reports"): those rows are its items.
@@ -2622,12 +2636,13 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
     consentMotionsFor(ms, (m) => str(obj(m).motionName), section, numbers, decidedBelow);
   const walk = (
     list: unknown[],
-    section: string | null,
+    heading: Heading | null,
     outline: string | null,
     inherited: Inherited,
     underItem: boolean,
   ): void => {
     // The letters this list's rows already print ("b" of "b."): a row's run-on lines never take one.
+    const section = heading?.name ?? null;
     const siblingStems = new Set(
       list
         .map((raw) => str(obj(raw).agendaObjectItemOutlineNumber, 24))
@@ -2659,18 +2674,38 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
         kids.length === 0 &&
         (ownMotions.length > 0 || (typeof x.passFail === "number" && x.passFail !== 0));
       const id = typeof x.id === "number" ? String(x.id) : null;
-      if (x.isDeleted === true) {
+      const leaveOut = (reason: DropReason) => {
         dropped++;
+        if (id) unlisted.set(id, reason);
+      };
+      if (x.isDeleted === true) {
+        leaveOut("deleted");
+        // The rows under it go with it.
+        const under = (rows: unknown[]): void => {
+          for (const k of rows.map(obj)) {
+            if (typeof k.id === "number") unlisted.set(String(k.id), "deleted");
+            if (Array.isArray(k.childItems)) under(k.childItems);
+          }
+        };
+        under(kids);
         continue;
       }
       // Under an item (not a section), a row with no outline number is a document label or note
       // ("Applicant Comments" under Huerfano Co's 4.a), not an agenda item.
       if ((isSection && !decided) || !id || !name || (!fileNo && !own) || (underItem && !own)) {
-        dropped++;
+        leaveOut(
+          isSection && !decided
+            ? "heading"
+            : !name
+              ? "no_name"
+              : underItem && !own
+                ? "note"
+                : "no_number",
+        );
       } else if (!decided && kids.length === 0 && civicClerkFileLabel(x, name, ownStem)) {
         // A section's file, filed as a row of its own (Limestone Co TX: "5.a Exhibit" under "5.
         // Citizen's Comments"; audit docs/audits/agenda-items-2026-12.md).
-        dropped++;
+        leaveOut("file_label");
         if (id) notItems.push(id);
       } else if (
         !decided &&
@@ -2682,7 +2717,7 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
         // The vendor audit (docs/audits/2026-12-vendor-handcheck.md): Chaffee Co CO's lone "A. See
         // Uploaded Agenda" row, and Clifton NJ's department headings ("Legal", "Miscellaneous")
         // that its template prints under every section, each with a file number and nothing else.
-        dropped++;
+        leaveOut("placeholder");
         notItems.push(id);
       } else if (items.length < MAX_AGENDA_ITEMS) {
         const itsMotions = ownMotions;
@@ -2691,17 +2726,17 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
             ? civicClerkLetteredLines(x.agendaObjectItemName, ownStem, siblingStems)
             : null;
         const title = split?.title ?? name;
-        items.push(
-          civicClerkItem(
-            x,
-            id,
-            title,
-            fileNo,
-            number,
-            section,
-            itsMotions.length > 0 ? itsMotions : inherited(number),
-          ),
+        const item = civicClerkItem(
+          x,
+          id,
+          title,
+          fileNo,
+          number,
+          section,
+          itsMotions.length > 0 ? itsMotions : inherited(number),
         );
+        items.push(item);
+        headings.set(item, heading);
         // The lines the row's name folds in (tasks/odw-agenda-lettered-lines): each its own item,
         // with no file, attachments or motion of its own (the row's motion stays the row's). Lines
         // under the row's own text are its children ("9." over "9.a"), and take a consent motion
@@ -2722,17 +2757,18 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
           const lineRow = { sortOrder: x.sortOrder };
           for (const line of split.lines) {
             if (items.length >= MAX_AGENDA_ITEMS) break;
-            items.push(
-              civicClerkItem(
-                lineRow,
-                `${id}:${line.letter}`,
-                line.title,
-                null,
-                lineNumber(line.letter),
-                split.under ? stripPlatformTokens(title) || title : section,
-                lineMotions(lineNumber(line.letter)),
-              ),
+            const lineItem = civicClerkItem(
+              lineRow,
+              `${id}:${line.letter}`,
+              line.title,
+              null,
+              lineNumber(line.letter),
+              split.under ? stripPlatformTokens(title) || title : section,
+              lineMotions(lineNumber(line.letter)),
             );
+            items.push(lineItem);
+            // Lines under the row's text have the row as their section, and it is listed.
+            if (!split.under) headings.set(lineItem, heading);
           }
         }
       }
@@ -2744,12 +2780,55 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
           mine.length > 0
             ? inheritFrom(mine, number, numbersUnder(kids, number), decidedUnder(kids))
             : inherited;
-        walk(kids, name ?? section, number, from, !isSection);
+        walk(kids, name ? { name, id, outer: heading } : heading, number, from, !isSection);
       }
     }
   };
   walk(data.items, null, null, () => [], false);
-  return { items: inAgendaOrder(items), dropped, recognized: true, notItems };
+  return {
+    items: inAgendaOrder(withOuterHeadings(items, headings)),
+    dropped,
+    recognized: true,
+    notItems,
+    unlisted,
+  };
+}
+
+/** A row that heads others, and the one it sits under. */
+interface Heading {
+  name: string;
+  id: string | null;
+  outer: Heading | null;
+}
+
+/**
+ * One section name is kept per item, the nearest. Where that leaves an outer heading's text nowhere
+ * in the meeting ("Liquor Licenses" over "1. Renewals" over the renewals), the section reads both,
+ * in the source's own words: "Liquor Licenses: 1. Renewals" (chief's ruling, 2026-12-24).
+ */
+function withOuterHeadings(
+  items: ParsedAgendaItem[],
+  headings: ReadonlyMap<ParsedAgendaItem, Heading | null>,
+): ParsedAgendaItem[] {
+  const ids = new Set(items.map((i) => i.vendorItemId));
+  const fold = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+  const shown = new Set(items.flatMap((i) => [fold(i.title), fold(i.section ?? "")]));
+  return items.map((item) => {
+    let section = item.section;
+    const added = new Set<string>();
+    for (let h = headings.get(item)?.outer; h && section !== null; h = h.outer) {
+      const name = h.name.slice(0, MAX_TEXT);
+      const key = fold(name);
+      if ((h.id !== null && ids.has(h.id)) || shown.has(key) || added.has(key)) continue;
+      added.add(key);
+      section = `${name.replace(/[\s:]+$/, "")}: ${section}`;
+    }
+    return section === item.section ? item : { ...item, section };
+  });
 }
 
 /**
@@ -2848,6 +2927,7 @@ function civicClerkGroupRow(x: Record<string, unknown>, kids: unknown[]): boolea
   if (plainText(x.agendaObjectItemDescription) || plainText(x.agendaObjectItemHtmlContent))
     return false;
   const live = kids.map(obj).filter((k) => k.isDeleted !== true);
+  if (civicClerkHeadsLooseRows(x, live)) return true;
   // Every row under it is numbered: an outline number, or a name that starts with an outline
   // mark (Grove City's "a. Electric Service Technician"). A file number alone is no proof: rows
   // under an item that carry only one are its labels (Huerfano Co's "Applicant Comments").
@@ -2860,10 +2940,99 @@ function civicClerkGroupRow(x: Record<string, unknown>, kids: unknown[]): boolea
     )
   )
     return false;
-  const name = civicClerkName(x.agendaObjectItemName) ?? "";
+  // "1. Renewals" (Adams Co CO): the mark is the row's, not a number in its name.
+  const printed = civicClerkName(x.agendaObjectItemName) ?? "";
+  const name = printed.replace(OUTLINE_MARK_NAME_RE, "");
+  // Over nothing but file labels the row would vanish with its text: it stays an item.
+  if (name === "" || (name !== printed && !live.some(becomesItem))) return false;
   return (
     looksLikeHeading(name) ||
-    (name !== "" && !/\d/.test(name) && name.split(/\s+/).length <= MAX_HEADING_WORDS)
+    (!/\d/.test(name) && name.split(/\s+/).length <= MAX_HEADING_WORDS) ||
+    // A longer name that can only head a list. One of the rows under it must be an item with
+    // nothing below, so the name stays on the page as that item's section, and say what it is
+    // about: "a. Administration" under "the following budget amendments:" means nothing alone.
+    (GROUP_LEAD_RE.test(name) &&
+      live.some(
+        (k) =>
+          becomesItem(k) &&
+          (civicClerkName(k.agendaObjectItemName) ?? "").split(/\s+/).length > MAX_LABEL_WORDS,
+      ))
+  );
+}
+
+/**
+ * A name of more than MAX_HEADING_WORDS words that heads the rows under it: "Consent Agenda (Items
+ * 1-9)", "Report from the Public Safety Committee", "Consider the following special event permits:".
+ * One act is no list: "Consent Item: Approve ...", "Consent Agenda Item 4 - ...", "with the
+ * following firm:".
+ */
+const GROUP_LEAD_RE =
+  /^(?:all )?(?:consent (?:agenda|calendar|items)\b(?! item\b)|reports? (?:from|of) (?:the )?(?:[a-z&,-]+ ){1,5}(?:committee|commission|board)$)|^[^\d]*\b(?:following(?:\b[^\d.;]*s)?|as follows) ?:$/i;
+
+/** Under a lead-in, a row of at most this many words may be only an office's name. */
+const MAX_LABEL_WORDS = 3;
+
+/** A row with nothing under it that the walk lists as an item: named, filed or numbered, no label. */
+function becomesItem(k: Record<string, unknown>): boolean {
+  const name = civicClerkName(k.agendaObjectItemName);
+  const own = str(k.agendaObjectItemOutlineNumber, 24);
+  const kids = Array.isArray(k.childItems) ? k.childItems : [];
+  return (
+    typeof k.id === "number" &&
+    name !== null &&
+    (own !== null || str(k.agendaObjectItemNumber, 100) !== null) &&
+    kids.length === 0 &&
+    !(k.isSection === 1 || k.isSection === true) &&
+    !civicClerkFileLabel(k, name, own ? numberStem(own) : null) &&
+    !civicClerkBlankRow(k, name) &&
+    !civicClerkTemplateHeading(k) &&
+    !isAgendaPlaceholder(name)
+  );
+}
+
+/** What a section of loose rows is called: a kind of business, or the office that brings it. */
+const LOOSE_SECTION_WORD =
+  "(?:minutes|bills|claims|resolutions|ordinances|proclamations|appointments|re-?appointments|" +
+  "petitions|communications|correspondence|contracts|agreements|bids|grants|permits|licenses|" +
+  "renewals|public hearings|presentations|personnel|policy|legislation|finance|budget|engineering|" +
+  "public works|streets|utilities|parks|recreation|planning|zoning|community development|" +
+  "public safety|administration|human resources|(?:city|town|village|county|deputy (?:city|town)) " +
+  "(?:clerk|manager|attorney|administrator))";
+
+/**
+ * A closed list, not any short name: under "Safety/pedestrian traffic signals" or "Signs and
+ * handouts" an unnumbered row was a note on the matter (read by hand, 2026-12-24).
+ */
+const LOOSE_HEADING_RE = new RegExp(
+  "^(?:(?:any )?other(?: items| business)?(?: ?[-–—] ?consent)?|consent(?: agenda| calendar| items)?|" +
+    "(?:new|old|unfinished|additional|general) business|" +
+    "from the (?:mayor|council|board|city manager|town manager|village manager|administrator)|" +
+    "(?:mayor|county executive|county board chair|board chair)['’]s appointments?|" +
+    `${LOOSE_SECTION_WORD}(?:(?:, and |, | and | & )${LOOSE_SECTION_WORD})*):?$`,
+  "i",
+);
+
+/** An unnumbered row that explains, instructs or names a paper instead of naming business. */
+const LOOSE_NOTE_RE =
+  /^(?:notes?\b|notice\b|in accordance|pursuant|please|the public|members of|public comment|this |if you |(?:applicant|staff) (?:comments?|presentation|report)$|presentation slides?$|exhibit \w{1,3}$)/i;
+
+/**
+ * A short heading over rows with a file number and no outline number: "Other –
+ * Consent" over "Ordinance No. 1068: ...", "Bills & Claims" over "Warrant Register: ...". Taken for
+ * an item, it made the parser drop those rows as its labels, and the real business with them.
+ */
+function civicClerkHeadsLooseRows(
+  x: Record<string, unknown>,
+  live: Record<string, unknown>[],
+): boolean {
+  const name = civicClerkName(x.agendaObjectItemName) ?? "";
+  if (!LOOSE_HEADING_RE.test(name.replace(OUTLINE_MARK_NAME_RE, "")) || live.length === 0)
+    return false;
+  return live.every(
+    (k) =>
+      str(k.agendaObjectItemOutlineNumber, 24) === null &&
+      becomesItem(k) &&
+      !LOOSE_NOTE_RE.test(civicClerkName(k.agendaObjectItemName) ?? ""),
   );
 }
 
@@ -5235,6 +5404,11 @@ export interface ReshapeResult {
   keptIds: { meetingId: number; vendorItemId: string }[];
   rowsListed: number;
   /**
+   * CivicClerk: what becomes of each changed meeting's cross-check verdict (VERDICT_FATES,
+   * agenda-verdict-carry.ts). All but `carried` leave the meeting to the cross-check.
+   */
+  verdicts: Record<VerdictFate, number>;
+  /**
    * Every row whose section is lost, moved or gained, and every row dropped or listed, never
    * capped: what the gate samples from and an apply is held to (reshape-gate.ts).
    */
@@ -5330,6 +5504,7 @@ export async function reshapeAgendaItems(
     rowsKept: 0,
     keptIds: [],
     rowsListed: 0,
+    verdicts: { carried: 0, items: 0, heading: 0, answer: 0, none: 0 },
     sectionChanges: [],
     refused: null,
     samples: [],
@@ -5443,6 +5618,7 @@ export async function reshapeAgendaItems(
     }
     let changed = 0;
     let rowsChanged = 0;
+    let itemsRewritten = false;
     const kept: ReshapeResult["keptIds"] = [];
     const changes: SectionChange[] = [];
     const rowSamples: ReshapeChange[] = [];
@@ -5451,6 +5627,7 @@ export async function reshapeAgendaItems(
       vendorItemId: string,
       before: string | null,
       after: string | null,
+      dropped: Pick<SectionChange, "reason" | "title"> = {},
     ) =>
       changes.push({
         kind,
@@ -5460,7 +5637,9 @@ export async function reshapeAgendaItems(
         tenant: m.tenant,
         before,
         after,
+        ...dropped,
       });
+    const pairs: { before: JudgedItem; after: JudgedItem }[] = [];
     for (const it of parsedItems) {
       const r = stored.get(it.vendorItemId);
       const after = { itemNumber: it.itemNumber, section: it.section };
@@ -5469,6 +5648,15 @@ export async function reshapeAgendaItems(
         vendorItemId: it.vendorItemId,
         title: it.title.slice(0, 120),
       };
+      if (r)
+        pairs.push({
+          before: { itemNumber: r.item_number, title: r.title, section: r.section },
+          after: {
+            itemNumber: asStored(it.itemNumber),
+            title: asStored(it.title) ?? "",
+            section: asStored(it.section),
+          },
+        });
       if (!r || r.superseded_at !== null) {
         changed++;
         change("listed", it.vendorItemId, r?.section ?? null, asStored(it.section));
@@ -5481,6 +5669,8 @@ export async function reshapeAgendaItems(
       } else if (storedItemDiffers(r, it, fileOf, written)) {
         changed++;
         rowsChanged++;
+        // Not a file alone: the row itself is written, and its updated_at moves.
+        if (storedItemDiffers(r, it, fileOf, new Set())) itemsRewritten = true;
         rowSamples.push({
           ...base,
           kind: "changed",
@@ -5509,7 +5699,12 @@ export async function reshapeAgendaItems(
           continue;
         }
         changed++;
-        change("dropped", r.vendor_item_id, r.section, null);
+        change("dropped", r.vendor_item_id, r.section, null, {
+          reason:
+            parsed.unlisted?.get(r.vendor_item_id) ??
+            (r.vendor_item_id.includes(":") ? "folded_line" : "not_in_answer"),
+          title: r.title.slice(0, 120),
+        });
         rowSamples.push({
           meetingId: m.id,
           vendorItemId: r.vendor_item_id,
@@ -5537,9 +5732,41 @@ export async function reshapeAgendaItems(
     out.rowsDropped += changes.filter((c) => c.kind === "dropped").length;
     out.sectionChanges.push(...changes);
     rowSamples.forEach(sample);
-    if (opts.dryRun) continue;
+    // Read before the write below makes it a verdict for an older tree.
+    let fate: VerdictFate = "none";
+    let verdict: CurrentVerdict | null = null;
+    let tree: ReturnType<typeof civicClerkTreeText> | null = null;
+    const judgedNow = live
+      .filter((r) => r.superseded_at === null)
+      .map((r) => ({
+        vendorItemId: r.vendor_item_id,
+        itemNumber: r.item_number,
+        title: r.title,
+        section: r.section,
+      }));
+    if (platform === "civicclerk") {
+      statements++;
+      tree = civicClerkTreeText(body);
+      verdict = await currentVerdict(db, m.id, judgedNow, tree);
+      fate = verdictFate(
+        verdict,
+        answer.snapshot_id,
+        !changes.some((c) => c.kind === "listed" || c.kind === "dropped"),
+        pairs,
+        tree,
+      );
+    }
+    if (opts.dryRun) {
+      if (platform === "civicclerk") out.verdicts[fate]++;
+      continue;
+    }
     const fileCount = parsedItems.reduce((n, i) => n + i.attachments.length, 0);
     statements += 5 + Math.ceil(parsedItems.length / 4) + Math.ceil(fileCount / 16);
+    if (fate === "carried" && itemsRewritten) {
+      statements++;
+      const judged = await judgedHash(judgedNow, tree!);
+      if (!(await carryVerdict(db, m.id, verdict!, judged, at))) fate = "none";
+    }
     const shaped = await shapeAgendaItems(
       db,
       m,
@@ -5548,6 +5775,12 @@ export async function reshapeAgendaItems(
       at,
       opts.keepDropped === true,
     );
+    if (platform === "civicclerk") {
+      statements++;
+      // Another run wrote in between: the PDF is read again.
+      if (fate === "carried" && !(await verdictHolds(db, m.id))) fate = "items";
+      out.verdicts[fate]++;
+    }
     await recordFlowRun(db, {
       flow: AGENDA_ITEMS_FLOW,
       subjectId: `meeting:${m.id}`,
@@ -5563,6 +5796,7 @@ export async function reshapeAgendaItems(
         keepDropped: opts.keepDropped === true,
         kept: kept.length,
         gate: gate!.id,
+        ...(platform === "civicclerk" ? { verdict: fate } : {}),
       },
     });
   }
@@ -5570,10 +5804,11 @@ export async function reshapeAgendaItems(
 }
 
 /**
- * D1 statements one reshape page may spend on writes before it stops (D1 allows 1,000 queries an
- * invocation on the paid plan; reads and the run log fit in the rest).
+ * D1 statements one reshape page may spend before it stops (D1 allows 1,000 queries an invocation
+ * on the paid plan). Kept small: a page's writes come in one burst, and the live database was
+ * overloaded twice on 2026-12-24 by a large write.
  */
-const RESHAPE_STATEMENT_BUDGET = 600;
+const RESHAPE_STATEMENT_BUDGET = 200;
 
 interface StoredItemRow {
   id: number;

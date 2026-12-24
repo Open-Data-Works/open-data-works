@@ -114,6 +114,95 @@ describe.each(Object.entries(QUEUES))("%s", (_, queue) => {
   });
 });
 
+describe("an AgendaCenter site", () => {
+  const site = (id: number, tenant: string) => `
+    UPDATE meeting_sources SET platform = 'agendacenter', tenant = '${tenant}' WHERE id = ${id};
+    UPDATE meetings SET platform = 'agendacenter', agenda_url = 'https://a.example/' WHERE id = ${id}`;
+
+  it.each(["listMeetingSources", "listDueMeetingSources", "listAgendaMeetings"])(
+    "%s leaves it out for 30 days after its refusal, however it is spelled, and only it",
+    async (queue) => {
+      const { db, sqlite } = await clients();
+      sqlite.exec(site(1, "https://www.Shut.gov"));
+      sqlite.exec(site(2, "https://open.gov"));
+      const open = async (now: Date) =>
+        (await QUEUES[queue]!(db, now)).filter((t) => t.includes(".gov")).sort();
+      expect(await open(NOW)).toEqual(["https://open.gov", "https://www.Shut.gov"]);
+      const input = parseClientRefusal(
+        { platform: "agendacenter", client: "http://shut.gov", reason: "wall_429", script },
+        NOW,
+      );
+      if ("error" in input) throw new Error(input.error);
+      await recordClientRefusal(db, input, NOW);
+      expect(await open(later(29 * 24))).toEqual(["https://open.gov"]);
+      expect(await open(later(31 * 24))).toHaveLength(2);
+      expect(await loadClientRefusals(db, NOW)).toEqual({
+        ...{ closed: [], again: [] },
+        clients: [
+          { platform: "agendacenter", client: "shut.gov", until: later(30 * 24).toISOString() },
+        ],
+      });
+    },
+  );
+
+  it.each(["wall_403", "wall_429", "wall_200", "robots_wall_403"])(
+    "is asked nothing more after one %s, and the platform goes on",
+    async (reason) => {
+      const wrote: string[] = [];
+      const s = new RefusalStop({
+        onClient: (_, client, why) => Promise.resolve(void wrote.push(`${client} ${why}`)),
+        onStop: () => Promise.resolve(void wrote.push("stop")),
+      });
+      // More of them than stop a shared host, each with a page from another site after it.
+      const sites = Array.from({ length: CLIENTS_TO_STOP + 1 }, (_, i) => `https://www.s${i}.gov`);
+      for (const t of sites) {
+        s.note("agendacenter", t, reason);
+        s.note("agendacenter", "https://open.gov", null);
+      }
+      await s.settle();
+      expect(wrote).toEqual(sites.map((t) => `${t} ${reason}`));
+      expect(s.refused("agendacenter", "http://s1.gov")).toBe(true);
+      expect(s.refused("agendacenter", "https://open.gov")).toBe(false);
+      expect(s.stopped("agendacenter")).toBe(false);
+    },
+  );
+
+  it("stays closed when refusals in a row stop the run: its refusal is its answer", async () => {
+    const { db } = await clients();
+    const wrote: string[] = [];
+    const s = new RefusalStop({
+      onClient: (_, client) => Promise.resolve(void wrote.push(client)),
+      onStop: () => Promise.resolve(void wrote.push("stop")),
+    });
+    // The fourth was asked before the stop and answers after it.
+    const sites = ["a", "b", "c", "d"].map((t) => `https://${t}.gov`);
+    for (const t of sites) s.note("agendacenter", t, "wall_403");
+    await s.settle();
+    expect(wrote.sort()).toEqual([...sites, "stop"]);
+    expect(s.stopped("agendacenter")).toBe(true);
+    expect(s.passedOn("agendacenter")).toEqual([]);
+
+    const at = null;
+    for (const client of ["a.gov", "b.gov", "c.gov"])
+      await recordClientRefusal(
+        db,
+        { platform: "agendacenter", client, reason: "wall_403", script, at },
+        NOW,
+      );
+    // Not even when an older script names them.
+    const input = parsePlatformRefusal({
+      ...{ platform: "agendacenter", script, passed_on: ["https://b.gov"] },
+      refusals: sites.slice(0, 3).map((tenant) => ({ tenant, reason: "wall_403" })),
+    });
+    if ("error" in input) throw new Error(input.error);
+    await recordPlatformRefusal(db, input, NOW);
+    await releaseClients(db, input, NOW);
+    expect((await loadClientRefusals(db, NOW)).clients.map((c) => c.client)).toEqual([
+      ...["a.gov", "b.gov", "c.gov"],
+    ]);
+  });
+});
+
 describe("the stored state", () => {
   it("names the closed clients and the closed host, with their ends", async () => {
     const { db } = await clients();
@@ -121,11 +210,39 @@ describe("the stored state", () => {
     expect(await loadClientRefusals(db, NOW)).toEqual({
       closed: [],
       clients: [{ platform: "legistar", client: "shuttown", until: later(28 * 24).toISOString() }],
+      again: [],
     });
     await vendorStop(db);
     expect((await loadClientRefusals(db, NOW)).closed).toEqual([
       { platform: "legistar", until: later(24).toISOString() },
     ]);
+  });
+
+  it("names those open again that have not answered since their refusal", async () => {
+    const { db, sqlite } = await clients();
+    const old = later(-31 * 24).toISOString();
+    for (const c of ["ShutTown", "good", "never-listed", "agenda"]) await refuse(db, c, old);
+    // Refused again, days ago; and an AgendaCenter site speaks for itself anyway.
+    await refuse(db, "agenda", later(-48).toISOString());
+    await recordClientRefusal(
+      db,
+      { platform: "agendacenter", client: "a.gov", reason: "wall_403", script, at: old },
+      NOW,
+    );
+    const read = (id: number, status: string, hours: number) =>
+      sqlite
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, ran_at) VALUES ('meetings_load', ?, ?, ?)`,
+        )
+        .all(`meeting_source:${id}`, status, later(hours).toISOString());
+    read(1, "loaded", -40 * 24);
+    // A failed read is no answer, and takes back none.
+    read(1, "fetch_failed", -24);
+    read(2, "loaded", -48);
+    read(2, "fetch_failed", -24);
+    const state = await loadClientRefusals(db, NOW);
+    expect(state.clients.map((c) => c.client)).toEqual(["agenda"]);
+    expect(state.again.map((c) => c.client).sort()).toEqual(["never-listed", "shuttown"]);
   });
 
   it("does not keep a client closed for the vendor's refusal, only for its own", async () => {
@@ -235,6 +352,42 @@ describe("a run on a shared host", () => {
     expect(s.leftAlone()).toEqual(["legistar (2 clients)"]);
     s.leave("legistar");
     expect(s.leftAlone()).toEqual(["legistar"]);
+  });
+
+  it("closes again those that refused last time, without counting them", async () => {
+    const { s, wrote } = run();
+    const known = Array.from({ length: 12 }, (_, i) => `Old${i}`);
+    for (const c of known) s.expect("legistar", c);
+    // In a row, and as if they usually answered: still each one's own refusal.
+    for (const c of known) s.note("legistar", c.toLowerCase(), "wall_403");
+    await s.settle();
+    expect(wrote).toHaveLength(12);
+    expect(s.refused("legistar", "old3")).toBe(true);
+    expect([s.stopped("legistar"), s.passedOn("legistar")]).toEqual([false, []]);
+    for (let i = 1; i <= CLIENTS_TO_STOP; i++) {
+      expect(s.stopped("legistar")).toBe(false);
+      s.note("legistar", `new${i}`, "wall_403");
+      if (i < CLIENTS_TO_STOP) s.note("legistar", "good", null);
+    }
+    expect(s.stopped("legistar")).toBe(true);
+  });
+
+  it("counts one that has answered since, also when the api still names it", () => {
+    const { s } = run();
+    const known = ["a", "b", "c", "d", "e"];
+    const expectAll = () => known.forEach((c) => s.expect("legistar", c));
+    expectAll();
+    for (const c of known) s.note("legistar", c.toUpperCase(), null);
+    expectAll();
+    for (const c of known) s.note("legistar", c, "wall_403", REFUSALS_TO_STOP_KNOWN);
+    expect(s.stopped("legistar")).toBe(true);
+  });
+
+  it.each(["wall_429", "robots_wall_403"])("one of those stops the run at a %s", (reason) => {
+    const { s } = run();
+    s.expect("legistar", "old");
+    s.note("legistar", "old", reason);
+    expect(s.stopped("legistar")).toBe(true);
   });
 
   it("asks nobody who refused an earlier run", () => {

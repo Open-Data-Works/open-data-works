@@ -38,6 +38,13 @@ import {
   type NotGiven,
 } from "./voter-turnout.js";
 import { GRANTS_LABEL, GRANTS_PAGE_URL, grantFacts } from "./federal-grants.js";
+import { HUD_LABEL, HUD_PAGE_URL, hudFacts, type HudFacts } from "./hud-allocations.js";
+import {
+  ELECTRIC_LABEL,
+  ELECTRIC_PAGE_URL,
+  ELECTRIC_RELEASED,
+  electricFacts,
+} from "./city-electric.js";
 import { LIBRARY_LABEL, LIBRARY_PAGE_URL, libraryFacts, type LibraryAnswer } from "./libraries.js";
 import { NBI_LABEL, NBI_PAGE_URL, bridgeFacts, type BridgeFacts } from "./nbi.js";
 import { OPIOID_SETTLEMENTS, OPIOID_SOURCES, isOpioidSource } from "./opioid-payments.js";
@@ -713,6 +720,40 @@ const bridges: NumberDataset = {
 export const NO_GRANTS =
   "Not matched. We matched no direct federal grant of the year to this government. That does not mean it has none: a grant may be listed under a department or another name, or may have come through the state.";
 
+/** For a government that is not on HUD's list. The money can still reach it another way. */
+export const notOnHudList = (year: number): string =>
+  `HUD's list of community grants for fiscal year ${year} does not name this government. Places that are not on it may apply through their state or share their county's money, so this does not mean it gets none.`;
+
+/** HUD's money for the next year, as lines under the card's own numbers. Never added to them. */
+function hudLines(
+  hud: HudFacts,
+  year: number,
+  place: NumberPlace,
+): { details: NumberCard["details"]; cautions: string[] } {
+  const has = (id: string): boolean => hud.programs.some((p) => p.id === id);
+  return {
+    details: [
+      { label: `HUD community grants set aside for fiscal ${year}`, value: usd(hud.total) },
+      ...hud.programs.map((p) => ({
+        label: `HUD ${year}: ${p.title}${hud.consortium && p.id === "HOME" ? " (for a group it leads)" : ""}`,
+        value: usd(p.dollars),
+      })),
+    ],
+    cautions: [
+      `The HUD amounts are what HUD set aside by formula for federal fiscal year ${year} (${HUD_PAGE_URL}). They are not payments.`,
+      hud.consortium && has("HOME")
+        ? "The HOME amount is for a group of governments that share it, not for this one alone."
+        : null,
+      has("HOPWA")
+        ? "The money for housing people with AIDS usually covers the whole metro area."
+        : null,
+      place.gov_type === "county" && has("CDBG")
+        ? "A county's block grant can also cover smaller places that take part with it."
+        : null,
+    ].filter((x): x is string => x !== null),
+  };
+}
+
 const grants: NumberDataset = {
   id: "grants",
   section: "federal_grants",
@@ -725,10 +766,64 @@ const grants: NumberDataset = {
       card: null,
     });
     if (!file) return empty(GRANTS_LABEL, null, "We could not read our grants file.");
-    const source = `${GRANTS_LABEL}, fiscal year ${file.fiscal_year}`;
+    const hud = hudFacts(files.hud, place.id);
+    const lines = hud && hudLines(hud, files.hud!.fiscal_year, place);
+    const hudRow = {
+      hud_set_aside_usd: hud?.total ?? null,
+      hud_block_grant_usd: hud?.programs.find((p) => p.id === "CDBG")?.dollars ?? null,
+      hud_group_home_usd:
+        (hud?.consortium && hud.programs.find((p) => p.id === "HOME")?.dollars) || null,
+    };
+    const unlisted = files.hud && !hud ? notOnHudList(files.hud.fiscal_year) : null;
+    const source = files.hud
+      ? `${GRANTS_LABEL}, fiscal year ${file.fiscal_year}; HUD formula allocations, fiscal year ${files.hud.fiscal_year}`
+      : `${GRANTS_LABEL}, fiscal year ${file.fiscal_year}`;
     const date = day(file.fetched_at);
     const facts = grantFacts(file, place.id);
-    if (facts.status !== "total") return empty(source, date, NO_GRANTS);
+    if (facts.status !== "total") {
+      if (!hud || !lines)
+        return empty(source, date, [NO_GRANTS, unlisted].filter(Boolean).join(" "));
+      const year = files.hud!.fiscal_year;
+      const group = hudRow.hud_group_home_usd;
+      const whose =
+        group === null
+          ? ""
+          : group === hud.total
+            ? ", for a group of governments it leads"
+            : `, ${usd(group)} of it for a group of governments it leads`;
+      const cautions = [
+        ...lines.cautions,
+        `We matched no direct federal grant of fiscal year ${file.fiscal_year} to this government. That does not mean it had none: a grant may be listed under a department or another name.`,
+      ];
+      return {
+        section: section(
+          "federal_grants",
+          "Federal grants",
+          `${HUD_LABEL}, fiscal year ${year}`,
+          day(files.hud!.fetched_at),
+          [
+            {
+              awarded_usd: null,
+              grants: null,
+              largest_program: null,
+              largest_program_usd: null,
+              ...hudRow,
+            },
+          ],
+          "",
+          { note: cautions.join(" ") },
+        ),
+        card: {
+          basis: "federal_record",
+          headline: `${shortUsd(hud.total)} set aside by HUD for ${year}${group === hud.total ? ", for a group it leads" : ""}`,
+          period: `Oct ${year - 1} to Sep ${year}`,
+          source: { label: HUD_LABEL, url: HUD_PAGE_URL },
+          citation: `HUD set aside ${usd(hud.total)} in community grants by formula for ${place.name} for federal fiscal year ${year}${whose}. Source: ${HUD_LABEL}, ${HUD_PAGE_URL}`,
+          details: lines.details,
+          cautions,
+        },
+      };
+    }
     const { dollars, awards, top } = facts;
     const period = `Oct ${file.fiscal_year - 1} to Sep ${file.fiscal_year}`;
     const direct =
@@ -762,6 +857,16 @@ const grants: NumberDataset = {
       place.state === "DC"
         ? "The District is also treated as a state, so this includes grants a state would get."
         : null;
+    const cautions = [
+      why,
+      direct,
+      net,
+      cuts,
+      asState,
+      missing,
+      hud ? "The HUD amounts are for another year and are not part of the total above." : unlisted,
+      ...(lines?.cautions ?? []),
+    ].filter((x): x is string => x !== null);
     return {
       section: section(
         "federal_grants",
@@ -774,10 +879,11 @@ const grants: NumberDataset = {
             grants: awards,
             largest_program: top[0]?.title ?? null,
             largest_program_usd: top[0]?.dollars ?? null,
+            ...hudRow,
           },
         ],
         "",
-        { note: [why, direct, net, cuts, asState, missing].filter(Boolean).join(" ") },
+        { note: cautions.join(" ") },
       ),
       card: {
         basis: "federal_record",
@@ -789,8 +895,9 @@ const grants: NumberDataset = {
           { label: "Awarded, net of cuts", value: usd(dollars) },
           { label: "Grants with a change in the year", value: count(awards) },
           ...top.map((p) => ({ label: `Program: ${p.title}`, value: usd(p.dollars) })),
+          ...(lines?.details ?? []),
         ],
-        cautions: [why, direct, net, cuts, asState, missing].filter((x): x is string => x !== null),
+        cautions,
       },
     };
   },
@@ -1370,6 +1477,153 @@ const libraries: NumberDataset = {
   },
 };
 
+// ── Electric utility (form EIA-861, a file shipped with the api) ──────────────────────────────
+
+const NO_ELECTRIC =
+  "Not matched. We did not match a municipal electric utility in the federal survey to this government. Many places get their power from a private company, a cooperative or a power district.";
+/** An average over fewer homes says little about a bill. */
+const ELECTRIC_MIN_HOMES = 100;
+
+const electric: NumberDataset = {
+  id: "electric",
+  section: "electric_utility",
+  label: "Electric utility",
+  statements: () => [],
+  read(_results, place, files) {
+    const file = files.electric;
+    const empty = (source: string, date: string | null, why: string): Read => ({
+      section: section("electric_utility", "Electric utility", source, date, [], why),
+      card: null,
+    });
+    if (!file) return empty(ELECTRIC_LABEL, null, "We could not read our electric utility file.");
+    const source = `${ELECTRIC_LABEL}, ${file.year}`;
+    const date = day(file.fetched_at);
+    const f = electricFacts(file, place.id);
+    if (!f) return empty(source, date, NO_ELECTRIC);
+
+    const cents = (usdSum: number | null, mwh: number | null): number | null =>
+      usdSum && mwh ? Math.round((usdSum / mwh) * 10) / 100 : null;
+    const enough = f.homes !== null && f.homes >= ELECTRIC_MIN_HOMES;
+    const bill =
+      enough && f.home_revenue ? Math.round((f.home_revenue / f.homes! / 12) * 100) / 100 : null;
+    const homePrice = enough ? cents(f.home_revenue, f.home_mwh) : null;
+    const allPrice = f.power_only ? null : cents(f.revenue, f.mwh);
+    const shown = (n: number | null, say: (n: number) => string = count): string =>
+      n === null ? "Not reported" : say(n);
+    const price = (n: number): string => n.toFixed(2);
+    const money = (n: number): string => `$${n.toFixed(2)}`;
+    const headline =
+      f.customers === null
+        ? `No numbers reported for ${file.year}`
+        : f.customers === 0
+          ? "0 electricity customers in the file"
+          : `${plural(f.customers, "electricity customer")} in ${file.year}`;
+    const said = [
+      f.customers === null ? null : `had ${plural(f.customers, "customer")}`,
+      bill === null ? null : `an average home bill of ${money(bill)} a month`,
+    ].filter((x) => x !== null);
+    const cautions = [
+      "The survey lists it as a municipal utility and does not name the government. We matched the two by name and by the counties served, and a few by hand. A board of its own may run it.",
+      "It can serve people outside this place, and other companies can serve people inside it. Do not divide these numbers by the population.",
+      f.power_only
+        ? "Some or all of its customers buy only the power here. Another company delivers it and bills for that, so what they paid here is not their whole bill, and we give no average price for all customers."
+        : null,
+      allPrice !== null && allPrice < 3
+        ? "The average price is unusually low. One large customer may buy most of the power, or the file may have a mistake."
+        : null,
+      f.customers === 0
+        ? "Some cities own the power lines while other companies sell the power. Then the city's utility has no power customers."
+        : null,
+      bill === null
+        ? null
+        : "The average bill is worked out from the utility's yearly totals: what homes paid, divided by the number of homes and by 12. Bills depend on how much power homes use, so a higher bill does not mean a higher price.",
+      f.customers === null
+        ? "The utility is in the survey but gave no numbers for the year. Missing is not zero."
+        : null,
+      f.short_form
+        ? "It filed the short form for small utilities, which does not ask about home bills or power cuts."
+        : null,
+      f.minutes_out === null
+        ? null
+        : "The time without power is the utility's own report. It counts major storms and other days with very large outages. Utilities count it in different ways, so this is not a ranking.",
+    ].filter((x) => x !== null);
+    return {
+      section: section(
+        "electric_utility",
+        "Electric utility",
+        source,
+        date,
+        [
+          {
+            utility: f.name,
+            year: file.year,
+            customers: f.customers,
+            home_customers: f.homes,
+            home_bill_usd_month: bill,
+            home_cents_per_kwh: homePrice,
+            all_cents_per_kwh: allPrice,
+            power_sold_mwh: f.mwh,
+            power_sales_usd: f.revenue,
+            minutes_without_power: f.minutes_out,
+            short_form: f.short_form ? "yes" : "no",
+          },
+        ],
+        "",
+        { note: cautions.join(" ") },
+      ),
+      card: {
+        basis: "reported",
+        headline,
+        period: String(file.year),
+        source: { label: "U.S. Energy Information Administration", url: ELECTRIC_PAGE_URL },
+        citation: `${f.name} (${place.name}, ${stateName(place.state)}) ${said.length ? `${said.join(" and ")} in ${file.year}` : `gave no numbers for ${file.year}`}. Source: ${ELECTRIC_LABEL}, ${file.year} (${ELECTRIC_RELEASED}), ${ELECTRIC_PAGE_URL}`,
+        details: [
+          { label: "Utility", value: f.name },
+          { label: "Customers", value: shown(f.customers) },
+          ...(f.short_form
+            ? []
+            : [
+                { label: "Homes among them", value: shown(f.homes) },
+                ...(bill === null
+                  ? []
+                  : [{ label: "Average home bill, per month", value: money(bill) }]),
+                ...(homePrice === null
+                  ? []
+                  : [
+                      {
+                        label: "Average price for homes, cents per kilowatt-hour",
+                        value: price(homePrice),
+                      },
+                    ]),
+              ]),
+          ...(allPrice === null
+            ? []
+            : [
+                {
+                  label: "Average price for all customers, cents per kilowatt-hour",
+                  value: price(allPrice),
+                },
+              ]),
+          { label: "Power sold, megawatt-hours", value: shown(f.mwh) },
+          { label: "Paid for power by all customers", value: shown(f.revenue, usd) },
+          ...(f.minutes_out === null
+            ? []
+            : [
+                {
+                  label: "Minutes without power, average customer, major storms counted",
+                  value:
+                    f.minutes_out > 0 && f.minutes_out < 0.5
+                      ? "Less than 1"
+                      : count(Math.round(f.minutes_out)),
+                },
+              ]),
+        ],
+        cautions,
+      },
+    };
+  },
+};
+
 // ── Voters and turnout (EAC survey, a file shipped with the api) ──────────────────────────────
 
 /** Why there is no card. A missing row is never "nobody voted". */
@@ -1620,6 +1874,7 @@ export const NUMBER_DATASETS: readonly NumberDataset[] = [
   opioid,
   turnout,
   libraries,
+  electric,
 ];
 
 /**

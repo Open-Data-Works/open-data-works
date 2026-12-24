@@ -20,6 +20,8 @@ import {
 } from "../numbers-check.js";
 import type { PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
+import type { StoredElectric } from "../city-electric.js";
+import type { StoredHud } from "../hud-allocations.js";
 import type { StoredLibrary } from "../libraries.js";
 import type { TurnoutTuple } from "../voter-turnout.js";
 import type { BridgeTotals } from "../nbi.js";
@@ -103,11 +105,12 @@ const FILES: BundledFiles = {
     files: [],
     matched: 1,
     programs: { "20.106": ["AIRPORT IMPROVEMENT PROGRAM", "Department of Transportation"] },
+    // The others have HUD money and no grants total.
     governments: Object.fromEntries(
       Array.from({ length: 40 }, (_, i): [string, GrantTotals] => [
         String(150_000 + i * 7),
         [i > 36 ? 37 - i : 20_000_000 + i, 1 + i, [["20.106", 20_000_000 + i]]],
-      ]),
+      ]).filter((_, i) => i % 4 !== 1 || i > 36),
     ),
     in_parts: Array.from({ length: 13 }, (_, i) => String(150_000 + i * 21)),
   },
@@ -129,6 +132,40 @@ const FILES: BundledFiles = {
     merged: {},
     voted_2020: {},
     held: { "150007": ["voted"] },
+  },
+  hud: {
+    source: "hud_cpd_formula",
+    source_url: "https://example.gov/hud",
+    fiscal_year: 2026,
+    fetched_at: "2026-12-24T00:39:00Z",
+    sha256: "0",
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, StoredHud] => [
+        String(150_000 + i * 7),
+        [[900 + i, 800, 70, 60, 0, 0], i % 3 ? 0 : 1],
+      ]),
+    ),
+  },
+  electric: {
+    source: "eia_861",
+    source_url: "https://example.gov/eia",
+    year: 2025,
+    fetched_at: "2026-12-24T00:39:00Z",
+    sha256: "0",
+    governments: {
+      ...Object.fromEntries(
+        Array.from({ length: 40 }, (_, i): [string, StoredElectric] => [
+          String(150_000 + i * 7),
+          [
+            i % 3 ? `City of Place ${i}` : `Place ${i} Utilities`,
+            i % 2 ? 1 : 0,
+            i % 2
+              ? [900 + i, 8000, 900_000, null, null, null, null]
+              : [900 + i, 8000, 900_000, 800, 5000, 600_000, 90.4],
+          ],
+        ]),
+      ),
+    },
   },
   libraries: {
     source: "imls_pls",
@@ -344,7 +381,8 @@ describe("the draw", () => {
       for (const s of NUMBER_CHECKS[d.id]!.strata) {
         if (d.id === "opioid" && s.id !== "MN") continue; // only Minnesota rows are seeded
         // Fixed lists of real governments; none is seeded.
-        if (["merged city and county", "own election board"].includes(s.id)) continue;
+        if (["merged city and county", "own election board", "read one by one"].includes(s.id))
+          continue;
         expect(
           sample.some((r) => r.dataset === d.id && r.stratum === s.id),
           `${d.id}: ${s.id}`,

@@ -69,7 +69,9 @@ export {
   REJECT_SCORE,
   assessHomepage,
   clientRedirectTarget,
+  isCountyHost,
   namesOwnTownship,
+  ownSiteLeads,
   placeSiblingFor,
   placeSiteMark,
   PLACE_KINDS,
@@ -83,6 +85,7 @@ export type {
   GovernmentIdentity,
   FetchedPage,
   Assessment,
+  OwnSiteLead,
 } from "./website-assess.js";
 
 export {
@@ -1300,6 +1303,8 @@ export {
   sectionOnlyTopics,
   templateVerdict,
 } from "./agenda-crosscheck.js";
+export { CARRIED_METHOD, VERDICT_FATES } from "./agenda-verdict-carry.js";
+export type { VerdictFate } from "./agenda-verdict-carry.js";
 export type {
   AgendaCrosscheckStatus,
   AgendaCrosscheckVerdict,
@@ -2118,6 +2123,26 @@ export {
   parseLibraryRow,
 } from "./libraries.js";
 export type { LibraryBundle } from "./libraries.js";
+// HUD's community grants set aside by formula (scripts/load-hud.mjs).
+export {
+  HUD_FILE_URL,
+  HUD_SOURCE,
+  HUD_YEAR,
+  buildHud,
+  hudFacts,
+  parseHudRows,
+} from "./hud-allocations.js";
+export type { HudBundle } from "./hud-allocations.js";
+// City-owned electric utilities, form EIA-861 (scripts/load-electric.mjs).
+export {
+  ELECTRIC_FILE_URL,
+  ELECTRIC_SOURCE,
+  ELECTRIC_YEAR,
+  buildElectric,
+  electricFacts,
+  parseElectric,
+} from "./city-electric.js";
+export type { ElectricBundle } from "./city-electric.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,
@@ -2476,6 +2501,8 @@ export type { ReplayDiff, ReplayField, ReplaySectionKind, ReplayTally } from "./
 
 // The gate before a reshape is applied (scripts/agenda-items-reshape.mjs --gate).
 export {
+  DROP_REASONS,
+  dropReasonsOf,
   GATE_VERDICTS,
   RESHAPE_GATE,
   RESHAPE_GATE_ID_RE,
@@ -2584,7 +2611,13 @@ export type {
 export {
   MAX_REFUSING_GOVERNMENTS,
   SHARED_API_HOST,
-  backfillSiteRefusals,
+  SITE_REFUSAL_STATUSES,
+  type SiteNote,
+  type UnnotedHost,
+  MAX_NOTED_HOSTS,
+  MAX_NOTES_PER_HOST,
+  noteUnnotedHosts,
+  unnotedRefusingHosts,
   noteSiteAnswer,
   isRefusalStatus,
   isWorkerBlocked,

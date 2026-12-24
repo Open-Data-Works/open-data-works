@@ -11,7 +11,15 @@
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-reshape.mjs
 //       [--apply] [--platform legistar|civicclerk] [--after-id 0] [--limit 25] [--max-pages N] [--max-minutes 110]
 //       [--samples FILE] [--keep-dropped] [--kept-ids FILE] [--gate FILE] [--seed 20261222]
-//       [--ids FILE]
+//       [--ids FILE] [--resume PARTIAL_GATE] [--pause-ms 2000]
+//
+// Easy on the database (chief, 2026-12-24): --apply waits --pause-ms after every page that wrote. When D1
+// says it is busy, either run waits a minute and tries again, and stops at the third time (exit 1).
+// Safe to stop anywhere: pass the last printed after_id or nextAfterId back as --after-id (--apply; from
+// 0 is safe too), or the unfinished gate file, saved every 10 pages, as --resume with a new --gate name
+// (dry run). A CivicClerk meeting whose items keep their
+// numbers, titles and headings keeps its cross-check verdict, under the date of the original check
+// (core/src/agenda-verdict-carry.ts); `verdicts` counts them and the meetings to check again.
 //
 // Without --apply it is a dry run: meetings and rows that would change, and the sections lost,
 // moved and gained per tenant. THE GATE (core/src/reshape-gate.ts): --gate FILE on a dry run of
@@ -29,13 +37,15 @@
 // names (one id a line): no other is read or written, and --apply needs the same list as its gate.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { adminClient, API_TIMEOUT_MS, option } from "./lib/admin.mjs";
-import { logUncaught, withRetry } from "./lib/retry.mjs";
+import { BUSY_WAIT_MS, busyStop, BusyStopError, logUncaught, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
 import {
   MAX_RESHAPE_PAGE,
   RESHAPE_PLATFORMS,
   isReshapePlatform,
   changesOutsideGate,
+  dropReasonsOf,
+  VERDICT_FATES,
   reshapeGateOf,
   reshapeGateProblem,
   reshapeIds,
@@ -58,12 +68,15 @@ const maxMinutes = Number(option(args, "max-minutes", "110"));
 const samplesFile = option(args, "samples", undefined);
 const keepDropped = args.includes("--keep-dropped");
 const keptIdsFile = option(args, "kept-ids", undefined);
-if (![afterId, limit, maxPages, maxMinutes].every((n) => Number.isInteger(n) && n >= 0)) {
-  process.stderr.write("--after-id, --limit, --max-pages and --max-minutes must be integers ≥ 0\n");
+const pauseMs = Number(option(args, "pause-ms", "2000"));
+if (![afterId, limit, maxPages, maxMinutes, pauseMs].every((n) => Number.isInteger(n) && n >= 0)) {
+  process.stderr.write(
+    "--after-id, --limit, --max-pages, --max-minutes and --pause-ms must be integers ≥ 0\n",
+  );
   process.exit(2);
 }
 const gateFile = option(args, "gate", undefined);
-const seed = Number(option(args, "seed", "20261222"));
+let seed = Number(option(args, "seed", "20261222"));
 if (!Number.isInteger(seed)) {
   process.stderr.write("--seed must be an integer\n");
   process.exit(2);
@@ -106,13 +119,57 @@ if (apply) {
   process.exit(2);
 }
 const firstAfterId = afterId;
+// An unfinished dry run's gate file: its rows are kept, and this run reads on from where it stopped.
+const resumeFile = option(args, "resume", undefined);
+let partial = null;
+if (resumeFile !== undefined || args.includes("--resume")) {
+  let problem = null;
+  try {
+    partial = JSON.parse(readFileSync(resumeFile, "utf8"));
+    if (apply || afterId !== 0) problem = "is for a dry run, without --after-id";
+    else if (partial.complete !== false || !Number.isInteger(partial.nextAfterId))
+      problem = "needs the gate file of a dry run that stopped early";
+    else if (partial.firstAfterId !== 0)
+      problem = "was not started from the first meeting: its gate can never be whole";
+    else if (
+      partial.platform !== platform ||
+      partial.keepDropped !== keepDropped ||
+      JSON.stringify(partial.meetingIds) !== JSON.stringify(meetingIds)
+    )
+      problem = "was made with another --platform, --keep-dropped or --ids";
+  } catch (err) {
+    problem = `cannot be read: ${err.message}`;
+  }
+  if (problem) {
+    process.stderr.write(`--resume ${resumeFile ?? ""} ${problem}\n`);
+    process.exit(2);
+  }
+  afterId = partial.nextAfterId;
+  seed = partial.seed;
+}
 const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 await holdRunMarker(args);
 const deadline = Date.now() + maxMinutes * 60_000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// The tests cannot wait a minute.
+const busy = busyStop({ waitMs: Number(process.env.RESHAPE_TEST_BUSY_WAIT_MS ?? BUSY_WAIT_MS) });
+/** A call that is safe to repeat; a busy database is waited for, and throws BusyStopError at last. */
+const ask = (label, path, body) =>
+  busy(label, () => withRetry(label, () => call("POST", path, body), { retryOverloaded: false }));
+/** The same before the first page, where a busy database just ends the run. */
+const askFirst = async (label, path, body) => {
+  try {
+    return await ask(label, path, body);
+  } catch (err) {
+    if (!(err instanceof BusyStopError)) throw err;
+    process.stderr.write(`${err.message}: nothing was written; run it again later\n`);
+    process.exit(1);
+  }
+};
 // An api that has not been redeployed ignores keep_dropped (and would drop rows on --apply) or
 // reports no section changes: probe once with a dry run and stop unless it answers with the fields.
 {
-  const probe = await call("POST", "/admin/agenda-items/reshape", {
+  const probe = await askFirst("reshape probe", "/admin/agenda-items/reshape", {
     platform,
     after_id: afterId,
     limit: 1,
@@ -120,9 +177,13 @@ const deadline = Date.now() + maxMinutes * 60_000;
     keep_dropped: keepDropped,
     ...(meetingIds ? { meeting_ids: meetingIds } : {}),
   });
-  if (![probe.keptIds, probe.sectionChanges].every(Array.isArray)) {
+  if (
+    ![probe.keptIds, probe.sectionChanges].every(Array.isArray) ||
+    // One that does not know them would leave every changed meeting without its verdict.
+    typeof probe.verdicts?.carried !== "number"
+  ) {
     process.stderr.write(
-      "the api does not report kept rows or section changes yet (deploy first); nothing was written\n",
+      "the api does not report kept rows, section changes or verdicts yet (deploy first); nothing was written\n",
     );
     process.exit(1);
   }
@@ -136,7 +197,7 @@ const deadline = Date.now() + maxMinutes * 60_000;
 }
 let gateId;
 if (apply) {
-  const stored = await call("POST", "/admin/agenda-items/reshape/gate", {
+  const stored = await askFirst("reshape gate", "/admin/agenda-items/reshape/gate", {
     platform,
     keep_dropped: keepDropped,
     ...(meetingIds ? { meeting_ids: meetingIds } : {}),
@@ -156,24 +217,44 @@ const totals = {
   rowsDropped: 0,
   rowsKept: 0,
   rowsListed: 0,
+  ...partial?.totals,
 };
-const changes = [];
+const verdicts = {
+  ...Object.fromEntries(VERDICT_FATES.map((f) => [f, 0])),
+  ...partial?.verdicts,
+};
+const changes = partial ? [...partial.rows] : [];
 let stopped = null;
 const reshapePage = (dryRun) =>
-  withRetry(`reshape page after ${afterId}`, () =>
-    call("POST", "/admin/agenda-items/reshape", {
-      platform,
-      after_id: afterId,
-      limit,
-      dry_run: dryRun,
-      keep_dropped: keepDropped,
-      ...(meetingIds ? { meeting_ids: meetingIds } : {}),
-      ...(dryRun ? {} : { gate_id: gateId }),
-    }),
-  );
+  ask(`reshape page after ${afterId}`, "/admin/agenda-items/reshape", {
+    platform,
+    after_id: afterId,
+    limit,
+    dry_run: dryRun,
+    keep_dropped: keepDropped,
+    ...(meetingIds ? { meeting_ids: meetingIds } : {}),
+    ...(dryRun ? {} : { gate_id: gateId }),
+  });
+/** The page, or null when the run must stop because the database is busy. */
+const pageOrStop = async (dryRun) => {
+  try {
+    return await reshapePage(dryRun);
+  } catch (err) {
+    if (!(err instanceof BusyStopError)) throw err;
+    stopped = `${err.message}: resume later${apply ? ` with --after-id ${afterId}` : gateFile ? ` with --resume ${gateFile}` : ""}`;
+    return null;
+  }
+};
+/** The dry run's gate so far; one that is not whole keeps what --resume needs. */
+const gateSoFar = (complete) => ({
+  ...reshapeGateOf({ platform, keepDropped, meetingIds, complete, seed, rows: changes }),
+  ...(complete ? {} : { firstAfterId, nextAfterId: afterId, totals, verdicts }),
+});
+const saveGate = (g) => writeFileSync(gateFile, `${JSON.stringify(g, null, 2)}\n`);
 for (let page = 0; page < maxPages && afterId !== null; page++) {
   if (Date.now() > deadline) break;
-  let out = await reshapePage(true);
+  let out = await pageOrStop(true);
+  if (!out) break;
   if (meetingIds && out.limitedTo !== meetingIds.length) {
     stopped = "the api stopped limiting the reshape to --ids (another version answered)";
     break;
@@ -185,15 +266,25 @@ for (let page = 0; page < maxPages && afterId !== null; page++) {
       stopped = `${unknown.length} rows on this page change in a way the gate's dry run did not list (first: meeting ${unknown[0].meetingId}): dry-run and judge again`;
       break;
     }
-    out = await reshapePage(false);
+    out = await pageOrStop(false);
+    if (!out) break;
     // A write whose answer was lost is retried and finds nothing left to change: count what the
     // dry run showed, unless the write stopped early (its next page counts the rest).
     if (out.nextAfterId === dry.nextAfterId)
-      out = { ...dry, rowsKept: out.rowsKept, keptIds: out.keptIds };
+      out = {
+        ...dry,
+        rowsKept: out.rowsKept,
+        keptIds: out.keptIds,
+        // What became of the verdicts, not what the dry run expected. A repeated write no longer
+        // sees the meetings its first try wrote: those were carried before they were written.
+        verdicts: out.meetingsChanged === dry.meetingsChanged ? out.verdicts : dry.verdicts,
+      };
+    if (out.nextAfterId !== null) await sleep(pauseMs);
   }
   changes.push(...out.sectionChanges);
   totals.pages++;
   for (const k of Object.keys(totals)) if (k !== "pages") totals[k] += out[k];
+  for (const f of VERDICT_FATES) verdicts[f] += out.verdicts[f];
   if (samplesFile) {
     for (const s of out.samples) appendFileSync(samplesFile, `${JSON.stringify(s)}\n`);
   }
@@ -204,6 +295,8 @@ for (let page = 0; page < maxPages && afterId !== null; page++) {
     process.stderr.write(`page ${page + 1} after_id ${afterId}: ${JSON.stringify(totals)}\n`);
   }
   afterId = out.nextAfterId;
+  // A run that is killed leaves this to --resume.
+  if (!apply && gateFile && page % 10 === 0) saveGate(gateSoFar(false));
 }
 if (!apply) {
   // A listed meeting that was not read (another platform's, a shared source, a wrong id).
@@ -214,19 +307,19 @@ if (!apply) {
       `${unread} of the ${meetingIds.length} meetings in ${idsFile} are not ${platform} meetings a reshape reads: correct the list\n`,
     );
   const complete = firstAfterId === 0 && afterId === null && unread === 0;
-  const out = reshapeGateOf({ platform, keepDropped, meetingIds, complete, seed, rows: changes });
+  const out = gateSoFar(complete);
   for (const x of out.sample)
     process.stderr.write(
-      `${x.kind} ${x.n}: ${x.tenant} meeting ${x.meetingId} item ${x.vendorItemId} snapshot ${x.snapshotId}: ${x.before} => ${x.after}\n`,
+      `${x.kind} ${x.n}: ${x.tenant} meeting ${x.meetingId} item ${x.vendorItemId} snapshot ${x.snapshotId}: ${x.before} => ${x.after}${x.reason ? ` (${x.reason}: ${x.title})` : ""}\n`,
     );
-  if (gateFile) writeFileSync(gateFile, `${JSON.stringify(out, null, 2)}\n`, { flag: "wx" });
+  if (gateFile) saveGate(out);
   else process.stderr.write("no --gate FILE: --apply will need one from a full dry run\n");
   if (gateFile)
     process.stderr.write(
-      `${gateFile}: ${out.sample.length} of ${changes.length} changed rows to judge${complete ? "" : " (NOT a full run: --apply will refuse it; run again from the start with more --max-minutes)"}\n`,
+      `${gateFile}: ${out.sample.length} of ${changes.length} changed rows to judge${complete ? "" : " (NOT a full run: --apply will refuse it; finish it with --resume and a new --gate name)"}\n`,
     );
 }
 process.stdout.write(
-  `${JSON.stringify({ apply, platform, keepDropped, limitedTo: meetingIds?.length ?? null, ...totals, sectionsLost: changes.filter((c) => c.kind === "lost").length, sectionsByTenant: sectionMovesOf(changes), gateId, stopped, nextAfterId: afterId }, null, 2)}\n`,
+  `${JSON.stringify({ apply, platform, keepDropped, limitedTo: meetingIds?.length ?? null, ...totals, verdicts, droppedByReason: dropReasonsOf(changes), sectionsLost: changes.filter((c) => c.kind === "lost").length, sectionsByTenant: sectionMovesOf(changes), gateId, stopped, nextAfterId: afterId }, null, 2)}\n`,
 );
 if (stopped) process.exitCode = 1;

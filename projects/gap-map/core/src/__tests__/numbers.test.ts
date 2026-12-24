@@ -4,6 +4,7 @@ import { CENSUS_FINANCE_CAUTION } from "../census-finance.js";
 import { EPA_WATER_AS_OF } from "../epa-water.js";
 import type { PermitRecord, PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
+import type { StoredElectric } from "../city-electric.js";
 import type { StoredLibrary } from "../libraries.js";
 import type { TurnoutBundle, TurnoutTuple } from "../voter-turnout.js";
 import type { BridgeTotals } from "../nbi.js";
@@ -485,6 +486,90 @@ describe("federal grants", () => {
     expect(section.rows[0]).toMatchObject({ awarded_usd: 4_212_345, grants: 7 });
   });
 
+  const withHud = (f: BundledFiles, dollars: number[], group: 0 | 1 = 0): BundledFiles => ({
+    ...f,
+    hud: {
+      source: "hud_cpd_formula",
+      source_url: "https://example.gov",
+      fiscal_year: 2026,
+      fetched_at: "2026-12-24T00:00:00Z",
+      sha256: "0",
+      governments: { [city.id]: [dollars, group] },
+    },
+  });
+
+  it("puts HUD's next-year money under the total, never in it", () => {
+    const f = withHud(files([4_212_345, 7, []]), [600_000, 300_000, 0, 50_000, 0, 0]);
+    const { card, section } = read(f);
+    expect(card!.headline).toBe("Awarded $4.2 million in direct federal grants");
+    expect(card!.details.slice(2)).toEqual([
+      { label: "HUD community grants set aside for fiscal 2026", value: "$950,000" },
+      { label: "HUD 2026: Community Development Block Grant", value: "$600,000" },
+      { label: "HUD 2026: HOME, for affordable housing", value: "$300,000" },
+      { label: "HUD 2026: Housing for people with AIDS", value: "$50,000" },
+    ]);
+    const cautions = card!.cautions.join(" ");
+    expect(cautions).toContain("another year and are not part of the total");
+    expect(cautions).toContain("whole metro area");
+    expect(cautions).not.toMatch(/group of governments|smaller places that take part/);
+    expect(section.rows[0]).toMatchObject({
+      awarded_usd: 4_212_345,
+      hud_set_aside_usd: 950_000,
+      hud_block_grant_usd: 600_000,
+    });
+    const county = read(withHud(f, [1, 2, 0, 0, 0, 0], 1), { ...city, gov_type: "county" }).card!;
+    expect(county.cautions.join(" ")).toMatch(/group of governments.*smaller places/);
+  });
+
+  it("shows HUD's money alone when no grant was matched, and says so", () => {
+    const f = withHud(files([1, 1, []]), [187_918, 0, 0, 0, 0, 0]);
+    f.grants!.governments = {};
+    const { card, section } = read(f);
+    expect(card).toMatchObject({
+      headline: "$187,918 set aside by HUD for 2026",
+      period: "Oct 2025 to Sep 2026",
+    });
+    expect(card!.cautions.at(-1)).toMatch(
+      /^We matched no direct federal grant of fiscal year 2025/,
+    );
+    expect(section.rows[0]).toMatchObject({ awarded_usd: null, hud_set_aside_usd: 187_918 });
+  });
+
+  it("marks a group's money in the headline, the citation, the line and the row", () => {
+    const f = withHud(files([1, 1, []]), [0, 681_137, 0, 0, 0, 0], 1);
+    f.grants!.governments = {};
+    const all = read(f);
+    expect(all.card!.headline).toBe("$681,137 set aside by HUD for 2026, for a group it leads");
+    expect(all.card!.citation).toContain("2026, for a group of governments it leads. Source");
+    expect(all.card!.details[1]!.label).toMatch(/HOME.*\(for a group it leads\)$/);
+    expect(all.section.rows[0]!.hud_group_home_usd).toBe(681_137);
+    const part = withHud(f, [50, 70, 0, 0, 0, 0], 1);
+    expect(read(part).card!.headline).toBe("$120 set aside by HUD for 2026");
+    expect(read(part).card!.citation).toContain("2026, $70 of it for a group of governments");
+    const own = read(withHud(f, [50, 70, 0, 0, 0, 0]));
+    expect(own.card!.citation).not.toContain("group");
+    expect(own.section.rows[0]!.hud_group_home_usd).toBeNull();
+  });
+
+  it("names both sources, and HUD's own year when a place is not on its list", () => {
+    const f = withHud(files([1, 1, []]), [1, 0, 0, 0, 0, 0]);
+    expect(read(f).section.source).toMatch(/USAspending.*2025; HUD.*2026/);
+    f.hud!.fiscal_year = 2027;
+    f.hud!.governments = {};
+    expect(read(f).card!.cautions.join(" ")).toContain("fiscal year 2027 does not name");
+  });
+
+  it("never says a place that is not on HUD's list gets nothing", () => {
+    const f = withHud(files([1, 1, []]), [1, 0, 0, 0, 0, 0]);
+    f.hud!.governments = {};
+    expect(read(f).card!.cautions.join(" ")).toMatch(
+      /through their state.*does not mean it gets none/,
+    );
+    f.grants!.governments = {};
+    expect(read(f).card).toBeNull();
+    expect(read(f).section.checked).toMatch(/^Not matched\. .*does not mean it gets none/);
+  });
+
   it("explains programs that add up to more than the total, and the District", () => {
     const { card } = read(files([58_691, 2, [["20.106", 700_000]]]));
     expect(card!.cautions.join(" ")).toMatch(/more than the total, because .* were cut/);
@@ -728,6 +813,94 @@ describe("voters and turnout", () => {
     expect(why("municipal", "VT")).toContain("Not matched");
     expect(why("county", "AK")).toContain("whole state");
     expect(read({}, place).card).toBeNull();
+  });
+});
+
+describe("electric utility", () => {
+  const place = { id: "1", name: "Elm", gov_type: "municipal", state: "OH" };
+  type Numbers = StoredElectric[2];
+  const FULL: Numbers = [3270, 168_839, 14_633_000, 2577, 31_966, 4_216_000, 75.5];
+  const read = (numbers: Numbers | null, form: StoredElectric[1] = 0) =>
+    NUMBER_DATASETS.find((d) => d.id === "electric")!.read([], place, {
+      electric: {
+        source: "eia_861",
+        source_url: "https://example.gov/eia",
+        year: 2025,
+        fetched_at: "2026-12-24T00:39:00Z",
+        sha256: "0",
+        governments: numbers ? { "1": ["City of Elm - (OH)", form, numbers] } : {},
+      },
+    });
+
+  it("shows customers, the average home bill, prices and time without power", () => {
+    const { card, section } = read(FULL);
+    expect(card).toMatchObject({ headline: "3,270 electricity customers in 2025", period: "2025" });
+    expect(card!.details.map((d) => d.value)).toEqual([
+      "City of Elm - (OH)",
+      "3,270",
+      "2,577",
+      "$136.33",
+      "13.19",
+      "8.67",
+      "168,839",
+      "$14,633,000",
+      "76",
+    ]);
+    expect(card!.citation).toContain(
+      "City of Elm - (OH) (Elm, Ohio) had 3,270 customers and an average home bill of $136.33 a month in 2025",
+    );
+    expect(card!.citation).toContain("EIA-861, 2025 (October 2026), https://www.eia.gov/");
+    expect(section.rows[0]).toMatchObject({ home_bill_usd_month: 136.33, short_form: "no" });
+  });
+
+  it("gives a small utility no home bill, and says why", () => {
+    const { card, section } = read([80, 652, 456_300, null, null, null, null], 1);
+    expect(card!.details.map((d) => d.label)).toEqual([
+      "Utility",
+      "Customers",
+      "Average price for all customers, cents per kilowatt-hour",
+      "Power sold, megawatt-hours",
+      "Paid for power by all customers",
+    ]);
+    expect(card!.cautions.join(" ")).toMatch(/short form/);
+    expect(section.rows[0]).toMatchObject({ home_customers: null, all_cents_per_kwh: 69.98 });
+  });
+
+  it("gives no price where another company bills for delivery", () => {
+    const { card, section } = read(FULL, 2);
+    expect(JSON.stringify(card!.details)).not.toContain("price for all customers");
+    expect(card!.cautions.join(" ")).toContain("not their whole bill");
+    expect(section.rows[0]!.all_cents_per_kwh).toBeNull();
+  });
+
+  it("points out a price that is hard to believe, and never rounds a minute to none", () => {
+    const low = read([504, 73_948, 1_063_000, null, null, null, null], 1).card!;
+    expect(low.cautions.join(" ")).toContain("unusually low");
+    const minutes = (m: number) =>
+      read([...FULL.slice(0, 6), m]).card!.details.find((d) => /^Minutes/.test(d.label))!.value;
+    expect([minutes(0.117), minutes(0), minutes(1)]).toEqual(["Less than 1", "0", "1"]);
+  });
+
+  it("gives no average bill for a handful of homes", () => {
+    const { card } = read([1608, 9000, 700_000, 73, 100, 40_000, null]);
+    expect(card!.details.find((d) => d.label === "Homes among them")!.value).toBe("73");
+    expect(JSON.stringify(card)).not.toMatch(/home bill/);
+  });
+
+  it("tells a zero from a missing number, and never says a place has no power", () => {
+    const zero = read([0, 0, 0, 0, 0, 0, 110.9]).card!;
+    expect(zero.headline).toBe("0 electricity customers in the file");
+    expect(zero.cautions.join(" ")).toContain("other companies sell the power");
+    const none = read([null, null, null, null, null, null, null], 1).card!;
+    expect(none.headline).toBe("No numbers reported for 2025");
+    expect(none.details.map((d) => d.value).slice(1)).toEqual(Array(3).fill("Not reported"));
+    expect(none.citation).toContain("gave no numbers for 2025");
+    expect(none.cautions.join(" ")).toContain("Missing is not zero");
+    expect(read(FULL).card!.cautions.join(" ")).toMatch(
+      /worked out from the utility's yearly totals.*own report. It counts major storms/,
+    );
+    expect(read(null).card).toBeNull();
+    expect(read(null).section.checked).toMatch(/^Not matched\. We did not match .*Many places/);
   });
 });
 
