@@ -1296,6 +1296,8 @@ export {
   sectionOnlyTopics,
   templateVerdict,
 } from "./agenda-crosscheck.js";
+export { CARRIED_METHOD, VERDICT_FATES } from "./agenda-verdict-carry.js";
+export type { VerdictFate } from "./agenda-verdict-carry.js";
 export type {
   AgendaCrosscheckStatus,
   AgendaCrosscheckVerdict,
@@ -2490,6 +2492,8 @@ export type { ReplayDiff, ReplayField, ReplaySectionKind, ReplayTally } from "./
 
 // The gate before a reshape is applied (scripts/agenda-items-reshape.mjs --gate).
 export {
+  DROP_REASONS,
+  dropReasonsOf,
   GATE_VERDICTS,
   RESHAPE_GATE,
   RESHAPE_GATE_ID_RE,

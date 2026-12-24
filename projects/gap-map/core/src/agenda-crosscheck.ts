@@ -805,7 +805,7 @@ function isSectionLine(text: string, section: string): boolean {
  * only where it is a row of the raw tree and the whole is not: "Presentations: Planning" typed as
  * one name stays whole.
  */
-function ownHeading(section: string, treeNames: ReadonlySet<string>): string {
+export function ownHeading(section: string, treeNames: ReadonlySet<string>): string {
   let rest = section;
   while (!treeNames.has(normalizeAgendaText(rest))) {
     let cut = rest.indexOf(": ");
@@ -1480,10 +1480,17 @@ export const treeKeySql = (meetingId: string) =>
               WHERE u.meeting_id = ${meetingId} AND u.superseded_at IS NULL), ''))`;
 
 /** The latest verdict row (not a fetch failure) for a meeting. */
-const latestVerdictSql = (meetingId: string) =>
+export const latestVerdictSql = (meetingId: string) =>
   `(SELECT MAX(f2.id) FROM flow_runs f2 WHERE f2.flow = '${AGENDA_CROSSCHECK_FLOW}'
       AND f2.subject_id = 'meeting:' || CAST(${meetingId} AS INTEGER)
       AND f2.status IN (${AGENDA_CROSSCHECK_VERDICTS.map((v) => `'${v}'`).join(", ")}))`;
+
+/**
+ * When a verdict's PDF was read, over a flow_runs alias: a verdict carried over a reshape
+ * (agenda-verdict-carry.ts) keeps the date of the original check. Never date a verdict by ran_at.
+ */
+export const verdictCheckedAtSql = (alias: string) =>
+  `COALESCE(json_extract(${alias}.detail, '$.carriedFrom.checkedAt'), ${alias}.ran_at)`;
 
 /**
  * How an item was compared with the agenda its government published: the public `agenda_check`
@@ -1928,7 +1935,7 @@ export async function agendaCrosscheckStatus(
       `SELECT f.failure_reason k, COUNT(*) n FROM flow_runs f
        WHERE f.flow = '${AGENDA_CROSSCHECK_FLOW}' AND f.status = 'fetch_failed'
          AND f.id = (SELECT MAX(f2.id) FROM flow_runs f2 WHERE f2.flow = f.flow
-                       AND f2.subject_id = f.subject_id)
+                       AND f2.subject_id = f.subject_id AND f2.method IS NOT 'carried')
        GROUP BY k`,
     ),
     db.prepare(
