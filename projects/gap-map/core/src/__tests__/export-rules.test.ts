@@ -53,16 +53,16 @@ describe("a changed export rule changes its pack's rule version", () => {
     const db = await seeded();
     const count = async (t: string) => (await exported(db, t)).rows.length;
     expect(await count("governments")).toBe(5);
-    expect(await count("meetings")).toBe(7);
+    expect(await count("meetings")).toBe(9);
     expect(await count("meeting_pages")).toBe(2); // one read, one not opened
-    expect(await count("agenda_items")).toBe(OUTCOMES.length * ACTIONS.length + 21);
-    expect(await count("agenda_item_votes")).toBe(2 * (OUTCOMES.length * ACTIONS.length + 21));
+    expect(await count("agenda_items")).toBe(OUTCOMES.length * ACTIONS.length + 22);
+    expect(await count("agenda_item_votes")).toBe(2 * (OUTCOMES.length * ACTIONS.length + 22));
     const items = (await exported(db, "agenda_items")).rows as Record<string, unknown>[];
     expect(new Set(items.map((r) => r["agenda_check"]))).toEqual(
       new Set(Object.keys(AGENDA_CHECKS)),
     );
-    expect(await count("meeting_documents")).toBe(7);
-    expect(await count("agenda_item_attachments")).toBe(OUTCOMES.length * ACTIONS.length + 21);
+    expect(await count("meeting_documents")).toBe(9);
+    expect(await count("agenda_item_attachments")).toBe(OUTCOMES.length * ACTIONS.length + 22);
     expect(await count("census_finance")).toBe(2);
     expect(await count("officials")).toBe(3);
     expect(await count("official_terms")).toBe(4);

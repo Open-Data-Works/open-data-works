@@ -47,6 +47,11 @@ Every v1 dataset has at least one check above.
   item and vote checks above were drawn from meetings that match. The files now hold the others
   too, each with an `agenda_check` label; a first check of 160 of them asked only whether they
   are on the printed agenda (156 are).
+- **AgendaCenter agenda items** (`agenda_check` is `read_from_pdf`): read from agenda PDFs by our
+  own rules, and not in the table above. In a blind check of 2026-12-23,
+  99 of 100 items were right and 48 of 50 agendas missed no item of business
+  ([check](../../docs/audits/agendacenter-rules-2026-12-23/README.md)). The agenda may list more than we could read.
+  Of the first 456 agendas we read, we found 4 that were a list of the meeting's files, not its agenda. We now refuse such lists.
 - **Fields no check has covered**: agenda item section headings on the vendor-platform check,
   CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403
   to our crawler), meeting `title` and `meeting_type`, `matter_*`, `item_type` and `topic`.

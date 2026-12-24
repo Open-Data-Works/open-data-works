@@ -107,6 +107,12 @@ export function scriptRig(): ScriptRig {
       });
       return true;
     }
+    if (req.url === "/admin/server-use") {
+      req.resume(); // no other run is on
+      res.setHeader("content-type", "application/json");
+      res.end('{"others":{}}');
+      return true;
+    }
     if (!req.url?.startsWith("/admin/run-marker")) return false;
     const { db } = markers;
     let text = "";

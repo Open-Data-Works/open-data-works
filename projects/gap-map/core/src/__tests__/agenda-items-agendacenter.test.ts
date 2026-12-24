@@ -23,7 +23,11 @@ import {
   parseAgendaItems,
   recordAgendaResponse,
 } from "../agenda-items.js";
-import { agendaItemPublishableSql } from "../agenda-crosscheck.js";
+import {
+  AGENDA_PDF_CHECKED_PARSERS,
+  agendaCheckSql,
+  agendaItemPublishableSql,
+} from "../agenda-crosscheck.js";
 import { AGENDA_PDF_PARSER_VERSION, readAgendaPdf } from "../agenda-pdf.js";
 import { WONDER_QUERIES, WONDER_TABLE_ROWS_SQL } from "../data-wonder.js";
 import { FACT_QUERIES, KIND_PROFILES } from "../fact-finder.js";
@@ -249,13 +253,50 @@ describe("recordAgendaResponse: AgendaCenter readings", () => {
     expect(run).toEqual({ status: "loaded", method: "items", subject_id: "meeting:1" });
   });
 
-  it("PDF-read items are never publishable until a check of them exists", async () => {
+  it("publishes only what a reader that passed its check read last, labelled read_from_pdf", async () => {
     const { db, sqlite } = await seeded();
-    await recordAgendaResponse(db, bucket().r2, await post(1, AGENDA, AGENDA_PDF()));
-    const n = sqlite
-      .prepare(`SELECT COUNT(*) n FROM agenda_items i WHERE ${agendaItemPublishableSql("i")}`)
-      .get() as { n: number };
-    expect(n.n).toBe(0);
+    const load = (parser: string) =>
+      recordAgendaResponse(db, bucket().r2, raw(1, reading({ parser })));
+    const published = () =>
+      sqlite
+        .prepare(
+          `SELECT ${agendaCheckSql("i")} label FROM agenda_items i WHERE ${agendaItemPublishableSql("i")}`,
+        )
+        .all()
+        .map((r) => (r as { label: string }).label);
+    const [checked] = AGENDA_PDF_CHECKED_PARSERS;
+    await load("agenda-pdf/2099-01-01.1");
+    expect(published()).toEqual([]);
+    sqlite
+      .prepare(`UPDATE flow_runs SET detail = json_set(detail, '$.parser', 'ai:agenda-items/p1/m')`)
+      .all();
+    expect(published()).toEqual([]);
+    await load(checked);
+    expect(published()).toEqual(["read_from_pdf"]);
+    // The town links another PDF: what we read is no longer the agenda.
+    sqlite.prepare(`UPDATE meetings SET agenda_url = agenda_url || '?v=2' WHERE id = 1`).all();
+    expect(published()).toEqual([]);
+    sqlite.prepare(`UPDATE meetings SET agenda_url = ? WHERE id = 1`).all(AGENDA);
+    expect(published()).toEqual(["read_from_pdf"]);
+    // No answer says nothing about the items.
+    sqlite
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, method, ran_at)
+         VALUES (?, 'meeting:1', 'fetch_failed', 'items', 'x')`,
+      )
+      .all(AGENDA_ITEMS_FLOW);
+    expect(published()).toEqual(["read_from_pdf"]);
+    // A PDF changed at the same address that we now refuse: the old items may be gone from it.
+    await recordAgendaResponse(
+      db,
+      bucket().r2,
+      raw(1, reading({ parser: checked, items: [], error: "layout not read: x" })),
+    );
+    expect(published()).toEqual([]);
+    await load(checked);
+    expect(published()).toEqual(["read_from_pdf"]);
+    await load("agenda-pdf/2099-01-01.1");
+    expect(published()).toEqual([]);
   });
 
   it("reading the same PDF again re-uses its snapshot and changes nothing", async () => {
@@ -514,9 +555,9 @@ describe("listAgendaMeetings: which AgendaCenter PDFs need not be read again", (
   });
 });
 
-describe("PDF-read items stay out of every public reader", () => {
-  // AgendaCenter items are never publishable (agendaItemPublishableSql); the fact finder and the
-  // data-wonder census read agenda_items directly, so each statement excludes them itself.
+describe("PDF-read items stay out of the facts", () => {
+  // The fact finder and the data-wonder census say "only N governments"; an agenda we may not have
+  // read whole cannot support that, so each statement over agenda_items leaves them out.
   const EXCLUDES = /platform <> 'agendacenter'/;
 
   it("every fact query over agenda_items excludes AgendaCenter", () => {
@@ -537,7 +578,7 @@ describe("PDF-read items stay out of every public reader", () => {
     expect(counts).toMatch(EXCLUDES);
   });
 
-  it("the v1 release card says AgendaCenter is held back", () => {
-    expect(V1_AGENDA_ITEMS.gate).toMatch(/AgendaCenter/);
+  it("the v1 release card says the agenda may list more than an AgendaCenter reading", () => {
+    expect(V1_AGENDA_ITEMS.gate).toMatch(/AgendaCenter.*the agenda may list more/);
   });
 });

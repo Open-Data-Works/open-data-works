@@ -16,6 +16,7 @@ import {
   autoRequeueBatchSize,
   autoRequeueEssentials,
   isAutoRequeueTick,
+  cronTurns,
   tickServers,
   verifyWebsiteCandidates,
   type Mailer,
@@ -486,12 +487,15 @@ export async function scheduled(
   }
   const minute = new Date(controller.scheduledTime).getUTCMinutes();
   await exploreExports(env, minute);
-  const { serverOf, stats } = tickServers();
   const essentialsLimit = essentialsVerifyBatchSize(env);
   if (essentialsLimit > 0 && isEssentialsVerifyTick(controller.scheduledTime)) {
+    const { serverOf, stats } = tickServers();
+    const { busyServer, runsOn, finish } = await cronTurns(env.GAPMAP_DB);
     const job = verifyEssentialsBatch(env.GAPMAP_DB, env.SOURCES, {
       limit: essentialsLimit,
       serverOf,
+      busyServer,
+      runsOn,
     })
       .then((summary) => {
         if (summary.outage) {
@@ -507,7 +511,8 @@ export async function scheduled(
       .catch((err: unknown) => {
         log.error("essentials verify tick failed", { error: err, error_kind: "essentials_verify" });
         return 0;
-      });
+      })
+      .finally(() => finish(stats));
     ctx.waitUntil(job);
     // An empty queue costs the website job nothing: it runs in the same minute.
     if ((await job) > 0) return;
@@ -515,12 +520,16 @@ export async function scheduled(
   const limit = verifyBatchSize(env);
   if (limit === 0) return;
   const recheckStale = minute % RECHECK_EVERY_MINUTES === 0;
+  const { serverOf, stats } = tickServers();
+  const { busyServer, runsOn, finish } = await cronTurns(env.GAPMAP_DB);
   // Between re-checks the queue is read the cheap way (QUICK_PENDING_SQL).
   const run = verifyWebsiteCandidates(env.GAPMAP_DB, env.SOURCES, {
     limit,
     recheckStale,
     quickClaim: !recheckStale,
     serverOf,
+    busyServer,
+    runsOn,
   })
     .then((summary) => {
       if (
@@ -540,7 +549,8 @@ export async function scheduled(
     })
     .catch((err: unknown) => {
       log.error("website verify tick failed", { error: err, error_kind: "website_verify" });
-    });
+    })
+    .finally(() => finish(stats));
   ctx.waitUntil(run);
   await run;
 }
