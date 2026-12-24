@@ -120,8 +120,10 @@ export interface MeetingSourceSummary {
   portal_url: string;
   /** Meetings we publish from this source. */
   held: number;
-  /** Date of the last read (YYYY-MM-DD). */
+  /** Date of the last read that worked (YYYY-MM-DD). */
   read_at: string | null;
+  /** Said when new meetings may be missing (meetings-summary.ts lateNote), else null. */
+  late_note: string | null;
   /** Last held meeting from this source. */
   last: string | null;
   /**

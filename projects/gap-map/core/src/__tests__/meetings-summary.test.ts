@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   QUIET_MAX,
   daysBefore,
+  lateNote,
   meetingBodyKey,
   summarizeMeetings,
   type MeetingGroupRow,
@@ -30,13 +31,15 @@ const SOURCES: SummarySourceRow[] = [
     id: 1,
     platform: "agendacenter",
     portal_url: "https://www.rockporttx.gov/AgendaCenter",
-    last_fetched_at: "2026-12-10T03:02:12Z",
+    read_at: "2026-12-10T03:02:12Z",
+    paused: 0,
   },
   {
     id: 2,
     platform: "civicclerk",
     portal_url: "https://rockporttx.portal.civicclerk.com/",
-    last_fetched_at: "2026-12-20T12:48:37Z",
+    read_at: "2026-12-20T12:48:37Z",
+    paused: 0,
   },
 ];
 
@@ -267,5 +270,18 @@ describe("daysBefore", () => {
   it("crosses months and years", () => {
     expect(daysBefore("2026-01-05", 10)).toBe("2025-12-26");
     expect(daysBefore("2024-03-01", 1)).toBe("2024-02-29");
+  });
+});
+
+describe("lateNote", () => {
+  const today = "2026-12-24";
+  it("says when a site was last read, over ten days ago or while a refusal keeps us away", () => {
+    const note = "Last read December 13, 2026. New meetings may be missing.";
+    expect(lateNote({ read_at: "2026-12-14T00:00:00Z", paused: 0 }, today)).toBeNull();
+    expect(lateNote({ read_at: "2026-12-13T23:59:00Z", paused: 0 }, today)).toBe(note);
+    expect(lateNote({ read_at: "2026-12-23T06:33:00Z", paused: 1 }, today)).toBe(
+      "Last read December 23, 2026. New meetings may be missing.",
+    );
+    expect(lateNote({ read_at: null, paused: 0 }, today)).toBe("New meetings may be missing.");
   });
 });
