@@ -203,6 +203,24 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
     expect(refused).toEqual(["https://a.example", "https://a.example/p"]);
   });
 
+  it("meetings-link-sweep: asks no shared host, not by a redirect either", async () => {
+    const urls = join(TREE, "shared.json");
+    const drive = "https://drive.google.com/file/d/1/view";
+    writeFileSync(urls, JSON.stringify([drive, "https://a.example/m"]));
+    const answers = { "https://a.example/m": "https://go.boarddocs.com/x", [drive]: 403 };
+    await run("meetings-link-sweep.mjs", ["--urls", urls], answers);
+    expect(asked()).toEqual(["https://a.example/robots.txt", "https://a.example/m"]);
+    expect(refused).toEqual([]);
+  });
+
+  it("another script's refusal by a shared host is written down as any other", async () => {
+    const url = "https://drive.google.com/file/d/1/view";
+    const rows = [[1, "1", 10, "elections", url, ""]];
+    const args = ["--locations", file("locs.tsv", rows), "--no-render"];
+    await run("essentials-verify.mjs", [...args, "--out", join(TREE, "v.json")], { [url]: 403 });
+    expect(refused).toEqual([url]);
+  });
+
   it("meetings-link-sweep: writes a refusal down before it exits", async () => {
     const urls = file("urls.json", [[JSON.stringify(["https://a.example/m"])]]);
     await run("meetings-link-sweep.mjs", ["--urls", urls], { "https://a.example/m": 403 });
