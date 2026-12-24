@@ -12,13 +12,18 @@ let site: Server;
 let base = "";
 let robotsStatus = 200;
 let robotsBody = "";
+let robotsAt = "";
 let hits: string[] = [];
 
 beforeAll(async () => {
   tree = buildScriptTree();
   site = createServer((req, res) => {
     hits.push(req.url ?? "");
-    if (req.url === "/robots.txt") {
+    if (req.url === "/robots.txt" || req.url === "/vendor/robots.txt") {
+      if (robotsAt && req.url === "/robots.txt") {
+        res.writeHead(302, { location: robotsAt });
+        return void res.end();
+      }
       res.statusCode = robotsStatus;
       return void res.end(robotsBody);
     }
@@ -45,6 +50,7 @@ beforeAll(async () => {
 beforeEach(() => {
   hits = [];
   robotsStatus = 200;
+  robotsAt = "";
   robotsBody = "User-agent: *\nAllow: /\n";
 });
 
@@ -139,5 +145,43 @@ describe("politeFetch, stopOnRefusal", { timeout: 30_000 }, () => {
     const off = await run(["/403", "/a"], "{}");
     expect(off.outcomes).toEqual(["wall_403", "fetched"]);
     expect(off.stopped).toEqual({});
+  });
+});
+
+// www.town.gov/robots.txt may lead to cms2.vendor.com/town/robots.txt: those are the site's rules.
+describe("a robots.txt kept on another host", { timeout: 30_000 }, () => {
+  const vendor = () => `http://localhost:${(site.address() as AddressInfo).port}/vendor/robots.txt`;
+
+  it("is read there, and obeyed", async () => {
+    robotsAt = vendor();
+    robotsBody = "User-agent: *\nDisallow: /a\n";
+    const r = await run(["/a", "/b"], "{}");
+    expect(r.outcomes).toEqual(["robots", "fetched"]);
+    expect(hits).toEqual(["/robots.txt", "/vendor/robots.txt", "/b"]);
+  });
+
+  it("is not asked for when that host refused us before, nor is the page", async () => {
+    robotsAt = vendor();
+    const r = await run(["/a", "/b"], '{ refusedBefore: (h) => h.startsWith("localhost") }');
+    expect(r.outcomes).toEqual(["host_stopped", "host_stopped"]);
+    expect(hits).toEqual(["/robots.txt"]);
+  });
+
+  it.each(["{}", "{ stopOnRefusal: true }"])(
+    "closes the site when it is refused: %s",
+    async (o) => {
+      robotsAt = vendor();
+      robotsStatus = 403;
+      const r = await run(["/a", "/b"], o);
+      expect(r.outcomes).toEqual(["host_stopped", "host_stopped"]);
+      expect(hits).toEqual(["/robots.txt", "/vendor/robots.txt"]);
+    },
+  );
+
+  it("is missing when it leads to an ordinary page", async () => {
+    robotsAt = "/b";
+    const r = await run(["/a"], "{}");
+    expect(r.outcomes).toEqual(["fetched"]);
+    expect(hits).toEqual(["/robots.txt", "/a"]);
   });
 });

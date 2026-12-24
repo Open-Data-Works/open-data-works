@@ -366,6 +366,34 @@ describe("PoliteGetter", () => {
   });
 });
 
+// www.town.gov/robots.txt led to cms2.revize.com, which had refused us (2026-12-24).
+describe("a robots.txt kept on a site that refused us", () => {
+  const refusal = { reader: "worker" as const, at: "2026-12-08T00:00:00.000Z", until: null };
+  const town = () =>
+    web({
+      "https://town.gov/robots.txt": { to: "https://cms.vendor.com/town/robots.txt" },
+      "https://cms.vendor.com/town/robots.txt": { body: "User-agent: *\nAllow: /\n" },
+      "https://town.gov/": { body: "<title>Town</title>" },
+    });
+
+  it("is not asked for, nor is the page, and the answer stays the town's own", async () => {
+    const { fetchFn, seen } = town();
+    const closed = (url: string) => (new URL(url).host === "cms.vendor.com" ? refusal : null);
+    const getter = new PoliteGetter(fetchFn, { sleep: noSleep, closed });
+    const got = await getter.get("https://town.gov/", ask);
+    expect(got).toMatchObject({ url: "https://town.gov/", notAsked: refusal });
+    await getter.get("https://town.gov/b", ask);
+    expect(seen).toEqual(["https://town.gov/robots.txt"]);
+  });
+
+  it("is read as before when that site did not refuse us", async () => {
+    const { fetchFn, seen } = town();
+    const got = await new PoliteGetter(fetchFn, { sleep: noSleep }).get("https://town.gov/", ask);
+    expect(got).toMatchObject({ url: "https://town.gov/" });
+    expect(seen).toHaveLength(3);
+  });
+});
+
 describe("fetchCandidate and robots.txt", () => {
   it("does not try another spelling of a closed site", async () => {
     const { fetchFn, seen } = web({ "https://www.x.gov/robots.txt": CLOSED });

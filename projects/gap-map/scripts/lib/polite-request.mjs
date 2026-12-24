@@ -71,6 +71,8 @@ export function politeFetcher({ refusedBefore = () => false, ...options } = {}) 
    */
   async function delayFor(url) {
     const robots = await getter.robotsFor(new URL(url).origin);
+    if (robots.kind === "closed")
+      throw new SiteRefusedBefore(`${robots.url}: the site refused us before`);
     if (robots.kind === "site_answer")
       throw new Error(`robots.txt of ${new URL(url).host} answered HTTP ${robots.status}`);
     const refused =

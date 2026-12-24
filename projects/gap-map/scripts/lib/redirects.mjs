@@ -45,15 +45,17 @@ export async function followRedirects(req, ask, { stays, offSite }) {
 /**
  * The answer for an origin's robots.txt, redirects to another robots.txt followed. A redirect to an
  * ordinary page is not: that answer is returned as it is, and holds no rules. `raw(url)` makes the
- * request (null: no answer), `turn(url)` waits for that site's turn.
+ * request (null: no answer), `turn(url)` waits for that site's turn. When it leads to a site that
+ * `refuses(url)` names (one that refused us before), that is not asked: {leftAlone: its address}.
  */
-export async function askRobots(origin, raw, turn) {
+export async function askRobots(origin, raw, turn, refuses = () => false) {
   let url = `${origin}/robots.txt`;
   for (let hop = 0; ; hop++) {
     await turn(url);
     const r = await raw(url);
     if (!r?.redirect || hop === MAX_ROBOTS_REDIRECTS) return r;
     if (!new URL(r.redirect).pathname.endsWith("/robots.txt")) return r;
+    if (refuses(r.redirect)) return { leftAlone: r.redirect };
     url = r.redirect;
   }
 }

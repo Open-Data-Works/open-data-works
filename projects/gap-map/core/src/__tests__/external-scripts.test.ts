@@ -866,6 +866,7 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
   let twinFlags: unknown[] = [];
   let listedHost = "";
   let refusing: string[] = [];
+  let robotsAway = false;
   let tried = new Set<number>();
 
   beforeAll(async () => {
@@ -877,9 +878,10 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
         return;
       }
       siteHits.push(req.url ?? "");
-      if (refusing.length > 0 && req.url === "/c1") {
+      if (refusing.length > 0 && req.url === (robotsAway ? "/robots.txt" : "/c1")) {
+        const to = robotsAway ? "town/robots.txt" : "home";
         res.statusCode = 302;
-        res.setHeader("location", `${siteBase.replace("127.0.0.1", "localhost")}/home`);
+        res.setHeader("location", `${siteBase.replace("127.0.0.1", "localhost")}/${to}`);
         return void res.end();
       }
       res.statusCode = req.url === "/robots.txt" ? 404 : 200;
@@ -943,6 +945,7 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
     [siteHits, asked, scopeKnown, refusePost, count, hiccups] = [[], [], true, false, 3, 0];
     listedHost = "127.0.0.1";
     refusing = [];
+    robotsAway = false;
     locked = false;
     twinFlags = [];
     tried = new Set();
@@ -1006,6 +1009,13 @@ describe("external-weekly.mjs, with verify-external.mjs under it", { timeout: 30
     count = 1;
     const r = await run();
     expect(siteHits, r.stderr).toEqual(["/robots.txt", "/c1"]);
+    expect(twinFlags).toEqual([]);
+  }, 60_000);
+
+  it("asks nothing of a site whose robots.txt is kept on one that refused us", async () => {
+    [refusing, robotsAway, count] = [["localhost"], true, 1];
+    const r = await run();
+    expect(siteHits, r.stderr).toEqual(["/robots.txt"]);
     expect(twinFlags).toEqual([]);
   }, 60_000);
 

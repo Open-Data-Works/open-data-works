@@ -144,14 +144,19 @@ type RobotsAnswer =
       /** Where it answered from: a lapsed domain bounces robots.txt to another site too. */
       landed: string;
       said: { status: number; body: string };
-    };
+    }
+  /** Its robots.txt is kept on a site that refused one of our readers: not asked, so not known. */
+  | { kind: "closed"; url: string; refusal: SiteRefusal };
 
 export type PoliteAnswer =
   /**
    * `byRobotsTxt`: the site answered so for its robots.txt, `said` as it came; the page itself was
    * not asked for.
    */
-  /** `notAsked`: this site, or the one a redirect led to, refused one of our readers before. */
+  /**
+   * `notAsked`: this site, the one a redirect led to, or the one its robots.txt is kept on refused
+   * one of our readers before.
+   */
   | {
       res: Response;
       url: string;
@@ -288,6 +293,10 @@ export class PoliteGetter {
         return { kind: "policy", policy: readRobots("") };
       // RFC 9309 §2.3.1.2: after five hops the file may be taken as missing.
       if (hop === MAX_ROBOTS_REDIRECTS) return { kind: "policy", policy: readRobots("") };
+      // A vendor may keep its clients' files on its own host (www.x.gov/robots.txt leads to
+      // cms2.revize.com/...): when that host refused us, neither it nor the site is asked.
+      const refusal = this.opts.closed?.(next) ?? null;
+      if (refusal) return { kind: "closed", url: next, refusal };
       passed.push(url);
       url = next;
     }
@@ -342,6 +351,8 @@ export class PoliteGetter {
       const notAsked = this.opts.closed?.(url) ?? null;
       if (notAsked) return { res: new Response(null, { status: 403 }), url, notAsked };
       const robots = await this.robotsFor(new URL(url).origin);
+      if (robots.kind === "closed")
+        return { res: new Response(null, { status: 403 }), url, notAsked: robots.refusal };
       if (robots.kind === "unreachable")
         return { refused: "robots_unreachable", blockedUrl: url, status: robots.status };
       if (robots.kind === "site_answer")
@@ -444,6 +455,7 @@ export async function whyRefused(
   got: Extract<PoliteAnswer, { refused: RobotsRefusal }>,
 ): Promise<string> {
   const robots = await getter.robotsFor(new URL(got.blockedUrl).origin);
+  if (robots.kind === "closed") return `${robots.url} is on a site that refused us before`;
   const why =
     robots.kind !== "policy"
       ? `it answered ${robots.status}`

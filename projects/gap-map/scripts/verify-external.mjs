@@ -141,6 +141,7 @@ function robotsFor(origin) {
           await turn(url, MIN_DELAY_MS);
           startedAt = Date.now();
         },
+        refuses,
       );
       if (!r) {
         // Not kept: one timeout must not stand for every later candidate on this origin (each
@@ -148,6 +149,7 @@ function robotsFor(origin) {
         robotsByOrigin.delete(origin);
         return { failure: "no_answer" };
       }
+      if (r.leftAlone) return { leftAlone: true };
       // RFC 9309: a 5xx means the file is unreachable, so assume everything is disallowed. A
       // bot wall or 429 in its place (polite.mjs robotsAnswer) is the site's refusal, as for its page.
       if (r.status === 429 || robotsAnswer(r) === "wall")
@@ -179,6 +181,7 @@ async function politeGet(startUrl) {
       return { noAnswer: true };
     }
     const robots = await robotsFor(origin);
+    if (robots.leftAlone) return { leftAlone: true };
     if (robots.refusedWith)
       return { page: { status: robots.refusedWith, final_url: url, content_type: null, body: "" } };
     if (robots.failure === "no_answer") return { noAnswer: true };
