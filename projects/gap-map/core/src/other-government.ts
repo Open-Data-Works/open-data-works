@@ -450,7 +450,7 @@ export function otherGovernment(input: OtherGovernmentInput): string | null {
 }
 
 /** The folder a website lives in: "/villages/x/index.php" → "/villages/x/", "/351/Town" → "/351/town/". */
-export function folderOf(u: string): string {
+function folderOf(u: string): string {
   const path = pathOf(u).replace(/\/[^/]*\.[a-z0-9]{2,5}$/, "/");
   return path.endsWith("/") ? path : `${path}/`;
 }

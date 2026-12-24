@@ -237,7 +237,8 @@ old confirmations need a requeue (`--reason county-meetings-page`).
 county's site also shows the county's menu. A vendor link there is rejected as `site_owner_portal`
 (`ownerPortal`, `core/src/essentials-owner-portal.ts`) when the portal is the county's (its address names
 the county, or it is the county's own confirmed portal) AND the county's stored homepage has the same
-link with the same words. A link the page makes for the town itself, and a state's service, stay. Older
+link with the same words, which the town's stored page also uses. An address that names the town, a link
+the page makes in its own words, and a state's service stay. Older
 confirmations: `essentials-requeue.mjs --list-owner-portals --ids-out ids.txt` (reads only), look at the
 list, then `essentials-requeue.mjs ids.txt --reject --reason site-owner-portal`.
 
