@@ -43,7 +43,12 @@ import {
   MIN_DELAY_MS,
   NO_ROBOTS,
 } from "./lib/polite.mjs";
-import { LINK_KINDS, MAX_LINK_CHECKS_POST, classifyLinkCheck } from "../core/dist/index.js";
+import {
+  LINK_KINDS,
+  MAX_LINK_CHECKS_POST,
+  classifyLinkCheck,
+  nothingNew,
+} from "../core/dist/index.js";
 
 logUncaught();
 const args = process.argv.slice(2);
@@ -277,14 +282,9 @@ const totals = {
 };
 let postChain = Promise.resolve();
 
-/**
- * Queue an answer for posting. In a recheck (--urls, --post) no answer, a server error and a wall
- * say nothing new about a link that was live: recorded, they would withhold its row at once.
- * Unrecorded, the last check stands until it is too old.
- */
-const NOTHING_NEW = new Set(["no_answer", "server_error", "blocked_waf"]);
+/** Queue an answer for posting; in a recheck (--urls, --post) not one that says nothing new. */
 function keep(answer) {
-  if ((urlsFile || postFile) && NOTHING_NEW.has(answer.reason)) totals.notRecorded++;
+  if ((urlsFile || postFile) && nothingNew(answer.reason)) totals.notRecorded++;
   else buffer.push(answer);
 }
 
