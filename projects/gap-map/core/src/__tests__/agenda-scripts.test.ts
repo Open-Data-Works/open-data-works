@@ -378,6 +378,102 @@ describe("agenda-items-load.mjs: an AgendaCenter site that refuses us", () => {
   );
 });
 
+describe("agenda-items-load.mjs: an AgendaCenter site that refused another reader of ours", () => {
+  /** Runs the loader on `tenants` (one meeting each) against one server, and says what was asked. */
+  const run = async (
+    tenants: (port: number) => string[],
+    closed: string[] | null,
+    robots: (host: string, port: number) => string | null = () => null,
+  ) => {
+    const log: string[] = [];
+    const posted: { meeting_id: number }[] = [];
+    let asked: unknown;
+    const site = createServer((req, res) => {
+      const host = req.headers.host!.split(":")[0]!;
+      log.push(`${host}${req.url}`);
+      const to = req.url === "/robots.txt" ? robots(host, sitePort) : null;
+      res.writeHead(to ? 302 : 404, to ? { location: to } : {}).end();
+    });
+    await new Promise<void>((r) => site.listen(0, "0.0.0.0", r));
+    const sitePort = (site.address() as AddressInfo).port;
+    const api = createServer((req, res) => {
+      if (answersRunMarker(req, res)) return;
+      let body = "";
+      req.on("data", (d: Buffer) => (body += d.toString()));
+      req.on("end", () => {
+        res.setHeader("content-type", "application/json");
+        if (req.url === "/admin/sites/refusing") {
+          log.push("look-up");
+          asked = JSON.parse(body);
+          if (closed === null) res.statusCode = 500;
+          return void res.end(JSON.stringify(closed === null ? { error: "x" } : { sites: closed }));
+        }
+        if (req.method === "POST") posted.push(JSON.parse(body) as (typeof posted)[number]);
+        const items = tenants(sitePort).map((tenant, i) => ({
+          ...{ meetingId: i + 1, governmentId: `g${i + 1}`, platform: "agendacenter", tenant },
+          ...{ vendorEventId: "1", meetingDate: "2026-12-01", itemsLoadedAt: null },
+          agendaUrl: `${tenant}/AgendaCenter/${i + 1}`,
+        }));
+        res.end(JSON.stringify(req.method === "POST" ? {} : { items, next_after_id: null }));
+      });
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    try {
+      const r = await runNode(
+        [
+          join(SCRIPTS, "agenda-items-load.mjs"),
+          ...["--api", `http://127.0.0.1:${(api.address() as AddressInfo).port}`],
+          ...["--platform", "agendacenter"],
+        ],
+        TREE,
+        { ADMIN_SECRET: "test" },
+      );
+      return { r, log, posted, asked };
+    } finally {
+      for (const s of [site, api]) {
+        s.closeAllConnections();
+        s.close();
+      }
+    }
+  };
+
+  it("looks the sites up before its first request and asks no closed one", async () => {
+    const { r, log, posted, asked } = await run(
+      (port) => [
+        `http://127.0.0.2:${port}`,
+        `http://127.0.0.1:${port}`,
+        "https://www.closed.example",
+      ],
+      ["127.0.0.2", "closed.example"],
+    );
+    expect(r.stdout, r.stderr).toContain("2 left out, still due: 2 AgendaCenter sites refused");
+    expect(asked).toEqual({ government_ids: ["g1", "g2", "g3"] });
+    expect(log).toEqual(["look-up", "127.0.0.1/robots.txt", "127.0.0.1/AgendaCenter/2"]);
+    // Nothing is recorded against the meetings left out.
+    expect(posted.map((p) => p.meeting_id)).toEqual([2]);
+    expect(r.code, r.stderr).toBe(0);
+  }, 60_000);
+
+  it("follows no robots.txt to a closed site", async () => {
+    const { log, posted } = await run(
+      (port) => [`http://127.0.0.1:${port}`, "https://closed.example"],
+      ["127.0.0.2", "closed.example"],
+      (host, port) => (host === "127.0.0.1" ? `http://127.0.0.2:${port}/robots.txt` : null),
+    );
+    expect(log).toEqual(["look-up", "127.0.0.1/robots.txt"]);
+    expect(posted).toEqual([]);
+  }, 60_000);
+
+  it("asks no site when the look-up fails", async () => {
+    const { r, log } = await run(
+      (port) => [`http://127.0.0.1:${port}`, "https://open.example"],
+      null,
+    );
+    expect(r.code).not.toBe(0);
+    expect(new Set(log)).toEqual(new Set(["look-up"]));
+  }, 60_000);
+});
+
 describe("agenda-items-load.mjs: a run told to stop", () => {
   it("reads no further meeting, says its totals and gives the marker back", async () => {
     let kill = (_: NodeJS.Signals) => {};

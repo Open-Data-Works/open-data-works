@@ -1273,6 +1273,9 @@ Workers AI in the api (`POST /admin/ai-read/agenda-items`); every item is copied
 (dropped otherwise) and carries page, lines and an evidence band. Dry runs need the admin key and
 also write `<meeting>.ai.json` and `<meeting>.lines.json` (the hand check's input). Loading needs the
 chief's go-ahead and a hand check per the rule.
+Before its first request the loader asks which AgendaCenter sites refused any reader of ours
+(`lib/refusing-sites.mjs`) and leaves them out: it says how many, records nothing, and their meetings
+stay due. When the look-up fails it asks no site.
 
 1. **Load.** `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-load.mjs
 [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--platform legistar] [--state CO] [--pending]
