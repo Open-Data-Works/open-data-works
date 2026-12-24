@@ -103,7 +103,7 @@ describe("entries without a number", () => {
       ...HEAD,
       "CALL TO ORDER",
       "ROLL CALL",
-      "Jane Example, John Sample",
+      "Jane Example, John Sample", // pr-gate: allow (synthetic names)
       "PUBLIC COMMENT",
       "Members of the public may speak for three minutes each on any matter.",
       "NEW BUSINESS",
@@ -130,7 +130,7 @@ describe("one line with no place, and nothing is read", () => {
   it.each<[string, Row[]]>([
     ["an entry by the hour", [[90, "1. Mill Road contract"], "7:15 PM Harbor hearing"]],
     ["a plain entry beside numbers", [[90, "1. Mill Road contract"], "Harbor grant for the state"]],
-    ["a name alone", [[90, "Jane Example"]]],
+    ["a name alone", [[90, "Jane Example"]]], // pr-gate: allow (synthetic name)
     ["a blank to fill in", [[90, "Resolution No. ________"]]],
     ["minutes", [[90, "Motion by Example, seconded by Sample, motion carried"]]],
   ])("%s", (_, rows) => {
