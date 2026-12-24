@@ -5,13 +5,28 @@
 // site's turn and for its server's.
 import { promises as dns } from "node:dns";
 
+/** A host's own ranges, where one company's sites move between them. */
+const RANGES = { "198.185.159": "squarespace", "198.49.23": "squarespace" };
+
+/** Neighbouring addresses (a /24) are one server: a hosting company moves its sites among them. */
+export function serverKey(address) {
+  const range = /^(?!127\.)(\d+\.\d+\.\d+)\.\d+$/.exec(address)?.[1];
+  return range ? (RANGES[range] ?? range) : address;
+}
+
+/** Sites of one server that refuse us before it is asked no more in the run. */
+export const SERVER_REFUSALS = 2;
+
 /**
- * `serverOf(host)`: the address a site is served from, the lowest of several, for their order
+ * `serverOf(host)`: the server a site is on, by the lowest of its addresses, for their order
  * changes; the host itself when it has none we can find. `turn(host, delayMs)` waits until both may
  * be asked. The turn is claimed before the wait, so two callers never ask together.
+ * `refused(host)` notes a refusal; `stopped(host)` says whether its server had SERVER_REFUSALS of
+ * them. `refusals` ({server: [sites]}) carries those over to the run's next process.
  */
 export function serverPace({
   minDelayMs,
+  refusals = {},
   resolve = (h) => dns.resolve4(h),
   now = Date.now,
   wait = (ms) => new Promise((done) => setTimeout(done, ms)),
@@ -25,7 +40,7 @@ export function serverPace({
         Promise.resolve()
           .then(() => resolve(host))
           .then(
-            (addresses) => [...addresses].sort()[0] ?? host,
+            (addresses) => (addresses.length ? serverKey([...addresses].sort()[0]) : host),
             () => host,
           ),
       );
@@ -38,5 +53,10 @@ export function serverPace({
     next.set(server, at + minDelayMs);
     if (at > now()) await wait(at - now());
   };
-  return { serverOf, turn };
+  const refused = async (host) => {
+    const server = await serverOf(host);
+    refusals[server] = [...new Set([...(refusals[server] ?? []), host.replace(/^www\./, "")])];
+  };
+  const stopped = async (host) => (refusals[await serverOf(host)] ?? []).length >= SERVER_REFUSALS;
+  return { serverOf, turn, refused, stopped, refusals };
 }

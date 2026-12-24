@@ -7,6 +7,9 @@ const LIB = resolve(__dirname, "../../../scripts/lib/server-pace.mjs");
 describe("lib/server-pace.mjs", () => {
   interface Pace {
     serverOf: (host: string) => Promise<string>;
+    refused: (host: string) => Promise<void>;
+    stopped: (host: string) => Promise<boolean>;
+    refusals: Record<string, string[]>;
     turn: (host: string, delayMs?: number) => Promise<void>;
   }
   const setUp = async (addresses: Record<string, string[]>) => {
@@ -35,6 +38,29 @@ describe("lib/server-pace.mjs", () => {
     await pace.turn("a", 10_000);
     expect(waits).toEqual([2000, 10_000]);
   });
+  it("takes neighbouring addresses, and all of Squarespace's, for one server", async () => {
+    const { serverKey } = (await import(pathToFileURL(LIB).href)) as {
+      serverKey: (address: string) => string;
+    };
+    expect(serverKey("69.16.237.158")).toBe(serverKey("69.16.237.57"));
+    expect(serverKey("69.16.237.158")).not.toBe(serverKey("69.16.238.158"));
+    expect(serverKey("198.185.159.144")).toBe(serverKey("198.49.23.145"));
+    expect(serverKey("127.0.0.10")).not.toBe(serverKey("127.0.0.11"));
+  });
+  it("stops a server at the second of its sites that refuses, www. or not being one site", async () => {
+    const { pace } = await setUp({
+      a: ["5.5.5.1"],
+      "www.a": ["5.5.5.1"],
+      b: ["5.5.5.9"],
+      c: ["6"],
+    });
+    await pace.refused("a");
+    await pace.refused("www.a");
+    expect(await pace.stopped("b")).toBe(false);
+    await pace.refused("b");
+    expect([await pace.stopped("a"), await pace.stopped("c")]).toEqual([true, false]);
+    expect(pace.refusals).toEqual({ "5.5.5": ["a", "b"] });
+  });
   it("takes a name it cannot look up for its own server", async () => {
     const { pace, waits } = await setUp({});
     expect(await pace.serverOf("x")).toBe("x");
@@ -42,5 +68,16 @@ describe("lib/server-pace.mjs", () => {
     await pace.turn("y");
     await pace.turn("x");
     expect(waits).toEqual([2000]);
+  });
+});
+
+describe("lib/shared-hosts.mjs", () => {
+  it("knows the hosts whose refusal is not written down, and no town's own site", async () => {
+    const { isSharedHost } = (await import(
+      pathToFileURL(resolve(LIB, "../shared-hosts.mjs")).href
+    )) as { isSharedHost: (url: string) => boolean };
+    expect(isSharedHost("https://drive.google.com/file/d/1/view")).toBe(true);
+    expect(isSharedHost("https://go.boarddocs.com/x")).toBe(true);
+    expect(isSharedHost("https://www.sampletown.gov/drive.google.com")).toBe(false);
   });
 });

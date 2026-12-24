@@ -17,9 +17,10 @@
 // there whatever --stop-at says, and none starts. The database overloaded: a pause of 5 minutes, and the third time
 // the run ends. Run it only when the last nightly export has published.
 //
-// A site that refuses us is left alone by the sweep and written down for every reader
-// (lib/refusing-sites.mjs). Exit 0: nothing left to ask, or out of time (the last line says how many
-// links are left); 1: a round failed; 2: usage; 4: the database was busy three times;
+// A server that refuses us by a second of its sites is asked no more that day (UTC); its links stay
+// pending for a run on another. A site that refuses us is left alone by the sweep and written down
+// for every reader (lib/refusing-sites.mjs). Exit 0: nothing left to ask, or out of time (the last
+// line says how many links are left); 1: a round failed; 2: usage; 4: the database was busy three times;
 // 5: not started, it is night.
 import { spawn } from "node:child_process";
 import {
@@ -207,7 +208,12 @@ let going = await record();
 while (going) {
   const state = read(stateFile);
   if (Date.now() > STOP - ROUND_MS || Date.now() - t0 > maxMinutes * 60_000) break;
-  const { take, rest } = nextLinkRound(state.pending, { size: roundSize, perHost, leaveOut });
+  const serversFile = join(work, `servers-${new Date(t0).toISOString().slice(0, 10)}.json`);
+  const later = new Set(read(serversFile, { links: [] }).links);
+  const { take, rest } = nextLinkRound(
+    state.pending.filter((u) => !later.has(u)),
+    { size: roundSize, perHost, leaveOut },
+  );
   if (take.length === 0) break;
   log(`round of ${take.length} links; ${rest.length} wait`);
   const takeFile = join(work, "take.json");
@@ -218,6 +224,8 @@ while (going) {
     ...[
       "--unreached",
       `${file}.unreached`,
+      "--servers",
+      serversFile,
       "--concurrency",
       String(concurrency),
       "--host-deadline",
@@ -231,7 +239,9 @@ while (going) {
   if (code !== 0) process.exitCode = 1; // a refusal not written down: the sweep said which
   // A link that got no turn waits for another round; one whose site refused us does not.
   const none = read(`${file}.part`).length === 0;
-  write(stateFile, { pending: [...rest, ...read(`${file}.unreached`)] });
+  // Nor does one whose server refused us: it stays pending, for another day.
+  const stopped = read(serversFile).links;
+  write(stateFile, { pending: [...rest, ...read(`${file}.unreached`), ...stopped] });
   renameSync(`${file}.part`, file);
   going = (await record()) && !(none && read(`${file}.unreached`).length > 0);
 }

@@ -1,7 +1,15 @@
 // End-to-end checks of meetings-link-rounds.mjs, as a child process against a local server that is
 // both the api and the websites: no network and no admin key.
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -64,6 +72,7 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
       }
       asked.push(`${req.headers.host!.split(":")[0]!}${req.url}`);
       if (req.url === "/robots.txt") res.statusCode = 404;
+      else if (req.url === "/refused") res.statusCode = 403;
       else if (req.url === "/none") res.statusCode = 500;
       else res.setHeader("content-type", "application/pdf");
       res.end();
@@ -188,6 +197,29 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
     expect(left()).toEqual([link(18)]);
     expect((await start([])).code).toBe(0);
     expect(recorded()).toEqual([link(17), link(18)]);
+  });
+
+  it("asks a server no more after its second site refuses, and keeps its links for another day", async () => {
+    const urls = [link(21), link(22), link(23, "/refused")];
+    mkdirSync(join(dir, "work"));
+    const file = join(dir, `work/servers-${new Date().toISOString().slice(0, 10)}.json`);
+    writeFileSync(
+      file,
+      JSON.stringify({
+        refused: { "127.0.0.21": ["one.town", "two.town"], "127.0.0.23": ["one.town"] },
+        links: [],
+      }),
+    );
+    const r = await start(urls);
+    expect(r.code, r.stderr).toBe(0);
+    expect(asked.filter((a) => a.endsWith("a.pdf"))).toEqual(["127.0.0.22/a.pdf"]);
+    expect(left()).toEqual([urls[0]]);
+    const { refused } = JSON.parse(readFileSync(file, "utf8")) as { refused: object };
+    expect(refused).toMatchObject({ "127.0.0.23": ["one.town", "127.0.0.23"] });
+    asked = [];
+    await start([]); // the same day: not asked again
+    expect(asked).toEqual([]);
+    expect(left()).toEqual([urls[0]]);
   });
 
   it("starts no round shortly before the night stop, whatever --stop-at says", async () => {

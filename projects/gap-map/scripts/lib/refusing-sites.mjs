@@ -4,6 +4,7 @@
 import { adminClient, hasAdmin } from "./admin.mjs";
 import { leaveAlone } from "./polite.mjs";
 import { whenRefused } from "./polite-request.mjs";
+import { isSharedHost } from "./shared-hosts.mjs";
 import {
   MAX_REFUSING_GOVERNMENTS,
   SHARED_API_HOST,
@@ -47,6 +48,7 @@ export async function refusingSites(args, { governmentIds = [], urls = null } = 
     // On that host each client answers for itself (lib/platform-refusal.mjs clientRefusals).
     if (site === null || site === SHARED_API_HOST || sites.has(site)) return;
     sites.add(site);
+    if (isSharedHost(url)) return; // closed for this run only
     sending.push(
       call("POST", "/admin/sites/refused", { url }).catch((err) => {
         process.exitCode = 1;

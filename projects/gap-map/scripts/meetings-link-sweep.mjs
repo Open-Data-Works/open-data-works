@@ -15,7 +15,8 @@
 // api: with --dry-run --out, a sweep whose answers wait for their turn to be written. --post FILE
 // sends such a file's answers and fetches nothing; each keeps the time it was checked.
 // --dry-run fetches and classifies but posts nothing; --out writes every answer as JSON, --unreached
-// the links that got no turn (--host-deadline, for all sites of one server together).
+// the links that got no turn (--host-deadline, for all sites of one server together). --servers FILE
+// carries the servers that refused us from one sweep of a run to the next, and the links left for it.
 //
 // A sweep that fetches and posts takes the run marker (exit 3: another run has it). --dry-run and
 // --post do not: whoever runs those keeps them apart from other runs.
@@ -24,16 +25,19 @@
 // on every redirect hop (a link it disallows is recorded unknown/blocked_robots, not fetched); at
 // least 2 s, or the site's Crawl-delay, between any two requests to one host (robots.txt included), and
 // 2 s between any two to one server, however many sites it has; a bot wall is recorded unknown/blocked_waf and
-// never worked around, and that host is asked no more in the run (its other links stay unchecked); so is a bot challenge served with a 200 (core classifyLinkCheck reads its
-// markers and the WAF's cf-mitigated / x-amzn-waf-action header). Only the headers and, for an
-// HTML, plain-text or untyped answer, the first 32 KB are read.
-import { readFileSync, writeFileSync } from "node:fs";
+// never worked around, and that host is asked no more in the run (its other links stay unchecked), nor
+// is its server once a second of its sites refuses; so is a bot challenge served with a 200 (core
+// classifyLinkCheck reads its markers and the WAF's cf-mitigated / x-amzn-waf-action header). Only
+// the headers and, for an HTML, plain-text or untyped answer, the first 32 KB are read. Hosts many
+// governments share: lib/shared-hosts.mjs.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
 import { metRefusal } from "./lib/polite-request.mjs";
 import { refusalsRecorded, refusingSites } from "./lib/refusing-sites.mjs";
 import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
 import { serverPace } from "./lib/server-pace.mjs";
+import { FILE_STORES, NOT_ASKED } from "./lib/shared-hosts.mjs";
 import {
   USER_AGENT,
   allowed,
@@ -61,6 +65,7 @@ const urlsFile = option(args, "urls", undefined);
 const postFile = option(args, "post", undefined);
 const outFile = option(args, "out", undefined);
 const unreachedFile = option(args, "unreached", undefined);
+const serversFile = option(args, "servers", undefined);
 const limit = Number(option(args, "limit", "0"));
 const concurrency = Number(option(args, "concurrency", "6"));
 const HOST_DEADLINE_MS = Number(option(args, "host-deadline", "900")) * 1000;
@@ -194,7 +199,12 @@ async function fetchOnce(url) {
  * Robots for the URL's origin, or why it may not be fetched. Requests to one host (robots.txt and
  * http/https alike) and to one server are spaced (lib/server-pace.mjs), wherever a link redirects.
  */
-const pace = serverPace({ minDelayMs: MIN_DELAY_MS });
+const servers = {
+  refused: {},
+  links: [],
+  ...(serversFile && existsSync(serversFile) ? JSON.parse(readFileSync(serversFile, "utf8")) : {}),
+};
+const pace = serverPace({ minDelayMs: MIN_DELAY_MS, refusals: servers.refused });
 async function politeTurn(url) {
   const { origin, hostname } = new URL(url);
   if (!robotsByOrigin.has(origin)) {
@@ -216,12 +226,15 @@ const refusedBefore = todo.length
   ? await refusingSites(args, { governmentIds: [...governmentIds], urls: todo })
   : () => false;
 
+/** The answer to one link; null when a site on the way refused us, "stopped" when its server did. */
 async function check(url) {
   const base = { url, httpStatus: null, finalUrl: null, contentType: null, bodyStart: "" };
   let at = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     // Each hop, on any host, honours that host's robots.txt and delay.
-    if (refusedHosts.has(new URL(at).hostname) || refusedBefore(at)) return null;
+    const { hostname } = new URL(at);
+    if (refusedHosts.has(hostname) || NOT_ASKED.has(hostname) || refusedBefore(at)) return null;
+    if (await pace.stopped(hostname)) return "stopped";
     const turn = await politeTurn(at);
     if (turn.stop === "no_answer") return { ...base, finalUrl: at };
     if (turn.stop === "wall") return { ...base, finalUrl: at, wall: true };
@@ -266,7 +279,7 @@ for (const url of todo) {
   if (group.length === 0) byServer.set(server, group);
   group.push(url);
 }
-const servers = [...byServer.values()];
+const groups = [...byServer.values()];
 /** Links that got no turn before their server's time was up (--unreached FILE). */
 const unreached = [];
 const buffer = [];
@@ -277,6 +290,8 @@ const totals = {
   notReached: 0,
   /** Links left unchecked because their host, or the one they lead to, refused us in this run. */
   refused: 0,
+  /** Links left for another run because their server, by several of its sites, refused us. */
+  serverStopped: 0,
   tooLong: 0,
   posted: 0,
   /** Rechecks that say nothing new (see keep). */
@@ -309,9 +324,9 @@ function flush(all = false) {
 }
 
 await Promise.all(
-  Array.from({ length: Math.min(concurrency, servers.length) }, async () => {
-    while (servers.length > 0) {
-      const group = servers.shift();
+  Array.from({ length: Math.min(concurrency, groups.length) }, async () => {
+    while (groups.length > 0) {
+      const group = groups.shift();
       const deadline = Date.now() + HOST_DEADLINE_MS;
       for (const [i, url] of group.entries()) {
         if (url.length > 2000) {
@@ -326,6 +341,11 @@ await Promise.all(
         const seen = await check(url);
         if (seen === null) {
           totals.refused++; // leads to a host that refused us: left unchecked
+          continue;
+        }
+        if (seen === "stopped") {
+          servers.links.push(url);
+          totals.serverStopped++;
           continue;
         }
         const { status, reason } = classifyLinkCheck(seen);
@@ -345,7 +365,11 @@ await Promise.all(
         heartbeat.notify();
         // A wall is that host's answer to us, not to one link.
         if (reason === "blocked_waf") {
-          refusedHosts.add(new URL(seen.finalUrl ?? url).hostname);
+          const { hostname } = new URL(seen.finalUrl ?? url);
+          // That file is closed, not the host.
+          if (FILE_STORES.has(hostname) && [401, 403].includes(seen.httpStatus)) continue;
+          refusedHosts.add(hostname);
+          await pace.refused(hostname);
           metRefusal(seen.finalUrl ?? url);
         }
       }
@@ -356,6 +380,7 @@ if (postFile) for (const a of JSON.parse(readFileSync(postFile, "utf8"))) keep(a
 flush(true);
 await postChain;
 heartbeat.stop();
+if (serversFile) writeFileSync(serversFile, JSON.stringify(servers));
 if (unreachedFile) writeFileSync(unreachedFile, JSON.stringify(unreached));
 if (outFile) writeFileSync(outFile, JSON.stringify(answers, null, 1));
 const reasons = {};
