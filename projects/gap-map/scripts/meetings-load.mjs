@@ -60,7 +60,7 @@
 // Etiquette, never relaxed: our real User-Agent; robots.txt honoured per host (our group, else
 // `*`; Crawl-delay, at least 2 s between requests to one host); a wall (401/403/429 or a challenge
 // page) is recorded as a fetch failure and never worked around; at most MAX_PAGES pages a source.
-// An AgendaCenter site whose https gives no answer is read once over http (agendaCenterHttpUrl);
+// An AgendaCenter or iQM2 site whose https gives no answer is read once over http (plainHttpUrl);
 // TLS checks are never relaxed, and no cookie or credential is ever sent.
 import {
   appendFileSync,
@@ -86,7 +86,8 @@ import {
   REFUSALS_TO_STOP,
   REFUSALS_TO_STOP_KNOWN,
   REFUSALS_TO_STOP_NEW,
-  agendaCenterHttpUrl,
+  isOtherHostsCertificate,
+  plainHttpUrl,
   reloadOrder,
   meetingFetchRequest,
   meetingSweepBody,
@@ -225,6 +226,9 @@ async function turn(url, delayMs = MIN_DELAY_MS) {
   await pace.turn(new URL(url).hostname);
 }
 
+/** Origins that showed another host's certificate. */
+const otherHosts = new Set();
+
 /**
  * Raw response (up to MAX_MEETING_RESPONSE_BYTES), or null when there was no answer at all. A GET,
  * or the POST a platform's listing needs (core meetingFetchRequest: eScribe's calendar).
@@ -255,7 +259,8 @@ async function fetchRaw(url, accept, post) {
       TIMEOUT_MS + 5_000,
       "fetch",
     );
-  } catch {
+  } catch (err) {
+    if (isOtherHostsCertificate(err)) otherHosts.add(new URL(url).origin);
     return null;
   }
 }
@@ -468,11 +473,11 @@ async function loadSource(source) {
       return;
     }
     let result = await politeGet(url, accept, source);
-    // An AgendaCenter site whose https gave no answer at all (broken handshake, expired cert) is
-    // read over plain http, once, and stored under that URL (core agendaCenterHttpUrl).
+    // An AgendaCenter or iQM2 site whose https gave no answer at all (broken handshake, expired
+    // cert) is read over plain http, once, and stored under that URL (core plainHttpUrl).
     const httpUrl = result.robotsRefused
       ? null
-      : agendaCenterHttpUrl(source.platform, url, result.failure);
+      : plainHttpUrl(source.platform, url, result.failure, otherHosts.has(new URL(url).origin));
     if (httpUrl) {
       totals.httpFallbacks++;
       url = httpUrl;

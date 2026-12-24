@@ -1102,7 +1102,7 @@ clients need a token (NYC: `wall_403`). CivicClerk `<tenant>.api.civicclerk.com/
 minutes up for approval. AgendaCenter's `/AgendaCenter` page shows each board's latest year only;
 ids and dates come from the file URL `_MMDDYYYY-<id>`. Small CivicPlus sites serve AgendaCenter over
 http only (their https handshake fails): when https gives no answer at all, the loader reads the
-page once over http (`agendaCenterHttpUrl`; never after a 4xx or wall, never for Legistar or
+page once over http (`plainHttpUrl`; never after a 4xx or wall, never for Legistar or
 CivicClerk, TLS checks never relaxed, no cookies or credentials) and stores it under the http URL.
 An http page that redirects to a broken https one stays unreadable (Deerfield NH). eScribe
 (`<tenant>.escribemeetings.com`, tenant e.g. `pub-hollister`): `POST
@@ -1118,7 +1118,8 @@ benchmark `meetings-iqm2-2026-12-24.json`; the first check did not pass). One pa
 (`/Citizens/Calendar.aspx?From=&To=`), each meeting with the platform's own id; its status says when
 it is cancelled. robots.txt asks for 60 s between requests: the loader waits that long here
 between any two of its sites too (`vendorPace`; 30 s elsewhere is the most) and stops at the first refusal. A video has no
-address of its own there. We read listings only: its documents are not fetched in bulk.
+address of its own there. A town whose https gives no answer is asked once over http
+(`plainHttpUrl`), a minute later, never after a refusal or a certificate of another host. We read listings only: its documents are not fetched in bulk.
 
 **Municode Meetings** (`<place>-<st>.municodemeetings.com`, tenant e.g. `clearlake-ca`; allowed by the
 chief 2026-12-23): the portal's listing table (`parseMunicodeMeetings`), 25 meetings a page, newest

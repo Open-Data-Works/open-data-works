@@ -730,7 +730,8 @@ export type { LookupAnswer } from "./meetings-lookup.js";
 export {
   LEGISTAR_PAGE_SIZE,
   MAX_LISTING_PAGES,
-  agendaCenterHttpUrl,
+  isOtherHostsCertificate,
+  plainHttpUrl,
   bareHost,
   nextListingUrl,
   MAX_MEETING_RESPONSE_BYTES,

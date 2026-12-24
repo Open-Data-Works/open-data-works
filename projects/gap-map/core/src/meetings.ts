@@ -401,7 +401,7 @@ export function meetingFetchRequest(platform: MeetingPlatform, url: string): Mee
 /**
  * Whether a fetched URL belongs to the source's tenant: the api refuses a response posted for
  * the wrong source, so one government's meetings never land on another's row. https only, except
- * an AgendaCenter site read over plain http after its https gave no answer (agendaCenterHttpUrl).
+ * a site read over plain http after its https gave no answer (plainHttpUrl).
  */
 export function urlMatchesTenant(platform: MeetingPlatform, tenant: string, url: string): boolean {
   let u: URL;
@@ -410,7 +410,7 @@ export function urlMatchesTenant(platform: MeetingPlatform, tenant: string, url:
   } catch {
     return false;
   }
-  if (u.protocol !== "https:" && !(platform === "agendacenter" && u.protocol === "http:")) {
+  if (u.protocol !== "https:" && !(PLAIN_HTTP_PLATFORMS.has(platform) && u.protocol === "http:")) {
     return false;
   }
   const host = u.hostname.toLowerCase();
@@ -446,21 +446,37 @@ export function urlMatchesTenant(platform: MeetingPlatform, tenant: string, url:
   }
 }
 
+/** Their sites are linked and served over plain http too (plainHttpUrl). */
+const PLAIN_HTTP_PLATFORMS: ReadonlySet<MeetingPlatform> = new Set(["agendacenter", "iqm2"]);
+
+/** A failed fetch whose certificate names another host: something else answers at that address. */
+export function isOtherHostsCertificate(err: unknown): boolean {
+  const cause = (err as { cause?: { code?: unknown } } | null)?.cause;
+  return cause?.code === "ERR_TLS_CERT_ALTNAME_INVALID";
+}
+
 /**
- * The plain-http URL to try when an AgendaCenter site's https gave no answer at all (`no_answer`:
+ * The plain-http URL to try when an AgendaCenter or iQM2 site's https gave no answer at all (`no_answer`:
  * a failed handshake, an expired certificate, a timeout), or null. Small CivicPlus sites serve
  * their AgendaCenter over http only (Green River WY, Martin Co TX, Barron WI, Lodi WI, Poteet TX,
  * Hamilton TX on 2026-11-27, each accepted by layer 1 as an http:// website). Never after an answer
  * (a 4xx, a wall: the site said no), never for an API platform, and never a TLS check relaxed: an
  * http URL that redirects to a broken https one still gives no answer (Deerfield NH's expired
  * certificate). The response is stored under the http URL it came from.
+ *
+ * iQM2 (2026-12-24): 11 of 14 towns' https handshakes or pages broke off, a different set each time,
+ * while all 12 pages asked over http that morning opened. Not when the certificate was another
+ * host's (`otherHost`); a small town's own server often shows its hosting company's, so
+ * AgendaCenter sites are still read.
  */
-export function agendaCenterHttpUrl(
+export function plainHttpUrl(
   platform: MeetingPlatform,
   url: string,
   failure: string | undefined,
+  otherHost = false,
 ): string | null {
-  if (platform !== "agendacenter" || failure !== "no_answer") return null;
+  if (!PLAIN_HTTP_PLATFORMS.has(platform) || failure !== "no_answer") return null;
+  if (otherHost && platform !== "agendacenter") return null;
   let u: URL;
   try {
     u = new URL(url);
