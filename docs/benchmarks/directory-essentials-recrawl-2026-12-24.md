@@ -56,3 +56,18 @@ Burning Permits"; none on a stored page). The final rules keep those, and still 
 Tried and dropped: ignoring sign-in links on every budget page (it lost a right page, Stannard Township
 MI's annual budgets), and steering the crawl away from burning permits (it broke the hand-checked
 pilot's floor).
+
+## After the rules went live: a fresh 60, 49 right
+
+299 of the links were judged again under the new rules: 2 were rejected (129641, 131450). Then a fresh
+sample (seed 1012990539) was drawn from the 255 confirmed links no reader had seen. **49 of 60 serve
+their category: 81.7%, 95% interval about 70 to 89%. No better than before, and below the 95% bar.**
+63 were drawn; 3 could not be read. Rows: `directory-essentials-recrawl-fresh-2026-12-24.json`.
+
+Clearly wrong (rejected the same day, `handcheck-recrawl-fresh60-2026-12-24`): 129374, 131287, 131283,
+130812, 130014, 129399, 129691. Borderline, counted against, left as they are: 130419, 131460, 131168, 129977.
+
+What is left is about one of each kind, so no more rules are written from these samples. The re-crawl's
+links must not be presented as checked. The links confirmed before the re-crawl, about 230 of which the
+rules would reject, were not judged again: for nearly all those places it is the only page we have of
+that kind.
