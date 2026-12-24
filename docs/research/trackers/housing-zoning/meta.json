@@ -111,8 +111,8 @@
     },
     "by_outcome": {
       "none_recorded": 617,
-      "other": 201,
-      "passed": 115,
+      "other": 202,
+      "passed": 114,
       "failed": 2
     },
     "by_evidence": {
@@ -121,7 +121,7 @@
     "with_amount": 4
   },
   "accuracy": {
-    "data_sha256": "411581ac572c8af50938bc606051a9b26f5e5a2fe1b6e5604298b9cc4a1d2eb9",
+    "data_sha256": "d2b2afd39de4ce1fd197ff5b74048bb14c714837d2bef6d6e725dae5983ec203",
     "checked_at": "2026-12-24",
     "seed": 24122402,
     "n": 120,

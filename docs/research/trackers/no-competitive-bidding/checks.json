@@ -19,7 +19,7 @@
     "passed": true,
     "private_names_found": 0,
     "wrong": {},
-    "data_sha256": "66d1e12bc8b21ca76b0251d04a48e051f66f1d5721f2dc57c45ddc1b3e307192"
+    "data_sha256": "33c8b1c7ef5136998f8e9835f509c661f104884cde048efda7e14e7e4527d958"
   },
   "checked_ids": [
     "nb-0002",
@@ -142,5 +142,35 @@
     "nb-1586",
     "nb-1588",
     "nb-1590"
-  ]
+  ],
+  "corrected_after": {
+    "on": "2026-12-24",
+    "from_sha256": "66d1e12bc8b21ca76b0251d04a48e051f66f1d5721f2dc57c45ddc1b3e307192",
+    "to_sha256": "33c8b1c7ef5136998f8e9835f509c661f104884cde048efda7e14e7e4527d958",
+    "right_before": 120,
+    "rows": [
+      {
+        "row": "nb-0318",
+        "why": "the date and link were of the committee's vote, not the council's",
+        "was": {
+          "date": "2026-07-01",
+          "body": "Finance Committee",
+          "outcome_text": "Approved (by the Town Council)",
+          "record_url": "https://ledyardct.legistar.com/MeetingDetail.aspx?LEGID=2656&GID=920&G=611621F8-255F-4575-B4A7-DA279F58E565",
+          "source_url": "https://webapi.legistar.com/v1/ledyardct/events/2656/eventitems?Attachments=1",
+          "sha256": "39be5976f5fd49f934b5ae349f3dee612d11505b51f877e3ace2455b71ea887e",
+          "stored_copy": 123021
+        },
+        "now": {
+          "date": "2026-07-08",
+          "body": "Town Council",
+          "outcome_text": "Approved",
+          "record_url": "https://ledyardct.legistar.com/MeetingDetail.aspx?LEGID=2682&GID=920&G=611621F8-255F-4575-B4A7-DA279F58E565",
+          "source_url": "https://webapi.legistar.com/v1/ledyardct/events/2682/eventitems?Attachments=1",
+          "sha256": "f22d95b7f6774a2e2d591c65174b064cd6ab1087c7af96ebe71e6074db348281",
+          "stored_copy": 123054
+        }
+      }
+    ]
+  }
 }

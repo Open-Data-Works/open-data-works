@@ -258,6 +258,9 @@ async function build() {
   const ids = new Set(rows.map((r) => r.id));
   const lost = old.rows.filter((r) => !ids.has(r.id)).map((r) => r.id);
   if (lost.length) say(`${topic.id}: ${lost.length} earlier rows are gone, joined to another row or no longer kept: ${lost.slice(0, 20).join(", ")}`); // prettier-ignore
+  // What a person read for a row holds by its id: say so when that row is no longer shown.
+  const unread = Object.entries(topic.read_outcomes ?? {}).filter(([id, r]) => !r.hold && rows.find((x) => x.id === id)?.status !== "shown").map(([id]) => id); // prettier-ignore
+  if (unread.length) say(`${topic.id}: ${unread.length} hand readings no longer reach a shown row, read them again: ${unread.join(", ")}`); // prettier-ignore
   const checks = readJson(join(HOME, topic.id, "checks.json"), null);
   // The page's own guards (core/src/topics.ts), on the public files themselves.
   const problems = rows

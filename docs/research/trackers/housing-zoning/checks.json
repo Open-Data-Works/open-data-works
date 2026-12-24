@@ -21,7 +21,7 @@
     "wrong": {
       "hz-0438": "outcome: the 16-0 vote was on a zoning commission recommendation to be folded into one consolidated ordinance presented in September, effective date undetermined; should say a step (approved for the consolidated draft, not yet adopted), not a bare 'approve'"
     },
-    "data_sha256": "411581ac572c8af50938bc606051a9b26f5e5a2fe1b6e5604298b9cc4a1d2eb9"
+    "data_sha256": "d2b2afd39de4ce1fd197ff5b74048bb14c714837d2bef6d6e725dae5983ec203"
   },
   "checked_ids": [
     "hz-0002",
@@ -148,7 +148,7 @@
   "corrected_after": {
     "on": "2026-12-24",
     "from_sha256": "098d5d080f8b5e5749ae5c9a6a2324d10c3213b04b74bbe9be70eaff7cc4c743",
-    "to_sha256": "411581ac572c8af50938bc606051a9b26f5e5a2fe1b6e5604298b9cc4a1d2eb9",
+    "to_sha256": "d2b2afd39de4ce1fd197ff5b74048bb14c714837d2bef6d6e725dae5983ec203",
     "right_before": 119,
     "rows": [
       {
@@ -159,6 +159,18 @@
         },
         "now": {
           "outcome_text": "approve; vote 16 to 0 (a step: to be put into one ordinance later)"
+        }
+      },
+      {
+        "row": "hz-0088",
+        "why": "the record does not say if it was the final reading",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "adopt"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "adopt (the record does not say if this was the final reading)"
         }
       }
     ]

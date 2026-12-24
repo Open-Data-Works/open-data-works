@@ -736,7 +736,7 @@ export function weightOf(item) {
  * "passed" nor "failed" is the whole answer. Null when its motions agree.
  */
 const mixedVotes = (m, group) => {
-  const result = (i) => matterOutcome(i.outcome, i.action);
+  const result = (i) => i.decided ?? matterOutcome(i.outcome, i.action);
   const day = group.filter((i) => i.meeting.meeting_date === m.meeting.meeting_date);
   const down = result(m) === "failed" ? m : day.find((i) => /^motion failed$/i.test(oneLine(i.action))); // prettier-ignore
   const up = result(m) === "passed" ? m : day.find((i) => result(i) === "passed");
@@ -914,7 +914,12 @@ export function plainOutcome({ outcome, outcome_text: said }) {
 export const REASON_CODES = ["wrong_outcome", "only_a_step", "wrong_amount", "wrong_kind", "wrong_date", "wrong_place", "wrong_title", "off_topic", "money_received", "not_a_settlement", "duplicate", "unclear", "private_name"]; // prettier-ignore
 /** The free words in what goes into a published_only topic's checks.json. */
 export function freeWords(topic, value, key = "") {
-  if (topic.titles !== TITLES_PUBLISHED_ONLY || key === "was" || key === "now") return [];
+  if (
+    topic.titles !== TITLES_PUBLISHED_ONLY ||
+    ["was", "now"].includes(key) ||
+    (key === "fields" && ROW_KEYS.includes(value))
+  )
+    return [];
   if (typeof value === "string") {
     const code = value.replace(/^(counted wrong later: )+/, "");
     const known = REASON_CODES.includes(code) || /^[0-9a-f]{64}$|^\d{4}-\d\d-\d\d$|^[a-z]+-\d+$|^(added|taken out)$/.test(code); // prettier-ignore
@@ -1634,8 +1639,11 @@ export function buildRows(topic, options) {
     // one meeting's motions the one that weighs most.
     const decided = group.some((i) => weightOf(i) === 2);
     const says = (i) => Number(decided ? weightOf(i) > 0 : Boolean(i.outcome || i.action));
-    // The governing body's decision outranks a committee's, also of the same day or a later one.
-    const governs = (i) => Number(Boolean(topic.advises) && weightOf(i) === 2 && !topic.advises(i.meeting.body)); // prettier-ignore
+    // Once the governing body decided, its own steps (a later veto too) outrank a committee's, also
+    // one of the same day or a later one.
+    const governing = (i) => Boolean(topic.advises) && !topic.advises(i.meeting.body);
+    const ruled = group.some((i) => weightOf(i) === 2 && governing(i));
+    const governs = (i) => Number(ruled && governing(i));
     group.sort((a, b) => says(a) - says(b) || governs(a) - governs(b) || a.meeting.meeting_date.localeCompare(b.meeting.meeting_date) || weightOf(a) - weightOf(b) || (weightOf(a) === 1 ? 0 : (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0)) || a.item_id - b.item_id); // prettier-ignore
     const m = group.at(-1);
     const k = storedKey(m);
@@ -1665,13 +1673,14 @@ export function buildRows(topic, options) {
     const consent = !own && !m.outcome ? consentOf(s?.consent, raw.title) : undefined; // prettier-ignore
     const action = consent?.approved ? BY_CONSENT : own;
     // `decided`: the rules read the result from the motion's own words (read_motion).
-    const marked = m.decided
-      ? m.decided
-      : consent?.approved
-        ? "passed"
-        : action || m.outcome !== "other"
-          ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
-          : null;
+    const marked =
+      m.decided && !mixed
+        ? m.decided
+        : consent?.approved
+          ? "passed"
+          : action || m.outcome !== "other"
+            ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
+            : null;
     // A first reading is a step: the adoption comes at a later one.
     const firstReading =
       marked === "passed" && FIRST_READING.test(said) && !LATER_READING.test(said);

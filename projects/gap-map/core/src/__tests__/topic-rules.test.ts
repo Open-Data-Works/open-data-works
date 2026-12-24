@@ -404,6 +404,30 @@ describe("what reading every row found", () => {
   const step = (over: object) =>
     stepBeyond({ title: "Ordinance amending the zoning code on duplexes", body: "City Council", action: "Approved", ...over }); // prettier-ignore
 
+  it("a failed motion about something else does not turn the matter down", () => {
+    for (const action of ["Approve postponement", "Approve the amendment", "Approve denial", "approve continuance to May 6"]) // prettier-ignore
+      expect(read({ action, outcome: "failed" })).toBeNull();
+    expect(read({ action: "Approve the contract", outcome: "failed" })).toMatchObject({ decided: "failed" }); // prettier-ignore
+  });
+  it("a result only the motion's sentence gives is read there", () => {
+    const text = "A motion was made that this request be Approved and so declared. The motion carried by the following vote:"; // prettier-ignore
+    expect(read({ action: "", outcome: null, notes: [{ text }] })).toEqual({ action: "Approved", decided: "passed" }); // prettier-ignore
+    const sent = text.replace("Approved", "Recommended for Approval");
+    expect(read({ action: "", outcome: null, notes: [{ text: sent }] })).toBeNull();
+  });
+  it("a subcommittee, a planning and development commission and a called hearing are steps", () => {
+    expect(step({ title: "Resolution on parking", body: "Finance Subcommittee" })).toMatch(/committee/); // prettier-ignore
+    expect(step({ title: "Resolution on parking", body: "Planning and Development Commission" })).toMatch(/planning body/); // prettier-ignore
+    expect(step({ title: "Consider approval to call a public hearing on duplexes" })).toBe(" (sets a date)"); // prettier-ignore
+  });
+  it("a law that exempts homes or names emergency housing is still read more than once", () => {
+    const open = " (the record does not say if this was the final reading)";
+    expect(step({ title: "Ordinance amending the zoning code to exempt accessory dwelling units from parking minimums" })).toBe(open); // prettier-ignore
+    expect(step({ title: "Ordinance amending the zoning code on units used as emergency housing" })).toBe(open); // prettier-ignore
+    expect(step({ title: "Emergency ordinance amending the zoning code on duplexes" })).toBeNull();
+    expect(step({ title: "Consider Adoption – Ord. 26-1, exempt from review, amending the zoning code" })).toBeNull(); // prettier-ignore
+    expect(step({ title: "Motion to grant a bid waiver under the Ordinance for Purchasing" })).toBeNull(); // prettier-ignore
+  });
   it("an approval the portal says in its own way is one", () => {
     expect(read({ action: "Approved as Recommended" })).toMatchObject({ decided: "passed" });
     expect(read({ action: "Ordinance ordained" })).toMatchObject({ decided: "passed" });
@@ -437,6 +461,31 @@ describe("what reading every row found", () => {
     expect(amounts("Sole source purchase for $19,558.75, exempt for purchases which do not exceed $35,000")).toEqual([19558.75]); // prettier-ignore
     expect(amounts("Sole source - Not to exceed $100, from $500 to $600 - Financing: Example Fund")).toEqual([100]); // prettier-ignore
     expect(amounts("Sole source purchase of $300 and $400 of pumps")).toEqual([300, 400]);
+  });
+  it("the council's own later veto, denial or tabling stands over its earlier approval", () => {
+    const at = (id: string, meeting_date: string, body: string, action: string, outcome: string) =>
+      item({ item_id: id, action, outcome, meeting: { meeting_date, body, detail_url: `https://example.gov/${id}` } }); // prettier-ignore
+    const first = at("1", "2026-01-05", "City Council", "Approved", "passed");
+    for (const action of ["Vetoed", "Denied", "Tabled"]) {
+      const [row] = build(ai(), [first, at("2", "2026-02-05", "City Council", action, "other")]);
+      expect(row).toMatchObject({ date: "2026-02-05" });
+      expect(row.outcome).not.toBe("passed");
+    }
+    const committee = at("2", "2026-02-05", "Finance Committee", "Approved", "passed");
+    expect(build(ai(), [first, committee])[0]).toMatchObject({ date: "2026-01-05", outcome: "passed" }); // prettier-ignore
+  });
+  it("a passed and a failed motion of one meeting are both told", () => {
+    const [row] = build(ai(), [
+      item({ item_id: "1" }),
+      item({ item_id: "2", action: "motion to approve failed", outcome: "failed", decided: "failed" }), // prettier-ignore
+    ]);
+    expect(row.outcome).toBe("other");
+    expect(row.outcome_text).toMatch(/Approved.*motion to approve failed/);
+  });
+  it("a settlements correction may name the fields that changed, and no other words", () => {
+    const words = (fields: string[]) => t.freeWords(TOPICS.get("settlements"), { fields });
+    expect(words(["outcome", "status", "amount_usd"])).toEqual([]);
+    expect(words(["Gerald Voss"])).toEqual(["fields"]);
   });
   it("puts back a hidden phrase from the item's own title only", () => {
     const topic = TOPICS.get("no-competitive-bidding");

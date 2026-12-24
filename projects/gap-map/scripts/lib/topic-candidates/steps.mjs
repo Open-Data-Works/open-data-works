@@ -32,7 +32,7 @@ function lastReading(words, government) {
 
 /** Bodies whose name says a department's committee or commission, seldom the last word. */
 const NOT_GOVERNING = /^(human services|public works|transportation|finance|public works commission|[\w ]*\bwater commission)$/i; // prettier-ignore
-const PLANNING = /\b(plan(ning)?|zoning)\b.{0,14}\b(commission|board|committee)\b/i;
+const PLANNING = /\b(plan(ning)?|zoning)\b.{0,30}\b(commission|board|committee)\b/i;
 const bodyNote = (body) =>
   WORK_SESSION.test(body)
     ? " (at a work session)"
@@ -44,7 +44,7 @@ const bodyNote = (body) =>
 /** The note for a matter turned down by a body that does not have the last word, or null. */
 export const advises = (body) => {
   const b = oneLine(body);
-  return bodyNote(b) ?? (PLANNING.test(b) ? " (a planning body's vote)" : /\bcommittee\b/i.test(b) ? " (a committee's vote)" : null); // prettier-ignore
+  return bodyNote(b) ?? (PLANNING.test(b) ? " (a planning body's vote)" : /\b(sub)?committee\b/i.test(b) ? " (a committee's vote)" : null); // prettier-ignore
 };
 
 /** The vote sends the item to its next reading, takes it off consent, or only amends the motion. */
@@ -80,19 +80,19 @@ const DECIDES =
   /^(to |motion to )?(adopt|enact|approve (?!(the )?(item|agenda|consent|as)\b)\w+ \w+)/i;
 /** Words that mean the last vote on an ordinance, without naming a reading. */
 const ADOPTION =
-  /\bordained\b|\b(to|vote on) (adopt )?(an )?ordinance (no\b|\d)|\badopted and numbered\b|\badoption hearing\b|\bto adopt ordinance no\b|\badoption of an? (interim |urgency )?ordinance\b|\bordinances?(\(s\))? for adoption\b/i;
+  /\bordained\b|\b(to|vote on) (adopt )?(an )?ordinance (no\b|\d)|\badopted and numbered\b|\badoption hearing\b|\bconsider adoption\W+ord(inance)?\b|\bto adopt ordinance no\b|\badoption of an? (interim |urgency )?ordinance\b|\bordinances?(\(s\))? for adoption\b/i;
 
 /** Titles of laws; a change to a code is one, also when the word ordinance is missing. */
 const ORDINANCE =
   /\b(ordinance|local law|council bill|bylaw|by-law)\b|\b(code|text) (text )?amendments?\b|\bamend\w*\b[^.;]{0,60}\bcode\b/i;
 const BY_RESOLUTION = /^\W*((adopt|approve|an?) ){0,2}resolution\b/i;
 /** Laws passed in one vote: a New York local law after its hearing, and emergency ordinances. */
-const oneVote = (title, g) => (g?.state === "NY" && /\blocal law\b/i.test(title)) || /\bemergency\b/i.test(title); // prettier-ignore
+const oneVote = (title, g) => (g?.state === "NY" && /\blocal law\b/i.test(title)) || /\bemergency (ordinance|measure|enactment|clause|passage)\b|\b(declar\w+|as) an emergency\b/i.test(title); // prettier-ignore
 /** The vote only asks staff to do something: nothing is in force yet. */
 const TO_STAFF =
   /\b(we move|motion) that the (administration|(city|county|town) (manager|attorney|administrator))\b|^\W*(\w+\W+){0,7}?(direct(ing)?|request(ing)? that) the (city|county|town|mayor|administration|solicitor)\b[^.;]{0,90}?\b(develop|prepare|report|return|draft|investigate|study|explore|look into)\b|\bdirect solicitor to draft\b/i;
 const SETS_A_DATE =
-  /^\W*(\w+\W+){0,4}?(sett?(ing)?|schedul(e|ing)|call(ing)? for|approve) (a |the )?(date\b.{0,30}\b(hearing|reading)|(public )?hearing)/i;
+  /^\W*(\w+\W+){0,2}?(approval|request|authorization) (to|of) (call|set|schedul)\w* (a |the )?(public )?hearing|^\W*(\w+\W+){0,4}?(sett?(ing)?|schedul(e|ing)|call(ing)? for|approve) (a |the )?(date\b.{0,30}\b(hearing|reading)|(public )?hearing)/i;
 const UPDATE = /^\W*update (to|on|from|regarding)\b/i;
 const DONE = /^(passed|adopted|approved|enacted|enactment|finaled|final|completed?|signed)\b/i;
 
@@ -102,6 +102,8 @@ export function stepBeyond({ title, body, action, status, section, government })
   const a = oneLine(action);
   const byBody = bodyNote(oneLine(body));
   if (byBody) return byBody;
+  const sendsOn = advises(body);
+  if (sendsOn) return sendsOn;
   if (READS_IT.test(a)) return " (a reading, not the adoption)";
   if (APPEAL.test(t) && /^(to |motion to )?(approved?|adopt(ed)?)$/i.test(a))
     return " (the record does not say how the appeal ended)";
@@ -139,7 +141,7 @@ export function stepBeyond({ title, body, action, status, section, government })
     !oneVote(t, government) &&
     t === oneLine(title) &&
     !DONE.test(oneLine(status)) &&
-    !/\b(waive|waiving|exempt)\w*\b/i.test(t)
+    !(/\b(waiv(e|ing|er)|exempt)/i.test(t) && /\b(bid|compet|procure|purchas)/i.test(t))
   )
     return " (the record does not say if this was the final reading)";
   return null;
@@ -160,6 +162,10 @@ const FRAGMENT =
 const AS_FOLLOWS = /\bacted on as follows:\s*(.+?)\.?\s*(The motion|Yes:|$)/i;
 /** A portal's own sentence for an approval, where it leaves the result unset. */
 const SAYS_APPROVED = /^(this [\w -]{3,40} was )?approved?\.?$/i;
+const OTHER_MOTION =
+  /^approve (of )?(an? |the )?(postpone|continu|defer|table|tabling|withdraw|refer|amend|substitut|den(y|ial)|reconsider|motion)/i;
+/** A motion's own sentence, where the portal names neither the action nor the result. */
+const CARRIED = /\bbe (Approved|Adopted|Enacted)( and so declared)?\. The motion carried\b/;
 const APPROVES = /^(approved?|approval|adopt(ed)?|adoption|pass(ed|age)?)$/i;
 /**
  * The action and result of a motion from its running text, where the portal's own action name says
@@ -172,6 +178,8 @@ export function readMotion({ title, action, outcome, tally, motions, notes, body
     const text = notes.map((n) => n.text).join(" ");
     if (/\bcontinued (this|the) item to\b/i.test(text)) return { action: "continued to a later meeting", outcome: "other" }; // prettier-ignore
     if (SAYS_APPROVED.test(oneLine(text))) return { action: "approved", decided: "passed" };
+    const carried = CARRIED.exec(oneLine(text))?.[1];
+    if (carried) return { action: carried, decided: "passed" };
     if (/\b(lack|want) of (a )?(motion|second)\b/i.test(text)) return { action: "died for lack of a motion", outcome: "other" }; // prettier-ignore
     if (/^\W*(actions?:\W*)?(the committee )?received\b/i.test(text)) return { action: "received", outcome: "other" }; // prettier-ignore
     return null;
@@ -192,7 +200,11 @@ export function readMotion({ title, action, outcome, tally, motions, notes, body
   const t = oneLine(title);
   if (outcome === "passed" && /^(motion|move) to (approve|waive|award|adopt|authorize)\b/i.test(a) && [a, a.replace(/^(motion|move) to /i, "")].some((x) => t.toLowerCase().startsWith(x.toLowerCase()))) return { action: "motion passed", decided: "passed" }; // prettier-ignore
   if (outcome === "passed" && /^(approved as recommended|ordinance ordained|placed upon final consideration and do pass)$/i.test(a)) return { decided: "passed" }; // prettier-ignore
-  if (outcome === "failed" && (APPROVES.test(a) || /^approve \w/i.test(a)))
+  // A failed motion to put the matter off, change it or deny it does not turn the matter down.
+  if (
+    outcome === "failed" &&
+    (APPROVES.test(a) || (/^approve \w/i.test(a) && !OTHER_MOTION.test(a)))
+  )
     return advises(body)
       ? { action: `motion to approve failed${advises(body)}`, decided: "other" }
       : { action: "motion to approve failed", decided: "failed" };
