@@ -116,7 +116,7 @@ const TEXT_SITES: Record<string, Site> = {
     raw: {
       action: 1,
       body: 1,
-      label: 1,
+      label: 2,
       matter_file: 1,
       motion: 1,
       outcome_raw: 1,

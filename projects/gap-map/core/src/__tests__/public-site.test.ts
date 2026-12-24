@@ -32,6 +32,7 @@ import type { WastewaterBundle } from "../epa-wastewater.js";
 import type { GrantBundle } from "../federal-grants.js";
 import type { ElectricBundle } from "../city-electric.js";
 import type { LibraryBundle } from "../libraries.js";
+import type { PropertyTaxBundle } from "../property-tax.js";
 import type { TurnoutBundle } from "../voter-turnout.js";
 import type { BridgeBundle } from "../nbi.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
@@ -412,6 +413,22 @@ const ELECTRIC: ElectricBundle = {
   fetched_at: "2026-12-24T00:39:00Z",
   sha256: "0",
   governments: { "1": ["X UTILITIES", 0, [900, 8000, 700_000, 800, 5000, 600_000, 75]] },
+};
+
+const PROPERTY_TAX: PropertyTaxBundle = {
+  source: "state_property_tax",
+  files: {
+    TX: [
+      {
+        filename: "tx.xlsx",
+        source_url: "https://example.gov/tx",
+        fetched_at: "2026-12-24T00:39:00Z",
+        sha256: "0",
+      },
+    ],
+  },
+  latest: { TX: 2025 },
+  governments: { "1": ["TX", [2025, 9_100_000, 0.6], [2024, 9_000_000, 0.61]] },
 };
 
 const WASTEWATER: WastewaterBundle = {
@@ -1180,14 +1197,18 @@ describe("field dictionary", () => {
       amount_kind: "paid",
       recipient_kind: "municipal",
     });
+    // Property tax is held for five states, and Daphne's is not one of them.
+    run(sqlite, `UPDATE governments SET state = 'TX' WHERE id = '1'`);
     const p = (await governmentProfile(db, "1", new Date(), {
       bridges: BRIDGES,
       grants: GRANTS,
       turnout: TURNOUT,
       libraries: LIBRARIES,
       electric: ELECTRIC,
+      property_tax: PROPERTY_TAX,
       wastewater: WASTEWATER,
     }))!;
+    expect(p.topics.at(-1)!.detail).toBe("federal and state data");
     expect(SECTION_DOCS.map((d) => d.id)).toEqual([...SECTION_IDS]);
     for (const sec of p.sections) {
       expect(sec.status, `${sec.id} filled`).toBe("data");

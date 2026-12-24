@@ -38,6 +38,7 @@ beforeAll(async () => {
       JSON.stringify({
         directory: { governments: e },
         meetings: { meetings: e },
+        links: { meeting_documents: e },
         finance: { src_census_finance: e },
         officials: { officials: e },
       }),

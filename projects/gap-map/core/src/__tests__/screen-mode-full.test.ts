@@ -73,8 +73,8 @@ describe("the takedown list", () => {
       meeting_id: 1,
       words: 2, // as spelled, and in capitals
       other_meetings: [2],
-      // name, title, one document; five texts of each item but one title; one motion
-      places: 3 + 4 * 3 + 1 + 1,
+      // name, title, one document; five texts of each item but one title; one motion; three files
+      places: 3 + 4 * 3 + 1 + 1 + 3,
     });
     await addTakedown(db, { meetingId: 2, words: [NAME, word] });
     for (const [name, read] of Object.entries(PUBLIC_READS)) {
@@ -88,7 +88,7 @@ describe("the takedown list", () => {
     const list = await listTakedowns(db);
     expect(list.map((t) => [t.meeting_id, t.words, t.places])).toEqual([
       [2, 4, 2],
-      [1, 2, 17],
+      [1, 2, 20],
     ]);
     expect(JSON.stringify(list)).not.toContain(NAME);
   });

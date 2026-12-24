@@ -2,9 +2,9 @@
      the directory coverage in release/v1/manifest-v1.json. Do not edit the numbers by hand;
      change the benchmark file or re-export, and regenerate. -->
 
-# How much to trust Open Data Works v1 (DRAFT)
+# How much to trust Open Data Works v1
 
-DRAFT, unpublished. Every accuracy number below comes from a seeded random sample of stored rows, each
+Every accuracy number below comes from a seeded random sample of stored rows, each
 compared with an official source (the government's page, the posted document, or the
 platform's own record); each check's method below says which. Accuracy is correct / judged
 (rows that could not be judged are left out and counted separately), with a 95% Wilson score

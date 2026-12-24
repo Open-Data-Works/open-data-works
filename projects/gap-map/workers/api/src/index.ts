@@ -19,7 +19,7 @@ import {
   verifyWebsiteCandidates,
   type Mailer,
 } from "@gap-map/core";
-import { runNightlyStep } from "@gap-map/core/nightly-job";
+import { nightlyResult, runNightlyStep } from "@gap-map/core/nightly-job";
 import { storedFileStates } from "./bundled-files.js";
 import adminRoute from "./routes/admin.js";
 import eventsRoute from "./routes/events.js";
@@ -275,6 +275,11 @@ async function nightlyTick(controller: ScheduledController, env: Env): Promise<b
     } else if (out.status === "abandoned") {
       log.error("nightly export run abandoned", { error_kind: "nightly_abandoned", ...out });
     } else {
+      if (out.status === "published" && out.failed)
+        log.error("nightly export: packs left at their last build", {
+          error_kind: "nightly_pack_failed",
+          failed: out.failed,
+        });
       log.info("nightly export", { ...out, count: 1 });
     }
     return true;
@@ -340,12 +345,26 @@ async function analyticsTick(controller: ScheduledController, env: Env): Promise
       const hidden = Object.entries(await storedFileStates(env))
         .filter(([, state]) => state !== "ok")
         .map(([name, state]) => `${name}: ${state}`);
+      const nightly =
+        env.EXPORTS && env.NIGHTLY_EXPORT !== "0"
+          ? await nightlyResult(env.EXPORTS, new Date(controller.scheduledTime)).catch((err) => ({
+              status: "NOT KNOWN",
+              note: String(err).slice(0, 200),
+              problem: true,
+            }))
+          : null;
       const r = await runDailyReport(
         env.GAPMAP_DB,
         reportSender(env),
         new Date(controller.scheduledTime),
         hidden,
+        nightly,
       );
+      if (nightly?.problem)
+        log.error("the nightly public files need a look", {
+          ...nightly,
+          error_kind: "nightly_result",
+        });
       if (r.status === "already_done") return false; // settled earlier today: verify as usual
       if (hidden.length)
         log.error("a stored file needs a look", {

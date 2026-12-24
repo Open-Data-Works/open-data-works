@@ -139,7 +139,7 @@ function publish(store: string, date: string, content: string, record: object = 
   const manifest = buildNightlyManifest({
     builtAt: `${date}T04:50:00Z`,
     files,
-    fingerprint: { directory: {}, meetings: {}, finance: {}, officials: {} },
+    fingerprint: { directory: {}, meetings: {}, finance: {}, officials: {}, links: {} },
   });
   mkdirSync(join(store, date), { recursive: true });
   for (const n of NIGHTLY_FILE_NAMES)

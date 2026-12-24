@@ -8,14 +8,16 @@
 //   collect  page every table with the same core reads the admin routes use (release-v1.ts,
 //            release-export.ts, meetings-page.ts) into parts under `work/parts/<table>/`, at most
 //            COLLECT_BUDGET_UNITS of D1 / R2 calls per step, the cursor saved after every part.
-//   pack     one zip per step (4 packs × csv/parquet): parts are streamed, CSV is deflated, Parquet
+//   pack     one zip per step (every pack × csv/parquet): parts are streamed, CSV is deflated, Parquet
 //            is written row group by row group, and the zip goes into an R2 multipart upload
 //            while its sha256 and every member's sha256 are computed on the way.
+//            A pack of NIGHTLY_ALONE_PACKS that fails twice is given up; the others go on.
 //   publish  manifest last, then latest.json / state.json / index.json, retention, clean-up.
 //
 // Exactly one invocation advances a run at a time: the step takes a lease with a conditional R2
 // write (`etagMatches`), so overlapping cron ticks and the admin route cannot both work. A step
 // that dies leaves its lease to expire (LEASE_MS) and the next tick resumes from the saved state.
+import type { NightlyResult } from "./site-events.js";
 import { createHash, type Hash } from "node:crypto";
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { ByteWriter, ParquetWriter, schemaFromColumnData } from "hyparquet-writer";
@@ -25,6 +27,11 @@ import { nameScreenStatus } from "./name-screen-run.js";
 import { refuseOwnMasks } from "./name-screen.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
 import {
+  NIGHTLY_ALONE_PACKS,
+  NIGHTLY_FINGERPRINT_SOURCES,
+  TAKEDOWNS_KEY,
+  readRemovals,
+  type FingerprintEntry,
   NIGHTLY_FILE_NAMES,
   NIGHTLY_FORMATS,
   NIGHTLY_MANIFEST,
@@ -42,6 +49,7 @@ import {
   type NightlyFingerprint,
   type NightlyFormat,
   type NightlyManifest,
+  type NightlyNotRebuilt,
   type NightlyPackId,
   type NightlyTableInfo,
 } from "./nightly-fingerprint.js";
@@ -81,6 +89,8 @@ export const LEASE_MS = 12 * 60 * 1000;
 export const RUN_MAX_AGE_MS = 20 * 60 * 60 * 1000;
 /** A run whose steps keep starting without one finishing (errors, killed isolates) is dropped after this many. */
 export const MAX_STEP_ATTEMPTS = 4;
+/** A pack that may fail alone (NIGHTLY_ALONE_PACKS) is given up after this many. */
+export const ALONE_PACK_ATTEMPTS = 2;
 /** Pages per part object in R2. */
 export const PAGES_PER_PART = 5;
 /** Rows per Parquet write and per CSV chunk while packing. */
@@ -114,6 +124,24 @@ const SOURCES: readonly TableSource[] = [
     unitsPerPage: table.name === "meeting_pages" ? 40 : 1,
   })),
 ];
+const packOf = (table: string): NightlyPackId =>
+  NIGHTLY_PACKS.find((p) => p.tables.some((t) => t === table))!.id;
+const isFailed = (state: NightlyRunState, pack: NightlyPackId): boolean =>
+  (state.failed ?? []).some((f) => f.pack === pack);
+
+/** Notes which pack is being worked on; its attempts count from here. */
+async function workOn(
+  state: NightlyRunState,
+  pack: NightlyPackId,
+  checkpoint: () => Promise<void>,
+): Promise<boolean> {
+  if (state.working === pack) return false;
+  state.working = pack;
+  state.attempts = 1;
+  await checkpoint();
+  return true;
+}
+
 const sourceOf = (name: string): TableSource => {
   const s = SOURCES.find((x) => x.table.name === name);
   if (!s) throw new NightlyError(`${name}: not a nightly table`);
@@ -132,12 +160,15 @@ export interface NightlyReads {
   fingerprint(db: D1Database): Promise<NightlyFingerprint>;
   nameScreenPending(db: D1Database): Promise<number>;
   page(db: D1Database, table: V1Table, cursor: Cursor | null): Promise<Page>;
+  /** The checks of names removed on request, as they are now. */
+  removals(db: D1Database): Promise<Record<string, FingerprintEntry>>;
 }
 
 const EXTRACTIONS_PAGE = 500;
 
 export const defaultReads: NightlyReads = {
   fingerprint: nightlyFingerprint,
+  removals: readRemovals,
   nameScreenPending: async (db) => (await nameScreenStatus(db)).pending,
   async page(db, table, cursor) {
     if (table.name === V1_DIRECTORY.name) {
@@ -209,6 +240,12 @@ export interface NightlyRunState {
   steps: number;
   /** Steps started since one last finished; reset to 0 by every finished step. */
   attempts?: number;
+  /** The pack being collected or packed: what a step that never finished was working on. */
+  working?: NightlyPackId;
+  /** What the last step threw, for `failed`. */
+  last_error?: string;
+  /** Packs given up on in this run, and why; the others are published without them. */
+  failed?: { pack: NightlyPackId; reason: string }[];
 }
 
 export interface NightlyDeps {
@@ -225,7 +262,15 @@ export type NightlyOutcome =
   | { status: "refused"; reason: string }
   | { status: "abandoned"; date: string; reason: string }
   | { status: "step"; stage: string; detail: string; done: boolean }
-  | { status: "published"; date: string; files: number; skipped: boolean; pruned: string[] };
+  | {
+      status: "published";
+      date: string;
+      files: number;
+      skipped: boolean;
+      pruned: string[];
+      /** Packs that failed alone, with the reason; absent when none did. */
+      failed?: { pack: NightlyPackId; reason: string }[];
+    };
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
@@ -322,7 +367,13 @@ export async function runNightlyStep(
   let held = await readWork(bucket);
   if (held && Date.parse(held.state.lease_until) > now.getTime()) return { status: "busy" };
   const tooOld = held && now.getTime() - Date.parse(held.state.built_at) > RUN_MAX_AGE_MS;
-  const tooManyAttempts = held && (held.state.attempts ?? 0) >= MAX_STEP_ATTEMPTS;
+  const attempts = held?.state.attempts ?? 0;
+  // Only while collecting or packing: a publish that fails concerns every pack.
+  const alone =
+    held?.state.working !== undefined &&
+    held.state.stage !== "publish" &&
+    NIGHTLY_ALONE_PACKS.includes(held.state.working);
+  const tooManyAttempts = held && !alone && attempts >= MAX_STEP_ATTEMPTS;
   const oldRules = held && held.state.name_screen !== NAME_SCREEN_VERSION;
   if (held && (tooOld || tooManyAttempts || oldRules)) {
     // Drop the run; its dated files go too unless that date is already the publication.
@@ -353,12 +404,22 @@ export async function runNightlyStep(
     attempts: (held.state.attempts ?? 0) + 1,
     lease_until: new Date(now.getTime() + LEASE_MS).toISOString(),
   };
+  if (alone && attempts >= ALONE_PACK_ATTEMPTS) {
+    // This pack fails alone: go on with what is left.
+    const reason = state.last_error ?? "its steps never finished";
+    state.failed = [...(state.failed ?? []), { pack: state.working!, reason }];
+    delete state.working;
+    state.attempts = 1;
+  }
   let etag = await saveWork(bucket, state, held.etag);
   if (etag === null) return { status: "busy" };
 
   const started = Date.now();
   const release = async (finished = false): Promise<void> => {
-    if (finished) state.attempts = 0;
+    if (finished) {
+      state.attempts = 0;
+      delete state.last_error;
+    }
     state.lease_until = new Date(0).toISOString();
     const next = await saveWork(bucket, state, etag);
     if (next !== null) etag = next;
@@ -369,24 +430,47 @@ export async function runNightlyStep(
     etag = next;
   };
 
+  // A deploy can add a table while a run is under way: collect it before packing goes on.
+  for (const { table } of SOURCES)
+    if (!state.tables[table.name]) {
+      state.tables[table.name] = { cursor: null, parts: 0, rows: 0, done: false };
+      state.stage = "collect";
+    }
+
   try {
     if (state.stage === "collect") {
       const detail = await collectStep(deps, reads, state, started, checkpoint);
-      if (SOURCES.every((s) => state.tables[s.table.name]?.done)) state.stage = "pack";
+      if (
+        SOURCES.every(
+          (s) => state.tables[s.table.name]?.done || isFailed(state, packOf(s.table.name)),
+        )
+      )
+        state.stage = "pack";
       await release(true);
       return { status: "step", stage: "collect", detail, done: false };
     }
     if (state.stage === "pack") {
-      const detail = await packStep(deps, state);
-      if (state.files.length === NIGHTLY_PACKS.length * NIGHTLY_FORMATS.length)
-        state.stage = "publish";
+      const detail = await packStep(deps, state, checkpoint);
+      if (nextZip(state) === null) state.stage = "publish";
       await release(true);
       return { status: "step", stage: "pack", detail, done: false };
+    }
+    const again = await recollectRemovals(deps, state).catch((err: unknown) => {
+      // The files are ready and only this list is missing: ask again every minute, and do not drop
+      // the run after a few tries. The daily report says it waits.
+      state.attempts = 0;
+      throw err;
+    });
+    if (again.length > 0) {
+      await release(true);
+      const detail = `a name was removed since the start: ${again.join(", ")} again`;
+      return { status: "step", stage: "publish", detail, done: false };
     }
     const out = await publishRun(deps, state);
     await cleanUp(bucket, state, false);
     return out;
   } catch (err) {
+    state.last_error = String(err).slice(0, 500);
     await release().catch(() => undefined);
     throw err;
   }
@@ -477,6 +561,9 @@ async function collectStep(
     units + next > COLLECT_BUDGET_UNITS || Date.now() - started > STEP_BUDGET_MS;
   for (const source of SOURCES) {
     const progress = state.tables[source.table.name]!;
+    const pack = packOf(source.table.name);
+    if (progress.done || isFailed(state, pack)) continue;
+    if (await workOn(state, pack, checkpoint)) units += 1;
     while (!progress.done) {
       if (outOfBudget(source.unitsPerPage * PAGES_PER_PART + 2)) {
         return `${pages} pages; budget used at ${source.table.name} (${progress.rows} rows)`;
@@ -805,34 +892,153 @@ class ParquetSink extends ByteWriter {
   }
 }
 
-async function packStep(deps: NightlyDeps, state: NightlyRunState): Promise<string> {
+/** The next zip to build, or null when every pack that did not fail has both. */
+function nextZip(
+  state: NightlyRunState,
+): { pack: (typeof NIGHTLY_PACKS)[number]; format: NightlyFormat } | null {
   const have = new Set(state.files.map((f) => f.name));
-  for (const pack of NIGHTLY_PACKS) {
-    for (const format of NIGHTLY_FORMATS) {
-      const name = nightlyZipName(pack.id, format);
-      if (have.has(name)) continue;
-      const info = await buildZip(deps, state, pack, format, `${state.date}/${name}`);
-      state.files.push(info);
-      return `${name}: ${info.tables.map((t) => `${t.table} ${t.rows}`).join(", ")}; ${info.bytes} bytes`;
-    }
-  }
-  return "nothing left to pack";
+  for (const pack of NIGHTLY_PACKS)
+    for (const format of NIGHTLY_FORMATS)
+      if (!isFailed(state, pack.id) && !have.has(nightlyZipName(pack.id, format)))
+        return { pack, format };
+  return null;
+}
+
+async function packStep(
+  deps: NightlyDeps,
+  state: NightlyRunState,
+  checkpoint: () => Promise<void>,
+): Promise<string> {
+  const next = nextZip(state);
+  if (!next) return "nothing left to pack";
+  await workOn(state, next.pack.id, checkpoint);
+  const name = nightlyZipName(next.pack.id, next.format);
+  const info = await buildZip(deps, state, next.pack, next.format, `${state.date}/${name}`);
+  state.files.push(info);
+  return `${name}: ${info.tables.map((t) => `${t.table} ${t.rows}`).join(", ")}; ${info.bytes} bytes`;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Publish.
 
+const sameEntry = (a: FingerprintEntry | undefined, b: FingerprintEntry | undefined): boolean =>
+  a?.rows === b?.rows && a?.latest === b?.latest;
+
+/**
+ * Names removed on request (or put back) since this run read its checks: the packs that show such
+ * text are collected and packed again, so no file is published with a name removed before it. Throws
+ * when the list cannot be read: the step is tried again, and nothing is published unchecked.
+ */
+async function recollectRemovals(
+  deps: NightlyDeps,
+  state: NightlyRunState,
+): Promise<NightlyPackId[]> {
+  // Already the publication (an earlier try got that far): its live files are not replaced one by
+  // one, and the next build sees the change.
+  if ((await getJson<{ date: string }>(deps.bucket, "latest.json"))?.date === state.date) return [];
+  const now = await (deps.reads ?? defaultReads).removals(deps.db);
+  const again: NightlyPackId[] = [];
+  for (const pack of NIGHTLY_PACKS) {
+    const checks = { ...state.fingerprint[pack.id] };
+    const moved = NIGHTLY_FINGERPRINT_SOURCES[pack.id].filter(
+      ({ key }) => now[key] && !sameEntry(checks[key], now[key]),
+    );
+    if (moved.length === 0) continue;
+    for (const { key } of moved) checks[key] = now[key]!;
+    state.fingerprint = { ...state.fingerprint, [pack.id]: checks };
+    // One given up on has no new files; publishRun sees to its old ones.
+    if (isFailed(state, pack.id)) continue;
+    for (const t of pack.tables) state.tables[t] = { cursor: null, parts: 0, rows: 0, done: false };
+    state.files = state.files.filter((f) => f.pack !== pack.id);
+    again.push(pack.id);
+  }
+  if (again.length > 0) {
+    state.stage = "collect";
+    // An earlier try at publishing may have written the manifest, which makes the folder readable,
+    // or removed the zips of a build that said nothing new.
+    await deps.bucket.delete(`${state.date}/${NIGHTLY_MANIFEST}`);
+    const there = await Promise.all(
+      state.files.map((f) => deps.bucket.head(`${state.date}/${f.name}`)),
+    );
+    state.files = state.files.filter((_, i) => there[i]);
+  }
+  return again;
+}
+
+/**
+ * Whether a name was removed on request (or one put back) since the last build. A pack that shows
+ * platform text then has no files until it is built again: a removal must not wait for that. Compared
+ * with a core pack's check, which is in every manifest, also after a night this pack failed; this
+ * run's own was read again just now (recollectRemovals).
+ */
+function removalSince(
+  last: NightlyManifest | null,
+  now: NightlyFingerprint,
+  pack: NightlyPackId,
+): boolean {
+  if (!NIGHTLY_FINGERPRINT_SOURCES[pack].some((s) => s.key === TAKEDOWNS_KEY)) return false;
+  const before = last?.fingerprint.meetings?.[TAKEDOWNS_KEY];
+  return !before || !sameEntry(before, now.meetings[TAKEDOWNS_KEY]);
+}
+
+/**
+ * Copies the last build's files of a pack this run could not make into its folder. Any trouble
+ * means the pack has no files in this build: it must not stop the others.
+ */
+async function keepLastFiles(
+  bucket: R2Bucket,
+  date: string,
+  last: NightlyManifest | null,
+  pack: NightlyPackId,
+): Promise<{ files: NightlyFileInfo[]; from: string | null }> {
+  const files = (last?.files ?? []).filter((f) => f.pack === pack);
+  const names = NIGHTLY_FORMATS.map((format) => nightlyZipName(pack, format));
+  try {
+    if (last && files.length === NIGHTLY_FORMATS.length) {
+      if (last.build_date !== date)
+        for (const f of files) {
+          const old = await bucket.get(`${last.build_date}/${f.name}`);
+          if (!old || old.size !== f.bytes) throw new NightlyError(`${f.name}: not as published`);
+          await bucket.put(`${date}/${f.name}`, old.body, {
+            httpMetadata: { contentType: "application/zip" },
+          });
+        }
+      const from = last.not_rebuilt?.find((n) => n.pack === pack)?.files_from ?? last.build_date;
+      return { files, from };
+    }
+  } catch {
+    // Fall through: no files.
+  }
+  await bucket.delete(names.map((n) => `${date}/${n}`));
+  return { files: [], from: null };
+}
+
 async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<NightlyOutcome> {
   const { bucket } = deps;
-  const manifest = buildNightlyManifest({
-    builtAt: state.built_at,
-    files: state.files,
-    fingerprint: state.fingerprint,
-  });
   const lastPointer = await getJson<{ date: string }>(bucket, "latest.json");
   const lastManifest = lastPointer
     ? await getJson<NightlyManifest>(bucket, `${lastPointer.date}/${NIGHTLY_MANIFEST}`)
     : null;
+  const failed = state.failed ?? [];
+  const files = state.files.filter((f) => !isFailed(state, f.pack));
+  const fingerprint = { ...state.fingerprint };
+  const notRebuilt: NightlyNotRebuilt[] = [];
+  for (const { pack } of failed) {
+    // Its old files, unless they may show a removed name, and no fingerprint: the next night sees a
+    // change and builds it again.
+    const old = removalSince(lastManifest, state.fingerprint, pack) ? null : lastManifest;
+    const kept = await keepLastFiles(bucket, state.date, old, pack);
+    files.push(...kept.files);
+    notRebuilt.push({ pack, files_from: kept.from });
+    fingerprint[pack] = {};
+  }
+  const manifest = buildNightlyManifest({
+    builtAt: state.built_at,
+    files,
+    fingerprint,
+    notRebuilt,
+  });
+  const alsoFailed = failed.length > 0 ? { failed } : {};
   const index = (await getJson<{ dates: string[] }>(bucket, "index.json")) ?? { dates: [] };
   // latest.json already naming this date means an earlier try of this very publish got that far
   // (index.json is written after it): the folder is live, so never delete it or skip the pointers.
@@ -845,11 +1051,15 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
     if (!wasPublished) {
       await bucket.delete(NIGHTLY_FILE_NAMES.map((n) => `${state.date}/${n}`));
     }
-    await bucket.put(
-      "state.json",
-      json({ fingerprint: state.fingerprint, checked_at: state.built_at }),
-    );
-    return { status: "published", date: state.date, files: 0, skipped: true, pruned: [] };
+    await bucket.put("state.json", json({ fingerprint, checked_at: state.built_at }));
+    return {
+      status: "published",
+      date: state.date,
+      files: 0,
+      skipped: true,
+      pruned: [],
+      ...alsoFailed,
+    };
   }
 
   await bucket.put(`${state.date}/${NIGHTLY_MANIFEST}`, json(manifest), {
@@ -868,10 +1078,7 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
   await bucket.put("latest.json", json({ date: state.date, built_at: state.built_at }), {
     httpMetadata: { contentType: "application/json" },
   });
-  await bucket.put(
-    "state.json",
-    json({ fingerprint: state.fingerprint, checked_at: state.built_at }),
-  );
+  await bucket.put("state.json", json({ fingerprint, checked_at: state.built_at }));
   const dates = [...new Set([...index.dates, state.date])].sort();
   const prune = nightlyDatesToPrune(dates);
   for (const d of prune) await bucket.delete(NIGHTLY_FILE_NAMES.map((n) => `${d}/${n}`));
@@ -884,6 +1091,7 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
     files: manifest.files.length,
     skipped: false,
     pruned: prune,
+    ...alsoFailed,
   };
 }
 
@@ -903,6 +1111,31 @@ export interface NightlyStatus {
   };
   latest: { date: string; built_at: string } | null;
   manifest_files: number | null;
+}
+
+/** Today's file job for the daily report, read from the bucket: a run that stopped wrote no row. */
+export async function nightlyResult(bucket: R2Bucket, now: Date): Promise<NightlyResult> {
+  const day = now.toISOString().slice(0, 10);
+  const latest = await getJson<{ date: string; built_at: string }>(bucket, "latest.json");
+  const last = latest ? `the files of ${latest.date} are up` : "no files are up";
+  if (latest?.date === day) {
+    const m = await getJson<NightlyManifest>(bucket, `${day}/${NIGHTLY_MANIFEST}`);
+    const old = (m?.not_rebuilt ?? []).map(
+      (p) => `${p.pack}: ${p.files_from ? `files of ${p.files_from}` : "no files"}`,
+    );
+    if (old.length === 0) return { status: "published", note: day, problem: false };
+    return { status: "published, with packs not rebuilt", note: old.join(", "), problem: true };
+  }
+  const held = await readWork(bucket);
+  if (held) {
+    const { stage, last_error: error } = held.state;
+    const why = error ? `, last error: ${error.slice(0, 200)}` : "";
+    return { status: "NOT FINISHED", note: `at ${stage}${why}; ${last}`, problem: true };
+  }
+  const checked = (await getJson<{ checked_at?: string }>(bucket, "state.json"))?.checked_at;
+  if (checked?.slice(0, 10) === day)
+    return { status: "nothing changed", note: last, problem: false };
+  return { status: "NOT BUILT TODAY", note: `see the logs; ${last}`, problem: true };
 }
 
 export async function nightlyStatus(bucket: R2Bucket): Promise<NightlyStatus> {

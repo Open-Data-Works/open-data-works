@@ -148,6 +148,28 @@ async function seeded() {
       name,
       attribution,
     );
+  const link = (table: "doc" | "file", id: number, parent: number, url: string | null) =>
+    run(
+      table === "doc"
+        ? `INSERT INTO meeting_documents (id, meeting_id, kind, label, url, format, snapshot_id,
+                                          first_seen_at, updated_at)
+           VALUES (?, ?, 'agenda', 'Agenda (PDF)', ?, 'pdf', 2, 'x', 'x')`
+        : `INSERT INTO agenda_item_attachments (id, agenda_item_id, vendor_attachment_id, label, url,
+                                                snapshot_id, updated_at)
+           VALUES (?, ?, 'v' || ?1, 'Staff report.pdf', ?, 2, 'x')`,
+      id,
+      parent,
+      url,
+    );
+  link("doc", 30, 1, "https://one.example/a.pdf"); // in
+  link("doc", 31, 1, "javascript:alert(1)"); // in, its link empty
+  link("doc", 32, 2, "https://two.example/a.pdf"); // shared source: out
+  link("doc", 33, 3, "https://one.example/w.pdf"); // withdrawn meeting: out
+  link("doc", 34, 4, "https://cc.example/p.pdf"); // in
+  link("file", 40, 10, "https://one.example/r.pdf"); // in
+  link("file", 41, 11, "https://one.example/s.pdf"); // superseded item: out
+  link("file", 42, 12, "https://one.example/t.pdf"); // withdrawn meeting: out
+  link("file", 43, 13, null); // in: the platform names the file and gives no link
   vote(20, 10, "Member A", "direct"); // in
   vote(21, 10, "Member B", null); // in (no attribution recorded)
   vote(22, 10, "Member C", "misattributed"); // out
@@ -208,6 +230,37 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
     expect(rows[0]).toMatchObject({ item_id: 10, meeting_id: 1, government_id: "1" });
     const count = await db.prepare(v1CountSql("agenda_item_votes")).first<Record<string, number>>();
     expect(count).toEqual({ n: 3, governments: 1 });
+  });
+
+  it("documents follow their meeting and attachments their item; a bad link empties one cell", async () => {
+    const { db } = await seeded();
+    const docs = (await v1ExportPage(db, "meeting_documents", 0, 10)).rows;
+    expect(docs.map((r) => [r["document_id"], r["document_url"]])).toEqual([
+      [30, "https://one.example/a.pdf"],
+      [31, null],
+      [34, "https://cc.example/p.pdf"],
+    ]);
+    expect(docs[0]).toMatchObject({ meeting_id: 1, government_id: "1", label: "Agenda (PDF)" });
+    const files = (await v1ExportPage(db, "agenda_item_attachments", 0, 10)).rows;
+    expect(files.map((r) => [r["attachment_id"], r["item_id"], r["attachment_url"]])).toEqual([
+      [40, 10, "https://one.example/r.pdf"],
+      [43, 13, null],
+    ]);
+    for (const [t, n] of [
+      ["meeting_documents", 3],
+      ["agenda_item_attachments", 2],
+    ] as const)
+      expect(await db.prepare(v1CountSql(t)).first()).toEqual({ n, governments: 1 });
+    // Pages walk the links in id order: no sort, and no scan of the meetings or items.
+    for (const t of ["meeting_documents", "agenda_item_attachments"] as const) {
+      const plan = await db
+        .prepare(`EXPLAIN QUERY PLAN ${v1PageSql(t)}`)
+        .bind(0, 10)
+        .all<{ detail: string }>();
+      const steps = plan.results.map((r) => r.detail).join("; ");
+      expect(steps).toMatch(/SEARCH l USING INTEGER PRIMARY KEY/);
+      expect(steps).not.toMatch(/TEMP B-TREE FOR ORDER BY|SCAN (m|i)\b/);
+    }
   });
 
   it("officials: people by name, their terms, and the votes that link to them", async () => {
@@ -285,6 +338,8 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
       const row = { ...(await page(db, t.name))[0]! };
       // The page cursor of a table with no id column is a paging aid, not an exported column.
       delete row["cursor"];
+      // Checked into document_url / attachment_url (publicLinkOrNull).
+      delete row["url"];
       // Read to decide whether the motion may show; not exported.
       delete row["shown_title"];
       delete row["item_section"];
@@ -630,6 +685,8 @@ describe("renderTrustPage", () => {
       "odw-finance",
       "odw-officials",
       "odw-official-terms",
+      "odw-meeting-documents",
+      "odw-item-attachments",
     ]);
     expect(V1_AGENDA_ITEMS.columns.map((c) => c.name)).not.toContain("topic_tag_source");
   });
