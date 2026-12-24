@@ -132,7 +132,8 @@ async function check(site) {
 
   const origin = new URL(site.website_url).origin;
   await hostTurn(origin, MIN_DELAY_MS);
-  const robotsPage = await get(`${origin}/robots.txt`);
+  const robotsPage = await get(`${origin}/robots.txt`, { refusals: true });
+  if (robotsPage?.refused) return undefined; // refused us in this run, so not asked
   if (robotsPage === null) return bare("unreachable");
   // A server error on robots.txt means "ask nothing for now" (RFC 9309 §2.3.1.4).
   if (robotsPage.status >= 500) return bare("unreachable");
@@ -170,6 +171,10 @@ async function check(site) {
     await hostTurn(url, r.delayMs);
     const p = await get(url, { refusals: true });
     if (p === null) return { noAnswer: true };
+    if (p.refused === "site_refused" && siteHostOf(p.finalUrl) === siteHostOf(url)) {
+      walled = true; // another check met the wall
+      return { wall: true };
+    }
     if (p.refused === "site_refused") return { robots: true, elsewhere: true };
     if (p.refused) return { robots: true };
     if (isWall(p)) {
@@ -417,6 +422,7 @@ async function runSites(list) {
         runState.detail = `${local.sites + noAnswer.length + 1} sites`;
         // An unreachable site is held until the pass ends: most of a pass with no answer is an
         // outage (proxy, network), and an outage must not use up anyone's tries.
+        if (r === undefined) continue; // stays queued
         if (r === null || r.outcome === "unreachable")
           noAnswer.push(r ?? { ...site, outcome: null });
         else keep(r);

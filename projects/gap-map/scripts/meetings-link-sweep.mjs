@@ -27,7 +27,8 @@
 // HTML, plain-text or untyped answer, the first 32 KB are read.
 import { readFileSync, writeFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
-import { refusingSites } from "./lib/refusing-sites.mjs";
+import { metRefusal } from "./lib/polite-request.mjs";
+import { refusalsRecorded, refusingSites } from "./lib/refusing-sites.mjs";
 import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
 import {
@@ -339,7 +340,10 @@ await Promise.all(
         flush();
         heartbeat.notify();
         // A wall is that host's answer to us, not to one link.
-        if (reason === "blocked_waf") refusedHosts.add(new URL(seen.finalUrl ?? url).hostname);
+        if (reason === "blocked_waf") {
+          refusedHosts.add(new URL(seen.finalUrl ?? url).hostname);
+          metRefusal(seen.finalUrl ?? url);
+        }
       }
     }
   }),
@@ -353,4 +357,5 @@ const reasons = {};
 for (const a of answers)
   reasons[`${a.status}/${a.reason}`] = (reasons[`${a.status}/${a.reason}`] ?? 0) + 1;
 process.stdout.write(`done ${JSON.stringify({ state, dryRun, rows, ...totals, reasons })}\n`);
-process.exit(totals.failedPosts > 0 ? 1 : 0);
+await refusalsRecorded();
+process.exit(totals.failedPosts > 0 ? 1 : process.exitCode);

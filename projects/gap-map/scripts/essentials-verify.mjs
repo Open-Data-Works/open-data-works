@@ -101,7 +101,12 @@ async function robotsFor(origin) {
     robotsByOrigin.set(
       origin,
       (async () => {
-        const page = await get(`${origin}/robots.txt`, { timeoutMs: REQUEST_TIMEOUT_MS });
+        const page = await get(`${origin}/robots.txt`, {
+          timeoutMs: REQUEST_TIMEOUT_MS,
+          refusals: true,
+        });
+        // `closed`: the site refused us, in this run or before, and was not asked.
+        if (page?.refused) return { unreachable: true, closed: true };
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { wall: true };
@@ -192,6 +197,7 @@ async function check(loc, signal) {
   const origin = new URL(loc.url).origin;
   const startedAt = Date.now();
   const robots = await robotsFor(origin);
+  if (robots.closed) return { leftOut: true };
   if (robots.unreachable) return null;
   if (robots.wall) return miss("blocked_waf");
   if (!allowed(robots, loc.url) || robots.delayMs > MAX_CRAWL_DELAY_MS)
@@ -200,9 +206,11 @@ async function check(loc, signal) {
   if (signal.aborted) return null;
   // Another page of this site was refused while this one waited: it stays queued, and the queue
   // leaves the site out from now on (core/src/site-refusals.ts).
-  if (refusedSites.has(bare(loc.url))) return null;
+  if (refusedSites.has(bare(loc.url))) return { leftOut: true };
   const page = await get(loc.url, { timeoutMs: REQUEST_TIMEOUT_MS, signal, refusals: true });
   if (page === null) return null;
+  if (page.refused === "site_refused" && bare(page.finalUrl) === bare(loc.url))
+    return { leftOut: true };
   if (page.refused === "site_refused")
     return { ...miss("blocked_waf"), status: 403, final_url: page.finalUrl, asked: false };
   if (page.refused) return { ...miss("blocked_robots"), final_url: page.finalUrl };
@@ -373,6 +381,7 @@ const reports = []; // a dry run keeps everything for the file
 const counts = {};
 const totals = {};
 let noAnswer = 0; // host budget ran out: not fetched, not an attempt
+let leftOut = 0; // not asked, the site refused us in this run: stays queued
 const noAnswerLocs = []; // fetched and got no answer: an attempt
 let failedBatches = 0;
 const buffer = [];
@@ -444,6 +453,10 @@ await Promise.all(
           noAnswerLocs.push(loc);
           continue;
         }
+        if (r.leftOut) {
+          leftOut++;
+          continue;
+        }
         r = await withRendered(loc, r);
         if (r === null) {
           noAnswerLocs.push(loc); // the render failed on our side: an attempt, never a reject
@@ -455,16 +468,18 @@ await Promise.all(
         }
         runState.detail = `${++doneLocs}/${list.length} locations`;
         collect(r);
-        if (r.access === "blocked_waf") {
+        // An address that led to another site's wall says nothing about this one.
+        if (r.access === "blocked_waf" && bare(r.final_url) === bare(loc.url)) {
           // The wall is up: stop asking this host; its other locations are blocked too.
           for (const rest of group.slice(i + 1)) {
             collect({
               location_id: rest.location_id,
               fetched_at: r.fetched_at,
               access: "blocked_waf",
-              status: 0,
+              status: 403,
               final_url: rest.url,
               body: "",
+              asked: false,
             });
           }
           break;
@@ -474,6 +489,7 @@ await Promise.all(
   }),
 );
 // The heartbeat keeps going while reports are posted (its timer never holds the process open).
+if (leftOut > 0) process.stderr.write(`${leftOut} not asked: their site refused us in this run\n`);
 runState.stage = "posting";
 const fetchedCount = Object.values(counts).reduce((a, b) => a + b, 0);
 // Most of a pass getting no answer is an outage (the proxy, the api, our own network), not

@@ -192,12 +192,13 @@ export async function noteSiteAnswer(
   const last = await db
     .prepare(
       `SELECT status, ran_at FROM flow_runs WHERE flow = ? AND subject_id = ? AND method = ?
-       ORDER BY id DESC LIMIT 1`,
+       ORDER BY ran_at DESC, id DESC LIMIT 1`,
     )
     .bind(SITE_REFUSAL_FLOW, host, a.reader)
     .first<{ status: string; ran_at: string }>();
   const stands = last?.status === "refused";
-  if (!a.refused && !stands) return;
+  // A page read before the refusal may be reported after it.
+  if (!a.refused && (!stands || a.at <= last.ran_at)) return;
   if (a.refused && stands && Date.parse(a.at) - Date.parse(last.ran_at) < SAME_REFUSAL_MS) return;
   await db
     .prepare(
@@ -220,6 +221,10 @@ const REFUSED_WEBSITES_SQL = `SELECT c.url AS url, c.final_url AS landed,
   FROM website_candidates c
   WHERE (${refusedReasonsSql("c.reasons")} OR c.reasons LIKE '%"${REFUSED_WORKER}"%')
     AND c.reasons NOT LIKE '%"${NOT_ASKED}"%'`;
+
+/** SQL: a website check `f` that was refused. A page rejected for its host or title keeps no wall. */
+const REFUSED_WEBSITE_CHECK_SQL = `(${refusedReasonsSql("f.detail")}
+  OR COALESCE(json_extract(f.detail, '$.http_status') IN (401, 403, 429, 451), 0))`;
 
 /** SQL: the host of an address, as siteHostOf gives it. */
 const hostSql = (url: string): string => {
@@ -263,17 +268,28 @@ export async function backfillSiteRefusals(
            (SELECT subject_id FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}')
        GROUP BY 1, 3
        UNION ALL
-       SELECT ${hostSql("k.url")}, k.outside, 1, MIN(k.at), MAX(k.at) FROM (${REFUSED_WEBSITES_SQL}) k
-       WHERE ${hostSql("k.url")} NOT IN
+       SELECT ${hostSql("COALESCE(k.landed, k.url)")}, k.outside, 1, MIN(k.at), MAX(k.at)
+       FROM (${REFUSED_WEBSITES_SQL}) k
+       WHERE ${hostSql("COALESCE(k.landed, k.url)")} NOT IN
            (SELECT subject_id FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}')
+       GROUP BY 1, 2
+       UNION ALL
+       -- Read since at another address of the host: each answer counts where it landed.
+       SELECT ${hostSql("COALESCE(json_extract(f.detail, '$.final_url'), f.note)")}, ${outsideSql("f")}, 0,
+              MIN(f.ran_at), MAX(f.ran_at)
+       FROM flow_runs f
+       WHERE f.flow = '${WEBSITE_VERIFY_FLOW}'
+         AND f.status IN ('accepted', 'rejected', 'inconclusive', 'unreachable')
+         AND json_extract(f.detail, '$.http_status') BETWEEN 200 AND 499
+         AND NOT ${REFUSED_WEBSITE_CHECK_SQL} AND json_extract(f.detail, '$.asked') IS NULL
        GROUP BY 1, 2`,
     )
     .all<{ host: string; outside: number; refused: number; since: string; at: string }>();
   const answers = new SiteAnswers();
-  for (const r of results) answers.add({ ...r, url: r.host, landed: null });
+  for (const r of results) if (r.at) answers.add({ ...r, url: r.host, landed: null });
   const found = results.flatMap((r) => {
     const reader: SiteReader = r.outside ? "outside" : "worker";
-    return r.refused && answers.standing(r.host, reader) !== null ? [{ ...r, reader }] : [];
+    return r.refused && r.at && answers.standing(r.host, reader) !== null ? [{ ...r, reader }] : [];
   });
   if (apply && found.length > 0) {
     const row = (...values: [host: string, reader: string, status: string, at: string]) => values;
@@ -331,14 +347,14 @@ export async function loadSiteAnswers(
       db
         .prepare(
           `SELECT f.note AS url, json_extract(f.detail, '$.final_url') AS landed,
-                  ${outsideSql("f")} AS outside, ${refusedReasonsSql("f.detail")} AS refused,
+                  ${outsideSql("f")} AS outside, ${REFUSED_WEBSITE_CHECK_SQL} AS refused,
                   MIN(f.ran_at) AS since, MAX(f.ran_at) AS at
            FROM flow_runs f
            WHERE f.flow = '${WEBSITE_VERIFY_FLOW}' AND f.subject_id ${among}
              AND f.status IN ('accepted', 'rejected', 'inconclusive', 'unreachable')
              -- A challenge page can come as a 503.
              AND (json_extract(f.detail, '$.http_status') BETWEEN 200 AND 499
-                  OR ${refusedReasonsSql("f.detail")})
+                  OR ${REFUSED_WEBSITE_CHECK_SQL})
              AND json_extract(f.detail, '$.asked') IS NULL
            GROUP BY 1, 2, 3, 4`,
         )

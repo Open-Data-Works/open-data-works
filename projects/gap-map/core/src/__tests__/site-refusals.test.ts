@@ -20,6 +20,7 @@ import {
   isRefusalReason,
   isWorkerBlocked,
   loadSiteAnswers,
+  noteSiteAnswer,
 } from "../site-refusals.js";
 import { websiteCheckText } from "../website-check.js";
 import {
@@ -439,7 +440,7 @@ describe("the ways a refusal could get lost", () => {
     await recordVerifications(
       t.db,
       bucket,
-      [report(other, 200)],
+      [{ ...report(other, 200), fetchedAt: ago(-1) }],
       "cron",
       () => new Date(+NOW + DAY),
     );
@@ -608,6 +609,39 @@ describe("the ways a refusal could get lost", () => {
     expect(
       t.sqlite.prepare("SELECT 1 FROM government_websites WHERE status = 'found'").all(),
     ).toEqual([]);
+  });
+
+  it("a page read before the refusal but reported after it", async () => {
+    const t = await town();
+    const note = (refused: boolean, days: number) =>
+      noteSiteAnswer(t.db, { url: SITE, reader: "outside", refused, at: ago(days) });
+    await note(true, 40);
+    await note(false, 41);
+    const standing = async () => (await loadSiteAnswers(t.db, [])).standing(SITE, "outside");
+    expect(await standing()).toBe(ago(40));
+    // The answer after the wait still lifts it.
+    await note(false, 5);
+    expect(await standing()).toBeNull();
+  });
+
+  it("a 403 whose page was rejected for its title or host first", async () => {
+    const t = await town();
+    await noteSiteAnswer(t.db, { url: SITE, reader: "outside", refused: true, at: ago(40) });
+    const body = "<html><title>Account Suspended</title></html>";
+    const page = { status: 403, finalUrl: SITE, contentType: "text/html", body };
+    await recordExternalPages(t.db, bucket, [{ candidateId: 10, page }], "container", () => NOW);
+    for (const ids of [[], ["1"]])
+      expect((await loadSiteAnswers(t.db, ids)).standing(SITE, "outside")).toBe(NOW.toISOString());
+  });
+
+  it("the backfill leaves out a host that has answered since at another address", async () => {
+    const t = await town();
+    t.sqlite
+      .exec(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at, reasons)
+      VALUES (11, '1', 'http://www.coeymans.example/old', 'directory', '2026-10-01', 'inconclusive', '${ago(20)}', '["blocked:http_403","via:worker"]')`);
+    expect(await backfillSiteRefusals(t.db, false)).toHaveLength(1);
+    t.log("cron", ["title_phrase", "via:worker"], 200, 2);
+    expect(await backfillSiteRefusals(t.db, false)).toEqual([]);
   });
 
   it("a queue steps over many refusing sites without many queries, whatever its limit", async () => {

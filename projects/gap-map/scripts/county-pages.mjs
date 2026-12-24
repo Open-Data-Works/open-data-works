@@ -36,7 +36,7 @@ import {
   normalizeText,
   prioritizeSitemaps,
 } from "../core/dist/index.js";
-import { RobotsRefused, politeFetcher } from "./lib/polite-request.mjs";
+import { RobotsRefused, SiteRefusedBefore, politeFetcher } from "./lib/polite-request.mjs";
 
 const args = process.argv.slice(2);
 const call = adminClient(args);
@@ -71,7 +71,7 @@ async function governments(extra) {
   }
 }
 
-/** Pages robots.txt kept us out of, in the whole run. */
+/** Pages robots.txt or an earlier refusal kept us from, in the whole run. */
 let closed = 0;
 async function fetchPage(url) {
   try {
@@ -82,7 +82,7 @@ async function fetchPage(url) {
     if (!res.ok) return null;
     return { url: res.url, body: (await res.text()).slice(0, 2_000_000) };
   } catch (err) {
-    if (err instanceof RobotsRefused) {
+    if (err instanceof RobotsRefused || err instanceof SiteRefusedBefore) {
       closed++;
       process.stderr.write(`${err.message}\n`);
     }
@@ -193,7 +193,7 @@ for (const county of counties) {
     result.counties.push({
       county: county.county_name,
       listing_url: null,
-      note: closed > closedBefore ? "homepage closed by robots.txt" : "homepage unreachable",
+      note: closed > closedBefore ? "homepage closed to us" : "homepage unreachable",
     });
     process.stdout.write(`  ${county.county_name}: ${result.counties.at(-1).note}\n`);
     continue;

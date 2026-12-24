@@ -61,6 +61,7 @@ import {
   type SiteRefusal,
   QUEUE_PAGE,
   noteSiteAnswer,
+  isRefusalStatus,
   refusalFilter,
 } from "./site-refusals.js";
 import { EXTERNAL_WEEKLY_RETRY_DAYS, type EXTERNAL_WEEKLY_SCOPE } from "./external-weekly.js";
@@ -2235,7 +2236,9 @@ async function writeResults(
   const alternates = await chooseAlternates(db, govs, losing, condemned);
   for (const r of ordered) {
     const { candidate: c, page, assessment: a } = r;
-    const refused = isRefused(r.assessment);
+    // A page rejected for its host or title keeps no reason that names the wall.
+    const refused =
+      isRefused(r.assessment) || (page.status !== null && isRefusalStatus(page.status));
     if (!page.notAsked && !page.robots && page.status !== null && (refused || page.status < 500))
       await noteSiteAnswer(db, {
         url: page.finalUrl,

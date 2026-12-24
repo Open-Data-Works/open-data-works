@@ -52,7 +52,6 @@ export function createPoliteFetcher({
   /** origin -> {status, at}: what each robots.txt request answered (status null: no answer). */
   const robotsSeen = new Map();
   const stop = (url, status) => {
-    metRefusal(url);
     const service = serviceOf(new URL(url).host);
     if (!stopOnRefusal || stops.has(service)) return;
     const why = { status, url, at: new Date().toISOString() };
@@ -120,6 +119,8 @@ export function createPoliteFetcher({
       const seen = r && { status: r.status, body: r.buf.toString("utf8") };
       if (seen && (isWall({ ...seen, body: "" }) || robotsAnswer(seen) === "wall"))
         stop(`${origin}/robots.txt`, r.status);
+      // A plain 401 or 403 here only says there is no robots.txt (polite.mjs robotsAnswer).
+      if (seen && robotsAnswer(seen) === "wall") metRefusal(origin);
       let rules;
       if (!r) rules = { failure: "no_answer" };
       else if (r.status >= 500) rules = { failure: "robots_unreachable" };
@@ -178,7 +179,10 @@ export function createPoliteFetcher({
         const res = await raw(url, "text/html,application/pdf,application/json,*/*;q=0.8");
         lastHit.set(origin, Date.now());
         // Judged inside the queue, so a request already waiting for this host is not sent.
-        if (res && isWall({ status: res.status, body: wallText(res) })) stop(url, res.status);
+        if (res && isWall({ status: res.status, body: wallText(res) })) {
+          metRefusal(url);
+          stop(url, res.status);
+        }
         return { r: res };
       });
       if (step.done) return step.done;

@@ -6,6 +6,10 @@ import { leaveAlone } from "./polite.mjs";
 import { whenRefused } from "./polite-request.mjs";
 import { MAX_REFUSING_GOVERNMENTS, isWorkerBlocked, siteHostOf } from "../../core/dist/index.js";
 
+const sending = [];
+/** Before a process.exit, which would cut off a refusal still being written down. */
+export const refusalsRecorded = () => Promise.all(sending);
+
 const isLocal = (url) => /^(localhost$|127\.)/.test(siteHostOf(url) ?? "");
 
 /**
@@ -37,10 +41,12 @@ export async function refusingSites(args, { governmentIds = [], urls = null } = 
     const site = siteHostOf(url);
     if (site === null || sites.has(site)) return;
     sites.add(site);
-    void call("POST", "/admin/sites/refused", { url }).catch((err) => {
-      process.exitCode = 1;
-      process.stderr.write(`PROBLEM a refusal by ${site} was not recorded: ${err.message}\n`);
-    });
+    sending.push(
+      call("POST", "/admin/sites/refused", { url }).catch((err) => {
+        process.exitCode = 1;
+        process.stderr.write(`PROBLEM a refusal by ${site} was not recorded: ${err.message}\n`);
+      }),
+    );
   });
   return (url) => sites.has(siteHostOf(url)) || isWorkerBlocked(url);
 }
