@@ -363,6 +363,21 @@ describe("checkPage", () => {
     ).toBe(false);
   });
 
+  it("keeps a Cloudpermit address that names the government, and no page shared by all", () => {
+    const at = (path: string, host = "us.cloudpermit.com") => {
+      const url = `https://${host}${path}`;
+      const body = "<title>Cloudpermit</title><p>Active loading indicator</p>";
+      return checkPage(page({ category: "permits_licensing", url, ownSiteLink: true, body }));
+    };
+    for (const own of ["/town-of-union-ny", "/union/create-complaint", "/gov/map/US-KS12425"])
+      expect(at(own).verdict, own).toBe("confirmed");
+    const no = { verdict: "rejected", reason: "vendor_not_portal" };
+    for (const shared of ["/", "/gov", "/gov/", "/gov/dashboard", "/gov/registration", "/gov/map"])
+      expect(at(shared), shared).toEqual(no);
+    expect(at("/registration")).toEqual(no);
+    expect(at("/support/home", "support.cloudpermit.com")).toEqual(no);
+  });
+
   it("rejects Accela's unconfigured 'City of Metropolis' demo tenant, but keeps a real one", () => {
     // aca-prod.accela.com/MONTGOMERY (and DOUGLAS, YONKERS, JOHNSONCO, RENO), 2026-11-30.
     const demo = shell("accela-unconfigured-tenant");

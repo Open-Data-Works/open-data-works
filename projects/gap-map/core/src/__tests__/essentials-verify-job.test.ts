@@ -543,6 +543,17 @@ describe("polite fetch helpers", () => {
     expect(isWall({ status: 403, body: "" })).toBe(true);
     expect(isWall({ status: 200, body: "<title>Just a moment...</title>" })).toBe(true);
     expect(isWall({ status: 200, body: "<title>One moment, please...</title>" })).toBe(true);
+    // A firewall's error page, served with 200 (eplweb.charlestoncounty.gov, 2026-10-27).
+    const said = "This page can't be displayed. Contact support for additional information.";
+    expect(
+      isWall({ status: 200, body: `<title>Error</title>${said}<br/>The incident ID is: N/A.` }),
+    ).toBe(true);
+    expect(isWall({ status: 200, body: `<title>Help</title><p>${said}</p>` })).toBe(false);
+    // A small log-in page that loads Google's script is no wall; one that shows a captcha is.
+    const loads = `<script src="https://www.google.com/recaptcha/api.js?render=explicit" async defer></script>`;
+    const home = `<title>Welcome to the City of Union!</title>${loads}<div id="login"></div>`;
+    expect(isWall({ status: 200, body: home })).toBe(false);
+    expect(isWall({ status: 200, body: `${home}<div class="g-recaptcha"></div>` })).toBe(true);
     expect(
       isWall({ status: 200, body: `<p>${"x".repeat(20_000)}</p><div class="captcha"></div>` }),
     ).toBe(false);

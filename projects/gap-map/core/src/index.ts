@@ -499,6 +499,7 @@ export {
   vendorTenant,
 } from "./other-government.js";
 export type { GovName, OtherGovernmentInput, OtherGovernmentSignal } from "./other-government.js";
+export { isWall, robotsAnswer } from "./bot-wall.js";
 export { REFUSED_URL_KINDS, isLoginPage, refusedUrl } from "./refused-urls.js";
 export type { RefusedUrlKind } from "./refused-urls.js";
 export {

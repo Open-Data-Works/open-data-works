@@ -203,6 +203,32 @@ function isPortalSpecific(url: string): boolean {
   return parts.length > 2 && !SHARED_SUBDOMAINS.has(parts[0] ?? "");
 }
 
+/** Cloudpermit's own pages, one level down: the same for every government. */
+const CLOUDPERMIT_SHARED_PATHS: ReadonlySet<string> = new Set([
+  "",
+  "dashboard",
+  "login",
+  "registration",
+]);
+
+/**
+ * Whether a Cloudpermit address names one government: its own path (`/town-of-chili-ny`) or its map
+ * (`/gov/map/US-KS12425`). The rest of `/gov`, the sign-up and dashboard pages and the vendor's help
+ * centre are one page for all (nine published as a town's permits page, found 2026-12-24).
+ */
+function namesCloudpermitTenant(url: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (/^(?:support|www)\./i.test(u.hostname)) return false;
+  const [first = "", second, third] = u.pathname.toLowerCase().split("/").slice(1);
+  if (first === "gov") return second === "map" && Boolean(third);
+  return !CLOUDPERMIT_SHARED_PATHS.has(first);
+}
+
 /**
  * The fingerprints compiled once, in list order (first match wins): the detector tests every link
  * of every crawled page against every category, so building them per call is real CPU.
@@ -244,6 +270,7 @@ export function vendorStanding(
     !isOpenGovBudgetProduct(url)
   )
     return "not_portal";
+  if (label === "cloudpermit" && !namesCloudpermitTenant(url)) return "not_portal";
   return isPortalSpecific(url) && !LOOKUP_VENDOR_LABELS.has(label) ? "portal" : "not_portal";
 }
 
