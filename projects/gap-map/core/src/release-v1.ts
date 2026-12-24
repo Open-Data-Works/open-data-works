@@ -35,6 +35,7 @@ import { PAGE_BODY_CHECK, publicPageBody, publicPageTitle } from "./page-meeting
 import {
   LABELLED_LINK_MAX_AGE_DAYS,
   LINK_CHECK_MAX_AGE_DAYS,
+  MEETING_FUTURE_DAYS,
   MEETING_READINGS,
   MEETING_READING_CHECK,
   MEETING_SUBPAGE_CHECK,
@@ -210,7 +211,9 @@ export const V1_MEETING_PAGES: V1Table = {
     "the date was read from the website's own text. A row is withheld (kept unpublished, not " +
     "deleted) when a document was opened and names no date that fits, or contradicts the row (another " +
     "government, date or meeting type, or a cancelled / moved / no-meeting notice), when its " +
-    "agenda and minutes are the same file, when it has only a video, or, under " +
+    "agenda and minutes are the same file, when it has only a video, when its date cannot be right " +
+    "(still to come although the row has minutes and no agenda, or more than " +
+    `${MEETING_FUTURE_DAYS} days ahead: 12 rows of the 2026-12-24 build), or, under ` +
     "`document_not_opened`, when its page lists one of its files under several dates (looked for " +
     "among neighbouring rows, so a rare pair can remain). Dead links " +
     "and links that are pages rather than documents are dropped from a published row, not exported.",

@@ -969,7 +969,7 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      dropped like a dead link. An agenda published as its own HTML page is kept (videos exempt).
      That is `linksOk`. **Ruling B (2026-12-05):** `publishable` also needs a kept agenda or
      minutes document whose page-1 text was read and `fits`; the row is `withheld`
-     (`WITHHELD_REASONS`: links, document_contradicts, same_document, no_document_fits) otherwise,
+     (`WITHHELD_REASONS`: wrong_date, links, document_contradicts, same_document, no_document_fits) otherwise,
      kept in D1, never deleted. Without it the page-v14 check found 10 of 16 errors were the site's
      own labels (posting dates, another meeting's file). Hand-check "date + links" on publishable rows.
      **Labelled rows (2026-12-23, Desk ruling odw-show-and-label):** `publish.reading` says under which

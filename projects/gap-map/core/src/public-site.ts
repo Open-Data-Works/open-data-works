@@ -31,7 +31,7 @@ import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { screenMeetingName } from "./name-screen.js";
-import { withPublishDecisions } from "./meetings-links.js";
+import { MEETING_FUTURE_DAYS, withPublishDecisions } from "./meetings-links.js";
 import { governmentPageExtractions } from "./meetings-page.js";
 import { shapeMeetingPageRows } from "./release-v1.js";
 import { publicTextSql } from "./public-title.js";
@@ -114,8 +114,6 @@ export const MEETING_SOURCES_MAX = 10;
 export const MEETING_GROUPS_MAX = 300;
 /** The export carries at most this many meetings, newest first. */
 export const EXPORT_MEETINGS_MAX = 2000;
-/** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
-export const MEETING_FUTURE_DAYS = 366;
 
 // ── Search ────────────────────────────────────────────────────────────────────────────────────
 
