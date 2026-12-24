@@ -101,7 +101,7 @@ describe("GET /admin/agenda-items/meetings", () => {
       e.env,
     );
     expect(res.status).toBe(200);
-    expect(e.sql[0]!.text).toMatch(/agenda_url IS NOT NULL\s+AND NOT EXISTS/);
+    expect(e.sql[0]!.text).toMatch(/agenda_url IS NOT NULL AND s\.status = .active./);
   });
 
   it.each([

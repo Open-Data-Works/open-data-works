@@ -4128,18 +4128,52 @@ describe("listAgendaMeetings", () => {
     sqlite.prepare(`UPDATE meetings SET agenda_url = 'https://x.gov/a' WHERE id IN (10, 20)`).all();
     expect(await ids()).toEqual([10, 20]);
     // Any answer counts as asked, a failure too; a roll call or a reshape is no asking.
-    const log = (id: number, status: string, method: string) =>
+    const log = (id: number, status: string, method: string, reason: string | null = null) =>
       sqlite
         .prepare(
-          `INSERT INTO flow_runs (flow, subject_id, status, method, ran_at)
-           VALUES (?, ?, ?, ?, '2026-12-01T00:00:00Z')`,
+          `INSERT INTO flow_runs (flow, subject_id, status, method, failure_reason, ran_at)
+           VALUES (?, ?, ?, ?, ?, '2026-12-01T00:00:00Z')`,
         )
-        .all(AGENDA_ITEMS_FLOW, `meeting:${id}`, status, method);
+        .all(AGENDA_ITEMS_FLOW, `meeting:${id}`, status, method, reason);
     log(10, "loaded", "votes");
     expect(await ids()).toEqual([10, 20]);
-    log(10, "fetch_failed", "items");
+    // A server error is no answer, until the third.
+    log(20, "fetch_failed", "items", "http_503");
+    log(20, "fetch_failed", "items", "http_500");
+    expect(await ids()).toEqual([10, 20]);
+    log(10, "fetch_failed", "items", "http_404");
     expect(await ids()).toEqual([20]);
     log(20, "loaded", "items");
+    expect(await ids()).toEqual([]);
+  });
+
+  it("neverAsked: leaves a third server error, a failing source and a client that stopped its platform", async () => {
+    const { db, sqlite } = await seeded();
+    sqlite.prepare(`UPDATE meetings SET agenda_url = 'https://x.gov/a' WHERE id IN (10, 20)`).all();
+    const ids = async (now = "2026-12-24T00:00:00Z") =>
+      (await listAgendaMeetings(db, { ...q, neverAsked: true, now: new Date(now) })).map(
+        (r) => r.meetingId,
+      );
+    const run = (flow: string, subject: string, reason: string, detail: string | null) =>
+      sqlite
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, method, failure_reason, detail, ran_at)
+           VALUES (?, ?, 'fetch_failed', 'items', ?, ?, '2026-12-20T00:00:00Z')`,
+        )
+        .all(flow, subject, reason, detail);
+    const tenant = (await listAgendaMeetings(db, q)).find((r) => r.meetingId === 20)!.tenant;
+    const refused = (t: string) =>
+      JSON.stringify({ refusals: [{ tenant: t, reason: "wall_403" }] });
+    run("platform_refusal", "civicclerk", "wall_403", refused("another"));
+    expect(await ids()).toEqual([10, 20]);
+    run("platform_refusal", "civicclerk", "wall_403", refused(tenant));
+    expect(await ids()).toEqual([10]);
+    expect(await ids("2027-01-20T00:00:00Z")).toEqual([10, 20]);
+    sqlite
+      .prepare(`UPDATE meeting_sources SET status = 'failing' WHERE platform = 'civicclerk'`)
+      .all();
+    expect(await ids("2027-01-20T00:00:00Z")).toEqual([10]);
+    for (let i = 0; i < 3; i++) run(AGENDA_ITEMS_FLOW, "meeting:10", "http_500", null);
     expect(await ids()).toEqual([]);
   });
 

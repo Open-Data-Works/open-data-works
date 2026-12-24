@@ -81,6 +81,7 @@ import {
   USER_AGENT,
 } from "./lib/polite.mjs";
 import { agendaCenterPace } from "./lib/agendacenter-pace.mjs";
+import { serverPace } from "./lib/server-pace.mjs";
 import { shareServers } from "./lib/shared-servers.mjs";
 import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import {
@@ -251,10 +252,11 @@ const robotsByHost = new Map();
 const lastHitByHost = new Map();
 /** The longest delay a site's robots.txt asked for: kept before its other robots.txt files too. */
 const delayBySite = new Map();
-/**
- * The other platforms' city hosts are one vendor's, paced as before; in a --catch-up, which goes on
- * for hours, they are one server (they share its addresses).
- */
+/** --catch-up goes on for hours: all of the vendor's city hosts take turns, whatever their addresses. */
+const vendorTurns = catchUp
+  ? serverPace({ minDelayMs: MIN_DELAY_MS, resolve: () => ["vendor"] })
+  : null;
+/** Otherwise the other platforms' city hosts are paced as before. */
 const pace =
   platform === "agendacenter" || catchUp
     ? agendaCenterPace({ minDelayMs: MIN_DELAY_MS, share: await shareServers(args) })
@@ -272,6 +274,7 @@ async function turn(url, delayMs = MIN_DELAY_MS) {
   );
   lastHitByHost.set(site, at);
   if (at > now) await sleep(at - now);
+  await vendorTurns?.turn(new URL(url).hostname);
   await pace?.turn(new URL(url).hostname);
 }
 const requestsByHost = new Map();
@@ -361,7 +364,12 @@ async function robotsFor(origin, p) {
   if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
   if (!robotsByHost.has(origin)) {
     // After a refused robots.txt it is asked for again: no sooner than any other request.
-    const r = await askRobots(origin, (at) => fetchRaw(at, "text/plain,*/*;q=0.5"), turn);
+    const r = await askRobots(
+      origin,
+      // Another host's queue may have met the last refusal during the wait.
+      (at) => (refusals.stopped(p) ? null : fetchRaw(at, "text/plain,*/*;q=0.5")),
+      turn,
+    );
     // No answer is a request too: the next one, here or at the vendor's next city, waits for it.
     lastHitByHost.set(siteOf(origin), Date.now());
     if (!r) return null;
@@ -427,7 +435,7 @@ async function politeFetch(p, req, accept, binary = false, isLeftAlone = () => f
 async function askOnce(p, req, accept, binary, isLeftAlone) {
   const origin = new URL(req.url).origin;
   const robots = await robotsFor(origin, p);
-  if (!robots) return { failure: "no_answer" };
+  if (!robots) return { failure: refusals.stopped(p) ? "left_alone" : "no_answer" };
   if (robots.robotsRefused) return robots;
   if (robots.unreachable) return { failure: "robots_unreachable" };
   if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
@@ -668,6 +676,18 @@ const LEFT = "left";
 
 /** Records a meeting's failed read (`url` null: only counts it). A refusal waits for that. */
 async function failMeeting(m, reason, url) {
+  // --catch-up asks for a meeting once, so what says nothing about this meeting is not held against
+  // it: its city's listing or robots.txt that did not come. A refusal goes on to be settled below.
+  if (
+    catchUp &&
+    !/^wall_/.test(reason) &&
+    (reason === m.listingFailure || reason === "robots_unreachable")
+  ) {
+    countFailure(reason);
+    totals.meetings--;
+    leave(m);
+    return LEFT;
+  }
   const count = () => {
     countFailure(reason);
     totals.meetingsFailed++;
@@ -722,7 +742,6 @@ async function loadMeeting(m) {
   // the agenda. Recorded as the meeting's failure, so --backoff widens its gap too.
   if (!m.agendaRef && m.listingFailure) return failMeeting(m, m.listingFailure, m.listingUrl);
   if (!m.agendaRef) {
-    totals.noAgenda++;
     // Recorded once the meeting has settled, so --backoff asks for it less and less often. Before
     // that, an agenda not out yet says nothing.
     if (!dryRun && m.noAgendaReason && m.meetingDate <= settledBy)
@@ -732,6 +751,7 @@ async function loadMeeting(m) {
         url: m.listingUrl,
         failure: m.noAgendaReason,
       });
+    totals.noAgenda++;
     return;
   }
   const pdf = m.platform === "agendacenter";

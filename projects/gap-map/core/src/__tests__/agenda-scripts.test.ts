@@ -544,7 +544,8 @@ describe(
         preload,
         `import { appendFileSync, existsSync } from "node:fs";
        import { promises as dns } from "node:dns";
-       dns.lookup = async () => [{ address: "192.0.2.1" }];
+       // Every city on an address of its own: a vendor's pace must not depend on that.
+       dns.lookup = async (host) => [{ address: "10.0." + (host.charCodeAt(0) + host.length) + ".1" }];
        const real = globalThis.fetch;
        const timer = globalThis.setTimeout;
        globalThis.setTimeout = (fn, ms, ...a) => {
@@ -564,6 +565,8 @@ describe(
              ? new Response("slow down", { status: 429 })
              : new Response("", { status: 404 });
          while (process.env.FAKE_GATE && !existsSync(process.env.FAKE_GATE)) await new Promise((r) => timer(r, 20));
+         if (process.env.FAKE_BROKEN && u.hostname.startsWith(process.env.FAKE_BROKEN + "."))
+           return new Response("oops", { status: 500 });
          const listed = /startDateTime ge/.test(u.searchParams.get("$filter") ?? "");
          if (listed && !process.env.FAKE_REFUSING.split(",").includes(u.hostname.split(".")[0]))
          {
@@ -842,6 +845,7 @@ describe(
     }, 60_000);
 
     describe("--catch-up", () => {
+      let broken = "";
       const catchUp = (...more: string[]) =>
         runNode(
           [
@@ -849,7 +853,7 @@ describe(
             ...["--catch-up", "--platform", "civicclerk", "--hosts", "1", ...more],
           ],
           TREE,
-          { ...childEnv(), FAKE_EVENTS: olderEvents(), FAKE_BOOKED: "1" },
+          { ...childEnv(), FAKE_EVENTS: olderEvents(), FAKE_BROKEN: broken, FAKE_BOOKED: "1" },
         );
       const olderEvents = () =>
         JSON.stringify(
@@ -866,7 +870,31 @@ describe(
       beforeEach(() => {
         older = four();
         refusing = [];
+        broken = "";
       });
+
+      it("holds a city's broken listing against none of its meetings, and goes on", async () => {
+        broken = "big";
+        const r = await catchUp();
+        expect(r.code).toBe(0);
+        expect(posted.map((p) => [p.meeting_id, p.failure])).toEqual([
+          [104, undefined],
+          [101, undefined],
+        ]);
+        // Asked once for the city, not once a meeting.
+        expect(fetched().filter((l) => l.includes("//big.") && l.includes("/v1/"))).toHaveLength(1);
+        expect(r.stdout).toMatch(/"meetings":2,"meetingsFailed":0,"left":2/);
+      }, 60_000);
+
+      it("sends nothing after a refusal, not even a robots.txt another slot waits to ask", async () => {
+        refusing = ["robots"];
+        const r = await catchUp("--hosts", "3");
+        expect(r.code).toBe(1);
+        expect(posted).toEqual([]);
+        expect(fetched().filter((l) => l.startsWith("https:"))).toHaveLength(1);
+        // The one that got the 429; the others were not asked.
+        expect(r.stdout).toMatch(/"left":\d.*"noAnswer":1/);
+      }, 60_000);
 
       it("reads the biggest governments first, and only what was never asked", async () => {
         const r = await catchUp();
