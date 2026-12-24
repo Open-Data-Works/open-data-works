@@ -10,13 +10,14 @@ const PAGE = `<title>Town of Oakmere</title><nav>Agendas Minutes Clerk Council P
   <p>Town of Oakmere, Indiana</p>`;
 
 /** Checks candidate 2 (`mine`) while another run makes candidate 1 (`theirs`) the website. */
-async function race(mine: string, theirs: string, then = "") {
+async function race(mine: string, theirs: string, then = "", before = "") {
   const { db, sqlite } = await migratedD1();
   seedGovernments(sqlite, [{ id: "g1", name: "TOWN OF OAKMERE" }]);
   sqlite.exec("UPDATE governments SET gov_type = 'municipal'");
   sqlite.exec(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
     VALUES (1, 'g1', '${theirs}', 'directory', '2026-10-01', 'accepted'),
            (2, 'g1', '${mine}', 'directory', '2026-10-01', 'pending')`);
+  if (before) sqlite.exec(before);
   let raced = false;
   const fetchImpl = ((url: string) => {
     if (!raced) {
@@ -62,6 +63,18 @@ describe("a website another run wrote while this one was reading", () => {
     expect(summary.verdicts).toEqual({ accepted: 1 });
     expect(site).toMatchObject({ website_url: OWN, candidate_id: 1 });
     expect(summary.websitesFound).toBe(0);
+  });
+
+  it("gives way when the other run moved the same candidate to a worse page", async () => {
+    const { site } = await race(
+      OWN,
+      COUNTY,
+      "",
+      `INSERT INTO government_websites
+         (government_id, website_url, status, candidate_id, checked_at, updated_at)
+       VALUES ('g1', 'https://www.oakmere-in.gov/', 'found', 1, '2026-10-01', '2026-10-01')`,
+    );
+    expect(site).toMatchObject({ website_url: OWN, candidate_id: 2 });
   });
 
   it("takes the website when the other run has withdrawn it again", async () => {

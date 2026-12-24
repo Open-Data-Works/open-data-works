@@ -2204,8 +2204,14 @@ async function overtakeRacedWebsites(
     const id = r.candidate.government_id;
     const gov = now.get(id);
     if (!gov || gov.website_candidate_id === null) continue;
-    // Unchanged since the snapshot: the write already compared them.
-    if (gov.website_candidate_id === (before.get(id)?.website_candidate_id ?? null)) continue;
+    // Unchanged since the snapshot: the write already compared them. The same candidate at another
+    // address is a change: it may have been accepted again on a worse page.
+    const was = before.get(id);
+    if (
+      gov.website_candidate_id === was?.website_candidate_id &&
+      gov.website_url === was.website_url
+    )
+      continue;
     const rank = acceptedRank(r, gov);
     if (rank > Math.max(currentRank(gov), best.get(id)?.rank ?? -1)) best.set(id, { r, gov, rank });
   }
@@ -2216,7 +2222,7 @@ async function overtakeRacedWebsites(
         .prepare(
           `UPDATE government_websites SET website_url = ?, candidate_id = ?, checked_at = ?,
              updated_at = ?
-           WHERE government_id = ? AND candidate_id = ? AND status = 'found'
+           WHERE government_id = ? AND candidate_id = ? AND website_url IS ? AND status = 'found'
              AND EXISTS (SELECT 1 FROM website_candidates c
                          WHERE c.id = ? AND c.verdict = 'accepted')`,
         )
@@ -2227,6 +2233,7 @@ async function overtakeRacedWebsites(
           doneIso,
           gov.id,
           gov.website_candidate_id,
+          gov.website_url ?? null,
           r.candidate.id,
         ),
     ),
