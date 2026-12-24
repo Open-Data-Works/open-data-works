@@ -61,6 +61,8 @@ re-derives `government_essentials`:
   count), or the page's own title/headings name the category, or ≥ 3 body mentions, or the
   address names it and the page mentions it once. Site navigation, header and footer are
   stripped first, so a menu entry never confirms a page.
+  Dated agendas or minutes in a page's drop-down lists count too (`listedMeetingDocuments`, three or more;
+  Schoharie County NY's document pages for its towns, 2026-12-24).
 - **rejected** — 404/410, a soft 404, or readable content with no sign of the category. A
   vendor's "nothing here" answer is a soft 404 even on a portal address (`VENDOR_EMPTY_SHELLS`,
   `essentials-verify.ts`): Legistar answers 200 "Invalid parameters!" on every path of a
