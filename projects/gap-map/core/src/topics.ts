@@ -648,6 +648,13 @@ export function outcomeWords(r: Pick<TopicRow, "outcome" | "outcome_text">): str
   }
   const agrees =
     mark === "passed" ? PASS_RE.test(said) && !UNSURE_RE.test(said) : FAIL_RE.test(said);
+  // "Approve" is only the motion's name; its votes carried it (carriedByCount in the build script).
+  if (
+    mark === "passed" &&
+    /; vote \d+ to \d+$/.test(said) &&
+    !/\b(?:approved|adopted|passed|carried|enacted)\b/i.test(said)
+  )
+    return `Passed by the votes listed (“${said}”); the portal gives no result`;
   if (mark && agrees)
     return `Recorded outcome: ${mark}${said.toLowerCase() === mark ? "" : ` (“${said}”)`}`;
   return `The record says “${said}”${mark ? `; the portal marks the vote as ${mark}` : ""}`;

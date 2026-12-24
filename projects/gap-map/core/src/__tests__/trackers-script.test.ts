@@ -425,6 +425,25 @@ describe("buildRows", () => {
     expect(row).toMatchObject({ outcome: "other", outcome_text: "Approve; vote 2 to 1" });
     expect(t.unmarkedVote(votes, item().title, "Table")).toBeNull();
   });
+  it("reads a clear count on a plain approval as passed, and nothing less", () => {
+    const row = (yes: number, no: number, action = "Approve", over: Record<string, any> = {}) => {
+      const i = item({ platform: "civicclerk", action, outcome: "other", ...over });
+      const votes = t.votesOf(JSON.stringify({ agendaObjectItemName: i.title, minutesItemVotes: [{ motionName: action, passFail: -1, yesVotes: Array(yes).fill("a"), noVotes: Array(no).fill("b") }] })); // prettier-ignore
+      return build([i], { stored: () => ({ source_url: null, sha256: "x", text: t.wordsOf(i.title), votes }) }).rows[0]; // prettier-ignore
+    };
+    expect(row(5, 0)).toMatchObject({ outcome: "passed", outcome_text: "Approve; vote 5 to 0", category: "adopted" }); // prettier-ignore
+    expect(row(4, 2).outcome).toBe("passed");
+    // A matter that needs two thirds can fail with a majority; two people may be a committee.
+    for (const [yes, no] of [[4, 3], [8, 7], [2, 0], [1, 0], [0, 3]] as const) // prettier-ignore
+      expect(row(yes, no), `${yes} to ${no}`).toMatchObject({ outcome: "other", category: "open" });
+    // Still only a step: another body's vote, a first reading.
+    const committee = { meeting: { ...item().meeting, body: "Planning Commission" } };
+    expect(row(5, 0, "Approve", committee).outcome).toBe("other");
+    expect(row(5, 0, "Approve", { title: "First reading of an ordinance on data centers" }).outcome).toBe("other"); // prettier-ignore
+    for (const action of ["Rec. Approve", "Disapprove", "Approve to table", "Do not approve", "Approve Amendment 1", "Deny", "Recommend approval"]) // prettier-ignore
+      expect(t.carriedByCount("7 to 0", action), action).toBe(false);
+    expect(t.carriedByCount(null, "Approve")).toBe(false);
+  });
   it("masks a withheld name in every text, also of rows and details carried over", () => {
     const withheld = [t.nameHash("Avery Sample")];
     const old = { ...build([item()]).rows[0], detail: { recipient: "Avery Sample" } };

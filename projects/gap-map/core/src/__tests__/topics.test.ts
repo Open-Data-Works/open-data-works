@@ -475,6 +475,11 @@ describe("shaping a data file", () => {
       expect(say(mark, word)).toBe(
         `The record says “${word}”; the portal marks the vote as ${mark}`,
       );
+    expect(say("passed", "Approve; vote 7 to 0")).toBe(
+      "Passed by the votes listed (“Approve; vote 7 to 0”); the portal gives no result",
+    );
+    expect(say("passed", "Approved; vote 7 to 0")).toMatch(/^Recorded outcome: passed/);
+    expect(say("other", "Approve; vote 8 to 7")).toBe("The record says “Approve; vote 8 to 7”");
     expect(say("other", "Adopt")).toBe("The record says “Adopt”");
     expect(say(null, "Tabled Indefinitely")).toBe("The record says “Tabled Indefinitely”");
     expect(say(null, null)).toBe("No outcome recorded");

@@ -239,6 +239,22 @@ export function unmarkedVote(votes, title, action) {
   return same ? `${cast[0].yes} to ${cast[0].no}` : null;
 }
 
+/**
+ * Whether a count the portal left without a result settles a plain motion to approve: three or
+ * more in favour, and two thirds of the votes, since some matters need more than a majority.
+ * docs/research/trackers/README.md has the test on the motions that do have a result.
+ */
+export function carriedByCount(tally, action) {
+  const [yes, no] = (/^(\d+) to (\d+)$/.exec(tally ?? "") ?? []).slice(1).map(Number);
+  const name = oneLine(action);
+  return (
+    yes >= 3 &&
+    yes >= 2 * no &&
+    APPROVED.test(name) &&
+    ![STEP, NOT_SETTLED, TO_TURN_DOWN, /\brec\b|\bnot\b/i].some((re) => re.test(name))
+  );
+}
+
 /** Legistar's motions on each item of a stored answer: [{name, action, passed, text}]. */
 export function motionsOf(body) {
   let j;
@@ -1485,11 +1501,14 @@ export function buildRows(topic, options) {
     const own = cleanAction(mixed ?? m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
     const consent = !own && !m.outcome ? consentOf(s?.consent, raw.title) : undefined; // prettier-ignore
     const action = consent?.approved ? BY_CONSENT : own;
-    const marked = consent?.approved
-      ? "passed"
-      : action || m.outcome !== "other"
-        ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
-        : null;
+    // The portal gave no result, but the votes it lists settle it.
+    const carried = !mixed && carriedByCount(m.tally, action);
+    const marked =
+      consent?.approved || carried
+        ? "passed"
+        : action || m.outcome !== "other"
+          ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
+          : null;
     // A first reading is a step: the adoption comes at a later one.
     const firstReading =
       marked === "passed" && FIRST_READING.test(said) && !LATER_READING.test(said);
