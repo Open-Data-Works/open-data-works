@@ -508,8 +508,26 @@ export type LinkStanding = LinkCheckStatus | "unchecked" | "stale" | "page" | "c
 export const LINK_KINDS = ["agenda", "minutes", "video"] as const;
 export type MeetingLinkKind = (typeof LINK_KINDS)[number];
 
+/** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
+export const MEETING_FUTURE_DAYS = 366;
+/**
+ * Whether a row's date is certainly wrong (chief's ruling, 2026-12-24): too far ahead, or still to
+ * come although the row holds minutes and no agenda (a file named "2027.08.03 Minutes approved"). An
+ * upcoming meeting's own agenda may stand beside the last meeting's minutes, so that row stays.
+ */
+export function isWrongMeetingDate(
+  row: { meeting_date?: string; agenda_url: string | null; minutes_url: string | null },
+  now: Date,
+): boolean {
+  if (!row.meeting_date) return false;
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  if (row.meeting_date > day(now.getTime() + MEETING_FUTURE_DAYS * 86_400_000)) return true;
+  return row.meeting_date > day(now.getTime()) && row.minutes_url !== null && !row.agenda_url;
+}
+
 /**
  * Why a row is not published (tasks/odw-meetings-pages-date-gate, the chief's ruling B):
+ *   - wrong_date: the date cannot be right (isWrongMeetingDate), whatever the links say.
  *   - links: a link is unchecked, unknown or stale, or none is live (the link gate).
  *   - document_contradicts: an agenda or minutes document's page-1 text contradicts the row
  *     (another government, date or meeting type, or a moved / cancelled / no-meeting notice).
@@ -521,6 +539,7 @@ export type MeetingLinkKind = (typeof LINK_KINDS)[number];
  *     meeting's file), which only the document shows.
  */
 export const WITHHELD_REASONS = [
+  "wrong_date",
   "links",
   "document_contradicts",
   "same_document",
@@ -617,6 +636,7 @@ function isPageNotDocument(
 export function publishableMeeting(
   row: Pick<PageExtractionRow, "agenda_url" | "minutes_url" | "video_url"> & {
     page_url?: string | null;
+    meeting_date?: string;
   },
   checks: Map<string, LatestLinkCheck>,
   now: Date = new Date(),
@@ -661,15 +681,17 @@ export function publishableMeeting(
   const fits = (["agenda", "minutes"] as const).some(
     (k) => kept[k] !== null && docText[k]?.verdict === "fits",
   );
-  const withheld: WithheldReason | null = !linksOk
-    ? "links"
-    : standings.includes("contradicts")
-      ? "document_contradicts"
-      : sameDocument
-        ? "same_document"
-        : !fits
-          ? "no_document_fits"
-          : null;
+  const withheld: WithheldReason | null = isWrongMeetingDate(row, now)
+    ? "wrong_date"
+    : !linksOk
+      ? "links"
+      : standings.includes("contradicts")
+        ? "document_contradicts"
+        : sameDocument
+          ? "same_document"
+          : !fits
+            ? "no_document_fits"
+            : null;
   return {
     publishable: withheld === null,
     linksOk,
