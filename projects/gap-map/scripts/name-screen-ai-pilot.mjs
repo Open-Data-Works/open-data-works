@@ -85,7 +85,7 @@ if (cmd === "run") {
   }
   if (existsSync(out)) fail(`${out} exists: a run never overwrites a reading`);
   writeFileSync(out, "");
-  const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
+  const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS, waitExport: false });
   const ledger = new AiSpendLedger(budget);
   const totals = { batches: 0, titles: 0, read: 0, flagged: 0, errors: 0, stopped: false };
   const rejected = {};

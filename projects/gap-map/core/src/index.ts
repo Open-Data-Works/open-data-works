@@ -2146,7 +2146,14 @@ export {
   putWithRetry,
 } from "./r2-put.js";
 
-export { D1_OVERLOADED_KIND, D1_OVERLOADED_RETRY_AFTER_S, isD1Overloaded } from "./d1-overload.js";
+export {
+  D1_EXPORTING_KIND,
+  D1_EXPORTING_RETRY_AFTER_S,
+  D1_OVERLOADED_KIND,
+  D1_OVERLOADED_RETRY_AFTER_S,
+  isD1Exporting,
+  isD1Overloaded,
+} from "./d1-overload.js";
 
 export {
   CATEGORY_LABELS,
@@ -2747,3 +2754,10 @@ export {
   storedCoverage,
   type StoredCoverage,
 } from "./stored-coverage.js";
+export {
+  TAKEDOWN_MARK_AHEAD_MS,
+  TAKEDOWN_MARK_KEY,
+  ensureTakedownMark,
+  latestTakedown,
+  markTakedown,
+} from "./takedown-mark.js";

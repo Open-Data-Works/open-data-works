@@ -17,3 +17,17 @@ export function isD1Overloaded(err: unknown): boolean {
   const m = String((err as { message?: unknown })?.message ?? err);
   return /\b7429\b|overloaded|too many requests/i.test(m);
 }
+
+/**
+ * error_kind of a 503 the api answers while D1 is being exported for the daily backup
+ * (.github/workflows/gap-map-backup.yml): no query is answered for about 4 minutes at 4.5 GB
+ * (2026-12-24, 11:04 to 11:08 UTC: the public pages answered 500 and a load stopped).
+ */
+export const D1_EXPORTING_KIND = "db_exporting";
+/** Seconds the api asks a caller to wait during an export. */
+export const D1_EXPORTING_RETRY_AFTER_S = 60;
+
+/** "D1_ERROR: Currently processing a long-running export." */
+export function isD1Exporting(err: unknown): boolean {
+  return /long-running export/i.test(String((err as { message?: unknown })?.message ?? err));
+}

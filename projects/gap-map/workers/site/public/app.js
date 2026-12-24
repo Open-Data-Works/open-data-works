@@ -92,7 +92,9 @@ function home() {
           text:
             err.status === 429
               ? "Too many searches. Wait a moment."
-              : "Search is briefly unavailable. Try again.",
+              : err.backup
+                ? "The directory is making its daily backup. Try again in a few minutes."
+                : "Search is briefly unavailable. Try again.",
         }),
       );
     }
@@ -1077,12 +1079,21 @@ function notFound(err) {
   main.replaceChildren(
     el("h1", {
       class: "page",
-      text: err.status === 404 ? "Government not found" : "Briefly unavailable",
+      text:
+        err.status === 404
+          ? "Government not found"
+          : err.backup
+            ? "Back in a few minutes"
+            : "Briefly unavailable",
     }),
     el(
       "p",
       { class: "lead" },
-      err.status === 404 ? "Check the address, or " : "Try again shortly, or ",
+      err.status === 404
+        ? "Check the address, or "
+        : err.backup
+          ? "The directory is making its daily backup. Try again in a few minutes, or "
+          : "Try again shortly, or ",
       el("a", { href: "/", "data-link": true }, "search by name"),
       ".",
     ),

@@ -225,7 +225,8 @@ const onlyIds =
           .map(Number),
       );
 
-const admin = dryRun && reader !== "ai" ? null : adminClient(args);
+// Without withRetry only the paid AI call uses it: never repeated by itself, not even after an export.
+const admin = dryRun && reader !== "ai" ? null : adminClient(args, { waitExport: false });
 const api = async (method, path, body) => {
   try {
     return await withRetry(`${method} ${path}`, () => admin(method, path, body), {

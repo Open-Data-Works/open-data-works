@@ -1,6 +1,6 @@
 import { isNightlyDate, isNightlyFileName, publishedTopics } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
-import { edgeCached } from "./edge-cache.js";
+import { edgeCached, keptDuringBackup } from "./edge-cache.js";
 import { FACTS_PATH, serveFacts } from "./facts.js";
 import { FINDINGS_PATH, renderFindingsPage } from "./findings-page.js";
 import { TOPICS_FILE, TOPICS_PATH, addTopicsToSitemap, serveTopics } from "./topics-page.js";
@@ -234,11 +234,13 @@ export default {
         },
       );
     }
+    const failed = (err: unknown) =>
+      log.warn("edge cache failed", { error: err, error_kind: "edge_cache" });
     return edgeCached(
       request,
-      () => forward(request, env),
+      () => keptDuringBackup(request, () => forward(request, env), env.EXPORTS, ctx, failed),
       ctx,
-      (err) => log.warn("edge cache failed", { error: err, error_kind: "edge_cache" }),
+      failed,
     );
   },
 } satisfies ExportedHandler<Env>;
