@@ -233,6 +233,16 @@ describe("POST /admin/sources/:source/load", () => {
     expect(await one.json()).toEqual({ id: 7, body: "stored at k7" });
   });
 
+  it("lists .gov addresses beside other websites, and refuses a malformed cursor", async () => {
+    const { env: e } = env(null);
+    const path = "/admin/websites/gov-beside";
+    const ok = await app.request(`${path}?after=100006:7`, { headers: AUTH }, e);
+    expect(await ok.json()).toEqual({ items: [], next_after: null });
+    for (const q of ["?after=7", "?after=x:1", "?limit=0"])
+      expect((await app.request(path + q, { headers: AUTH }, e)).status, q).toBe(400);
+    expect((await app.request(path, {}, e)).status).toBe(401);
+  });
+
   it("lists vendor-origin websites and refuses a malformed state", async () => {
     const { env: e } = env();
     const ok = await app.request(

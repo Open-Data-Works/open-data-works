@@ -95,6 +95,8 @@ import {
   MAX_STORED_PAGE_LIST,
   MAX_VENDOR_ORIGIN_LIST,
   listStoredPages,
+  listGovBeside,
+  MAX_GOV_BESIDE_LIST,
   readStoredPage,
   vendorOriginWebsites,
   MAX_SERVER_HOSTS,
@@ -1025,7 +1027,20 @@ admin.get("/websites/stored-pages", async (c) => {
   return c.json({ ...page, max_limit: MAX_STORED_PAGE_LIST });
 });
 
-// GET /admin/websites/stored-pages/<candidate id> — that page as stored (JSON: {id, body}).
+// GET /admin/websites/gov-beside?after=<government id>:<candidate id>&limit=500 — governments with an
+// accepted .gov address beside a website that is none (core/src/gov-beside.ts). Reads only. Page on
+// until next_after is null.
+admin.get("/websites/gov-beside", async (c) => {
+  const after = /^(\d{1,12}):(\d{1,12})$/.exec(c.req.query("after") ?? "0:0");
+  const limit = c.req.query("limit") ?? String(MAX_GOV_BESIDE_LIST);
+  if (!after || !/^[1-9]\d{0,5}$/.test(limit))
+    return c.json({ error: "after must be <government id>:<candidate id>, limit at least 1" }, 400);
+  const from = { governmentId: after[1]!, candidateId: Number(after[2]) };
+  return c.json(await listGovBeside(c.env.GAPMAP_DB, from, Number(limit)));
+});
+
+// GET /admin/websites/stored-pages/<candidate id> — that page as stored (JSON: {id, body}), also of
+// an accepted candidate that is not the website.
 admin.get("/websites/stored-pages/:id", async (c) => {
   const id = c.req.param("id");
   if (!/^\d{1,12}$/.test(id)) return c.json({ error: "id must be a candidate id" }, 400);
