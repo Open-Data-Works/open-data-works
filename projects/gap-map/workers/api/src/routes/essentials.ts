@@ -36,6 +36,7 @@ import {
   supersedeStaleEssentials,
   recordCrawls,
   recordVerifications,
+  MAX_REJUDGE_LOCATIONS,
   rejudgeWalledVendorLocations,
   rejectLocations,
   releaseHeldLocations,
@@ -248,9 +249,9 @@ essentials.post("/release", async (c) => {
   return c.json(summary);
 });
 
-// POST /admin/essentials/rejudge-walled {reason, after_id?, limit?} — one-time: confirm the locations
+// POST /admin/essentials/rejudge-walled {reason, after_id?, limit?, dry_run?} — confirm the locations
 // stuck unreadable behind a code/records vendor's wall when the government's own site links to a portal
-// that names it (core/src/essentials-verify.ts). Paged: repeat with the returned `next` until null.
+// that names it, on a page our crawl stored (core/src/essentials-verify.ts). Paged: repeat with the returned `next` until null.
 essentials.post("/rejudge-walled", async (c) => {
   let body: unknown;
   try {
@@ -261,15 +262,16 @@ essentials.post("/rejudge-walled", async (c) => {
   const b = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
   const reason = b["reason"];
   const afterId = b["after_id"] ?? 0;
-  const limit = b["limit"] ?? 200;
+  const limit = b["limit"] ?? MAX_REJUDGE_LOCATIONS;
   if (typeof reason !== "string" || !/^[a-z0-9][a-z0-9_:.-]{0,79}$/.test(reason))
     return c.json({ error: "reason (short slug) is required" }, 400);
   if (!Number.isInteger(afterId) || !Number.isInteger(limit))
     return c.json({ error: "after_id and limit must be integers" }, 400);
-  const out = await rejudgeWalledVendorLocations(c.env.GAPMAP_DB, {
+  const out = await rejudgeWalledVendorLocations(c.env.GAPMAP_DB, c.env.SOURCES, {
     afterId: afterId as number,
     limit: limit as number,
     reason,
+    dryRun: b["dry_run"] === true,
   });
   log.info("essentials rejudged (walled vendors)", { reason, ...out, count: out.confirmed });
   return c.json(out);

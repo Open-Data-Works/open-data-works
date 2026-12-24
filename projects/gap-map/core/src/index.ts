@@ -505,8 +505,8 @@ export {
   REDETECT_STATUSES,
   nextBestHit,
   redetectRejected,
-  samePageKey,
 } from "./essentials-redetect.js";
+export { samePageKey } from "./essentials-link-evidence.js";
 export type { RedetectProposal, RedetectResult, RedetectStatus } from "./essentials-redetect.js";
 export {
   MAX_BLOCKED_LIST,

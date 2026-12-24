@@ -92,8 +92,12 @@ A code, records or meetings vendor that walls our honest User-Agent (Municode, e
 answer 403) says nothing about the government: when the government's own site linked a portal that
 names it (`method vendor_link`, a subdomain, path or id) the published link is the evidence and the
 location is confirmed with reason `vendor_page_blocked` (a 404 still rejects, a timeout stays a
-no-answer). Nothing is worked around. Locations already stuck `unreadable` behind such a wall are
-confirmed once by `essentials-requeue.mjs --rejudge-walled --reason <slug>` (no fetch; paged).
+no-answer). Nothing is worked around. A vendor that refused us before is not asked again
+(`site-refusals.ts`): the cron confirms its new pages by the same rule without a request. Each needs a
+stored crawl page that has the link (`storedLinkTo`; the log's `link_page`), its date is that page's, and
+the town page says "linked from the government's own website; we did not open it". Without one it stays
+`unreadable`. Locations already stuck `unreadable` behind such a wall are confirmed by
+`essentials-requeue.mjs --rejudge-walled --reason <slug>` (no fetch; paged).
 **Municode exception (principal, 2026-12-06, rulings/municode-worker-egress).** Municode code pages
 (`library.municode.com`, `api.municode.com`) may be fetched through the mcp worker's `gapmap_fetch_url`
 (Cloudflare egress): its robots.txt allows it and the honest User-Agent stays unchanged. This is a

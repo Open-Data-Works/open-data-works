@@ -4,7 +4,7 @@
 //
 //   node projects/gap-map/scripts/essentials-requeue.mjs IDS_FILE --reason <slug>
 //       [--reject] [--api URL] [--secret-file PATH]
-//   node projects/gap-map/scripts/essentials-requeue.mjs --rejudge-walled --reason <slug>
+//   node projects/gap-map/scripts/essentials-requeue.mjs --rejudge-walled --reason <slug> [--dry-run]
 //       (one-time: confirm locations stuck unreadable behind a vendor wall, see checkPage; no fetch)
 //   node projects/gap-map/scripts/essentials-requeue.mjs --list-held [--out held.json]
 //       (read-only: locations the wrong-government guard held, GET /admin/essentials/held)
@@ -44,11 +44,16 @@ const reason = option(args, "reason", undefined);
 const reject = args.includes("--reject");
 const release = args.includes("--release");
 if (rejudgeWalled && reason) {
-  // One-time: confirm locations stuck unreadable behind a code/records vendor's wall (no fetch).
+  // Confirm locations stuck unreadable behind a vendor's wall by our stored page that links to them
+  // (no fetch). --dry-run only counts.
   const call = adminClient(args);
   const total = { confirmed: 0, skipped: 0 };
   for (let after = 0; ; ) {
-    const r = await call("POST", "/admin/essentials/rejudge-walled", { reason, after_id: after });
+    const r = await call("POST", "/admin/essentials/rejudge-walled", {
+      reason,
+      after_id: after,
+      dry_run: args.includes("--dry-run"),
+    });
     total.confirmed += r.confirmed;
     total.skipped += r.skipped;
     if (r.next === null) break;
