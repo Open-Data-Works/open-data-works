@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { nightlyStatus, runNightlyStep } from "@gap-map/core/nightly-job";
+import { RemoveBuildsError, removeNightlyBuilds } from "@gap-map/core/nightly-remove";
 import {
   isSourceId,
   SOURCES,
@@ -33,6 +34,7 @@ import {
   addTakedown,
   liftTakedown,
   listTakedowns,
+  takedownName,
   addRecordTakedown,
   liftRecordTakedown,
   listRecordTakedowns,
@@ -88,6 +90,9 @@ import {
   listStoredPages,
   readStoredPage,
   vendorOriginWebsites,
+  MAX_SERVER_HOSTS,
+  serversOf,
+  tickServers,
   RELEASE_PAGE_MAX,
   releaseExportPage,
   V1_PAGE_MAX,
@@ -310,6 +315,7 @@ admin.post("/websites/verify", async (c) => {
   }
   const summary = await verifyWebsiteCandidates(c.env.GAPMAP_DB, c.env.SOURCES, {
     limit: Math.min(limit, MAX_VERIFY_BATCH),
+    serverOf: tickServers().serverOf,
     ...(candidateIds ? { candidateIds } : {}),
   });
   log.info("website verify (admin)", { ...summary, count: summary.checked });
@@ -336,6 +342,25 @@ admin.post("/websites/refusal-marks", async (c) => {
   const rows = await markRefusedWorker(c.env.GAPMAP_DB, apply);
   log.info("refused websites marked (admin)", { apply, count: rows.length });
   return c.json({ applied: apply, count: rows.length, rows });
+});
+
+// POST /admin/sites/servers {hosts} — which server each host is on, as the Worker sees it, and how long
+// the look-ups took (core serversOf). Asks DNS only, never a site; no database, writes nothing.
+const HOST_NAME = /^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+admin.post("/sites/servers", async (c) => {
+  const { hosts } = await readJson(c.req.raw);
+  if (
+    !Array.isArray(hosts) ||
+    hosts.length === 0 ||
+    hosts.length > MAX_SERVER_HOSTS ||
+    !hosts.every((h): h is string => typeof h === "string" && HOST_NAME.test(h))
+  )
+    return c.json({ error: `hosts must be 1 to ${MAX_SERVER_HOSTS} host names` }, 400);
+  const started = Date.now();
+  const { servers, fromCache, failed, times } = await serversOf(hosts, { budgetMs: 5_000 });
+  const durationMs = Date.now() - started;
+  log.info("servers looked up (admin)", { count: servers.size, failed, fromCache, durationMs });
+  return c.json({ servers: Object.fromEntries(servers), fromCache, failed, durationMs, times });
 });
 
 // GET /admin/sites/unnoted-refusing — hosts that refused a reader before refusals were noted by host
@@ -747,6 +772,8 @@ admin.get("/export-v1/count", async (c) => {
 //   POST /admin/takedowns {item_id, words: ["Jane Roe"]}  remove the words from all that item's
 //                                                         meeting shows (or give meeting_id)
 //   POST /admin/takedowns {meeting_id, lift: true}        show the meeting as published again
+//   Own-website rows: extraction_id or government_id in place of item_id or meeting_id; the words
+//   go from all rows of that government's website.
 // A name in a built file (the sewage plants card): list the record, not the name.
 //   POST /admin/takedowns {kind: "permit", key: "WI0000001"}   mask that permit's plant and holder
 //   POST /admin/takedowns {kind, key, lift: true}              show it as published again
@@ -762,19 +789,18 @@ admin.post("/takedowns", async (c) => {
   const b: unknown = await c.req.json().catch(() => null);
   if (typeof b !== "object" || b === null || Array.isArray(b))
     return c.json({ error: "send a JSON object" }, 400);
-  const {
-    meeting_id: meetingId,
-    item_id: itemId,
-    words,
-    lift,
-    kind,
-    key,
-  } = b as Record<string, unknown>;
+  const { words, lift, kind, key, ...ids } = b as Record<string, unknown>;
+  const target = {
+    meetingId: ids["meeting_id"],
+    itemId: ids["item_id"],
+    extractionId: ids["extraction_id"],
+    governmentId: ids["government_id"],
+  };
   if (lift !== undefined && (lift !== true || words !== undefined))
     return c.json({ error: "send words, or lift: true, not both" }, 400);
   try {
     if (kind !== undefined || key !== undefined) {
-      if ([meetingId, itemId, words].some((x) => x !== undefined))
+      if ([...Object.values(target), words].some((x) => x !== undefined))
         return c.json({ error: "send kind and key alone, or a meeting with words" }, 400);
       const record = parseTakedownRecord(kind, key);
       if (lift) {
@@ -792,10 +818,10 @@ admin.post("/takedowns", async (c) => {
       return c.json({ ...out, other_permits: inFile?.other_permits ?? null });
     }
     const out = lift
-      ? await liftTakedown(c.env.GAPMAP_DB, { meetingId, itemId })
-      : await addTakedown(c.env.GAPMAP_DB, { meetingId, itemId, words });
+      ? await liftTakedown(c.env.GAPMAP_DB, target)
+      : await addTakedown(c.env.GAPMAP_DB, { ...target, words });
     log.info("takedown list changed", {
-      meeting_id: out.meeting_id,
+      place: takedownName(out),
       lifted: lift === true,
     });
     return c.json(out);
@@ -850,6 +876,30 @@ admin.post("/export-nightly/run", async (c) => {
     return c.json(out);
   } catch (err) {
     return nightlyFailure(c, "run", err);
+  }
+});
+
+// POST /admin/export-nightly/remove {dates: ["2026-12-16"]} — lists the public files of these older
+// builds with their sizes and changes nothing; with apply: true it deletes them and takes the dates
+// out of index.json (core/src/nightly-remove.ts). The published build is always refused.
+admin.post("/export-nightly/remove", async (c) => {
+  if (!c.env.EXPORTS) return c.json({ error: "the civic-exports bucket is not bound" }, 503);
+  const b: unknown = await c.req.json().catch(() => null);
+  if (typeof b !== "object" || b === null || Array.isArray(b))
+    return c.json({ error: "send a JSON object" }, 400);
+  const unknown = Object.keys(b).filter((k) => k !== "dates" && k !== "apply");
+  if (unknown.length > 0) return c.json({ error: `unknown field: ${unknown.join(", ")}` }, 400);
+  try {
+    const out = await removeNightlyBuilds(c.env.EXPORTS, b);
+    log.info("older public builds removed", {
+      applied: out.applied,
+      dates: out.builds.map((x) => x.date).join(", "),
+      count: out.builds.reduce((n, x) => n + x.files.length, 0),
+    });
+    return c.json(out);
+  } catch (err) {
+    if (err instanceof RemoveBuildsError) return c.json({ error: err.message }, 400);
+    return nightlyFailure(c, "remove", err);
   }
 });
 

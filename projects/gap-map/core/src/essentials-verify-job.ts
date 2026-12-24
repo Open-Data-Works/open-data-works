@@ -32,7 +32,11 @@ import { closedTo, loadSiteAnswers, type SiteRefusal } from "./site-refusals.js"
 import type { VendorCategory } from "./vendors.js";
 
 /** `notAsked`: the site behind it refused one of our readers before; the status is that answer's. */
-type FetchedPage = WallPage & { notAsked?: SiteRefusal };
+type FetchedPage = WallPage & {
+  notAsked?: SiteRefusal;
+  /** The answer came for robots.txt, and was this; the page was not asked for. */
+  robotsSaid?: { status: number; body: string };
+};
 
 export const ESSENTIALS_VERIFY_VIA = "cron";
 /** The flow_runs status of a budget page left for the container script's browser. */
@@ -66,6 +70,8 @@ export interface VerifyJobOptions {
   limit: number;
   fetchImpl?: typeof fetch;
   now?: () => Date;
+  /** The server a host is on: its sites share one pace too (polite-get.ts). */
+  serverOf?: (host: string) => Promise<string>;
   /** Waits between two requests to one host; tests pass a no-op. */
   sleep?: (ms: number) => Promise<void>;
   /** The time by which turns at a site are kept (tests). */
@@ -136,6 +142,7 @@ export async function verifyEssentialsBatch(
     closed: (url) => closed(url),
     ...(opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots }),
     ...(opts.clock ? { clock: opts.clock } : {}),
+    ...(opts.serverOf ? { serverOf: opts.serverOf } : {}),
   });
   const summary: VerifyJobSummary = {
     queued: 0,
@@ -217,6 +224,7 @@ export async function verifyEssentialsBatch(
         finalUrl: got.url,
         contentType,
         body,
+        ...(got.said ? { robotsSaid: got.said } : {}),
         ...(got.notAsked ? { notAsked: got.notAsked } : {}),
       };
     } catch {
@@ -298,6 +306,8 @@ export async function verifyEssentialsBatch(
     if (isWall(page))
       return {
         ...miss(loc, "blocked_waf", page.status, page.finalUrl),
+        wallBody: page.robotsSaid?.body ?? page.body,
+        ...(page.robotsSaid ? { wallRobotsStatus: page.robotsSaid.status } : {}),
         ...(page.notAsked ? { notAsked: true as const } : {}),
       };
     const extra: { homeEcho?: boolean } =

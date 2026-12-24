@@ -18,9 +18,9 @@ import { sha256Hex } from "../sources.js";
 import { ACTIONS, OUTCOMES, exported, seeded } from "./export-seed.js";
 import lock from "./export-rules.lock.json";
 
-/** The lock's key for a pack: the meetings files have one entry per setting of screen-mode.ts. */
+/** The lock's key for a pack: files with platform text have one entry per setting of screen-mode.ts. */
 const lockKey = (pack: NightlyPackId) =>
-  pack === "meetings" ? (`meetings_${SCREEN_MODE}` as const) : pack;
+  pack === "meetings" || pack === "links" ? (`${pack}_${SCREEN_MODE}` as const) : pack;
 
 const RULE_SQL = /^SELECT 0 AS n, '([^']+)' AS latest$/;
 
@@ -61,9 +61,18 @@ describe("a changed export rule changes its pack's rule version", () => {
     expect(new Set(items.map((r) => r["agenda_check"]))).toEqual(
       new Set(Object.keys(AGENDA_CHECKS)),
     );
+    expect(await count("meeting_documents")).toBe(7);
+    expect(await count("agenda_item_attachments")).toBe(OUTCOMES.length * ACTIONS.length + 21);
     expect(await count("census_finance")).toBe(2);
     expect(await count("officials")).toBe(3);
     expect(await count("official_terms")).toBe(4);
+    for (const [t, n] of [
+      ["census_employment", 3],
+      ["census_building_permits", 3],
+      ["epa_water_systems", 2],
+      ["opioid_payments", 3],
+    ] as const)
+      expect(await count(t), t).toBe(n);
   });
 
   it("every published table is in a pack", () => {

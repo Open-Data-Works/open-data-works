@@ -4,12 +4,14 @@
 import { maskPermits, recordKeysTakenDown, storedFileReader, storedFileState } from "@gap-map/core";
 import type {
   BridgeBundle,
+  CensusPensionBundle,
   BundledFiles,
   FileCache,
   GrantBundle,
   ElectricBundle,
   HudBundle,
   LibraryBundle,
+  PensionBundle,
   PropertyTaxBundle,
   TurnoutBundle,
   StoredFilePin,
@@ -46,6 +48,8 @@ let turnout: Promise<TurnoutBundle> | null = null;
 let libraries: Promise<LibraryBundle> | null = null;
 let electric: Promise<ElectricBundle> | null = null; // scripts/load-electric.mjs
 let property_tax: Promise<PropertyTaxBundle> | null = null; // scripts/load-state-files.mjs
+let pensions: Promise<PensionBundle> | null = null; // the same script
+let census_pensions: Promise<CensusPensionBundle> | null = null; // scripts/load-census-pensions.mjs
 let hud: Promise<HudBundle> | null = null; // scripts/load-hud.mjs
 const wastewater = storedFileReader(wastewaterPin, (reason, error) =>
   log.warn("stored file not shown", {
@@ -107,6 +111,10 @@ export async function bundledFiles(env: Pick<Env, "SOURCES" | "GAPMAP_DB">): Pro
   property_tax ??= import("./data/property-tax.json").then(
     (m) => m.default as unknown as PropertyTaxBundle,
   );
+  pensions ??= import("./data/pensions.json").then((m) => m.default as unknown as PensionBundle);
+  census_pensions ??= import("./data/census-pensions.json").then(
+    (m) => m.default as unknown as CensusPensionBundle,
+  );
   const plants = await publicPlants(env);
   return {
     bridges: await bridges,
@@ -116,6 +124,8 @@ export async function bundledFiles(env: Pick<Env, "SOURCES" | "GAPMAP_DB">): Pro
     hud: await hud,
     electric: await electric,
     property_tax: await property_tax,
+    pensions: await pensions,
+    census_pensions: await census_pensions,
     ...(plants ? { wastewater: plants } : {}),
   };
 }

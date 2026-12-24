@@ -25,21 +25,22 @@ export interface StateFileTable {
 /**
  * A sheet's table with every column. `isHeader` finds the header row; `stack` is how many rows above
  * it belong to the header ("Pay 2026" over "Certified" over "Levy"). A column without a name that
- * holds values is named by its place, and a name used twice is numbered, so none is lost.
+ * holds values is named by its place, and a name used twice is numbered, so none is lost. `isHeader`
+ * null: a sheet known to have no header, so every row is kept.
  */
 export function stateFileTable(
   sheet: SheetValues,
-  isHeader: (names: readonly string[]) => boolean,
+  isHeader: ((names: readonly string[]) => boolean) | null,
   stack = 0,
 ): StateFileTable {
   const texts = sheet.map((r) => Array.from(r ?? [], cellText));
-  const head = texts.findIndex(isHeader);
-  if (head < 0) throw new Error("no header row");
+  const head = isHeader ? texts.findIndex(isHeader) : -1;
+  if (isHeader && head < 0) throw new Error("no header row");
   const body = sheet
     .slice(head + 1)
     .map((cells, i) => ({ row: head + 2 + i, cells: Array.from(cells ?? [], (v) => v ?? null) }))
     .filter((r) => r.cells.some((v) => cellText(v) !== ""));
-  const width = body.reduce((n, r) => Math.max(n, r.cells.length), texts[head]!.length);
+  const width = body.reduce((n, r) => Math.max(n, r.cells.length), texts[head]?.length ?? 0);
   const seen = new Map<string, number>();
   const columns = Array.from({ length: width }, (_, i) => {
     const name =

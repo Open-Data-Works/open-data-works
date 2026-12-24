@@ -94,6 +94,9 @@ names it (`method vendor_link`, a subdomain, path or id) the published link is t
 location is confirmed with reason `vendor_page_blocked` (a 404 still rejects, a timeout stays a
 no-answer). Nothing is worked around. Locations already stuck `unreadable` behind such a wall are
 confirmed once by `essentials-requeue.mjs --rejudge-walled --reason <slug>` (no fetch; paged).
+The page a check called a block is kept (`.wall.html` in R2, `wall_r2_key` in the log row) and is never
+a location's evidence. To see whether a block was real or our own word check, read
+`GET /admin/essentials/stored-pages/<location id>` (`page`, `blocked`); do not ask the site again.
 **Municode exception (principal, 2026-12-06, rulings/municode-worker-egress).** Municode code pages
 (`library.municode.com`, `api.municode.com`) may be fetched through the mcp worker's `gapmap_fetch_url`
 (Cloudflare egress): its robots.txt allows it and the honest User-Agent stays unchanged. This is a
@@ -238,6 +241,13 @@ records are not guarded: a county's office legitimately serves its towns. The re
 over confirmed locations is `scripts/wrong-government-scan.mjs` (same name logic); it only finds
 candidates, a person judges each (precision 88%, docs/audits/2026-12-wrong-government.md).
 
+**Pages that ask for a minute between requests (iQM2).** Its robots.txt lets us in at one request a
+minute, more than the 30 s a pass waits. The cron and every ordinary pass are never given such a page
+(`slowSiteDelayMs`, `core/src/platform-refusal.ts`), so it stays pending until a session opens it:
+`essentials-verify.mjs --slow-sites --category meetings` (one queue for the whole vendor, 2 to 4 minutes a
+page; the first refusal ends the run). Dry run first: `--slow-sites --locations FILE --out FILE`. To check
+them again: `essentials-requeue.mjs IDS_FILE --reason <slug>`, then that command.
+
 What it measures: that the page _serves_ the category, not that it is the _best_ page (BZA minutes
 confirm "meetings"). On the pilot's readable pages: 85% of the hand-checked pages confirm, 50%
 of the detector's judged-wrong picks still confirm. A later layer (research, or a preference for
@@ -252,7 +262,9 @@ Re-calibrate with `essentials-verify-pilot.test.ts` data: raise the floors, neve
 The api worker's cron also verifies layer 2 locations (`verifyEssentialsBatch`,
 `core/src/essentials-verify-job.ts`; chief's ruling `odw-maintenance-cap-10pct`): on every odd minute
 `ESSENTIALS_VERIFY_BATCH` pending locations (wrangler.toml `[vars]`; `"0"` or unset pauses it; at
-most 40), one per host, so ticks a minute apart keep every host's delay. Same etiquette and the same
+most 40), one per host, so ticks a minute apart keep every host's delay. Sites on one server (a /24 range,
+`tickServers`, `core/src/server-lookup.ts`) take turns, 2 s apart, in the website job too; sites whose
+look-up fails share one such turn (`serverLookupsFailed` in the tick's log). Same etiquette and the same
 `recordVerifications` path as `essentials-verify.mjs` (flow `essentials_verify`, method `cron`):
 honest User-Agent, robots.txt of every host a redirect leads to (`PoliteGetter`) with Crawl-delay (≤ 30 s waited before the page; over 30 s is `blocked_robots`; a Cloudflare 52x page is no answer, so an incident trips the outage guard; the homepage and tenant-probe checks are skipped when the delay is over 6 s), 60 s per location, aborted at its end, a 3 MB cap per page and no body read for a document, walls
 recorded and never worked around, no answer an attempt (three make it unreadable), a tick where
@@ -588,6 +600,9 @@ absences).
 - Our real User-Agent (`USER_AGENT` in `core/src/polite-get.ts`, one for all readers). Never another one.
 - robots.txt: our token's group, else `*`; wildcards; Crawl-delay honoured, ≥ 2 s per host.
   A Revize site's robots.txt allows search engines only — record `blocked_robots`.
+- Crawl and verify also keep ≥ 2 s between requests to one **server**, which many small sites can
+  share (`paceByServer`, `scripts/lib/polite.mjs`), and read one of its sites at a time. In a crawl,
+  once two of its sites refuse us the rest are not asked and stay queued.
 - A robots.txt Crawl-delay above 30 s (`MAX_CRAWL_DELAY_MS`) asks crawlers to go slower than any run
   can honour: the site is not crawled and is recorded `blocked_robots`. Each site also has a
   wall-clock budget (`--site-deadline`, 120 s): when it runs out the pages read so far are reported
@@ -704,7 +719,8 @@ document text; local-government copyright varies by state.
    so Legistar runs are slow by design; `--hosts N` reads up to N AgendaCenter sites side by side
    (each Legistar, CivicClerk and eScribe platform stays one queue, core `meetingLoadQueue`), one
    request at a time per site — 8 AgendaCenter sites took 118 s at 1 and 23 s at 4 on
-   2026-12-10), and posts each raw response to `POST
+   2026-12-10; many share a server, which gets at most one request every 2 s however many of its sites
+   are read, `scripts/lib/agendacenter-pace.mjs`), and posts each raw response to `POST
 /admin/meetings/responses`: stored in R2 under `sources/meetings_<platform>/` + `source_snapshots`,
    then parsed into `meetings` rows. A wall, robots refusal (an unreachable robots.txt counts as
    one), HTTP error or redirect off the tenant is posted as a failure (`flow_runs` flow
@@ -751,7 +767,14 @@ document text; local-government copyright varies by state.
      after every 5xx, and nothing after 03:35 UTC. If the site or the load slows down, stop and wait
      for the marker. Any other run that holds it is waited for: `meetings-load.mjs`, or a run that
      starts the agenda load itself (`agenda-reread.mjs`, `meetings-discover.mjs`) and gives the
-     marker its own name.
+     marker its own name. For the first check of a new batch of links (tens of thousands) use
+     `meetings-link-rounds.mjs --urls FILE --work DIR`, which keeps all of this: rounds of 20,000,
+     at most 700 a site, 2 s between requests to one server however many sites it holds
+     (`scripts/lib/server-pace.mjs`: without that, on 2026-12-23, 118 towns' shared server and
+     Squarespace began to refuse us; neighbouring addresses count as one server, and one that
+     refuses by a second of its sites is left for another day), recorded under the marker (`--beside-agenda-load` for the exception), a
+     5-minute pause when the database is busy and the end at the third, nothing from 03:35 UTC. Start
+     it only when the nightly export has published; the same command resumes it.
 3. **Dry run first** (no admin key, except for Legistar and AgendaCenter; nothing written but the run marker and refusals when there is a key): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
@@ -954,7 +977,7 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      dropped like a dead link. An agenda published as its own HTML page is kept (videos exempt).
      That is `linksOk`. **Ruling B (2026-12-05):** `publishable` also needs a kept agenda or
      minutes document whose page-1 text was read and `fits`; the row is `withheld`
-     (`WITHHELD_REASONS`: links, document_contradicts, same_document, no_document_fits) otherwise,
+     (`WITHHELD_REASONS`: wrong_date, links, document_contradicts, same_document, no_document_fits) otherwise,
      kept in D1, never deleted. Without it the page-v14 check found 10 of 16 errors were the site's
      own labels (posting dates, another meeting's file). Hand-check "date + links" on publishable rows.
      **Labelled rows (2026-12-23, Desk ruling odw-show-and-label):** `publish.reading` says under which
@@ -1227,6 +1250,8 @@ chief's go-ahead and a hand check per the rule.
    HTTP errors are posted as failures (`flow_runs` flow `agenda_items_load`, subject
    `meeting:<id>`); never worked around. Different hosts are read side by side (`--hosts`), one
    request at a time per host; Legistar is one host, so it is the slow part (2 s a request).
+   Many AgendaCenter sites share a server (524 of 2,249 one address, 2026-12-24): each server also
+   gets at most one request every 2 s, and one vendor's block about 60 a minute (`scripts/lib/agendacenter-pace.mjs`).
    **Re-reads in chunks** (background jobs stop at 2 h): `--not-read-since <ISO time>` (the
    re-read's own start) skips meetings whose items were loaded since, `--max-minutes 110` stops
    starting new meetings in time and prints `stopped ... resume with the same --not-read-since`,

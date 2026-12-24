@@ -40,6 +40,8 @@ export const SECTION_LABELS = {
   public_libraries: "Public libraries",
   electric_utility: "Electric utility",
   property_tax: "Property tax",
+  pensions: "Local pensions",
+  pension_investments: "Pension investments",
   opioid_payments: "Opioid settlement payments",
   page: "The whole page",
   sources: "What we have, and from where",

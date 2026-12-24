@@ -92,6 +92,22 @@ function wordFits(place: StateFilePlace, census: GovernmentKind): boolean {
   return census === "OTHER"; // "Municipality of": three places Pennsylvania's file calls boroughs
 }
 
+/**
+ * Stops a build when a row's parts do not add up to the total the state gives beside them: the
+ * columns moved, or the row is wrong. Nothing is checked when a part or the total is missing.
+ */
+export function partsAddUp(
+  row: string,
+  parts: readonly (number | null)[],
+  total: number | null,
+  tolerance: number,
+): void {
+  if (total === null || parts.includes(null)) return;
+  const sum = parts.reduce<number>((n, p) => n + (p ?? 0), 0);
+  if (Math.abs(sum - total) > tolerance)
+    throw new Error(`${row}: the parts add up to ${sum}, the file says ${total}`);
+}
+
 export class StateFileMatcher {
   private readonly byName = new Map<string, { gov: StateFileGovernment; kind: GovernmentKind }[]>();
 

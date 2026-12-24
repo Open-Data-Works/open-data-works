@@ -88,6 +88,8 @@ describe("GET /v1/governments/:id", () => {
       hud: expect.objectContaining({ source: "hud_cpd_formula" }) as unknown,
       electric: expect.objectContaining({ source: "eia_861" }) as unknown,
       property_tax: expect.objectContaining({ source: "state_property_tax" }) as unknown,
+      pensions: expect.objectContaining({ source: "state_pensions" }) as unknown,
+      census_pensions: expect.objectContaining({ source: "census_aspp" }) as unknown,
     });
     expect(res.headers.get("cache-control")).toContain("max-age=300");
   });
@@ -134,6 +136,8 @@ describe("GET /v1/governments/:id/export", () => {
       hud: expect.objectContaining({ source: "hud_cpd_formula" }) as unknown,
       electric: expect.objectContaining({ source: "eia_861" }) as unknown,
       property_tax: expect.objectContaining({ source: "state_property_tax" }) as unknown,
+      pensions: expect.objectContaining({ source: "state_pensions" }) as unknown,
+      census_pensions: expect.objectContaining({ source: "census_aspp" }) as unknown,
     });
     expect(res.headers.get("content-disposition")).toBe(
       'attachment; filename="city-of-daphne-al.zip"',
