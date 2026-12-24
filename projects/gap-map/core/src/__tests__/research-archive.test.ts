@@ -149,6 +149,16 @@ async function upload(
   return { begin, stored: await completeArchiveUpload(db, bucket, ref, parts) };
 }
 
+describe("archive keys", () => {
+  it("takes back the key of every registered data file, digits in the name included", () => {
+    for (const source of Object.keys(DATASET_ARCHIVE_SOURCES)) {
+      const key = `sources/${source}/2026-12-24/a.zip`;
+      expect(parseArchiveRef(key, "u1").key).toBe(key);
+    }
+    expect(() => parseArchiveRef("sources/other_9/2026-12-24/a.zip", "u1")).toThrow(/key must be/);
+  });
+});
+
 describe("research archive", () => {
   it("knows its topics and their sources (completeness)", () => {
     expect(RESEARCH_TOPIC_NAMES).toEqual([
