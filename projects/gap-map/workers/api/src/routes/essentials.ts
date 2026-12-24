@@ -39,6 +39,7 @@ import {
   recordVerifications,
   MAX_REJUDGE_LOCATIONS,
   rejudgeWalledVendorLocations,
+  ownerPortalLocations,
   rejectLocations,
   releaseHeldLocations,
   verifyQueue,
@@ -241,6 +242,15 @@ essentials.get("/held", async (c) => {
   if (!Number.isInteger(afterId) || afterId < 0 || !Number.isInteger(limit) || limit < 1)
     return c.json({ error: "after_id and limit must be non-negative integers" }, 400);
   return c.json(await heldLocations(c.env.GAPMAP_DB, { afterId, limit }));
+});
+
+// GET /admin/essentials/owner-portals?after=ID — read-only: confirmed links on a town's page that are
+// the portal of the government whose site holds it (core/src/essentials-owner-portal.ts), for
+// scripts/essentials-requeue.mjs --list-owner-portals. Repeat with after = next until next is null.
+essentials.get("/owner-portals", async (c) => {
+  const after = c.req.query("after") ?? "";
+  if (!/^\d*$/.test(after)) return c.json({ error: "after must be a government id" }, 400);
+  return c.json(await ownerPortalLocations(c.env.GAPMAP_DB, c.env.SOURCES, after));
 });
 
 // POST /admin/essentials/release {reason, location_ids} — a person read a held page and found it

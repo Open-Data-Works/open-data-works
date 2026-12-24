@@ -22,6 +22,7 @@ import {
 import type { EssentialVerdict } from "./essentials-crawl.js";
 import type { LinkEvidence } from "./essentials-link-evidence.js";
 import { storedLinkTo } from "./essentials-link-evidence.js";
+import { ownerPortal } from "./essentials-owner-portal.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { slowSiteDelayMs } from "./platform-refusal.js";
 import {
@@ -131,6 +132,8 @@ export const VERIFY_REASONS = [
   "meetings_one_board",
   // The county's own meetings, on the county's site, credited to a town (countyMeetingsPage).
   "meetings_county_page",
+  // The portal of the government whose site holds the town's page, from that site's menu (ownerPortal).
+  "site_owner_portal",
   // Confirmed by body mentions alone: the page's title and headings name another subject.
   "body_match_only",
   // An office's narrow records (police, court, vital, land) rather than the request process.
@@ -1622,6 +1625,8 @@ export async function recordVerifications(
     if (held !== null) outcome = { verdict: "unreadable", reason: "other_government" };
     else if (outcome.verdict === "confirmed" && (await countyMeetings(db, loc, r)))
       outcome = { verdict: "rejected", reason: "meetings_county_page" };
+    const owners = outcome.verdict === "confirmed" ? await ownerPortal(db, bucket, loc) : null;
+    if (owners !== null) outcome = { verdict: "rejected", reason: "site_owner_portal" };
     let link: LinkEvidence | null = null;
     if (outcome.reason === "vendor_page_blocked") {
       link = await storedLinkTo(db, bucket, loc.id);
@@ -1704,6 +1709,7 @@ export async function recordVerifications(
           ? { closed_url: isPrivateUrl(r.finalUrl) ? "private" : r.finalUrl }
           : {}),
         ...(held !== null ? { other_government: held } : {}),
+        ...(owners !== null ? { site_owner: owners } : {}),
       },
     });
     summary.checked++;
@@ -2313,6 +2319,7 @@ export async function rejudgeWalledVendorLocations(
       }) !== null
     )
       continue;
+    if (await ownerPortal(db, bucket, { ...loc, method: "vendor_link" })) continue;
     const link = await storedLinkTo(db, bucket, loc.id);
     if (link === null) continue;
     confirmed++;

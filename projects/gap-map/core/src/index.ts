@@ -499,7 +499,7 @@ export {
   vendorTenant,
 } from "./other-government.js";
 export type { GovName, OtherGovernmentInput, OtherGovernmentSignal } from "./other-government.js";
-export { isWall, robotsAnswer } from "./bot-wall.js";
+export { isSiteRefusal, isWall, robotsAnswer } from "./bot-wall.js";
 export { REFUSED_URL_KINDS, isLoginPage, refusedUrl } from "./refused-urls.js";
 export type { RefusedUrlKind } from "./refused-urls.js";
 export {
@@ -512,6 +512,7 @@ export {
   redetectRejected,
 } from "./essentials-redetect.js";
 export { samePageKey } from "./essentials-link-evidence.js";
+export { ownerPortalLocations } from "./essentials-owner-portal.js";
 export type { RedetectProposal, RedetectResult, RedetectStatus } from "./essentials-redetect.js";
 export {
   MAX_BLOCKED_LIST,
@@ -2727,6 +2728,7 @@ export {
   isWorkerBlocked,
   loadSiteAnswers,
   siteHostOf,
+  type SiteRefusal,
 } from "./site-refusals.js";
 export {
   MAX_SERVER_HOSTS,
