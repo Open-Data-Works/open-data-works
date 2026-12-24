@@ -2294,6 +2294,7 @@ export {
   NAME_SCREEN_VERSION,
   TITLE_UNDER_REVIEW,
   nameKeys,
+  officeHolders,
   officialNameKeys,
   publicTitleSql,
   screenItemTitle,

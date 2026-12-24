@@ -70,6 +70,8 @@ while its quotes name places and firms the screen takes for people ("Ann Arbor")
   (`topic-pages.mjs --check`), so a hand edit gets no exception;
 - the topic and name are in `scripts/topic-names-reviewed.json`: a hash and what it is (place,
   agency, company, statute, or ordinary words such as "Large Scale"). A person is never entered.
+  An official named right beside their own public office ("Jane Roe, Planning & Zoning Director")
+  needs no entry: core's `officeHolders` finds them, the rule the tracker build masks by.
 
 An email, phone number or street address there fails as `contact` and has no exception. After
 reading each new name, add it with
