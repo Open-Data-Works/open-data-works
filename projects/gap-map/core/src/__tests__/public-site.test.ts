@@ -32,6 +32,7 @@ import type { WastewaterBundle } from "../epa-wastewater.js";
 import type { GrantBundle } from "../federal-grants.js";
 import type { ElectricBundle } from "../city-electric.js";
 import type { LibraryBundle } from "../libraries.js";
+import type { CensusPensionBundle } from "../census-pensions.js";
 import type { PensionBundle } from "../pensions.js";
 import type { PropertyTaxBundle } from "../property-tax.js";
 import type { TurnoutBundle } from "../voter-turnout.js";
@@ -436,6 +437,17 @@ const PENSIONS: PensionBundle = {
   files: PROPERTY_TAX.files,
   latest: { CT: 2023 },
   governments: { "1": ["CT", [2023, [["Town Plan", 90_000, 40_000, null]]]] },
+};
+
+const CENSUS_PENSIONS_FILE: CensusPensionBundle = {
+  source: "census_aspp",
+  files: PROPERTY_TAX.files["CT"]!,
+  latest: 2025,
+  governments: {
+    "1": {
+      plans: [{ name: "TOWN PLAN", other: 0, years: [[2025, 90_000, 9_000, 81_000, 6, 5, 7]] }],
+    },
+  },
 };
 
 const WASTEWATER: WastewaterBundle = {
@@ -1214,6 +1226,7 @@ describe("field dictionary", () => {
       electric: ELECTRIC,
       property_tax: PROPERTY_TAX,
       pensions: PENSIONS,
+      census_pensions: CENSUS_PENSIONS_FILE,
       wastewater: WASTEWATER,
     }))!;
     expect(p.topics.at(-1)!.detail).toBe("federal and state data");
