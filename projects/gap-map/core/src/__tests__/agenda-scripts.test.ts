@@ -1058,7 +1058,7 @@ describe(
         expect(fetched().filter((l) => l.startsWith("https:"))).toEqual([]);
       }, 60_000);
 
-      it("follows the daily read, unless that ended badly", async () => {
+      it("follows the daily read, but asks no platform that refused us in it", async () => {
         clients = ["civicclerk:now"];
         dates = ["2026-12-01"];
         const env = () => ({ ...childEnv(), FAKE_EVENTS: olderEvents(), FAKE_BOOKED: "1" });
@@ -1074,9 +1074,12 @@ describe(
         asked.length = 0;
         clients = ["escribe:a", "escribe:b", "escribe:c"];
         refusing = ["a", "b", "c"];
-        expect((await daily()).code).toBe(1);
-        expect(posted).toEqual([]);
-        expect(asked.some((a) => a.includes("never_asked"))).toBe(false);
+        const refused = await daily();
+        expect(refused.code).toBe(1);
+        expect(lastLine(refused.stdout)).toMatch(/PROBLEM.*escribe refused us/);
+        expect(asked.filter((x) => x.includes("never_asked"))).toHaveLength(1);
+        expect(asked.find((x) => x.includes("never_asked"))).toContain("platform=civicclerk");
+        expect(posted.map((p) => p.meeting_id).sort()).toEqual([101, 102, 103, 104]);
       }, 60_000);
     });
 
