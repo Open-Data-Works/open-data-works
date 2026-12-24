@@ -18,7 +18,8 @@
 // stops counting (flow `essentials_reject`). With --release a location the wrong-government guard
 // held (unreadable, other_government) is confirmed and never held again (flow `essentials_review`);
 // reject the held pages that really are another government's with --reject. IDS_FILE holds location ids separated by commas,
-// spaces or newlines; at most 200 per call (the script batches).
+// spaces or newlines; at most 200 per call (the script batches). With --dry-run nothing is sent: it
+// names the ids and what it would do.
 import { readFileSync, writeFileSync } from "node:fs";
 import { adminClient, option } from "./lib/admin.mjs";
 import "./lib/polite.mjs"; // re-runs this script with the egress proxy flag when one is configured
@@ -80,7 +81,7 @@ if (rejudgeWalled && reason) {
 }
 if (!file || !reason || (reject && release)) {
   process.stderr.write(
-    "usage: essentials-requeue.mjs IDS_FILE --reason <slug> [--reject | --release]\n",
+    "usage: essentials-requeue.mjs IDS_FILE --reason <slug> [--reject | --release] [--dry-run]\n",
   );
   process.exit(2);
 }
@@ -88,6 +89,16 @@ const ids = readFileSync(file, "utf8")
   .split(/[\s,]+/)
   .filter(Boolean)
   .map(Number);
+const bad = ids.filter((id) => !Number.isSafeInteger(id) || id <= 0);
+if (ids.length === 0 || bad.length > 0) {
+  process.stderr.write(`${file} must hold location ids only, at least one; nothing was sent\n`);
+  process.exit(2);
+}
+if (args.includes("--dry-run")) {
+  const does = reject ? "reject" : release ? "release" : "requeue";
+  process.stdout.write(`dry run, nothing sent: would ${does} ${ids.length}: ${ids.join(" ")}\n`);
+  process.exit(0);
+}
 const call = adminClient(args);
 const total = {};
 for (let i = 0; i < ids.length; i += 200) {
