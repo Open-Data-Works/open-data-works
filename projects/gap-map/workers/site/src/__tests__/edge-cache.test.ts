@@ -16,12 +16,27 @@ const answer = (status = 200, cc = "public, max-age=60, s-maxage=300") =>
   vi.fn(() => Promise.resolve(new Response("{}", { status, headers: { "Cache-Control": cc } })));
 const backup = () =>
   vi.fn(() => Promise.resolve(Response.json({ error_kind: "db_exporting" }, { status: 503 })));
+/** The stored time of the latest takedown; null: it cannot be read; "": there is none. */
+let takedown: string | null = "2026-01-01T00:00:00Z";
+const EXPORTS = {
+  get: (key: string) =>
+    takedown === null
+      ? Promise.reject(new Error("R2 down"))
+      : Promise.resolve(
+          takedown && key === "takedown-latest.json" ? Response.json({ at: takedown }) : null,
+        ),
+};
 const call = (api: () => Promise<Response>, path: string, method = "GET") =>
   worker.fetch(new Request(`https://site.test${path}`, { method }), {
     API_SVC: { fetch: api },
+    EXPORTS,
   } as unknown as Env);
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  takedown = "2026-01-01T00:00:00Z";
+});
 
 describe("edge cache", () => {
   it("asks the api once for the same filters, in any order", async () => {
@@ -104,6 +119,35 @@ describe("the last kept copy", () => {
     expect((await call(backup(), town)).status).toBe(503);
   });
 
+  it("is not shown when it was asked for before the latest takedown", async () => {
+    stubCache();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime("2026-12-24T10:00:00Z");
+    // Asked at 10:00, answered at 10:10: the takedown at 10:05 may have missed it.
+    const slow = vi.fn(async () => {
+      vi.setSystemTime("2026-12-24T10:10:00Z");
+      return page("with the name")();
+    });
+    await call(slow, town);
+    takedown = "2026-12-24T10:05:00Z";
+    const res = await call(backup(), town);
+    expect(res.status).toBe(503);
+    expect(await res.text()).toContain("db_exporting");
+    // A page read since is shown.
+    await call(page("without"), town);
+    expect(await (await call(backup(), town)).text()).toBe("without");
+  });
+
+  it("is not shown when the time of the latest takedown cannot be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    stubCache();
+    await call(page("kept"), town);
+    for (const unread of [null, "", "no time"]) {
+      takedown = unread;
+      expect((await call(backup(), town)).status).toBe(503);
+    }
+  });
+
   it("is not kept at the edge as a fresh answer", async () => {
     stubCache();
     await call(answer(), "/v1/search?q=daphne");
@@ -111,7 +155,11 @@ describe("the last kept copy", () => {
     vi.stubGlobal("caches", {
       default: {
         match: (r: Request) =>
-          Promise.resolve(r.url.includes("/kept/") ? new Response("old") : undefined),
+          Promise.resolve(
+            r.url.includes("/kept/")
+              ? new Response("old", { headers: { "X-Kept-Copy-From": new Date().toISOString() } })
+              : undefined,
+          ),
         put: () => Promise.reject(new Error("nothing to keep")),
       },
     });

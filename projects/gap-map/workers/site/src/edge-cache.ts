@@ -1,4 +1,4 @@
-import { D1_EXPORTING_KIND } from "@gap-map/core";
+import { D1_EXPORTING_KIND, latestTakedown } from "@gap-map/core";
 
 /**
  * Public answers kept at the edge, by address: a count or a search asked again within the api's
@@ -51,7 +51,7 @@ const KEPT_PATHS =
   /^\/v1\/(search|explore\/count|explore\/options|governments\/[A-Za-z0-9]{1,20}(\/meetings)?)$/;
 /** No older than a day, as the nightly files. */
 export const KEPT_SECONDS = 24 * 60 * 60;
-/** On a kept copy: when it was kept, ISO UTC. */
+/** On a kept copy: when it was asked for, ISO UTC. */
 export const KEPT_AT_HEADER = "X-Kept-Copy-From";
 
 async function isBackup(res: Response): Promise<boolean> {
@@ -65,12 +65,14 @@ async function isBackup(res: Response): Promise<boolean> {
 
 /**
  * The api's answer; during the backup, the last good one kept at this Cloudflare location, if any.
- * Never after another failure: a copy can still hold a name removed since, so it is shown for those
- * few minutes only. A page that is gone (404) takes its copy with it.
+ * Never after another failure, and never a copy asked for before the latest takedown: it can hold
+ * the removed name. When that time cannot be read, no copy is shown. A page that is gone (404) takes
+ * its copy with it.
  */
 export async function keptDuringBackup(
   request: Request,
   load: () => Promise<Response>,
+  bucket: R2Bucket,
   ctx?: Pick<ExecutionContext, "waitUntil">,
   onError: (err: unknown) => void = () => undefined,
 ): Promise<Response> {
@@ -82,11 +84,12 @@ export async function keptDuringBackup(
   // An address of its own, so the copy never answers an ordinary request (edgeCached).
   url.pathname = `/kept${url.pathname}`;
   const key = new Request(url.toString());
+  const askedAt = new Date().toISOString();
   const res = await load();
   if (res.status === 200) {
     const copy = new Response(res.clone().body, res);
     copy.headers.set("Cache-Control", `public, s-maxage=${KEPT_SECONDS}`);
-    copy.headers.set(KEPT_AT_HEADER, new Date().toISOString());
+    copy.headers.set(KEPT_AT_HEADER, askedAt);
     const put = cache.put(key, copy).catch(onError);
     if (ctx) ctx.waitUntil(put);
     else await put;
@@ -103,6 +106,11 @@ export async function keptDuringBackup(
     return undefined;
   });
   if (!kept) return res;
+  const takedown = await latestTakedown(bucket).catch((err: unknown) => {
+    onError(err);
+    return Infinity;
+  });
+  if (!(Date.parse(kept.headers.get(KEPT_AT_HEADER) ?? "") > takedown)) return res;
   const out = new Response(kept.body, kept);
   out.headers.set("Cache-Control", EDGE_HIT_CACHE_CONTROL);
   return out;

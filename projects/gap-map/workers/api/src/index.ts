@@ -20,6 +20,7 @@ import {
   autoRequeueEssentials,
   isAutoRequeueTick,
   cronTurns,
+  ensureTakedownMark,
   refreshCoverage,
   tickServers,
   verifyWebsiteCandidates,
@@ -485,12 +486,24 @@ async function coverageTick(controller: ScheduledController, env: Env): Promise<
   }
 }
 
+/** Hourly: the site shows no kept page without the time of the latest takedown. */
+async function takedownMarkTick(controller: ScheduledController, env: Env): Promise<void> {
+  const now = new Date(controller.scheduledTime);
+  if (!env.EXPORTS || now.getUTCMinutes() !== 13) return;
+  try {
+    await ensureTakedownMark(env.EXPORTS, now);
+  } catch (err) {
+    log.error("takedown time not stored", { error: err, error_kind: "takedown_mark" });
+  }
+}
+
 /** Cron: drain the website-candidate backlog one bounded batch per tick. */
 export async function scheduled(
   controller: ScheduledController,
   env: Env,
   ctx: ExecutionContext,
 ): Promise<void> {
+  ctx.waitUntil(takedownMarkTick(controller, env));
   if (isStaleSweepTick(controller.scheduledTime)) {
     const sweep = staleSweep(env.GAPMAP_DB).catch((err: unknown) => {
       log.error("essentials stale sweep failed", { error: err, error_kind: "essentials_stale" });

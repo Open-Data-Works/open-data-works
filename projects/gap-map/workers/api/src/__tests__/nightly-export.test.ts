@@ -139,6 +139,25 @@ describe("the coverage tick", () => {
   });
 });
 
+describe("the takedown time tick", () => {
+  it("makes a missing one once an hour, and never replaces one", async () => {
+    core.runNightlyStep.mockResolvedValue({ status: "idle" });
+    const put = vi.fn((_key: string, _text: string, _opts: unknown) => Promise.resolve(null));
+    const EXPORTS = { ...bucketWith(), put } as unknown as R2Bucket;
+    await scheduled(at("2026-12-24T12:12:00Z"), env({ EXPORTS }), ctx);
+    const marks = () => put.mock.calls.filter(([key]) => key === "takedown-latest.json");
+    expect(marks()).toEqual([]);
+    await scheduled(at("2026-12-24T12:13:00Z"), env({ EXPORTS }), ctx);
+    expect(marks()).toEqual([
+      [
+        "takedown-latest.json",
+        '{"at":"2026-12-24T12:13:00.000Z"}',
+        expect.objectContaining({ onlyIf: { etagDoesNotMatch: "*" } }),
+      ],
+    ]);
+  });
+});
+
 describe("/admin/export-nightly", () => {
   const e = (noBucket = false) => ({
     ...env({}, noBucket),

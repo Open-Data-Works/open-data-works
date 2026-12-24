@@ -238,7 +238,7 @@ export default {
       log.warn("edge cache failed", { error: err, error_kind: "edge_cache" });
     return edgeCached(
       request,
-      () => keptDuringBackup(request, () => forward(request, env), ctx, failed),
+      () => keptDuringBackup(request, () => forward(request, env), env.EXPORTS, ctx, failed),
       ctx,
       failed,
     );

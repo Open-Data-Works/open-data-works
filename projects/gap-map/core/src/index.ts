@@ -2754,3 +2754,10 @@ export {
   storedCoverage,
   type StoredCoverage,
 } from "./stored-coverage.js";
+export {
+  TAKEDOWN_MARK_AHEAD_MS,
+  TAKEDOWN_MARK_KEY,
+  ensureTakedownMark,
+  latestTakedown,
+  markTakedown,
+} from "./takedown-mark.js";

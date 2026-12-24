@@ -38,6 +38,7 @@ import {
   TakedownInputError,
   addTakedown,
   liftTakedown,
+  markTakedown,
   listTakedowns,
   takedownName,
   addRecordTakedown,
@@ -853,6 +854,21 @@ admin.get("/takedowns", async (c) =>
   }),
 );
 
+/** Null once no page kept before now can be shown (core/src/takedown-mark.ts), else the answer. */
+async function marked(c: Context<{ Bindings: Env }>): Promise<Response | null> {
+  try {
+    if (!c.env.EXPORTS) throw new Error("the civic-exports bucket is not bound");
+    await markTakedown(c.env.EXPORTS, new Date());
+    return null;
+  } catch (err) {
+    log.error("takedown not made: its time could not be stored", {
+      error: err,
+      error_kind: "takedown_mark",
+    });
+    return c.json({ error: "nothing was removed: storing the time failed. Send it again" }, 503);
+  }
+}
+
 admin.post("/takedowns", async (c) => {
   const b: unknown = await c.req.json().catch(() => null);
   if (typeof b !== "object" || b === null || Array.isArray(b))
@@ -881,10 +897,14 @@ admin.post("/takedowns", async (c) => {
       const inFile = file ? permitInFile(file, record.key) : null;
       if (inFile && !inFile.found)
         return c.json({ error: `no ${record.kind} ${record.key} in the file` }, 400);
+      const failed = await marked(c);
+      if (failed) return failed;
       const out = await addRecordTakedown(c.env.GAPMAP_DB, record.kind, record.key);
       log.info("takedown list changed", { ...record, lifted: false });
       return c.json({ ...out, other_permits: inFile?.other_permits ?? null });
     }
+    const failed = lift ? null : await marked(c);
+    if (failed) return failed;
     const out = lift
       ? await liftTakedown(c.env.GAPMAP_DB, target)
       : await addTakedown(c.env.GAPMAP_DB, { ...target, words });
