@@ -115,7 +115,7 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 101 were checked again by others, 98 right. That is the second check. The first, counted again after its corrections, gave 98 of 120 right and did not pass: some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that. We corrected this in every row, then other readers checked rows that the first check had not drawn. The first reading of 249 rows found 56 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "method": "Every row was read against the meeting record, by AI readers, then 101 were checked again by others, 98 right. That is the second check. The first, counted again after its corrections, gave 98 of 120 right and did not pass: some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that. We corrected this in every row, then other readers checked every row that the first check had not drawn. The first reading of 249 rows found 56 wrong; each was corrected against the record or left out before the check. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
     "passed": true
   },
   "missed": null,

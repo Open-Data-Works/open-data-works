@@ -1329,10 +1329,11 @@ const count = (n) => ["no", "one", "two", "three", "four", "five", "six", "seven
 function methodOfFullRead(checks) {
   const { accuracy: a, full_read: f, corrected_after: after, second_check: again } = checks;
   const second = again && a.seed === again.seed ? again : null;
+  const all = second !== null && a.n === a.rows_to_draw_from;
   const said = [
     `Every row was read against the meeting record, by AI readers, then ${a.n} were checked again by others, ${a.right} right.`,
-    ...(second ? [`That is the second check. The first, counted again after its corrections, gave ${second.first.right} of ${second.first.n} right and did not pass: ${second.why} We corrected this in every row, then other readers checked rows that the first check had not drawn.`] : []), // prettier-ignore
-    `The first reading of ${f.read} rows found ${f.wrong} wrong; each was corrected against the record or left out before the check, which drew its rows at random.`,
+    ...(second ? [`That is the second check. The first, counted again after its corrections, gave ${second.first.right} of ${second.first.n} right and did not pass: ${second.why} We corrected this in every row, then other readers checked ${all ? "every row" : "rows"} that the first check had not drawn.`] : []), // prettier-ignore
+    `The first reading of ${f.read} rows found ${f.wrong} wrong; each was corrected against the record or left out before the check${all ? "" : ", which drew its rows at random"}.`,
     "That record is the meeting system's own; the final minutes can differ.",
   ];
   if (f.earlier.length)
