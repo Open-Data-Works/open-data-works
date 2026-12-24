@@ -12,6 +12,7 @@ const ROOT_SCRIPTS = resolve(__dirname, "../../../../../scripts");
 const ONLY_NAMED = new Set([
   "address-probe.test.ts: probe-addresses.mjs", // a value in a stored record
   "platform-refusal.test.ts: meetings-load.mjs", // a value in a stored record
+  "topic-file-gate.test.ts: ../../../scripts/pr-gate.mjs", // only its command line loads core, not scanAdded
   "meetings-discover.test.ts: meetings-discover.mjs", // reads its source as text
   "meetings-rediscover.test.ts: meetings-rediscover.mjs", // reads its source as text
 ]);
