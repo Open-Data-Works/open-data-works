@@ -114,12 +114,18 @@ export async function storedLinkTo(
 ): Promise<LinkEvidence | null> {
   const row = await db
     .prepare(
-      `SELECT l.url, l.found_on_url, w.website_url AS website, c.evidence_r2_prefix AS prefix, c.crawled_at
+      // A link that came along from the website's older address (gov-switch.ts) was found by a crawl
+      // of that one: its pages are judged against the address they were read at.
+      `SELECT l.url, l.found_on_url, c.evidence_r2_prefix AS prefix, c.crawled_at,
+              CASE WHEN c.website_candidate_id = l.website_candidate_id THEN w.website_url
+                   ELSE COALESCE(o.final_url, o.url) END AS website
        FROM essential_locations l
        JOIN government_websites w ON w.government_id = l.government_id
          AND w.candidate_id = l.website_candidate_id AND w.website_url IS NOT NULL
        JOIN essential_crawls c ON c.government_id = l.government_id
-         AND c.website_candidate_id = l.website_candidate_id AND c.id = COALESCE(l.crawl_id, c.id)
+         AND CASE WHEN l.crawl_id IS NULL THEN c.website_candidate_id = l.website_candidate_id
+                  ELSE c.id = l.crawl_id END
+       JOIN website_candidates o ON o.id = c.website_candidate_id
        WHERE l.id = ? AND c.evidence_r2_prefix IS NOT NULL AND c.pages_fetched > 0
        ORDER BY c.id DESC LIMIT 1`,
     )

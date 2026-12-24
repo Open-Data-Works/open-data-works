@@ -243,6 +243,35 @@ describe("POST /admin/sources/:source/load", () => {
     expect((await app.request(path, {}, e)).status).toBe(401);
   });
 
+  it("switches to a .gov only for ids it is given, and never by a misspelt flag", async () => {
+    const { env: e } = env(null);
+    const send = async (body: unknown) =>
+      (await app.request("/admin/websites/gov-switches", post("", body), e)).status;
+    for (const body of [
+      {},
+      { candidate_ids: [] },
+      { candidate_ids: ["7"] },
+      { candidate_ids: Array.from({ length: 26 }, (_, i) => i + 1) },
+      { candidate_ids: [7], apply: "false" },
+      { candidate_ids: [7], aply: true },
+      { undo: [7] },
+      { undo: ["7"], apply: false },
+    ])
+      expect(await send(body), JSON.stringify(body)).toBe(400);
+    const res = await app.request(
+      "/admin/websites/gov-switches",
+      post("", { candidate_ids: [7] }),
+      e,
+    );
+    expect(await res.json()).toEqual({
+      applied: false,
+      items: [{ candidate_id: 7, reason: "not_beside" }],
+    });
+    expect((await app.request("/admin/websites/gov-switches", { method: "POST" }, e)).status).toBe(
+      401,
+    );
+  });
+
   it("lists vendor-origin websites and refuses a malformed state", async () => {
     const { env: e } = env();
     const ok = await app.request(
