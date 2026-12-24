@@ -6,6 +6,7 @@ import {
   isDocumentUrl,
   sameOrigin,
   compactHtml,
+  pageBaseUrl,
 } from "../html.js";
 import { VENDOR_FINGERPRINTS } from "../vendors.js";
 
@@ -135,5 +136,40 @@ describe("compactHtml", () => {
     const t = Date.now();
     expect(compactHtml(page, 3_000_000 - 1)).toContain('<a href="/x">x</a>');
     expect(Date.now() - t).toBeLessThan(2_000);
+  });
+});
+
+describe("pageBaseUrl", () => {
+  it("resolves relative links against <base href>, else the fetch's final URL", () => {
+    const html = `<base href="https://cdn.x.gov/docs/"><a href="a.pdf">Agenda 11/3/2026</a>`;
+    expect(pageBaseUrl(html, "https://x.gov/minutes/", "https://x.gov/minutes")).toBe(
+      "https://cdn.x.gov/docs/",
+    );
+    expect(pageBaseUrl("<p>", "https://x.gov/gov/minutes/", "https://x.gov/gov/minutes")).toBe(
+      "https://x.gov/gov/minutes/",
+    );
+    expect(pageBaseUrl("<base href='javascript:x'>", "ftp://x", "https://x.gov/m")).toBe(
+      "https://x.gov/m",
+    );
+  });
+
+  it("reads every link of a page from its base, not its folder (Revize)", () => {
+    const page = "https://www.osceola-county.org/residents/townships/union/index.php";
+    const html = `<head><base href="https://www.osceola-county.org/" /></head>
+      <a href="residents/townships/union/minutes.php">Minutes</a><a href="/clerk">Clerk</a>`;
+    const want = [
+      "https://www.osceola-county.org/residents/townships/union/minutes.php",
+      "https://www.osceola-county.org/clerk",
+    ];
+    expect(extractOutboundLinks(html, page).filter((u) => !want.includes(u))).toEqual([
+      "https://www.osceola-county.org/", // the base tag's own href
+    ]);
+    expect(extractOutboundLinksWithText(html, page).map((l) => l.url)).toEqual(want);
+    // A relative base, a base with no href and a <basefont> tag.
+    expect(pageBaseUrl('<base target="_blank">', null, page)).toBe(page);
+    expect(pageBaseUrl("<base href=/docs/>", null, page)).toBe(
+      "https://www.osceola-county.org/docs/",
+    );
+    expect(pageBaseUrl('<basefont href="/x/">', null, page)).toBe(page);
   });
 });

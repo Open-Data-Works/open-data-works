@@ -35,6 +35,7 @@ import {
   nameForms,
   normalizeText,
   prioritizeSitemaps,
+  pageBaseUrl,
 } from "../core/dist/index.js";
 import { RobotsRefused, SiteRefusedBefore, politeFetcher } from "./lib/polite-request.mjs";
 
@@ -105,11 +106,12 @@ function links(page) {
       .replace(/&nbsp;|&#160;/g, " ")
       .replace(/\s+/g, " ")
       .trim();
+  const base = pageBaseUrl(page.body, null, page.url);
   for (const m of page.body.matchAll(
     /<a\b([^>]*?)href\s*=\s*["']([^"'#]+)["']([^>]*)>([\s\S]*?)<\/a>/gi,
   )) {
     try {
-      const url = new URL(m[2].replace(/&amp;/g, "&"), page.url);
+      const url = new URL(m[2].replace(/&amp;/g, "&"), base);
       if (!/^https?:$/.test(url.protocol)) continue;
       const texts = [clean(m[4])];
       for (const a of (m[1] + m[3]).matchAll(/\b(?:aria-label|title)\s*=\s*"([^"]*)"/gi)) {

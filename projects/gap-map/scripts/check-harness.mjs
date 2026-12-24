@@ -41,6 +41,7 @@ import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
 import { refusingSites } from "./lib/refusing-sites.mjs";
 import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
+import { clientRefusals } from "./lib/platform-refusal.mjs";
 import { serviceOf, stopList } from "./lib/stop-list.mjs";
 import {
   CHECK_TYPES,
@@ -355,6 +356,7 @@ async function fetchAll() {
       governmentIds: s.rows.flatMap((r) => (r.government_id ? [r.government_id] : [])),
       urls,
     }),
+    shared: clientRefusals(args),
   });
   const readOne = async (url) => {
     const got = await politeFetch(url);

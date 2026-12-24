@@ -4,7 +4,12 @@
 import { adminClient, hasAdmin } from "./admin.mjs";
 import { leaveAlone } from "./polite.mjs";
 import { whenRefused } from "./polite-request.mjs";
-import { MAX_REFUSING_GOVERNMENTS, isWorkerBlocked, siteHostOf } from "../../core/dist/index.js";
+import {
+  MAX_REFUSING_GOVERNMENTS,
+  SHARED_API_HOST,
+  isWorkerBlocked,
+  siteHostOf,
+} from "../../core/dist/index.js";
 
 const sending = [];
 /** Before a process.exit, which would cut off a refusal still being written down. */
@@ -39,7 +44,8 @@ export async function refusingSites(args, { governmentIds = [], urls = null } = 
   } while (i < ids.length);
   whenRefused((url) => {
     const site = siteHostOf(url);
-    if (site === null || sites.has(site)) return;
+    // On that host each client answers for itself (lib/platform-refusal.mjs clientRefusals).
+    if (site === null || site === SHARED_API_HOST || sites.has(site)) return;
     sites.add(site);
     sending.push(
       call("POST", "/admin/sites/refused", { url }).catch((err) => {

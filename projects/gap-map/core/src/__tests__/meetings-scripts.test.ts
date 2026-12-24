@@ -10,9 +10,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { endRunMarker, holdRunMarker } from "../run-marker.js";
 import { runNode, scriptRig } from "./script-run.js";
 
-const { TREE, SCRIPTS, answersRunMarker } = scriptRig();
+const { TREE, SCRIPTS, answersRunMarker, markers, refusals } = scriptRig();
 
 describe("meetings-load.mjs dry run: AgendaCenter over http", { timeout: 30_000 }, () => {
   const fixture = readFileSync(
@@ -748,6 +749,8 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
          const denied = () => new Response("<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD></HTML>", { status: 403 });
          const oneHost = u.hostname === "webapi.legistar.com";
          if (oneHost && process.env.FAKE_REFUSING === "robots") return denied();
+         const to = { "into.example": "https://webapi.legistar.com/v1/shut/events", "webapi.legistar.com": "https://elsewhere.example/x" }[u.hostname];
+         if (to && process.env.FAKE_REFUSING === "elsewhere" && u.pathname !== "/robots.txt") return Response.redirect(to, 302);
          if (u.hostname.startsWith("private") && u.pathname === "/robots.txt") return new Response("no", { status: 403 });
          if (u.pathname === "/robots.txt") return new Response("", { status: 404 });
          const city = oneHost ? u.pathname.split("/")[2] : u.hostname.split(".")[0];
@@ -777,6 +780,7 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
             return { busy, last: busy ? { ranAt: "2026-12-22T19:17:00.000Z" } : null, minutes: 5 };
           if (path.includes("/late")) return { sources: 9, late: 4 };
           if (path.includes("/due")) return { items: due, next_after_id: null };
+          if (path === "/admin/sites/refusing") return { sites: [] };
           posted.push({ path, body: JSON.parse(text) as Record<string, unknown> });
           return path.endsWith("/responses")
             ? {
@@ -876,6 +880,99 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
     );
   });
 
+  describe("other readers of Legistar's shared host", () => {
+    const script = (name: string, args: string[], refusing: string) =>
+      runNode([join(SCRIPTS, name), ...args], TREE, {
+        ...process.env,
+        NODE_OPTIONS: `--import ${preload}`,
+        NODE_USE_ENV_PROXY: "0",
+        ADMIN_SECRET: "x",
+        GAPMAP_API_URL: `http://127.0.0.1:${port}`,
+        FAKE_LOG: log,
+        FAKE_REFUSING: refusing,
+      });
+    const urls = ["shut", "fine", "no"].map((c) => `https://webapi.legistar.com/v1/${c}/events/1`);
+    const outcomes = (stdout: string) =>
+      stdout.split("\n").flatMap((l) => (l.includes("\thttps://") ? [l.split("\t")[0]] : []));
+
+    it("a hand check asks no client that refused before, and writes a new refusal down", async () => {
+      const dir = join(TREE, "check");
+      refusals.clients = [{ platform: "legistar", client: "shut", until: "2027-01-22" }];
+      const args = ["--out", dir, "--stops", join(TREE, "stops-1"), ...urls];
+      const r = await script("check-fetch.mjs", args, "no");
+      expect(outcomes(r.stdout)).toEqual(["host_stopped", "fetched", "wall_403"]);
+      expect(readFileSync(log, "utf8")).not.toContain("/shut/");
+      expect(refusals.sent).toMatchObject([
+        { client: "no", reason: "wall_403", script: "check-fetch.mjs" },
+      ]);
+      expect(posted).toEqual([]);
+    });
+
+    it("a hand check records a refused robots.txt for the whole host, once", async () => {
+      const args = ["--out", join(TREE, "check"), "--stops", join(TREE, "stops-2"), ...urls];
+      const r = await script("check-fetch.mjs", args, "robots");
+      expect(outcomes(r.stdout)).toEqual(["host_stopped", "host_stopped", "host_stopped"]);
+      expect(readFileSync(log, "utf8").trim().split("\n")).toHaveLength(1);
+      expect(refusals.sent).toEqual([]);
+      expect(posted).toMatchObject([
+        { path: "/admin/meetings/platform-refusal", body: { platform: "legistar" } },
+      ]);
+    });
+
+    it("a hand check minds redirects: into the shared host, and out of it to a site that refuses", async () => {
+      refusals.clients = [{ platform: "legistar", client: "shut", until: "2027-01-22" }];
+      const args = ["--out", join(TREE, "check"), "--stops", join(TREE, "stops-3")];
+      const r = await script(
+        "check-fetch.mjs",
+        [...args, "https://into.example/x", "https://webapi.legistar.com/v1/out/events"],
+        "elsewhere",
+      );
+      expect(outcomes(r.stdout)).toEqual(["host_stopped", "wall_403"]);
+      expect(readFileSync(log, "utf8")).not.toContain("/shut/");
+      expect(refusals.sent).toEqual([]);
+      // The site that refused is closed to every reader, not Legistar.
+      expect(posted).toEqual([
+        { path: "/admin/sites/refused", body: { url: "https://elsewhere.example/x" } },
+      ]);
+    });
+
+    it("a hand check goes on with other hosts when our api cannot say who refused", async () => {
+      // An api older than the script.
+      const old = createServer((req, res) => {
+        const knows = req.url === "/admin/sites/refusing";
+        res.statusCode = knows ? 200 : 404;
+        res.end(knows ? '{"sites":[]}' : "{}");
+      });
+      await new Promise<void>((r) => old.listen(0, "127.0.0.1", r));
+      const args = ["--out", join(TREE, "check"), "--stops", join(TREE, "stops-4")];
+      const r = await runNode(
+        [join(SCRIPTS, "check-fetch.mjs"), ...args, urls[1]!, "https://ok.example/p"],
+        TREE,
+        {
+          NODE_OPTIONS: `--import ${preload}`,
+          ADMIN_SECRET: "x",
+          GAPMAP_API_URL: `http://127.0.0.1:${(old.address() as AddressInfo).port}`,
+          FAKE_LOG: log,
+          FAKE_REFUSING: "",
+        },
+      );
+      old.close();
+      expect(outcomes(r.stdout)).toEqual(["host_stopped", "fetched"]);
+      expect(r.code).toBe(1);
+      expect(readFileSync(log, "utf8")).not.toContain("legistar");
+    });
+
+    it("officials-terms does not run beside another reader", async () => {
+      const db = markers().db;
+      const run = { runId: "11111111-1111-4111-8111-111111111111", script: "other.mjs" };
+      await holdRunMarker(db, run, new Date());
+      const r = await script("officials-terms.mjs", ["--all"], "");
+      await endRunMarker(db, run.runId, new Date());
+      expect(r.code).toBe(3);
+      expect(readFileSync(log, "utf8")).toBe("");
+    });
+  });
+
   it("stops at three clients refusing in a row, not counting those that refused before", async () => {
     const cities = ["a", "b", "c", "d", "e", "f"];
     due = cities.map((c, i) => source(i + 1, c, { failing: true }));
@@ -903,7 +1000,7 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
     ]);
   });
 
-  it("a refused robots.txt and three refusing clients stop Legistar, and the others go on", async () => {
+  it("a refused robots.txt stops Legistar at once, and the others go on", async () => {
     due = [
       ...["a", "b", "c", "d"].map((c, i) => source(i + 1, c, { platform: "legistar" })),
       source(9, "fine"),
@@ -911,15 +1008,44 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
     const r = await reload([], "robots");
     expect(r.code).toBe(1);
     const asked = readFileSync(log, "utf8").trim().split("\n");
-    expect(asked.filter((l) => l.includes("legistar"))).toHaveLength(4);
-    expect(r.stdout).toMatch(
-      /^PROBLEM legistar refused us \(a wall_403, b wall_403, c wall_403\)/m,
-    );
+    expect(asked.filter((l) => l.includes("legistar"))).toHaveLength(1);
+    expect(r.stdout).toMatch(/^PROBLEM legistar refused us \(a robots_wall_403\)/m);
+    expect(refusals.sent).toEqual([]);
     expect(r.stdout).toMatch(/^robots.txt answers .*"legistar 403":1/m);
     expect(last(r.stdout)).toContain("5 due, 1 read whole, 4 left");
     // No legistar source is posted about: no failure, no sweep.
     expect(posted.filter((p) => Number(p.body.meeting_source_id) < 9)).toEqual([]);
     expect(posted.filter((p) => p.path.endsWith("/platform-refusal"))).toHaveLength(1);
+  });
+
+  it("writes a Legistar client's refusal down at once and leaves alone who refused before", async () => {
+    refusals.clients = [{ platform: "legistar", client: "before", until: "2027-01-01" }];
+    due = ["Before", "shut", "good"].map((c, i) => source(i + 1, c, { platform: "legistar" }));
+    const r = await reload([], "shut");
+    const asked = readFileSync(log, "utf8").trim().split("\n");
+    expect(asked.join(" ")).not.toMatch(/before/i);
+    expect(
+      asked.filter((l) => l.includes("/shut/")),
+      r.stderr,
+    ).toHaveLength(1);
+    expect(asked.some((l) => l.includes("/good/"))).toBe(true);
+    expect(refusals.sent).toEqual([
+      ...[
+        { platform: "legistar", client: "shut", reason: "wall_403", script: "meetings-load.mjs" },
+      ],
+    ]);
+  });
+
+  it("asks nothing of Legistar while its last refusal of all is fresh", async () => {
+    refusals.closed = [{ platform: "legistar", until: "2027-01-01" }];
+    due = [source(1, "good", { platform: "legistar" }), source(9, "fine")];
+    const r = await reload([], "");
+    expect(readFileSync(log, "utf8")).not.toContain("legistar");
+    expect(readFileSync(log, "utf8")).toContain("fine");
+    expect(
+      posted.filter((p) => p.path.endsWith("/platform-refusal")),
+      r.stderr,
+    ).toEqual([]);
   });
 
   it("asks nothing of a vendor's host whose robots.txt is a 403; an AgendaCenter is read and named", async () => {

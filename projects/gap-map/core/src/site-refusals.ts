@@ -175,7 +175,7 @@ export const closedTo =
 export const SITE_REFUSAL_STATUSES = ["refused", "answered"] as const;
 
 /** One host for all of a vendor's clients: a refusal there is one client's, not the host's. */
-const SHARED_API_HOST = "webapi.legistar.com";
+export const SHARED_API_HOST = "webapi.legistar.com";
 /** A refusal met twice at once (by a script, and in what it then posts) is noted once. */
 const SAME_REFUSAL_MS = 60 * 60 * 1000;
 

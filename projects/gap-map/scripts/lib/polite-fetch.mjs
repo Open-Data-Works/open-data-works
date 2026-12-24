@@ -46,6 +46,7 @@ export function createPoliteFetcher({
   stopList = null,
   neverAsk = () => false,
   refusedBefore = () => false,
+  shared = null,
 } = {}) {
   /** service (a host, by default) -> {status, url, at}: those that refused us. */
   const stops = new Map(Object.entries(stopped).map(([h, why]) => [serviceOf(h), why]));
@@ -117,10 +118,12 @@ export function createPoliteFetcher({
       lastHit.set(origin, Date.now());
       robotsSeen.set(origin, { status: r?.status ?? null, at: new Date().toISOString() });
       const seen = r && { status: r.status, body: r.buf.toString("utf8") };
-      if (seen && (isWall({ ...seen, body: "" }) || robotsAnswer(seen) === "wall"))
+      if (seen && (isWall({ ...seen, body: "" }) || robotsAnswer(seen) === "wall")) {
         stop(`${origin}/robots.txt`, r.status);
-      // A plain 401 or 403 here only says there is no robots.txt (polite.mjs robotsAnswer).
-      if (seen && robotsAnswer(seen) === "wall") metRefusal(origin);
+        await shared?.met(`${origin}/robots.txt`, r.status);
+        // A plain 401 or 403 here only says there is no robots.txt (polite.mjs robotsAnswer).
+        if (robotsAnswer(seen) === "wall") metRefusal(origin);
+      }
       let rules;
       if (!r) rules = { failure: "no_answer" };
       else if (r.status >= 500) rules = { failure: "robots_unreachable" };
@@ -162,6 +165,7 @@ export function createPoliteFetcher({
         if (neverAsk(new URL(url).host)) return { done: { outcome: "never_asked", finalUrl: url } };
         if (refusedBefore(new URL(url).host))
           return { done: { outcome: "host_stopped", stoppedBy: 403, finalUrl: url } };
+        if (await shared?.closed(url)) return { done: { outcome: "host_stopped", finalUrl: url } };
         const before = refused();
         if (before) return { done: before };
         const robots = await robotsFor(origin);
@@ -182,6 +186,7 @@ export function createPoliteFetcher({
         if (res && isWall({ status: res.status, body: wallText(res) })) {
           metRefusal(url);
           stop(url, res.status);
+          await shared?.met(url, res.status);
         }
         return { r: res };
       });

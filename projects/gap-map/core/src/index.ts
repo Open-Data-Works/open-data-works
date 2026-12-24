@@ -17,6 +17,7 @@ export {
   sameOrigin,
   matchVendor,
   compactHtml,
+  pageBaseUrl,
 } from "./html.js";
 export type { PatternRule, OutboundLink, VendorMatch } from "./html.js";
 
@@ -1249,6 +1250,7 @@ export {
   tagAgendaItem,
 } from "./agenda-items.js";
 export * from "./platform-refusal.js";
+export * from "./client-refusals.js";
 export * from "./agenda-reread.js";
 export * from "./meetings-reload.js";
 export * from "./run-marker.js";
@@ -2574,6 +2576,7 @@ export type {
 } from "./epa-wastewater.js";
 export {
   MAX_REFUSING_GOVERNMENTS,
+  SHARED_API_HOST,
   backfillSiteRefusals,
   noteSiteAnswer,
   isRefusalStatus,

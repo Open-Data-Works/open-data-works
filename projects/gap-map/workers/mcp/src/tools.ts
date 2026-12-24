@@ -106,6 +106,11 @@ export async function safeFetch(
   if (isBlockedFetchHost(parsed.hostname))
     return err(`host not allowed (private/internal): ${parsed.hostname}`);
 
+  if (parsed.hostname.toLowerCase().replace(/\.+$/, "") === "webapi.legistar.com")
+    return err(
+      "webapi.legistar.com is not fetched here: this tool cannot see which of its clients refused us. Use scripts/check-fetch.mjs, which can.",
+    );
+
   // Our own name goes on every request, so a caller's User-Agent is left out, in any case.
   const headers: Record<string, string> = {};
   let accept = "*/*";
