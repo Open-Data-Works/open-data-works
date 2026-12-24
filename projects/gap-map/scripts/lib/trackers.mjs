@@ -1659,8 +1659,8 @@ export function buildRows(topic, options) {
     }
     if (out.outcome !== "passed" && !read.category) out.category = topic.undecided?.[out.category] ?? out.category; // prettier-ignore
     const [was, now] = [topic.categories[r.category], topic.categories[out.category]];
-    const renamed = was !== now || out.detail.technology !== r.detail.technology;
-    if (renamed && out.title === r.title)
+    // The title says the kind and the technology: it follows when either was mended.
+    if ((was !== now || (detail && "technology" in detail)) && out.title === r.title)
       out.title = out.detail.technology ? `${out.detail.technology}: ${now.toLowerCase()}` : now;
     return out;
   };
