@@ -23,7 +23,7 @@ const NO_WAITS = `import { promises as dns } from "node:dns";
        Date.now = () => clock() + skipped;
        globalThis.setTimeout = (fn, ms, ...a) =>
          ms <= 2000 ? timer(() => { skipped += ms || 0; fn(...a); }, 0) : timer(fn, ms, ...a);
-       dns.resolve4 = async (host) => [host];`;
+       dns.lookup = async (host) => [{ address: host, family: 4 }];`;
 
 describe("meetings-load.mjs dry run: AgendaCenter over http", { timeout: 30_000 }, () => {
   const fixture = readFileSync(

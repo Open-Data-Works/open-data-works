@@ -7,6 +7,9 @@ const LIB = resolve(__dirname, "../../../scripts/lib/server-pace.mjs");
 describe("lib/server-pace.mjs", () => {
   interface Pace {
     serverOf: (host: string) => Promise<string>;
+    refused: (host: string) => Promise<void>;
+    stopped: (host: string) => Promise<boolean>;
+    refusals: Record<string, string[]>;
     turn: (host: string, delayMs?: number) => Promise<void>;
   }
   const setUp = async (addresses: Record<string, string[]>) => {
@@ -17,7 +20,13 @@ describe("lib/server-pace.mjs", () => {
     const pace = serverPace({
       minDelayMs: 2000,
       resolve: (h: string) =>
-        addresses[h] ? Promise.resolve(addresses[h]) : Promise.reject(new Error("ENOTFOUND")),
+        addresses[h]
+          ? Promise.resolve(addresses[h])
+          : Promise.reject(
+              Object.assign(new Error(h), {
+                code: h.startsWith("busy") ? "EAI_AGAIN" : "ENOTFOUND",
+              }),
+            ),
       now: () => 1000,
       wait: (ms: number) => (waits.push(ms), Promise.resolve()),
     });
@@ -35,7 +44,36 @@ describe("lib/server-pace.mjs", () => {
     await pace.turn("a", 10_000);
     expect(waits).toEqual([2000, 10_000]);
   });
-  it("takes a name it cannot look up for its own server", async () => {
+  it("takes neighbouring addresses, and all of Squarespace's, for one server", async () => {
+    const { serverKey } = (await import(pathToFileURL(LIB).href)) as {
+      serverKey: (address: string) => string;
+    };
+    expect(serverKey("69.16.237.158")).toBe(serverKey("69.16.237.57"));
+    expect(serverKey("69.16.237.158")).not.toBe(serverKey("69.16.238.158"));
+    expect(serverKey("198.185.159.144")).toBe(serverKey("198.49.23.145"));
+    expect(serverKey("127.0.0.10")).not.toBe(serverKey("127.0.0.11"));
+  });
+  it("stops a server at the second of its sites that refuses, www. or not being one site", async () => {
+    const { pace } = await setUp({
+      a: ["5.5.5.1"],
+      "www.a": ["5.5.5.1"],
+      b: ["5.5.5.9"],
+      c: ["6"],
+    });
+    await pace.refused("a");
+    await pace.refused("www.a");
+    expect(await pace.stopped("b")).toBe(false);
+    await pace.refused("b");
+    expect([await pace.stopped("a"), await pace.stopped("c")]).toEqual([true, false]);
+    expect(pace.refusals).toEqual({ "5.5.5": ["a", "b"] });
+  });
+  it("puts sites whose lookup keeps failing on one server, after five tries", async () => {
+    const { pace, waits } = await setUp({});
+    const waited = [5000, 10_000, 15_000, 20_000];
+    expect(await pace.serverOf("busy1")).toBe(await pace.serverOf("busy2"));
+    expect(waits).toEqual([...waited, ...waited]);
+  });
+  it("takes a name that does not exist for its own server", async () => {
     const { pace, waits } = await setUp({});
     expect(await pace.serverOf("x")).toBe("x");
     await pace.turn("x", 0);
