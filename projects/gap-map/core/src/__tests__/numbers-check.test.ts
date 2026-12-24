@@ -23,6 +23,9 @@ import type { GrantTotals } from "../federal-grants.js";
 import type { StoredElectric } from "../city-electric.js";
 import type { StoredHud } from "../hud-allocations.js";
 import type { StoredLibrary } from "../libraries.js";
+import type { CensusPensionBundle, InvestmentYear } from "../census-pensions.js";
+import type { PensionBundle } from "../pensions.js";
+import type { PropertyTaxBundle } from "../property-tax.js";
 import type { TurnoutTuple } from "../voter-turnout.js";
 import type { BridgeTotals } from "../nbi.js";
 import { DRAFT_SECTION_IDS, type BundledFiles } from "../profile-section.js";
@@ -167,6 +170,74 @@ const FILES: BundledFiles = {
       ),
     },
   },
+  property_tax: {
+    source: "state_property_tax",
+    files: {
+      MN: [
+        {
+          filename: "mn-2026.xlsx",
+          source_url: "https://example.gov/mn",
+          fetched_at: "2026-12-24T00:39:00Z",
+          sha256: "0",
+        },
+      ],
+    },
+    latest: { MN: 2026 },
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, PropertyTaxBundle["governments"][string]] => [
+        String(150_000 + i * 7),
+        ["MN", [2026, i % 4 ? 50_000 + i * 100 : 0, null], [2025, 40_000 + i, null]],
+      ]),
+    ),
+  },
+  pensions: {
+    source: "state_pensions",
+    files: {
+      CT: [
+        {
+          filename: "ct.csv",
+          source_url: "https://example.gov/ct",
+          fetched_at: "2026-12-24T00:39:00Z",
+          sha256: "0",
+        },
+      ],
+    },
+    latest: { CT: 2023 },
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, PensionBundle["governments"][string]] => [
+        String(151_000 + i),
+        ["CT", [2023, [["Town Plan", 90_000 + i * 100, 40_000 + i, null]]]],
+      ]),
+    ),
+  },
+  census_pensions: {
+    source: "census_aspp",
+    files: [
+      {
+        filename: "u.dsv",
+        source_url: "https://example.gov/u",
+        fetched_at: "2026-12-24T05:00:00Z",
+        sha256: "0",
+      },
+    ],
+    latest: 2025,
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, CensusPensionBundle["governments"][string]] => {
+        const plan = (name: string, other: 0 | 1, assumed: number | null) => ({
+          name,
+          other,
+          years: [[2025, 90_000 + i, 10_000, 80_000 + i, 6.1, 512, assumed]] as [InvestmentYear],
+        });
+        const kinds = [
+          [plan("Town Plan", 0, 7)],
+          [plan("Town Plan", 0, null)],
+          [plan("Town Plan", 0, 7), plan("Police Plan", 0, 7)],
+          [plan("Town Hospital Plan", 1, 7)],
+        ];
+        return [String(151_000 + i), { plans: kinds[i % 4]! }];
+      }),
+    ),
+  },
   libraries: {
     source: "imls_pls",
     source_url: "https://example.gov/pls",
@@ -260,6 +331,18 @@ async function seeded() {
       sha256: source,
       bytes: 5_000_000,
       fetched_at: "2026-12-03T00:00:00Z",
+    });
+  // Minnesota has no pension file, so those cards need places of their own.
+  for (let i = 0; i < 40; i++)
+    insert("governments", {
+      id: String(151_000 + i),
+      name: `TOWN OF PLACE ${i}`,
+      gov_type: "township",
+      state: "CT",
+      county_name: "X",
+      snapshot_id: 1,
+      is_active: 1,
+      census_gid: `ct${i}`,
     });
   for (let i = 0; i < 40; i++) {
     const id = String(150_000 + i * 7);
@@ -379,7 +462,9 @@ describe("the draw", () => {
     const sample = await drawAll();
     for (const d of NUMBER_DATASETS)
       for (const s of NUMBER_CHECKS[d.id]!.strata) {
-        if (d.id === "opioid" && s.id !== "MN") continue; // only Minnesota rows are seeded
+        // One state's rows are seeded; state-files.test.ts and pensions.test.ts draw every state's.
+        if (d.id === "pensions" && s.id !== "CT") continue;
+        if (["opioid", "property_tax"].includes(d.id) && s.id !== "MN") continue;
         // Fixed lists of real governments; none is seeded.
         if (["merged city and county", "own election board", "read one by one"].includes(s.id))
           continue;

@@ -28,11 +28,13 @@ const MEETING_ID = {
   vote: () => "i.meeting_id",
   meeting: (alias: string) => `${alias}.id`,
   document: (alias: string) => `${alias}.meeting_id`,
+  /** agenda_item_attachments has no meeting id: the read must join agenda_items as `i`. */
+  attachment: () => "i.meeting_id",
 } as const;
 
 /**
  * `column` of the row `alias` as the public may see it. `of` says which table the alias names:
- * agenda_items, agenda_item_votes, meetings or meeting_documents.
+ * agenda_items, agenda_item_votes, meetings, meeting_documents or agenda_item_attachments.
  */
 export function publicTextSql(
   of: keyof typeof MEETING_ID,

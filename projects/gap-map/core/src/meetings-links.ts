@@ -12,9 +12,10 @@
  * so no migration; its (flow, subject_id, id) index serves "the latest check of these URLs".
  * @module
  */
-import { isRefusalStatus } from "./site-refusals.js";
+import { isRefusalStatus, siteHostOf } from "./site-refusals.js";
 import {
   classifyDocText,
+  LOOKUP_CHUNK,
   latestDocTexts,
   type DocTextGovernment,
   type DocTextRow,
@@ -61,6 +62,38 @@ export const LINK_CHECK_REASON_STATUS: Record<LinkCheckReason, LinkCheckStatus> 
   other_status: "unknown",
 };
 
+/**
+ * In a recheck, no answer, a server error and a wall say nothing new about a link that was live:
+ * recorded, they would withhold its row at once. Unrecorded, the last check stands until too old.
+ */
+export const nothingNew = (reason: string): boolean =>
+  ["no_answer", "server_error", "blocked_waf"].includes(reason);
+
+/**
+ * The next round of a long first check (scripts/meetings-link-rounds.mjs): the first links in order,
+ * at most `perHost` of one host so that a round is not one big site's, none of a host in `leaveOut`
+ * (siteHostOf's spelling). `rest` keeps the order of those that wait.
+ */
+export function nextLinkRound(
+  pending: readonly string[],
+  o: { size: number; perHost: number; leaveOut?: ReadonlySet<string | null> },
+): { take: string[]; rest: string[] } {
+  const take: string[] = [];
+  const rest: string[] = [];
+  const perHost = new Map<string | null, number>();
+  for (const url of new Set(pending)) {
+    const host = siteHostOf(url);
+    const n = perHost.get(host) ?? 0;
+    if (take.length >= o.size || n >= o.perHost || o.leaveOut?.has(host)) {
+      rest.push(url);
+      continue;
+    }
+    perHost.set(host, n + 1);
+    take.push(url);
+  }
+  return { take, rest };
+}
+
 /** A check older than this no longer clears a link for publishing. */
 export const LINK_CHECK_MAX_AGE_DAYS = 30;
 /**
@@ -90,8 +123,6 @@ export const LABELLED_LINK_MAX_AGE_DAYS = 90;
 /** Most checks one POST /admin/meetings/link-checks may carry. */
 export const MAX_LINK_CHECKS_POST = 100;
 const MAX_URL = 2000;
-/** URLs per `IN (...)` lookup (D1 binds at most 100 parameters). */
-const LOOKUP_CHUNK = 90;
 
 /** What the sweep saw for one link. `httpStatus` null: no answer (timeout, connection refused). */
 export interface LinkResponse {
@@ -436,9 +467,9 @@ export async function latestLinkChecks(
     const { results } = await db
       .prepare(
         `SELECT id, subject_id, status, failure_reason, ran_at FROM flow_runs
-         WHERE flow = ? AND subject_id IN (${chunk.map(() => "?").join(", ")})`,
+         WHERE flow = ? AND subject_id IN (SELECT value FROM json_each(?))`,
       )
-      .bind(MEETINGS_LINK_CHECK_FLOW, ...chunk)
+      .bind(MEETINGS_LINK_CHECK_FLOW, JSON.stringify(chunk))
       .all<{
         id: number;
         subject_id: string;
@@ -763,9 +794,9 @@ async function governmentsById(
     const chunk = list.slice(i, i + LOOKUP_CHUNK);
     const { results } = await db
       .prepare(
-        `SELECT id, name, gov_type, state FROM governments WHERE id IN (${chunk.map(() => "?").join(", ")})`,
+        `SELECT id, name, gov_type, state FROM governments WHERE id IN (SELECT value FROM json_each(?))`,
       )
-      .bind(...chunk)
+      .bind(JSON.stringify(chunk))
       .all<{ id: string; name: string; gov_type: string; state: string }>();
     for (const g of results) out.set(g.id, { name: g.name, gov_type: g.gov_type, state: g.state });
   }

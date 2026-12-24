@@ -25,6 +25,9 @@ import { EPA_SDWA_MAX_BYTES, EPA_SDWA_SOURCE } from "../epa-water.js";
 import { WASTEWATER_BUILT_SOURCE, WASTEWATER_SOURCE } from "../epa-wastewater.js";
 import { GRANTS_SOURCE } from "../federal-grants.js";
 import { ELECTRIC_SOURCE } from "../city-electric.js";
+import { CENSUS_PENSIONS_ROWS_SOURCE, CENSUS_PENSIONS_SOURCE } from "../census-pensions.js";
+import { PENSIONS_ROWS_SOURCE, PENSIONS_SOURCE } from "../pensions.js";
+import { PROPERTY_TAX_ROWS_SOURCE, PROPERTY_TAX_SOURCE } from "../property-tax.js";
 import { HUD_SOURCE } from "../hud-allocations.js";
 import { LIBRARY_SOURCE } from "../libraries.js";
 import { TURNOUT_SOURCE } from "../voter-turnout.js";
@@ -498,6 +501,12 @@ describe("bulk dataset sources (epa_sdwa)", () => {
       LIBRARY_SOURCE,
       HUD_SOURCE,
       ELECTRIC_SOURCE,
+      PROPERTY_TAX_SOURCE,
+      PROPERTY_TAX_ROWS_SOURCE,
+      PENSIONS_SOURCE,
+      PENSIONS_ROWS_SOURCE,
+      CENSUS_PENSIONS_SOURCE,
+      CENSUS_PENSIONS_ROWS_SOURCE,
       WASTEWATER_SOURCE,
       WASTEWATER_BUILT_SOURCE,
     ]);
