@@ -26,6 +26,7 @@ import { packZip } from "../nightly-pack.js";
 import { OUTCOME_READING_VERSION } from "../agenda-outcome.js";
 import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "../census-finance.js";
 import { V1_DIRECTORY, V1_TABLES, v1ExportPage } from "../release-v1.js";
+import { REFUSED_WORKER } from "../site-refusals.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { unzipSync } from "fflate";
 
@@ -167,6 +168,18 @@ describe("fingerprint reads the real schema", () => {
     expect(f.directory["governments"]?.rows).toBe(1);
     expect(f.meetings["meetings"]).toEqual({ rows: 0, latest: null });
     expect(f.finance["src_census_finance"]?.rows).toBe(0);
+  });
+  it("a mark on a website's check rebuilds the directory files", async () => {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [{ id: "1", name: "City of One", state: "TX", status: "found" }]);
+    sqlite.exec(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict,
+        reasons, http_status)
+      VALUES (11, '1', 'https://one.example/', 'manual', 'x', 'accepted', '["name_match"]', 200);
+      UPDATE government_websites SET candidate_id = 11`);
+    const before = await nightlyFingerprint(db);
+    const mark = JSON.stringify(["name_match", REFUSED_WORKER]);
+    sqlite.exec(`UPDATE website_candidates SET reasons = '${mark}'`);
+    expect(changedPacks(before, await nightlyFingerprint(db))).toEqual(["directory"]);
   });
   it("taking an official's name down rebuilds the officials and meetings files", async () => {
     const { db, sqlite } = await migratedD1();
