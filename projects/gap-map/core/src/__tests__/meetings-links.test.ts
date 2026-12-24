@@ -5,6 +5,7 @@ import {
   MAX_LINK_CHECKS_POST,
   MEETINGS_LINK_CHECK_FLOW,
   classifyLinkCheck,
+  refusalMarker,
   latestLinkChecks,
   parseLinkChecks,
   publishableMeeting,
@@ -25,6 +26,18 @@ const answer = (over: Partial<LinkResponse>): LinkResponse => ({
   contentType: "application/pdf",
   bodyStart: "",
   ...over,
+});
+
+describe("refusalMarker", () => {
+  it("names what made the answer a refusal", () => {
+    const of = (status: number, body: string, wafAction: string | null = null) =>
+      refusalMarker({ status, body, wafAction });
+    expect(of(200, "<title>Just a moment...</title>")).toBe("<title>Just a moment");
+    expect(of(200, "", "challenge")).toBe("waf challenge");
+    expect(of(200, "<p>solve this captcha</p>")).toBe("captcha");
+    expect(of(200, "<title>Access Denied</title>")).toBe("<title>Access Denied");
+    expect(of(469, "no")).toBe("status 469");
+  });
 });
 
 describe("classifyLinkCheck", () => {
