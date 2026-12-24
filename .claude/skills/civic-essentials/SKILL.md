@@ -1096,7 +1096,7 @@ cancelled meeting is renamed "CANCELLED MEETING". A meeting the platform deletes
 benchmark `meetings-iqm2-2026-12-24.json`; the first check did not pass). One page holds a whole window
 (`/Citizens/Calendar.aspx?From=&To=`), each meeting with the platform's own id; its status says when
 it is cancelled. robots.txt asks for 60 s between requests: the loader waits that long here
-(`maxPlatformDelayMs`; 30 s elsewhere is the most) and stops at the first refusal. A video has no
+between any two of its sites too (`vendorPace`; 30 s elsewhere is the most) and stops at the first refusal. A video has no
 address of its own there. We read listings only: its documents are not fetched in bulk.
 
 **Municode Meetings** (`<place>-<st>.municodemeetings.com`, tenant e.g. `clearlake-ca`; allowed by the
