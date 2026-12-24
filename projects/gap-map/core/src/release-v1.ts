@@ -1353,7 +1353,7 @@ export function missingSchemaColumns(schema: Schema, tables: readonly V1Table[])
 const md = (v: string) => v.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 
 /** Provenance columns, shown once for every file. */
-const PROVENANCE_COLUMNS = ["id", "source", "source_url", "sha256", "bytes", "fetched_at"];
+export const PROVENANCE_COLUMNS = ["id", "source", "source_url", "sha256", "bytes", "fetched_at"];
 
 /** What the dictionary says about names in platform text, by the setting in screen-mode.ts. */
 const TEXT_AS_PUBLISHED = [

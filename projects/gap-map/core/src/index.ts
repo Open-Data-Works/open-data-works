@@ -698,6 +698,7 @@ export type {
   V1Page,
   V1Count,
 } from "./release-v1.js";
+export { renderStoredColumns } from "./data-dictionary.js";
 export type {
   NotFoundBlindCheck,
   ReleaseCounts,

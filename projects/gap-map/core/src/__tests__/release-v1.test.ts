@@ -27,6 +27,7 @@ import {
   v1ExportPage,
   type MeetingPageItem,
 } from "../release-v1.js";
+import { renderStoredColumns } from "../data-dictionary.js";
 import { seedDatasets } from "./dataset-rows.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { voteReceipt, wilson } from "../trust.js";
@@ -592,6 +593,13 @@ describe("release/v1 documents do not drift", () => {
     const have = readFileSync(repo("release/v1/DATA-DICTIONARY.md"), "utf8");
     // Regenerate with: node projects/gap-map/scripts/release-v1-docs.mjs
     expect(have).toBe(want);
+  });
+
+  it("stored-columns.ts is what the generator writes", async () => {
+    const { readFileSync } = await fs();
+    const want = renderStoredColumns(parseMigrations(await migrationFiles()));
+    // Regenerate with: node projects/gap-map/scripts/release-v1-docs.mjs
+    expect(readFileSync(repo("projects/gap-map/core/src/stored-columns.ts"), "utf8")).toBe(want);
   });
 
   it("describes the directory answer columns by their own values, not a source column's", async () => {
