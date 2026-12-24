@@ -239,6 +239,31 @@ export function unmarkedVote(votes, title, action) {
   return same ? `${cast[0].yes} to ${cast[0].no}` : null;
 }
 
+/** A motion's name that says only "approve this item": a list, because what else a name can say has no end. */
+const PLAIN_APPROVAL =
+  /^(?:(?:i )?(?:make a )?(?:motion|move) )?(?:to )?(?:approv(?:e|ed|al)|adopt(?:ed|ion)?)(?: (?:the |this )?(?:agenda )?(?:item|resolution|ordinance))?(?: as (?:presented|written|submitted))?\.?$/i;
+/** Titles whose approval turns the matter down or is only a step. */
+const NOT_THE_MATTER =
+  /\b(?:den(?:y|ying|ial)|disapprov(?:al|ing)|reject\w*|not (?:to )?(?:approv|adopt)\w*|(?:1st|first) reading|introduc\w*|recommending|(?:to|motion) (?:table|postpone|continue|defer)|tabling|postpon(?:ing|ement))\b/i;
+const SIDE_BODY = /\b(?:sub-?committee|committee|advisory|p ?(?:&|and) ?z|planning|zoning|task force)\b/i; // prettier-ignore
+/**
+ * Whether the votes listed for an item settle it where the portal gives no result: a plain motion
+ * to approve by the body that decides, three or more in favour, and two thirds of the votes, since
+ * some matters need more than a majority. The test is in docs/research/trackers/README.md.
+ */
+export function carriedByCount(item) {
+  const [yes, no] = (/^(\d+) to (\d+)$/.exec(item.tally ?? "") ?? []).slice(1).map(Number);
+  return (
+    yes >= 3 &&
+    yes >= 2 * no &&
+    PLAIN_APPROVAL.test(oneLine(item.action)) &&
+    !NOT_THE_MATTER.test(oneLine(item[RAW]?.title ?? item.title)) &&
+    !SIDE_BODY.test(oneLine(item.meeting?.body))
+  );
+}
+/** What an item's own record says happened to the matter, its votes included. */
+const resultOf = (i) => (carriedByCount(i) ? "passed" : matterOutcome(i.outcome, i.action));
+
 /** Legistar's motions on each item of a stored answer: [{name, action, passed, text}]. */
 export function motionsOf(body) {
   let j;
@@ -675,7 +700,7 @@ export function matterOutcome(outcome, action) {
 export function weightOf(item) {
   // "Denied" marked "Fail" can also be a motion to deny that failed: a later step weighs as much.
   if (item.outcome === "failed" && TURNED_DOWN.test(item.action ?? "")) return 1;
-  if (["passed", "failed"].includes(matterOutcome(item.outcome, item.action))) return 2;
+  if (["passed", "failed"].includes(resultOf(item))) return 2;
   const a = item.action ?? "";
   return /\b(tabled?|withdr\w+|defer\w*|postpone\w*|held|hold|continued?|denied|veto\w*|reconsider\w*)\b/i.test(
     a,
@@ -689,7 +714,7 @@ export function weightOf(item) {
  * "passed" nor "failed" is the whole answer. Null when its motions agree.
  */
 const mixedVotes = (m, group) => {
-  const result = (i) => matterOutcome(i.outcome, i.action);
+  const result = resultOf;
   const day = group.filter((i) => i.meeting.meeting_date === m.meeting.meeting_date);
   const down = result(m) === "failed" ? m : day.find((i) => /^motion failed$/i.test(oneLine(i.action))); // prettier-ignore
   const up = result(m) === "passed" ? m : day.find((i) => result(i) === "passed");
@@ -1485,11 +1510,14 @@ export function buildRows(topic, options) {
     const own = cleanAction(mixed ?? m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
     const consent = !own && !m.outcome ? consentOf(s?.consent, raw.title) : undefined; // prettier-ignore
     const action = consent?.approved ? BY_CONSENT : own;
-    const marked = consent?.approved
-      ? "passed"
-      : action || m.outcome !== "other"
-        ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
-        : null;
+    // The portal gave no result, but the votes it lists settle it.
+    const carried = !mixed && carriedByCount(m);
+    const marked =
+      consent?.approved || carried
+        ? "passed"
+        : action || m.outcome !== "other"
+          ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
+          : null;
     // A first reading is a step: the adoption comes at a later one.
     const firstReading =
       marked === "passed" && FIRST_READING.test(said) && !LATER_READING.test(said);
