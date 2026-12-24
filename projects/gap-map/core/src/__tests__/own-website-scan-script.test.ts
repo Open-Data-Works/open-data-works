@@ -25,7 +25,14 @@ const rows = [
   row("3", "CITY OF FOXDALE", "municipal", `${COUNTY}/?page=foxdale`),
   row("4", "VILLAGE OF NORWICK", "municipal", "https://www.norwick.example/home"),
   row("5", "CITY OF UPTON", "municipal", `${COUNTY}/361/City-of-Upton`),
+  row("6", "CITY OF ASHBY", "municipal", `${COUNTY}/362/City-of-Ashby`),
+  row("7", "CITY OF ELMORE", "municipal", `${COUNTY}/363/City-of-Elmore`),
 ];
+// What the last check met there: a refusal, and a challenge page answered with 200.
+const met: Record<string, { http_status: number; reasons: string }> = {
+  "6": { http_status: 403, reasons: '["blocked:http_403"]' },
+  "7": { http_status: 200, reasons: '["blocked:challenge"]' },
+};
 const page: Record<string, string> = {
   "12": `<a href="https://www.townofoakmere.org/">Town of Oakmere</a>`,
   "13": `<a href="https://www.foxdalechamber.example/">Foxdale Chamber of Commerce</a>`,
@@ -46,6 +53,9 @@ beforeAll(async () => {
       government_id: r.government_id,
       url: r.website_url,
       final_url: r.website_url,
+      http_status: 200,
+      reasons: null,
+      ...met[r.government_id],
       audited: 0,
     }));
     const body = id
@@ -78,9 +88,10 @@ describe("own-website-scan.mjs", { timeout: 30_000 }, () => {
     expect(r.code, r.stderr).toBe(0);
     // Upton's page is not stored: counted as missing, never as "no lead".
     expect(JSON.parse(r.stdout)).toEqual({
-      in_scope: 3,
+      in_scope: 5,
       read: 2,
       missing: 1,
+      unreadable: 2,
       towns_with_a_lead: 1,
     });
     expect(JSON.parse(readFileSync(out, "utf8"))).toEqual([

@@ -10,7 +10,8 @@
 //
 // --rows FILE  the release export's rows, saved earlier, instead of reading /admin/export/page. The
 //              export is a full pass over the database: take the slot first (one heavy job at a time).
-// Prints one JSON line: pages in scope, read, missing, and towns with a lead. --out holds the leads:
+// Prints one JSON line: pages in scope, read, missing, unreadable (the stored copy is a wall or an
+// error page, from a later check the site refused: it says nothing about links) and towns with a lead. --out holds the leads:
 // government, population, published page, candidate id and each linked address with its words.
 // `other_kind` marks a link naming another kind of government ("City Website" for a town): often
 // only the county's template, sometimes the same-named city next door. Look before proposing.
@@ -89,9 +90,16 @@ const stored = (await paged("/admin/websites/stored-pages", (p) => p.items)).fil
 
 const leads = [];
 let read = 0;
+let unreadable = 0;
+const isRefusal = (c) =>
+  c.http_status < 200 || c.http_status > 299 || (c.reasons ?? "").includes('"blocked:');
 let missing = scope.size - new Set(stored.map((c) => c.government_id)).size;
 for (const c of stored) {
   const g = scope.get(c.government_id);
+  if (isRefusal(c)) {
+    unreadable++;
+    continue;
+  }
   let body;
   try {
     ({ body } = await get(`/admin/websites/stored-pages/${c.id}`));
@@ -117,5 +125,5 @@ for (const c of stored) {
 leads.sort((a, b) => (b.population ?? 0) - (a.population ?? 0));
 if (out) writeFileSync(out, JSON.stringify(leads, null, 1));
 process.stdout.write(
-  `${JSON.stringify({ in_scope: scope.size, read, missing, towns_with_a_lead: leads.length })}\n`,
+  `${JSON.stringify({ in_scope: scope.size, read, missing, unreadable, towns_with_a_lead: leads.length })}\n`,
 );
