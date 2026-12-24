@@ -166,6 +166,7 @@ async function check(site) {
     await hostTurn(url, r.delayMs);
     const p = await get(url, { refusals: true });
     if (p === null) return { noAnswer: true };
+    if (p.refused === "site_refused") return { noAnswer: true };
     if (p.refused) return { robots: true };
     if (isWall(p)) {
       walled = true;
@@ -437,12 +438,10 @@ logLine("start", {
 });
 runState.stage = "checking";
 let checkedSites = 0;
+const leaveOut = (list) =>
+  withoutRefusing(args, list, { id: (g) => g.id, urls: (g) => [g.website_url, g.landing_url] });
 if (sitesFile) {
-  const list = await withoutRefusing(
-    args,
-    JSON.parse(readFileSync(sitesFile, "utf8")).slice(0, limit),
-    { id: (g) => g.id, urls: (g) => [g.website_url, g.landing_url] },
-  );
+  const list = await leaveOut(JSON.parse(readFileSync(sitesFile, "utf8")).slice(0, limit));
   await runSites(list);
   checkedSites = list.length;
 } else {
@@ -463,7 +462,7 @@ if (sitesFile) {
         continue;
       }
       after = page[page.length - 1].id;
-      const items = page.filter((g) => !seenIds.has(g.id));
+      const items = await leaveOut(page.filter((g) => !seenIds.has(g.id)));
       for (const g of items) seenIds.add(g.id);
       await runSites(items);
       checkedSites += items.length;

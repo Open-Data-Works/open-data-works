@@ -2551,6 +2551,7 @@ export type {
 } from "./epa-wastewater.js";
 export {
   MAX_REFUSING_GOVERNMENTS,
+  backfillSiteRefusals,
   isRefusalStatus,
   isWorkerBlocked,
   loadSiteAnswers,

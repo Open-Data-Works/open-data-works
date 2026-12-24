@@ -52,6 +52,9 @@ import {
 import {
   REFUSAL_RETRY_DAYS,
   isRefusalReason,
+  NOT_ASKED,
+  REFUSED_WORKER,
+  closedTo,
   loadSiteAnswers,
   refusedReasonsSql,
   type SiteAnswers,
@@ -167,11 +170,6 @@ export const RETRY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 export const RETRY_AFTER = "retry_after:";
 /** A website kept because another path verified it is tried again, by that path, after this long. */
 export const KEPT_RETRY_DAYS = 3;
-/**
- * The mark on a website the outside checker read although the site had refused the Worker. Its page
- * says so (website-check.ts), and it is the Worker's to try again: nobody else may ask.
- */
-export const REFUSED_WORKER = "refused:worker";
 /** SQL: the row waits for no retry, or its time has come. Takes the current ISO time as `now`. */
 const retryIsDue = (reasons: string, now: string): string =>
   `(INSTR(COALESCE(${reasons}, ''), '"${RETRY_AFTER}') = 0
@@ -428,6 +426,7 @@ export async function fetchPage(getter: PoliteGetter, url: string): Promise<Fetc
       finalUrl: cleanLandingUrl(got.url),
       contentType: got.res.headers.get("content-type"),
       body: await readCapped(got.res),
+      ...(got.notAsked ? { notAsked: got.notAsked } : {}),
     };
   } catch (err) {
     if (err instanceof OutOfTimeError) return { ...none, outOfTime: true };
@@ -1366,7 +1365,8 @@ async function assessAndStore(
     if (linked?.outOfTime) return unread(linked, "inconclusive", [OUT_OF_TIME]);
   }
   const judged = acceptOnSource(candidate.source, assessed);
-  const assessment = { ...judged, reasons: [...judged.reasons, `via:${via}`] };
+  const asked = page.notAsked ? [NOT_ASKED] : [];
+  const assessment = { ...judged, reasons: [...judged.reasons, ...asked, `via:${via}`] };
   // The linked section is evidence too: a later reader can see what cleared the doubt.
   if (linked?.body)
     await bucket.put(await evidenceKey(candidate.id, linked.body), linked.body, {
@@ -1408,11 +1408,13 @@ export async function verifyWebsiteCandidates(
 ): Promise<VerifySummary> {
   const now = opts.now ?? (() => new Date());
   const fetchFn = opts.fetchImpl ?? fetch;
-  const getter = websiteGetter(
-    fetchFn,
-    opts.polite ??
-      (opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots, budgetMs: RUN_BUDGET_MS }),
-  );
+  /** Set once the claimed governments' sites are known, before the first request. */
+  let closed: ReturnType<typeof closedTo> = () => null;
+  const getter = websiteGetter(fetchFn, {
+    ...(opts.polite ??
+      (opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots, budgetMs: RUN_BUDGET_MS })),
+    closed: (url) => closed(url),
+  });
   const started = now();
   const startedIso = started.toISOString();
   const { claimed, reclaimed, rechecked } = await claim(db, opts, startedIso);
@@ -1462,6 +1464,7 @@ export async function verifyWebsiteCandidates(
     db,
     unique.map((c) => c.government_id),
   );
+  closed = closedTo(answers, "worker", started);
   const checked = await pool(unique, opts.concurrency ?? 6, (c) => {
     const gov = govs.get(c.government_id);
     const refusal = refusalOfCandidate(answers, c, gov, started);

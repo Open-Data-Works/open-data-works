@@ -94,6 +94,7 @@ async function crawl(site) {
   const home = await get(site.url, { refusals: true });
   if (home === null) return null;
   // The website redirects to an address its robots.txt closes to us.
+  if (home.refused === "site_refused") return null; // it redirects to a site that refused us
   if (home.refused)
     return { ...base, site_access: "blocked_robots", pages: [], sitemap_urls: null };
   if (isWall(home)) return { ...base, site_access: "blocked_waf", pages: [], sitemap_urls: null };
@@ -103,6 +104,7 @@ async function crawl(site) {
   let partial = home.status !== 200;
   /** A wall came down mid-crawl: ask that site nothing more (no sitemap, no probes). */
   let walled = false;
+  let refusedUrl = null;
   /** robots.txt per origin: a frame or a redirect can lead to another host, which has its own. */
   const robotsByOrigin = new Map([[origin, robots]]);
   const robotsFor = async (url) => {
@@ -133,7 +135,10 @@ async function crawl(site) {
     if (p?.refused) return true; // as a page of its own that robots.txt closes
     if (p === null || isWall(p)) {
       partial = true;
-      if (p && isWall(p)) walled = true;
+      if (p) {
+        walled = true;
+        refusedUrl = p.finalUrl;
+      }
       return !walled; // the wall came down mid-crawl: stop asking
     }
     pages.push({ url, final_url: p.finalUrl, status: p.status, body: p.body });
@@ -215,7 +220,13 @@ async function crawl(site) {
       }
     }
   }
-  return { ...base, site_access: partial ? "partial" : "ok", pages, sitemap_urls: sitemapUrls };
+  return {
+    ...base,
+    site_access: partial ? "partial" : "ok",
+    pages,
+    sitemap_urls: sitemapUrls,
+    ...(refusedUrl === null ? {} : { refused_url: refusedUrl }),
+  };
 }
 
 async function sites() {
@@ -225,7 +236,7 @@ async function sites() {
       .split("\n")
       .map((l) => l.split("\t"))
       .map(([id, candidate, url]) => ({ id, candidate: Number(candidate), url }));
-    return withoutRefusing(args, listed, { id: (s) => s.id, urls: (s) => [s.url] });
+    return leaveOut(listed);
   }
   const q = new URLSearchParams({ limit: String(limit) });
   if (state) q.set("state", state);
@@ -234,8 +245,11 @@ async function sites() {
   if (recrawl) q.set("retry", "recrawl");
   const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
   const { items } = await withRetry("queue", () => call("GET", `/admin/essentials/queue?${q}`));
-  return items.map((g) => ({ id: g.id, candidate: g.website_candidate_id, url: g.website_url }));
+  return leaveOut(
+    items.map((g) => ({ id: g.id, candidate: g.website_candidate_id, url: g.website_url })),
+  );
 }
+const leaveOut = (list) => withoutRefusing(args, list, { id: (s) => s.id, urls: (s) => [s.url] });
 
 runState.stage = "queue";
 const list = await sites();

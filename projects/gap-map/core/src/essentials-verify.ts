@@ -21,7 +21,14 @@ import {
 } from "./essentials-detect.js";
 import type { EssentialVerdict } from "./essentials-crawl.js";
 import { recordFlowRun } from "./flow-runs.js";
-import { isWorkerBlocked, loadSiteAnswers, type SiteReader } from "./site-refusals.js";
+import {
+  isRefusalStatus,
+  isWorkerBlocked,
+  loadSiteAnswers,
+  noteSiteAnswer,
+  siteHostOf,
+  type SiteReader,
+} from "./site-refusals.js";
 import { extractOutboundLinksWithText, isDocumentUrl } from "./html.js";
 import { isLoginPage, isPrivateUrl, refusedUrl } from "./refused-urls.js";
 import { pageFeatures } from "./page-features.js";
@@ -208,6 +215,8 @@ function countMatches(re: RegExp, text: string): number {
 }
 
 export interface VerifyPage {
+  /** Nobody asked for it: the site refused us before, so it is evidence of nothing today. */
+  notAsked?: true | undefined;
   category: VendorCategory;
   /** The proposed location. */
   url: string;
@@ -305,7 +314,11 @@ function documentLabelConfirms(page: VerifyPage): boolean {
  * is recorded in the reason and nothing is worked around. A 404 still rejects.
  */
 function vendorWallConfirms(page: VerifyPage): boolean {
-  if (page.ownSiteLink !== true || vendorStanding(page.category, page.url) !== "portal")
+  if (
+    page.notAsked === true ||
+    page.ownSiteLink !== true ||
+    vendorStanding(page.category, page.url) !== "portal"
+  )
     return false;
   // Sent on to an address robots.txt closes: still that vendor's portal, or no evidence at all.
   if (
@@ -1116,7 +1129,7 @@ function judgeContent(category: VendorCategory, url: string, f: PageFeatures): V
 // Recording
 
 export interface VerifyReport {
-  /** Settled by the site's earlier refusal, nothing fetched (the cron; never from a script). */
+  /** Settled by the site's earlier refusal, nothing fetched. */
   notAsked?: true;
   locationId: number;
   access: VerifyAccess;
@@ -1156,6 +1169,9 @@ export function parseVerifyReports(body: unknown): ParseResult {
     const finalUrl = r["final_url"];
     const text = r["body"];
     const type = r["content_type"] ?? null;
+    const asked = r["asked"] ?? true;
+    if (typeof asked !== "boolean" || (!asked && access !== "blocked_waf"))
+      return { ok: false, error: `reports[${i}].asked is false only for a site that refused us` };
     const tenant = r["tenant_found"] ?? null;
     if (tenant !== null && typeof tenant !== "boolean")
       return { ok: false, error: `reports[${i}].tenant_found must be a boolean` };
@@ -1189,6 +1205,7 @@ export function parseVerifyReports(body: unknown): ParseResult {
       tenantFound: tenant,
       homeEcho: echo,
       renderedBody: rendered === null ? null : rendered.slice(0, MAX_VERIFY_PAGE_CHARS),
+      ...(asked ? {} : { notAsked: true as const }),
     });
   }
   return { ok: true, via, reports };
@@ -1407,7 +1424,16 @@ export async function recordVerifications(
       }
       continue;
     }
+    const refused = r.access === "blocked_waf" || (r.access === "ok" && isRefusalStatus(r.status));
+    if (!r.notAsked && (refused || (r.access === "ok" && r.status < 500)))
+      await noteSiteAnswer(db, {
+        url: r.finalUrl || loc.url,
+        reader: via === "cron" ? "worker" : "outside",
+        refused,
+        at: r.fetchedAt,
+      });
     let outcome = checkPage({
+      notAsked: r.notAsked,
       category: loc.category as VendorCategory,
       url: loc.url,
       access: r.access,
@@ -1496,6 +1522,7 @@ export async function recordVerifications(
         reason: outcome.reason,
         http_status: r.status,
         ...asked(r),
+        ...elsewhere(loc, r.finalUrl),
         ...(typeof r.tenantFound === "boolean" ? { tenant_found: r.tenantFound } : {}),
         ...(typeof r.homeEcho === "boolean" ? { home_echo: r.homeEcho } : {}),
         ...(rendered !== null ? { rendered_documents: rendered } : {}),
@@ -1560,7 +1587,7 @@ async function recheckAttempt(
   httpStatus: number,
   summary: EssentialsVerifySummary,
   now: () => Date,
-  report: Pick<VerifyReport, "notAsked"> = {},
+  report: Partial<Pick<VerifyReport, "notAsked" | "finalUrl">> = {},
 ): Promise<void> {
   const prior = await db
     .prepare(
@@ -1590,6 +1617,7 @@ async function recheckAttempt(
     http_status: httpStatus,
     attempt,
     ...asked(report),
+    ...elsewhere(loc, report.finalUrl),
   };
   await recordFlowRun(db, {
     flow: ESSENTIALS_VERIFY_FLOW,
@@ -1629,6 +1657,11 @@ async function recheckAttempt(
 /** The log's mark on a page settled by the site's earlier refusal: no request was made. */
 const asked = (r: Pick<VerifyReport, "notAsked">): { asked?: false } =>
   r.notAsked ? { asked: false } : {};
+/** Where the answer came from, when a redirect led to another site: that one gave it. */
+const elsewhere = (loc: PendingRow, finalUrl: string | undefined): { final_url?: string } =>
+  finalUrl && siteHostOf(finalUrl) !== siteHostOf(loc.url) && !isPrivateUrl(finalUrl)
+    ? { final_url: finalUrl }
+    : {};
 
 /** Where the rendered copy of a verified page is kept: beside the raw page's key. */
 export function renderedKey(rawKey: string): string {

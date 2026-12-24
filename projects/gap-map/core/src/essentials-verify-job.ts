@@ -15,7 +15,7 @@
  * skips it (`skipRenderHeld`) until the container script (which has a browser) judges it.
  * @module
  */
-import { isWall, type FetchedPage } from "./bot-wall.js";
+import { isWall, type FetchedPage as WallPage } from "./bot-wall.js";
 import { compactHtml } from "./html.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { isHomepageEcho } from "./page-features.js";
@@ -28,7 +28,11 @@ import {
   verifyQueue,
 } from "./essentials-verify.js";
 import type { VerifyQueueItem, VerifyReport } from "./essentials-verify.js";
+import { closedTo, loadSiteAnswers, type SiteRefusal } from "./site-refusals.js";
 import type { VendorCategory } from "./vendors.js";
+
+/** `notAsked`: the site behind it refused one of our readers before; the status is that answer's. */
+type FetchedPage = WallPage & { notAsked?: SiteRefusal };
 
 export const ESSENTIALS_VERIFY_VIA = "cron";
 /** The flow_runs status of a budget page left for the container script's browser. */
@@ -127,7 +131,9 @@ export async function verifyEssentialsBatch(
   bucket: R2Bucket,
   opts: VerifyJobOptions,
 ): Promise<VerifyJobSummary> {
+  let closed: ReturnType<typeof closedTo> = () => null;
   const getter = new PoliteGetter(opts.fetchImpl ?? fetch, {
+    closed: (url) => closed(url),
     ...(opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots }),
     ...(opts.clock ? { clock: opts.clock } : {}),
   });
@@ -169,6 +175,15 @@ export async function verifyEssentialsBatch(
     batch.push(loc);
   }
   if (batch.length === 0 && refused.length === 0) return summary;
+  if (batch.length > 0)
+    closed = closedTo(
+      await loadSiteAnswers(
+        db,
+        batch.map((l) => l.government_id),
+      ),
+      "worker",
+      opts.now?.() ?? new Date(),
+    );
 
   /** One page, by the rules of its robots.txt; null when nothing answered. */
   const get = async (
@@ -197,7 +212,13 @@ export async function verifyEssentialsBatch(
         (!body || /cloudflare/i.test(body.slice(0, 2000)))
       )
         return null;
-      return { status: res.status, finalUrl: got.url, contentType, body };
+      return {
+        status: res.status,
+        finalUrl: got.url,
+        contentType,
+        body,
+        ...(got.notAsked ? { notAsked: got.notAsked } : {}),
+      };
     } catch {
       return null;
     }
@@ -274,7 +295,11 @@ export async function verifyEssentialsBatch(
       summary.blockedByRobots++;
       return miss(loc, "blocked_robots", 0, page.blockedUrl);
     }
-    if (isWall(page)) return miss(loc, "blocked_waf", page.status);
+    if (isWall(page))
+      return {
+        ...miss(loc, "blocked_waf", page.status, page.finalUrl),
+        ...(page.notAsked ? { notAsked: true as const } : {}),
+      };
     const extra: { homeEcho?: boolean } =
       page.status === 200
         ? {

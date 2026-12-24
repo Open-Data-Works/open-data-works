@@ -1,21 +1,28 @@
 // A refusal is final for every reader of ours: no queue hands a session the address of a site that
 // refused the Worker, or the other way round. A new queue of addresses to fetch belongs in QUEUES.
 import { describe, expect, it } from "vitest";
-import { essentialsQueue } from "../essentials-crawl.js";
+import { parseCrawlReports, recordCrawls, essentialsQueue } from "../essentials-crawl.js";
 import { standardCheckQueue } from "../essentials-standard.js";
-import { recordVerifications, verifyQueue } from "../essentials-verify.js";
+import {
+  parseVerifyReports,
+  recordVerifications,
+  requeueLocations,
+  verifyQueue,
+} from "../essentials-verify.js";
 import { verifyEssentialsBatch } from "../essentials-verify-job.js";
 import { discoveryTargets, rediscoveryTargets } from "../meetings-rediscover.js";
 import {
   REFUSAL_RETRY_DAYS,
+  REFUSED_WORKER,
+  SITE_REFUSAL_STATUSES,
   SiteAnswers,
+  backfillSiteRefusals,
   isRefusalReason,
   isWorkerBlocked,
   loadSiteAnswers,
 } from "../site-refusals.js";
 import { websiteCheckText } from "../website-check.js";
 import {
-  REFUSED_WORKER,
   externalQueue,
   markRefusedWorker,
   recordExternalPages,
@@ -144,7 +151,7 @@ describe("no queue hands a session a site that refused the Worker", () => {
       },
       "externalQueue, a website due again": {
         set: ({ sqlite }) =>
-          sqlite.exec(`UPDATE website_candidates SET reasons = '["title_phrase","via:container"]',
+          sqlite.exec(`UPDATE website_candidates SET source = 'wikidata', reasons = '["title_phrase","via:container"]',
             verified_at = '2026-07-01'`),
         read: ({ db }) => externalQueue(db, 0, 10, NOW),
       },
@@ -302,7 +309,7 @@ describe("websites read from outside after a refusal", () => {
   it("are marked, say the site blocks automated visits, and keep their date", async () => {
     const t = await town();
     t.sqlite.exec(
-      `UPDATE website_candidates SET reasons = '["title_phrase","via:container"]', http_status = 200`,
+      `UPDATE website_candidates SET source = 'wikidata', reasons = '["title_phrase","via:container"]', http_status = 200`,
     );
     t.log("cron", ["blocked:http_403", "via:worker"], 403, 20);
     t.log("container", ["title_phrase", "via:container"], 200, 19);
@@ -320,7 +327,9 @@ describe("websites read from outside after a refusal", () => {
 
   it("are not marked when the Worker only got no answer", async () => {
     const t = await town();
-    t.sqlite.exec(`UPDATE website_candidates SET reasons = '["title_phrase","via:container"]'`);
+    t.sqlite.exec(
+      `UPDATE website_candidates SET source = 'wikidata', reasons = '["title_phrase","via:container"]'`,
+    );
     t.log("cron", ["network:timeout", "via:worker"], null, 20);
     expect(await markRefusedWorker(t.db, false)).toEqual([]);
   });
@@ -344,5 +353,197 @@ describe("websites read from outside after a refusal", () => {
     const answers = await loadSiteAnswers(t.db, ["1"]);
     expect(answers.refusal(SITE, "worker", NOW)).toMatchObject({ reader: "outside", until: null });
     expect(await externalQueue(t.db, 0, 10, new Date(NOW.getTime() + 10 * DAY))).toEqual([]);
+  });
+});
+
+describe("the ways a refusal could get lost", () => {
+  const CHALLENGE =
+    "<html><head><title>Just a moment...</title></head><body>cf-chl-x</body></html>";
+  const asking = (answer: (url: string) => Response) => {
+    const asked: string[] = [];
+    const fetchImpl = ((u: string | URL) => {
+      asked.push(String(u));
+      const robots = String(u).endsWith("robots.txt");
+      return Promise.resolve(robots ? new Response("", { status: 404 }) : answer(String(u)));
+    }) as unknown as typeof fetch;
+    return { asked, opts: { fetchImpl, sleep: noSleep, now: () => NOW } };
+  };
+  const challenge = () =>
+    new Response(CHALLENGE, { status: 503, headers: { "content-type": "text/html" } });
+  const location = (t: Town, url: string, extra: Record<string, string> = {}) => {
+    const id = addLocation(t, url);
+    for (const [k, v] of Object.entries(extra))
+      t.sqlite.prepare(`UPDATE essential_locations SET ${k} = ? WHERE id = ?`).all(v, id);
+    return id;
+  };
+  const row = (t: Town, id: number) =>
+    t.sqlite.prepare("SELECT verdict, verified_at FROM essential_locations WHERE id = ?").get(id);
+
+  it("a challenge page served as a 503, for the homepage or a page", async () => {
+    const home = await town();
+    const { opts } = asking(challenge);
+    await verifyWebsiteCandidates(home.db, bucket, { limit: 5, candidateIds: [10], ...opts });
+    expect(await essentialsQueue(home.db)).toEqual([]);
+    const page = await town();
+    addLocation(page);
+    location(page, `${SITE}budget`, { category: "budget_finance" });
+    await verifyEssentialsBatch(page.db, bucket, { limit: 1, ...opts });
+    expect(await verifyQueue(page.db, { now: NOW })).toEqual([]);
+  });
+
+  it("a refusal behind a redirect is the other site's, not the town's", async () => {
+    const t = await town();
+    addLocation(t);
+    location(t, `${SITE}budget`, { category: "budget_finance" });
+    const { opts } = asking((u) =>
+      u.includes("/agendas")
+        ? new Response(null, { status: 302, headers: { location: "https://vendor.example/town" } })
+        : new Response("no", { status: 403 }),
+    );
+    await verifyEssentialsBatch(t.db, bucket, { limit: 1, ...opts });
+    const answers = await loadSiteAnswers(t.db, ["1"]);
+    expect(answers.refusing("outside", NOW)).toEqual(["vendor.example"]);
+    expect((await verifyQueue(t.db, { now: NOW })).map((r) => r.url)).toEqual([`${SITE}budget`]);
+    // The other site is not asked through the same redirect a second time.
+    t.sqlite.exec("UPDATE essential_locations SET verdict = 'pending', verified_at = NULL");
+    const again = asking(
+      () =>
+        new Response(null, { status: 302, headers: { location: "https://vendor.example/town" } }),
+    );
+    await verifyEssentialsBatch(t.db, bucket, { limit: 1, ...again.opts });
+    expect(again.asked).toContain(`${SITE}agendas`);
+    expect(again.asked.join(" ")).not.toContain("vendor.example");
+  });
+
+  it("a vendor's host that refused for one government's page is closed for another's", async () => {
+    const t = await town();
+    t.sqlite.exec(`CREATE TEMP TABLE g AS SELECT * FROM governments; UPDATE g SET id = '2';
+      INSERT INTO governments SELECT * FROM g`);
+    t.sqlite
+      .exec(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at, reasons)
+        VALUES (20, '2', 'https://beth.example/', 'directory', '2026-10-01', 'accepted', '2026-10-08', '[]');
+      INSERT OR REPLACE INTO government_websites (government_id, website_url, status, candidate_id, updated_at)
+        VALUES ('2', 'https://beth.example/', 'found', 20, '2026-10-08')`);
+    const id = location(t, "https://codes.example/CO1", { host_kind: "vendor" });
+    const report = (locationId: number, status: number) => ({
+      ...{ locationId, access: "ok" as const, status, contentType: null, body: "" },
+      ...{ finalUrl: "https://codes.example/CO1", fetchedAt: NOW.toISOString() },
+    });
+    await recordVerifications(t.db, bucket, [report(id, 403)], "cron", () => NOW);
+    const other = location(t, "https://codes.example/BE1", { host_kind: "vendor" });
+    t.sqlite.exec(
+      `UPDATE essential_locations SET government_id = '2', website_candidate_id = 20 WHERE id = ${other}`,
+    );
+    expect(await verifyQueue(t.db, { now: NOW })).toEqual([]);
+    // Until it answers the Worker again.
+    await recordVerifications(
+      t.db,
+      bucket,
+      [report(other, 200)],
+      "cron",
+      () => new Date(+NOW + DAY),
+    );
+    const statuses = t.sqlite
+      .prepare("SELECT status FROM flow_runs WHERE flow = 'site_refusal'")
+      .all();
+    expect(statuses.map((r) => r["status"])).toEqual([...SITE_REFUSAL_STATUSES]);
+  });
+
+  it("the page checks from before that was noted, once", async () => {
+    const t = await town();
+    const id = location(t, "https://www.codes.example/CO1", { host_kind: "vendor" });
+    const log = (method: string, detail: object, days: number) =>
+      t.sqlite
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+          VALUES ('essentials_verify', '1', 'x', ?, ?, ?)`,
+        )
+        .all(method, JSON.stringify({ location_id: id, ...detail }), ago(days));
+    log("container", { reason: "vendor_page", http_status: 200 }, 90);
+    log("cron", { reason: "blocked", http_status: 403 }, 60);
+    log("cron", { reason: "no_answer", http_status: 0 }, 50);
+    const found = [{ host: "codes.example", reader: "worker", refused_at: ago(60) }];
+    expect(await backfillSiteRefusals(t.db, false)).toEqual(found);
+    expect((await loadSiteAnswers(t.db, [])).refusing("outside", new Date(ago(55)))).toEqual([]);
+    expect(await backfillSiteRefusals(t.db, true)).toEqual(found);
+    expect(await backfillSiteRefusals(t.db, true)).toEqual([]);
+    const noted = await loadSiteAnswers(t.db, []);
+    // The session had been answered there before: it waits, as the Worker does.
+    expect(noted.refusing("outside", new Date(ago(55)))).toEqual(["codes.example"]);
+    expect(noted.refusing("outside", NOW)).toEqual([]);
+  });
+
+  it("a wall halfway through a crawl", async () => {
+    const t = await town();
+    const parsed = parseCrawlReports({
+      via: "container",
+      reports: [
+        {
+          ...{ government_id: "1", website_candidate_id: 10, crawled_at: ago(1) },
+          ...{ site_access: "partial", pages: [], refused_url: `${SITE}clerk` },
+        },
+      ],
+    });
+    if (!parsed.ok) throw new Error(parsed.error);
+    await recordCrawls(t.db, bucket, parsed.reports, "container");
+    expect(await essentialsQueue(t.db, { retryPartial: true })).toEqual([]);
+  });
+
+  it("a website kept after it refused the Worker, when no government is named", async () => {
+    const t = await town();
+    t.sqlite.exec(
+      `UPDATE website_candidates SET source = 'wikidata', reasons = '["title_phrase","via:container"]'`,
+    );
+    const { opts } = asking(() => new Response("no", { status: 403 }));
+    await verifyWebsiteCandidates(t.db, bucket, { limit: 5, candidateIds: [10], ...opts });
+    expect(t.sqlite.prepare("SELECT reasons FROM website_candidates").get()?.["reasons"]).toContain(
+      REFUSED_WORKER,
+    );
+    const answers = await loadSiteAnswers(t.db, [], { everywhere: true });
+    expect(answers.standing(SITE, "worker")).toBe(NOW.toISOString());
+    expect(answers.refusing("outside", NOW)).toEqual(["coeymans.example"]);
+  });
+
+  it("a page nobody asked for gains no date and no confirmation", async () => {
+    const t = await town();
+    const vendor = { method: "vendor_link", host_kind: "vendor", vendor: "civicclerk" };
+    const url = "https://coeymansny.portal.civicclerk.com/";
+    const id = location(t, url, { ...vendor, verdict: "confirmed", verified_at: "2026-11-01" });
+    await requeueLocations(t.db, [id], "test", () => NOW);
+    const { asked, opts } = asking(() => new Response("", { status: 200 }));
+    await verifyEssentialsBatch(t.db, bucket, { limit: 5, ...opts });
+    expect(asked).toEqual([]);
+    expect(row(t, id)).toMatchObject({ verdict: "confirmed", verified_at: "2026-11-01" });
+    const fresh = await town();
+    const pending = location(fresh, url, vendor);
+    await verifyEssentialsBatch(fresh.db, bucket, { limit: 5, ...opts });
+    expect(row(fresh, pending)).toMatchObject({ verdict: "unreadable" });
+  });
+
+  it("an answer nobody asked for is no new refusal", async () => {
+    const t = await town();
+    t.log("container", ["blocked:http_403", "via:container"], 403, 20);
+    t.sqlite
+      .exec(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+      VALUES (11, '1', 'http://coeymans.example/', 'wikidata', '2026-12-01', 'pending')`);
+    const { asked, opts } = asking(() => new Response("", { status: 200 }));
+    await verifyWebsiteCandidates(t.db, bucket, { limit: 5, candidateIds: [11], ...opts });
+    expect(asked).toEqual([]);
+    const answers = await loadSiteAnswers(t.db, ["1"], { everywhere: true });
+    expect(answers.standing(SITE, "worker")).toBeNull();
+    expect(answers.refusal(SITE, "outside", new Date(+NOW + 11 * DAY))).toBeNull();
+  });
+
+  it("a script may report a page it did not ask for only as refused", () => {
+    const report = {
+      ...{ location_id: 1, fetched_at: ago(0), status: 403, final_url: SITE, body: "" },
+      ...{ access: "blocked_waf", asked: false },
+    };
+    expect(parseVerifyReports({ via: "container", reports: [report] })).toMatchObject({
+      reports: [{ notAsked: true }],
+    });
+    expect(
+      parseVerifyReports({ via: "container", reports: [{ ...report, access: "ok" }] }).ok,
+    ).toBe(false);
   });
 });

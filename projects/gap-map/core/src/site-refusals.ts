@@ -15,14 +15,17 @@
  * (scripts/lib/refusing-sites.mjs). `site-refusals.test.ts` and `scripts-refusals.test.ts` hold both.
  *
  * What a site last said comes from our own log: website checks, page checks, crawls and meeting
- * loads of the same government, and `everywhere` also the other governments' websites on that host.
+ * loads of the same government, the refusals by host (SITE_REFUSAL_FLOW: one vendor's host has pages
+ * of many governments), and `everywhere` also the other governments' websites on that host.
  * @module
  */
 import {
   ESSENTIALS_STANDARD_FLOW,
   ESSENTIALS_VERIFY_FLOW,
+  SITE_REFUSAL_FLOW,
   WEBSITE_VERIFY_FLOW,
 } from "./flow-names.js";
+import { recordFlowRun } from "./flow-runs.js";
 
 /** The api Worker, on Cloudflare's network, or anything a session runs outside it. */
 export type SiteReader = "worker" | "outside";
@@ -36,6 +39,11 @@ export const refusedReasonsSql = (column: string): string =>
     OR ${column} LIKE '%"blocked:location"%' OR ${column} LIKE '%"http_451"%')`;
 const REFUSED_REASON_RE = /^(?:blocked:(?:http_4\d\d|challenge_page|location)|http_451)$/;
 export const isRefusalReason = (reason: string): boolean => REFUSED_REASON_RE.test(reason);
+
+/** The mark on a website the outside checker read although the site had refused the Worker. */
+export const REFUSED_WORKER = "refused:worker";
+/** The mark in a candidate's reasons that nobody asked: judged on the site's earlier refusal. */
+export const NOT_ASKED = "not_asked";
 
 /** An HTTP status that is a refusal. */
 export const isRefusalStatus = (status: number): boolean => [401, 403, 429, 451].includes(status);
@@ -89,7 +97,10 @@ export class SiteAnswers {
 
   add(a: Answer): void {
     const reader: SiteReader = a.outside ? "outside" : "worker";
-    const sites = new Set([a.url, a.landed].map((u) => (u ? siteHostOf(u) : null)));
+    // The site a redirect led to is the one that refused; the first one answered with the redirect.
+    const from =
+      a.refused && a.landed && siteHostOf(a.landed) !== null ? [a.landed] : [a.url, a.landed];
+    const sites = new Set(from.map((u) => (u ? siteHostOf(u) : null)));
     for (const site of sites) {
       if (site === null) continue;
       let readers = this.last.get(site);
@@ -152,6 +163,110 @@ export const isWorkerBlocked = (url: string): boolean => {
   return WORKER_BLOCKED_HOST_RE.test(site) && !VENDOR_API_HOST_RE.test(site);
 };
 
+/**
+ * The check a fetch makes before each address, redirect targets included (PoliteGetter `closed`).
+ */
+export const closedTo =
+  (answers: SiteAnswers, reader: SiteReader, now: Date) =>
+  (url: string): SiteRefusal | null =>
+    answers.refusal(url, reader, now) ??
+    (isWorkerBlocked(url) ? { reader: "worker", at: now.toISOString(), until: null } : null);
+
+/** Every value `flow_runs.status` takes for SITE_REFUSAL_FLOW; `method` is the reader. */
+export const SITE_REFUSAL_STATUSES = ["refused", "answered"] as const;
+
+/**
+ * Notes what a host said to a reader, for every government with pages there: each refusal, and the
+ * first answer after one.
+ */
+export async function noteSiteAnswer(
+  db: D1Database,
+  a: { url: string; reader: SiteReader; refused: boolean; at: string },
+): Promise<void> {
+  const host = siteHostOf(a.url);
+  if (host === null) return;
+  if (!a.refused) {
+    const last = await db
+      .prepare(
+        `SELECT status FROM flow_runs WHERE flow = ? AND subject_id = ? AND method = ?
+         ORDER BY id DESC LIMIT 1`,
+      )
+      .bind(SITE_REFUSAL_FLOW, host, a.reader)
+      .first<{ status: string }>();
+    if (last?.status !== "refused") return;
+  }
+  await recordFlowRun(db, {
+    flow: SITE_REFUSAL_FLOW,
+    subjectId: host,
+    status: a.refused ? "refused" : "answered",
+    method: a.reader,
+    ranAt: a.at,
+  });
+}
+
+/** SQL: the host of an address, as siteHostOf gives it. */
+const hostSql = (url: string): string => {
+  const rest = `lower(substr(${url}, instr(${url}, '//') + 2))`;
+  const host = `substr(${rest}, 1, instr(${rest} || '/', '/') - 1)`;
+  return `CASE WHEN ${host} LIKE 'www.%' THEN substr(${host}, 5) ELSE ${host} END`;
+};
+
+/**
+ * Once, for the page checks made before noteSiteAnswer: the hosts away from governments' own sites
+ * whose last answer to a reader was a refusal. Reads the whole page-check log (about 2 seconds).
+ * Hosts already noted are left out; nothing is written unless `apply`.
+ */
+export async function backfillSiteRefusals(
+  db: D1Database,
+  apply: boolean,
+): Promise<{ host: string; reader: SiteReader; refused_at: string }[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT ${hostSql("l.url")} AS host, f.method <> 'cron' AS outside,
+              (json_extract(f.detail, '$.reason') IN ('blocked', 'vendor_page_blocked')) AS refused,
+              MIN(f.ran_at) AS since, MAX(f.ran_at) AS at
+       FROM flow_runs f
+       JOIN essential_locations l ON l.id = json_extract(f.detail, '$.location_id')
+       WHERE f.flow = '${ESSENTIALS_VERIFY_FLOW}' AND l.host_kind <> 'own_site'
+         AND json_extract(f.detail, '$.reason') IS NOT NULL
+         AND json_extract(f.detail, '$.asked') IS NULL
+         AND (json_extract(f.detail, '$.http_status') BETWEEN 200 AND 499
+              OR json_extract(f.detail, '$.reason') IN ('blocked', 'vendor_page_blocked'))
+         AND ${hostSql("l.url")} NOT IN
+           (SELECT subject_id FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}')
+       GROUP BY 1, 2, 3`,
+    )
+    .all<{ host: string; outside: number; refused: number; since: string; at: string }>();
+  const answers = new SiteAnswers();
+  for (const r of results) answers.add({ ...r, url: r.host, landed: null });
+  const found = results.flatMap((r) => {
+    const reader: SiteReader = r.outside ? "outside" : "worker";
+    return r.refused && answers.standing(r.host, reader) !== null ? [{ ...r, reader }] : [];
+  });
+  if (apply) {
+    const row = (host: string, reader: string, status: string, at: string) =>
+      db
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, method, note, ran_at)
+           VALUES ('${SITE_REFUSAL_FLOW}', ?, ?, ?, 'from the page-check log', ?)`,
+        )
+        .bind(host, status, reader, at);
+    const hosts = new Set(found.map((r) => r.host));
+    const writes = [
+      // When each reader was first answered decides who may ask after the wait.
+      ...results
+        .filter((r) => !r.refused && hosts.has(r.host))
+        .map((r) => row(r.host, r.outside ? "outside" : "worker", "answered", r.since)),
+      ...found.flatMap((r) => [
+        row(r.host, r.reader, "refused", r.since),
+        ...(r.at === r.since ? [] : [row(r.host, r.reader, "refused", r.at)]),
+      ]),
+    ];
+    for (let i = 0; i < writes.length; i += 50) await db.batch(writes.slice(i, i + 50));
+  }
+  return found.map((r) => ({ host: r.host, reader: r.reader, refused_at: r.at }));
+}
+
 /** Governments per look-up: the log rows of a page of a queue, never the whole log. */
 const LOAD_CHUNK = 200;
 /** Governments one POST /admin/sites/refusing answers for. */
@@ -183,14 +298,16 @@ export async function loadSiteAnswers(
            FROM flow_runs f
            WHERE f.flow = '${WEBSITE_VERIFY_FLOW}' AND f.subject_id ${among}
              AND f.status IN ('accepted', 'rejected', 'inconclusive', 'unreachable')
-             AND json_extract(f.detail, '$.http_status') BETWEEN 200 AND 499
+             -- A challenge page can come as a 503.
+             AND (json_extract(f.detail, '$.http_status') BETWEEN 200 AND 499
+                  OR ${refusedReasonsSql("f.detail")})
              AND json_extract(f.detail, '$.asked') IS NULL
            GROUP BY 1, 2, 3, 4`,
         )
         .bind(chunk),
       db
         .prepare(
-          `SELECT l.url AS url, NULL AS landed, f.method <> 'cron' AS outside,
+          `SELECT l.url AS url, json_extract(f.detail, '$.final_url') AS landed, f.method <> 'cron' AS outside,
                   (json_extract(f.detail, '$.reason') IN ('blocked', 'vendor_page_blocked')
                    OR json_extract(f.detail, '$.http_status') IN (401, 403, 429, 451)) AS refused,
                   MIN(f.ran_at) AS since, MAX(f.ran_at) AS at
@@ -200,10 +317,9 @@ export async function loadSiteAnswers(
              AND json_extract(f.detail, '$.reason') IS NOT NULL
              AND json_extract(f.detail, '$.asked') IS NULL
              AND (json_extract(f.detail, '$.http_status') BETWEEN 200 AND 499
-                  -- robots.txt itself answered with a wall: no page status.
-                  OR (json_extract(f.detail, '$.http_status') = 0
-                      AND json_extract(f.detail, '$.reason') = 'blocked'))
-           GROUP BY 1, 3, 4`,
+                  -- robots.txt itself answered with a wall (no page status), or a 503 challenge.
+                  OR json_extract(f.detail, '$.reason') IN ('blocked', 'vendor_page_blocked'))
+           GROUP BY 1, 2, 3, 4`,
         )
         .bind(chunk),
       db
@@ -212,7 +328,8 @@ export async function loadSiteAnswers(
                   e.site_access = 'blocked_waf' AS refused, MIN(e.crawled_at) AS since,
                   MAX(e.crawled_at) AS at
            FROM essential_crawls e JOIN website_candidates c ON c.id = e.website_candidate_id
-           WHERE e.government_id ${among} AND e.site_access IN ('ok', 'partial', 'blocked_waf')
+           -- partial says nothing: a wall came down halfway (noted by host), or a server error.
+           WHERE e.government_id ${among} AND e.site_access IN ('ok', 'blocked_waf')
            GROUP BY 1, 4`,
         )
         .bind(chunk),
@@ -231,7 +348,7 @@ export async function loadSiteAnswers(
         .prepare(
           `SELECT json_extract(f.detail, '$.url') AS url, NULL AS landed, 1 AS outside,
                   1 AS refused, MIN(f.ran_at) AS since, MAX(f.ran_at) AS at
-           FROM meeting_sources m JOIN flow_runs f
+           FROM meeting_sources m CROSS JOIN flow_runs f -- m first: by its id, not the whole log
              ON f.flow = 'meetings_load' AND f.subject_id = 'meeting_source:' || m.id
            WHERE m.government_id ${among} AND f.failure_reason LIKE 'wall_4%'
              AND json_extract(f.detail, '$.url') IS NOT NULL
@@ -244,6 +361,15 @@ export async function loadSiteAnswers(
         .bind(chunk),
     );
   }
+  statements.push(
+    db
+      .prepare(
+        `SELECT subject_id AS url, NULL AS landed, method = 'outside' AS outside,
+                status = 'refused' AS refused, MIN(ran_at) AS since, MAX(ran_at) AS at
+         FROM flow_runs WHERE flow = '${SITE_REFUSAL_FLOW}' GROUP BY 1, 3, 4`,
+      )
+      .bind(),
+  );
   if (opts.everywhere)
     statements.push(
       db
@@ -252,7 +378,16 @@ export async function loadSiteAnswers(
                 (c.reasons LIKE '%"via:%' AND c.reasons NOT LIKE '%"via:worker"%') AS outside,
                 1 AS refused, c.verified_at AS since, c.verified_at AS at
          FROM website_candidates c
-         WHERE c.verified_at IS NOT NULL AND ${refusedReasonsSql("c.reasons")}`,
+         WHERE c.verified_at IS NOT NULL AND ${refusedReasonsSql("c.reasons")}
+           AND c.reasons NOT LIKE '%"${NOT_ASKED}"%'
+         UNION ALL
+         -- A website kept after it refused the Worker: retry_after is REFUSAL_RETRY_DAYS later.
+         SELECT k.url, NULL, 0, 1, k.at, k.at FROM (
+           SELECT c.url, strftime('%Y-%m-%dT%H:%M:%fZ',
+                    substr(c.reasons, instr(c.reasons, 'retry_after:') + 12, 24),
+                    '-${REFUSAL_RETRY_DAYS} days') AS at
+           FROM website_candidates c WHERE c.reasons LIKE '%"${REFUSED_WORKER}"%') k
+         WHERE k.at IS NOT NULL`,
         )
         .bind(),
     );

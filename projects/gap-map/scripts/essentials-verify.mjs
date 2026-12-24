@@ -203,10 +203,12 @@ async function check(loc, signal) {
   if (refusedSites.has(bare(loc.url))) return null;
   const page = await get(loc.url, { timeoutMs: REQUEST_TIMEOUT_MS, signal, refusals: true });
   if (page === null) return null;
+  if (page.refused === "site_refused")
+    return { ...miss("blocked_waf"), status: 403, final_url: page.finalUrl, asked: false };
   if (page.refused) return { ...miss("blocked_robots"), final_url: page.finalUrl };
   if (isWall(page)) {
-    refusedSites.add(bare(loc.url));
-    return { ...miss("blocked_waf"), status: page.status };
+    refusedSites.add(bare(page.finalUrl));
+    return { ...miss("blocked_waf"), status: page.status, final_url: page.finalUrl };
   }
   // The two comparisons are extras: on a site with a long Crawl-delay a redirect can leave no time
   // for them (a robots.txt and a page each, their waits), and the page read must not be lost.
@@ -313,7 +315,7 @@ async function locations() {
         url,
         website_url: website_url || null,
       }));
-    return withoutRefusing(args, listed, { id: (l) => l.government_id, urls: (l) => [l.url] });
+    return leaveOut(listed);
   }
   const q = new URLSearchParams({ limit: String(limit) });
   if (state) q.set("state", state);
@@ -322,8 +324,10 @@ async function locations() {
   const { items } = await withRetry("verify-queue", () =>
     call("GET", `/admin/essentials/verify-queue?${q}`),
   );
-  return items;
+  return leaveOut(items);
 }
+const leaveOut = (list) =>
+  withoutRefusing(args, list, { id: (l) => l.government_id, urls: (l) => [l.url] });
 
 // A posting pass checks its browser first: one that cannot render would hold every would-be
 // reject, pass after pass, while they keep their places at the head of the queue.

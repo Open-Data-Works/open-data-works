@@ -14,7 +14,7 @@
  */
 import { isVendorOriginHost } from "./cisa-dotgov.js";
 import { recordFlowRun } from "./flow-runs.js";
-import { withoutRefusing } from "./site-refusals.js";
+import { noteSiteAnswer, withoutRefusing } from "./site-refusals.js";
 import { compactHtml, extractOutboundLinksWithText } from "./html.js";
 import type { OutboundLink } from "./html.js";
 import { isHomepageEcho, pageFeatures } from "./page-features.js";
@@ -131,6 +131,8 @@ export interface CrawlReport {
   pages: CrawledPage[];
   /** null when the site has no sitemap. */
   sitemapUrls: string[] | null;
+  /** The page where a wall came down halfway. */
+  refusedUrl?: string;
 }
 
 /** Where a crawl may look, given the government's website URL. */
@@ -413,7 +415,11 @@ export function parseCrawlReports(body: unknown): ParseResult {
         body: compactHtml(p["body"], MAX_PAGE_CHARS),
       });
     }
+    const refusedUrl = r["refused_url"];
+    if (refusedUrl !== undefined && !isHttpUrl(refusedUrl))
+      return { ok: false, error: `reports[${i}].refused_url must be a URL` };
     reports.push({
+      ...(refusedUrl === undefined ? {} : { refusedUrl }),
       governmentId: gid,
       candidateId: cid,
       siteAccess: access as SiteAccess,
@@ -682,6 +688,13 @@ export async function recordCrawls(
     }
     if (writes.length > 0) await db.batch(writes);
     await refreshEssentials(db, r.governmentId, r.candidateId, at);
+    if (r.refusedUrl !== undefined)
+      await noteSiteAnswer(db, {
+        url: r.refusedUrl,
+        reader: "outside",
+        refused: true,
+        at: r.crawledAt,
+      });
     await recordFlowRun(db, {
       flow: ESSENTIALS_CRAWL_FLOW,
       subjectId: r.governmentId,

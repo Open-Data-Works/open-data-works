@@ -12,6 +12,7 @@ import {
   verifyWebsiteCandidates,
   MAX_VERIFY_BATCH,
   loadSiteAnswers,
+  backfillSiteRefusals,
   markRefusedWorker,
   MAX_REFUSING_GOVERNMENTS,
   repairConfirmedDates,
@@ -321,13 +322,15 @@ admin.post("/websites/repair-dates", async (c) => {
 
 // POST /admin/websites/refusal-marks {apply?} — current websites the outside checker read after the
 // site had refused the Worker (core markRefusedWorker): marked, so their label says the site blocks
-// automated visits. A dry run unless `apply` is true.
+// automated visits. And `hosts`: vendors' hosts that refused a page check before those were noted by
+// host (core backfillSiteRefusals). A dry run unless `apply` is true.
 admin.post("/websites/refusal-marks", async (c) => {
   const { apply = false } = await readJson(c.req.raw);
   if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
   const rows = await markRefusedWorker(c.env.GAPMAP_DB, apply);
-  log.info("refused websites marked (admin)", { apply, count: rows.length });
-  return c.json({ applied: apply, count: rows.length, rows });
+  const hosts = await backfillSiteRefusals(c.env.GAPMAP_DB, apply);
+  log.info("refused websites marked (admin)", { apply, count: rows.length, hosts: hosts.length });
+  return c.json({ applied: apply, count: rows.length, rows, hosts });
 });
 
 // POST /admin/sites/refusing {government_ids} — the sites a session may not ask now: those that

@@ -1,12 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { WEBSITE_CHECKS, websiteCheck, websiteCheckText } from "../website-check.js";
-import {
-  REFUSED_WORKER,
-  acceptOnSource,
-  OWN_RULE_SOURCES,
-  ROBOTS_NO,
-  UNREAD_PREFIXES,
-} from "../website-verify.js";
+import { REFUSED_WORKER } from "../site-refusals.js";
+import { acceptOnSource, OWN_RULE_SOURCES, ROBOTS_NO, UNREAD_PREFIXES } from "../website-verify.js";
 
 const row = (reasons: string[], http_status: number | null = 200) => ({
   reasons: JSON.stringify(reasons),

@@ -116,10 +116,7 @@ async function readQueue() {
     const all = JSON.parse(readFileSync(queueFile, "utf8"));
     const items = all.slice(offset0, offset0 + limit);
     resumeAt = offset0 + items.length < all.length ? { offset: offset0 + items.length } : null;
-    return withoutRefusing(args, items, {
-      id: (t) => t.government_id,
-      urls: (t) => [t.website_url, ...(t.pages ?? [])],
-    });
+    return items;
   }
   const items = [];
   // stale pages by offset, no_source by keyset (governments leave it while a run goes on).
@@ -221,6 +218,7 @@ async function readPage(url) {
   const robots = await robotsFor(origin);
   const page = await onHost(origin, robots.delayMs, () => get(url, { refusals: true }));
   if (page === null) return { unreachable: "no_answer" };
+  if (page.refused === "site_refused") return { blocked: "wall_403" };
   if (page.refused) return { blocked: page.refused === "crawl_delay" ? "robots_delay" : "robots" };
   if (isWall(page)) return { blocked: `wall_${page.status}` };
   if (page.status >= 400) return { unreachable: `http_${page.status}` };
@@ -291,7 +289,10 @@ async function rediscover(t) {
 }
 
 // ── Run ───────────────────────────────────────────────────────────────────────────────────────
-const targets = await readQueue();
+const targets = await withoutRefusing(args, await readQueue(), {
+  id: (t) => t.government_id,
+  urls: (t) => [t.website_url, ...(t.pages ?? [])],
+});
 process.stderr.write(
   `scope ${scope}, from ${after0 ?? offset0}: governments ${targets.length}, ` +
     `${concurrency} at a time\n`,

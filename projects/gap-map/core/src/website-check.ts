@@ -1,4 +1,5 @@
-import { REFUSED_WORKER, ROBOTS_NO, UNLOADABLE_REASON, UNREAD_PREFIXES } from "./website-verify.js";
+import { REFUSED_WORKER } from "./site-refusals.js";
+import { ROBOTS_NO, UNLOADABLE_REASON, UNREAD_PREFIXES } from "./website-verify.js";
 
 /**
  * What the check behind a current website did, for every place that shows its date. "Verified on

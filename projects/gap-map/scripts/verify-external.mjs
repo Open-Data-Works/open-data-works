@@ -29,6 +29,7 @@
 // --scope weekly asks only for the weekly check's part of the queue (external-weekly.mjs, which
 // is what to schedule); an api that does not know the scope stops the run.
 import { adminClient, option } from "./lib/admin.mjs";
+import { refusingSites } from "./lib/refusing-sites.mjs";
 import { isRefusalStatus } from "../core/dist/index.js";
 import { withRetry } from "./lib/retry.mjs";
 import {
@@ -170,6 +171,7 @@ function robotsFor(origin) {
 async function politeGet(startUrl) {
   let url = startUrl;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (refuses(url)) return { leftAlone: true };
     let origin;
     try {
       origin = new URL(url).origin;
@@ -234,6 +236,8 @@ const totals = {
   websitesFound: 0,
   verdicts: {},
 };
+/** The sites we may not ask, for redirects: the queue leaves out the addresses it lists. */
+const refuses = await refusingSites(args);
 /** Sites that refused us in this run. */
 const refusedSites = new Set();
 let pending = [];
@@ -281,6 +285,7 @@ while (seen < limit && after < maxId) {
         // queue from now on.
         if (refusedSites.has(siteOf(withScheme(item.fetch_url ?? item.url)))) continue;
         const got = await getOrTwin(item);
+        if (got.leftAlone) continue; // it redirects to a site that refused us before
         if (got.noAnswer) {
           totals.noAnswer++;
           unanswered.push(item.id);

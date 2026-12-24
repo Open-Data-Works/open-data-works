@@ -992,6 +992,7 @@ describe("meetings-rediscover.mjs --scope stale", { timeout: 30_000 }, () => {
 
   beforeAll(async () => {
     api = createServer((req, res) => {
+      if (req.url === "/admin/sites/refusing") return void res.end('{"sites":[]}');
       const q = new URL(req.url ?? "", "http://x").searchParams;
       asked.push(q);
       const offset = Number(q.get("offset") ?? "0");

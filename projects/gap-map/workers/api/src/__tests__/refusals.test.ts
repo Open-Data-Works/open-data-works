@@ -65,7 +65,7 @@ describe("POST /admin/websites/refusal-marks", () => {
   it("is a dry run unless told to apply", async () => {
     const e = env();
     const res = await post("/admin/websites/refusal-marks", {}, e.env);
-    expect(await res.json()).toEqual({ applied: false, count: 0, rows: [] });
+    expect(await res.json()).toEqual({ applied: false, count: 0, rows: [], hosts: [] });
     expect(e.writes).toEqual([]);
     expect((await post("/admin/websites/refusal-marks", { apply: "yes" }, e.env)).status).toBe(400);
   });

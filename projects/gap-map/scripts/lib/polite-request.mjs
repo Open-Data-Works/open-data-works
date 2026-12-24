@@ -28,7 +28,9 @@ export class SiteRefusedBefore extends Error {}
  * `refusedBefore(url)` true rejects with SiteRefusedBefore and sends nothing.
  */
 export function politeFetcher({ refusedBefore = () => false } = {}) {
-  const getter = new PoliteGetter(fetch);
+  const closed = (url) =>
+    refusedBefore(url) ? { reader: "worker", at: new Date().toISOString(), until: null } : null;
+  const getter = new PoliteGetter(fetch, { closed });
 
   /**
    * `init`: method, body, headers as for fetch; `timeoutMs` bounds each request, not the waits.
@@ -44,6 +46,7 @@ export function politeFetcher({ refusedBefore = () => false } = {}) {
       headers: more,
       ...init,
     });
+    if ("notAsked" in got) throw new SiteRefusedBefore(`${got.url}: the site refused us before`);
     if (!("refused" in got)) {
       // The getter answers for a walled site without a request: its response has no address.
       if (!got.res.url) Object.defineProperty(got.res, "url", { value: got.url });

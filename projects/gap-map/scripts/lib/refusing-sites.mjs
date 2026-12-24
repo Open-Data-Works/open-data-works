@@ -2,6 +2,7 @@
 // them out (core/src/site-refusals.ts): a site that refused one of our readers is not asked by
 // another. core/src/__tests__/scripts-refusals.test.ts names every script and where it asks.
 import { adminClient, hasAdmin } from "./admin.mjs";
+import { leaveAlone } from "./polite.mjs";
 import { MAX_REFUSING_GOVERNMENTS, isWorkerBlocked, siteHostOf } from "../../core/dist/index.js";
 
 const isLocal = (url) => /^(localhost$|127\.)/.test(siteHostOf(url) ?? "");
@@ -33,10 +34,14 @@ export async function refusingSites(args, { governmentIds = [], urls = null } = 
   return (url) => sites.has(siteHostOf(url)) || isWorkerBlocked(url);
 }
 
-/** The items of a list from a file, less those with an address on a site we may not ask. */
+/**
+ * The items less those with an address on a site we may not ask; from now on lib/polite.mjs `get`
+ * follows no redirect to such a site either. For a queue's items too: the queue sees no redirects.
+ */
 export async function withoutRefusing(args, items, { id, urls }) {
   const asked = items.map((item) => urls(item).filter(Boolean));
   const refuses = await refusingSites(args, { governmentIds: items.map(id), urls: asked.flat() });
+  leaveAlone(refuses);
   const open = items.filter((_, i) => !asked[i].some(refuses));
   if (open.length < items.length)
     process.stderr.write(`${items.length - open.length} left out: their site refused us\n`);

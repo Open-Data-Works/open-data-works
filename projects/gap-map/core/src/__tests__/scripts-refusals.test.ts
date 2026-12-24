@@ -63,12 +63,10 @@ describe("scripts leave alone the sites that refused us", () => {
   it.each(Object.entries(QUEUE))("%s takes its addresses from its queue", (file, route) => {
     expect(read(file)).toContain(route);
   });
-  it.each(Object.keys(QUEUE).filter((f) => /readFileSync\(\w+File/.test(read(f))))(
-    "%s checks a list from a file too",
-    (file) => {
-      expect(read(file)).toMatch(/await withoutRefusing\(|return withoutRefusing\(/);
-    },
-  );
+  // The queue cannot know where an address redirects to, and a list from a file is no queue.
+  it.each(Object.keys(QUEUE))("%s also follows no redirect to such a site", (file) => {
+    expect(read(file)).toMatch(/\b(withoutRefusing|refusingSites)\(\s*args\b/);
+  });
   it.each(ASKS)("%s asks our api first", (file) => {
     expect(read(file)).toMatch(/await refusingSites\(args/);
   });
@@ -86,7 +84,9 @@ describe("old research scripts", () => {
   );
   it.each(files)("%s makes no request of its own unless it cannot be run", (file) => {
     const source = readFileSync(join(RESEARCH, file), "utf8");
-    if (/urllib\.request|import requests|(?<![.\w])fetch\(|"curl"/.test(source))
+    if (
+      /urllib\.request|import requests|(?<![.\w])fetch\(|"curl"|scripts\/lib\/polite/.test(source)
+    )
       expect(source).toMatch(/^(# |\/\/ )DO NOT RUN\./);
   });
 });

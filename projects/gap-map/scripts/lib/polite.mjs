@@ -12,7 +12,12 @@ import { politeFetcher } from "./polite-request.mjs";
 import { USER_AGENT, compactHtml, readRobots, robotsAllows } from "../../core/dist/index.js";
 
 export { USER_AGENT };
-const { getter } = politeFetcher();
+let refuses = () => false;
+/** Sites not to ask, redirect targets too (lib/refusing-sites.mjs withoutRefusing sets it). */
+export function leaveAlone(predicate) {
+  refuses = predicate;
+}
+const { getter } = politeFetcher({ refusedBefore: (url) => refuses(url) });
 /** Crawl-delay by site, from the robots.txt files read here: kept across a redirect too. */
 const delayBySite = new Map();
 const TIMEOUT_MS = 20_000;
@@ -87,7 +92,8 @@ export const sleep = (ms, signal) =>
  * One page; null when nothing answered. The caller has read the robots.txt of `url` and waited its
  * delay. Where it redirects to is read by the core getter, which asks that address's own robots.txt
  * first and keeps its delay. When robots.txt closes it: null, or with `refusals` {refused, status:
- * 0, finalUrl: the closed address}. A robots.txt is followed to another robots.txt only.
+ * 0, finalUrl: the closed address}; `refused: "site_refused"` when a site that refused us before is
+ * behind it (leaveAlone): not asked. A robots.txt is followed to another robots.txt only.
  */
 export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = false } = {}) {
   // Two bounds: the abort signal stops the request (connect, headers and body), and a hard
@@ -124,7 +130,12 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
   const isRobots = (u) => new URL(u).pathname.endsWith("/robots.txt");
   try {
     let at = url;
+    const leftAlone = (u) =>
+      refusals
+        ? { refused: "site_refused", finalUrl: u, status: 0, contentType: "", body: "" }
+        : null;
     for (let hop = 0; ; hop++) {
+      if (refuses(at)) return leftAlone(at);
       await getter.turn(at, delayBySite.get(siteOf(at)) ?? MIN_DELAY_MS);
       if (signal?.aborted) return null;
       const { next, page } = await once(at);
@@ -145,6 +156,7 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
       return await withDeadline(
         (async () => {
           const got = await getter.get(next, { accept: HTML_ACCEPT, timeoutMs, signal });
+          if ("notAsked" in got) return leftAlone(got.url);
           if (!("refused" in got)) return read(got.res, got.url);
           if (!refusals || got.refused === "robots_unreachable") return null;
           const closed = { refused: got.refused, finalUrl: got.blockedUrl };
