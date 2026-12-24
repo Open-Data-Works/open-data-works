@@ -15,6 +15,16 @@ import { runNode, scriptRig } from "./script-run.js";
 
 const { TREE, SCRIPTS, answersRunMarker, markers, refusals, keyed } = scriptRig();
 
+/** For a preload: a polite wait takes no time but moves the clock on; every city has its own server. */
+const NO_WAITS = `import { promises as dns } from "node:dns";
+       const timer = globalThis.setTimeout;
+       const clock = Date.now;
+       let skipped = 0;
+       Date.now = () => clock() + skipped;
+       globalThis.setTimeout = (fn, ms, ...a) =>
+         ms <= 2000 ? timer(() => { skipped += ms || 0; fn(...a); }, 0) : timer(fn, ms, ...a);
+       dns.resolve4 = async (host) => [host];`;
+
 describe("meetings-load.mjs dry run: AgendaCenter over http", { timeout: 30_000 }, () => {
   const fixture = readFileSync(
     resolve(__dirname, "fixtures/meetings/agendacenter-ankeny-update-category-list.html"),
@@ -189,7 +199,7 @@ describe(
       "utf8",
     );
     const sites: Server[] = [];
-    const ports: number[] = [];
+    const hosts: string[] = [];
     let inFlight = 0;
     let maxInFlight = 0;
     /** Per site: requests answered, and the most it was ever asked at once. */
@@ -219,9 +229,10 @@ describe(
             res.end(fixture);
           }, 300);
         });
-        await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+        // An address of its own each: sites on one address take turns (below).
+        await new Promise<void>((r) => site.listen(0, `127.0.0.${i + 1}`, r));
         sites.push(site);
-        ports.push((site.address() as AddressInfo).port);
+        hosts.push(`127.0.0.${i + 1}:${(site.address() as AddressInfo).port}`);
       }
     });
 
@@ -256,9 +267,7 @@ describe(
       // Two sources a site; listed interleaved so grouping by host is what keeps them apart.
       const lines: string[] = [];
       for (let n = 0; n < 2; n++)
-        ports.forEach((p, i) =>
-          lines.push(`${1 + i + 3 * n}\tagendacenter\thttps://127.0.0.1:${p}`),
-        );
+        hosts.forEach((h, i) => lines.push(`${1 + i + 3 * n}\tagendacenter\thttps://${h}`));
       writeFileSync(join(dir, "sources.tsv"), lines.join("\n"));
       const out = join(dir, "out");
       const r = await runNode(
@@ -291,6 +300,42 @@ describe(
         expect(site.hits).toEqual(["/robots.txt", "/AgendaCenter", "/AgendaCenter"]);
         for (let k = 1; k < site.at.length; k++)
           expect(site.at[k]! - site.at[k - 1]!).toBeGreaterThanOrEqual(1_900);
+      }
+    }, 60_000);
+
+    it("asks one address one request every 2 seconds, however many of its sites it reads", async () => {
+      const asked: number[] = [];
+      const shared = [1, 2, 3].map(() =>
+        createServer((_, res) => {
+          asked.push(Date.now());
+          res.writeHead(404).end();
+        }),
+      );
+      const dir = mkdtempSync(join(tmpdir(), "meetings-server-"));
+      try {
+        for (const s of shared) await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+        const at = shared.map((s) => `http://127.0.0.1:${(s.address() as AddressInfo).port}`);
+        writeFileSync(
+          join(dir, "sources.tsv"),
+          at.map((url, i) => `${i + 1}\tagendacenter\t${url}`).join("\n"),
+        );
+        const r = await runNode(
+          [
+            join(SCRIPTS, "meetings-load.mjs"),
+            ...["--sources", join(dir, "sources.tsv"), "--out", join(dir, "out"), "--hosts", "3"],
+          ],
+          dir,
+          keyed(),
+        );
+        // robots.txt and the listing of each.
+        expect(asked, r.stderr).toHaveLength(6);
+        const gaps = asked.slice(1).map((t, i) => t - asked[i]!);
+        expect(Math.min(...gaps)).toBeGreaterThanOrEqual(1_800);
+      } finally {
+        for (const s of shared) {
+          s.closeAllConnections();
+          s.close();
+        }
       }
     }, 60_000);
   },
@@ -467,10 +512,9 @@ describe("meetings-load.mjs: held meetings are looked up one by one", { timeout:
     // Every portal request is written to asked.txt. A tenant's name says how it answers.
     writeFileSync(
       preload,
-      `import { appendFileSync } from "node:fs";
+      `${NO_WAITS}
+       import { appendFileSync } from "node:fs";
        const real = globalThis.fetch;
-       const timer = globalThis.setTimeout;
-       globalThis.setTimeout = (fn, ms, ...a) => timer(fn, ms <= 2000 ? 0 : ms, ...a);
        globalThis.fetch = async (url, init) => {
          const u = new URL(String(url));
          if (u.hostname === "127.0.0.1") return real(url, init);
@@ -692,7 +736,7 @@ describe("meetings-load.mjs: held meetings are looked up one by one", { timeout:
   }, 60_000);
 
   it("posts nothing when time runs out, and says to run it again", async () => {
-    const r = await apply(["slow", "allgone"], "--max-minutes", "0.02");
+    const r = await apply(["slow", "allgone"], "--max-minutes", "0.1");
     expect(r.code, r.stderr).toBe(0);
     expect(r.stdout).toContain("out of time to look up 4 meetings: nothing marked, run it again");
     expect(r.stdout).toContain("2 sweeps not applied, out of time: run it again\n");
@@ -707,7 +751,8 @@ describe("meetings-load.mjs: held meetings are looked up one by one", { timeout:
     expect(totalsOf(r.stdout)).toMatchObject({ complete: 2, gone: 8, left: 0 });
     asked.length = 0;
     writeFileSync(join(dir, "s.tsv"), "2\tcivicclerk\tslow");
-    const cut = await load(["--sources", "s.tsv", "--max-minutes", "0.02"]);
+    // 6 seconds, polite waits counted: the listing is read, its four look-ups are not all asked.
+    const cut = await load(["--sources", "s.tsv", "--max-minutes", "0.1"]);
     expect(totalsOf(cut.stdout)).toMatchObject({ complete: 0, gone: 0, left: 1 });
     expect(asked).toHaveLength(1);
     // A dry run says it is held, and looks nothing up.
@@ -741,10 +786,9 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
     // the cities in FAKE_REFUSING refuse.
     writeFileSync(
       preload,
-      `import { appendFileSync } from "node:fs";
+      `${NO_WAITS}
+       import { appendFileSync } from "node:fs";
        const real = globalThis.fetch;
-       const timer = globalThis.setTimeout;
-       globalThis.setTimeout = (fn, ms, ...a) => timer(fn, ms <= 2000 ? 0 : ms, ...a);
        globalThis.fetch = async (url, init) => {
          const u = new URL(String(url));
          if (u.hostname === "127.0.0.1") return real(url, init);

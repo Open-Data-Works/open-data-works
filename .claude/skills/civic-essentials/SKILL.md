@@ -704,7 +704,8 @@ document text; local-government copyright varies by state.
    so Legistar runs are slow by design; `--hosts N` reads up to N AgendaCenter sites side by side
    (each Legistar, CivicClerk and eScribe platform stays one queue, core `meetingLoadQueue`), one
    request at a time per site — 8 AgendaCenter sites took 118 s at 1 and 23 s at 4 on
-   2026-12-10), and posts each raw response to `POST
+   2026-12-10; many share a server, which gets at most one request every 2 s however many of its sites
+   are read, `scripts/lib/agendacenter-pace.mjs`), and posts each raw response to `POST
 /admin/meetings/responses`: stored in R2 under `sources/meetings_<platform>/` + `source_snapshots`,
    then parsed into `meetings` rows. A wall, robots refusal (an unreachable robots.txt counts as
    one), HTTP error or redirect off the tenant is posted as a failure (`flow_runs` flow
