@@ -43,3 +43,49 @@ export async function edgeCached(
   else await put;
   return res;
 }
+
+/** Answers kept for the minutes when the api cannot answer (the daily backup, core d1-overload.ts). */
+const KEPT_PATHS =
+  /^\/v1\/(search|explore\/count|explore\/options|governments\/[A-Za-z0-9]{1,20}(\/meetings)?)$/;
+/** No older than a day, as the nightly files: a name taken out of a page is not shown for longer. */
+export const KEPT_SECONDS = 24 * 60 * 60;
+/** On a kept copy: when it was kept, ISO UTC. */
+export const KEPT_AT_HEADER = "X-Kept-Copy-From";
+
+/**
+ * The api's answer; when it fails (5xx), the last good one kept at this Cloudflare location, if any.
+ */
+export async function keptOnFailure(
+  request: Request,
+  load: () => Promise<Response>,
+  ctx?: Pick<ExecutionContext, "waitUntil">,
+  onError: (err: unknown) => void = () => undefined,
+): Promise<Response> {
+  const cache = edge();
+  const url = new URL(request.url);
+  if (!cache || request.method !== "GET" || !KEPT_PATHS.test(url.pathname)) return load();
+  if (url.pathname.startsWith("/v1/governments/")) url.search = ""; // it takes no parameters
+  url.searchParams.sort();
+  // An address of its own, so the copy never answers an ordinary request (edgeCached).
+  url.pathname = `/kept${url.pathname}`;
+  const key = new Request(url.toString());
+  const res = await load();
+  if (res.status === 200) {
+    const copy = new Response(res.clone().body, res);
+    copy.headers.set("Cache-Control", `public, s-maxage=${KEPT_SECONDS}`);
+    copy.headers.set(KEPT_AT_HEADER, new Date().toISOString());
+    const put = cache.put(key, copy).catch(onError);
+    if (ctx) ctx.waitUntil(put);
+    else await put;
+    return res;
+  }
+  if (res.status < 500) return res;
+  const kept = await cache.match(key).catch((err: unknown) => {
+    onError(err);
+    return undefined;
+  });
+  if (!kept) return res;
+  const out = new Response(kept.body, kept);
+  out.headers.set("Cache-Control", EDGE_HIT_CACHE_CONTROL);
+  return out;
+}

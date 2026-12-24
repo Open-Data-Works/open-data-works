@@ -16,6 +16,7 @@ interface RetryModule {
       attemptMs?: number;
       random?: () => number;
       retryOverloaded?: boolean;
+      pause?: (ms: number) => Promise<void>;
     },
   ): Promise<T>;
   busyStop(opts?: {
@@ -85,6 +86,36 @@ describe("scripts/lib/retry.mjs", () => {
     expect(calls).toBe(2);
     expect(r.OVERLOADED_TRIES).toBeGreaterThan(4);
   }, 15_000);
+
+  it("waits an export out without using up its tries, for a quarter of an hour at most", async () => {
+    const r = await load();
+    const exporting = new Error(
+      'POST /x → 503 {"error":"The directory is making its daily backup.","error_kind":"db_exporting"}',
+    );
+    const run = async (exports: number, then: () => Promise<string>) => {
+      let waited = 0;
+      let calls = 0;
+      const out = r
+        .withRetry("t", () => (calls++ < exports ? Promise.reject(exporting) : then()), {
+          random: () => 1,
+          pause: (ms) => ((waited += ms), Promise.resolve()),
+        })
+        .catch((e: Error) => e.message);
+      return { out: await out, waited, calls };
+    };
+    expect(await run(6, () => Promise.resolve("ok"))).toEqual({
+      out: "ok",
+      waited: 6 * 60_000,
+      calls: 7,
+    });
+    // Its four tries for a hiccup are still there afterwards.
+    expect((await run(6, () => Promise.reject(HICCUP))).calls).toBe(10);
+    const forever = await run(1000, () => Promise.resolve("never"));
+    expect(forever.out).toContain("db_exporting");
+    expect(forever.waited).toBeLessThan(17 * 60_000);
+    // busyStop does not count it as a busy answer.
+    expect(r.isOverloaded(exporting)).toBe(false);
+  });
 
   it("busyStop waits a minute after an overload, and stops the run at the third", async () => {
     const r = await load();

@@ -4,8 +4,11 @@ import { prettyJSON } from "hono/pretty-json";
 import { createLogger } from "@open-data-works/logger";
 import {
   R2TransientError,
+  D1_EXPORTING_KIND,
+  D1_EXPORTING_RETRY_AFTER_S,
   D1_OVERLOADED_KIND,
   D1_OVERLOADED_RETRY_AFTER_S,
+  isD1Exporting,
   isD1Overloaded,
   cleanupSiteEvents,
   processNextExport,
@@ -158,6 +161,23 @@ app.onError((err, c) => {
     c.header("Retry-After", String(D1_OVERLOADED_RETRY_AFTER_S));
     return c.json(
       { error: "the database is busy; try again shortly", error_kind: D1_OVERLOADED_KIND },
+      503,
+    );
+  }
+  // The daily backup: over in a few minutes, and nothing the caller sent was used.
+  if (isD1Exporting(err)) {
+    log.warn("d1 is being exported", {
+      error: err,
+      error_kind: D1_EXPORTING_KIND,
+      path: c.req.path,
+      method: c.req.method,
+    });
+    c.header("Retry-After", String(D1_EXPORTING_RETRY_AFTER_S));
+    return c.json(
+      {
+        error: "The directory is making its daily backup. Try again in a few minutes.",
+        error_kind: D1_EXPORTING_KIND,
+      },
       503,
     );
   }

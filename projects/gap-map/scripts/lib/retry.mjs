@@ -59,6 +59,18 @@ export function retryPauseMs(attempt, err, pauseMs = 5000, random = Math.random)
   return Math.round(full / 2 + (random() * full) / 2);
 }
 
+/**
+ * Whether D1 is being exported for the daily backup (a 503 with error_kind db_exporting, core
+ * d1-overload.ts): it answers nobody for some minutes, and no failure of ours made it so.
+ */
+export function isExporting(err) {
+  return /\bdb_exporting\b|long-running export/i.test(String(err?.message ?? err));
+}
+
+/** During an export a call is tried again about this often, for at most EXPORT_MAX_WAIT_MS. */
+export const EXPORT_PAUSE_MS = 60_000;
+export const EXPORT_MAX_WAIT_MS = 15 * 60_000;
+
 export async function withRetry(
   label,
   fn,
@@ -69,12 +81,25 @@ export async function withRetry(
     random = Math.random,
     // False: an overload is thrown at once, for a caller with its own rule (busyStop).
     retryOverloaded = true,
+    pause = sleep,
   } = {},
 ) {
+  let exportWaited = 0;
   for (let attempt = 1; ; attempt++) {
     try {
       return await withDeadline(fn(), attemptMs, label);
     } catch (err) {
+      // An export is waited out, and does not use up the tries.
+      if (isExporting(err) && exportWaited < EXPORT_MAX_WAIT_MS) {
+        const ms = Math.round(EXPORT_PAUSE_MS * (0.5 + random() / 2));
+        exportWaited += ms;
+        process.stderr.write(
+          `${label}: the database is being exported for its backup, waiting ${Math.round(ms / 1000)} s\n`,
+        );
+        await pause(ms);
+        attempt--;
+        continue;
+      }
       const limit = isOverloaded(err) ? Math.max(tries, OVERLOADED_TRIES) : tries;
       const last = attempt >= limit || !isTransient(err) || (!retryOverloaded && isOverloaded(err));
       retryStats.failedAttempts++;
@@ -85,7 +110,7 @@ export async function withRetry(
         `${label}: attempt ${attempt}/${limit} failed${last ? " (giving up)" : ""}: ${reason}\n`,
       );
       if (last) throw err;
-      await sleep(retryPauseMs(attempt, err, pauseMs, random));
+      await pause(retryPauseMs(attempt, err, pauseMs, random));
     }
   }
 }

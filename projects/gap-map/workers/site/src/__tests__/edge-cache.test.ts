@@ -50,7 +50,9 @@ describe("edge cache", () => {
     await call(answer(), "/v1/governments/161097");
     await call(answer(), "/v1/explore/export");
     await call(answer(), "/v1/search?q=daphne", "HEAD");
-    expect(cache.put).not.toHaveBeenCalled();
+    // Under /kept/ is only the copy for when the api fails (below).
+    const fresh = cache.put.mock.calls.filter(([r]) => !r.url.includes("/kept/"));
+    expect(fresh).toEqual([]);
   });
 
   it("answers from the api when the cache fails", async () => {
@@ -58,5 +60,52 @@ describe("edge cache", () => {
     cache.match.mockRejectedValue(new Error("down"));
     cache.put.mockRejectedValue(new Error("down"));
     expect((await call(answer(), "/v1/search?q=daphne")).status).toBe(200);
+  });
+});
+
+describe("the last kept copy", () => {
+  const town = "/v1/governments/161097";
+  const page = (body: string) =>
+    vi.fn(() =>
+      Promise.resolve(new Response(body, { headers: { "Cache-Control": "public, max-age=300" } })),
+    );
+
+  it("stands in for a town's page and meetings while the api fails, and only then", async () => {
+    stubCache();
+    for (const path of [town, `${town}/meetings`]) {
+      expect(await (await call(page("first"), path)).text()).toBe("first");
+      const fresh = await call(page("second"), path);
+      expect(await fresh.text()).toBe("second");
+      expect(fresh.headers.get("X-Kept-Copy-From")).toBeNull();
+      const res = await call(answer(503), `${path}?x=1`);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe("second");
+      expect(res.headers.get("X-Kept-Copy-From")).toMatch(/^\d{4}-/);
+      expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
+    }
+  });
+
+  it("does not hide a 404 or a 429, and passes the failure on when there is no copy", async () => {
+    stubCache();
+    await call(page("kept"), town);
+    expect((await call(answer(404), town)).status).toBe(404);
+    expect((await call(answer(429), town)).status).toBe(429);
+    expect((await call(answer(503), "/v1/governments/1")).status).toBe(503);
+    expect((await call(answer(503), `${town}/export`)).status).toBe(503);
+  });
+
+  it("is not kept at the edge as a fresh answer", async () => {
+    stubCache();
+    await call(answer(), "/v1/search?q=daphne");
+    const api = answer(503);
+    vi.stubGlobal("caches", {
+      default: {
+        match: (r: Request) =>
+          Promise.resolve(r.url.includes("/kept/") ? new Response("old") : undefined),
+        put: () => Promise.reject(new Error("nothing to keep")),
+      },
+    });
+    expect(await (await call(api, "/v1/search?q=daphne")).text()).toBe("old");
+    expect(api).toHaveBeenCalledTimes(1);
   });
 });
