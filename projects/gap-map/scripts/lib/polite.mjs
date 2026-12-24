@@ -9,6 +9,7 @@ import "./proxy-relaunch.mjs";
 import { withDeadline } from "./retry.mjs";
 import { MAX_ROBOTS_REDIRECTS, redirectOf, siteOf } from "./redirects.mjs";
 import { metRefusal, politeFetcher } from "./polite-request.mjs";
+import { serverPace } from "./server-pace.mjs";
 import { USER_AGENT, compactHtml, readRobots, robotsAllows } from "../../core/dist/index.js";
 
 export { USER_AGENT };
@@ -27,6 +28,22 @@ export const MIN_DELAY_MS = 2_000;
  * dozen requests would take hours): the site is not crawled, recorded as blocked_robots.
  */
 export const MAX_CRAWL_DELAY_MS = 30_000;
+
+/**
+ * From now on every request, a robots.txt and a redirect too, waits for its server's turn as well
+ * as its site's: hundreds of small sites can share one server (lib/server-pace.mjs). For a script
+ * that reads many governments' own sites side by side. Returns the pace.
+ */
+export function paceByServer(options = {}) {
+  const pace = serverPace({ minDelayMs: MIN_DELAY_MS, ...options });
+  const siteTurn = getter.turn.bind(getter);
+  getter.turn = async (url, delayMs) => {
+    await siteTurn(url, delayMs);
+    await pace.turn(new URL(url).hostname, delayMs); // last: when the request really goes out
+    return Date.now();
+  };
+  return pace;
+}
 const MAX_BODY_CHARS = 300_000;
 const HTML_ACCEPT = "text/html,application/xhtml+xml,*/*;q=0.8";
 /** Read at most this much of a page before compacting it to MAX_BODY_CHARS (memory bound). */

@@ -449,3 +449,34 @@ describe(
     }, 60_000);
   },
 );
+
+describe("essentials-crawl.mjs: sites that share a server", { timeout: 30_000 }, () => {
+  it("spaces requests across them, and asks no third one after two refuse", async () => {
+    const asked: { host: string; at: number }[] = [];
+    const site = createServer((req, res) => {
+      asked.push({ host: String(req.headers.host).split(":")[0] ?? "", at: Date.now() });
+      res.statusCode = req.url === "/robots.txt" ? 404 : 403;
+      res.end("no");
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    const { port } = site.address() as AddressInfo;
+    const dir = mkdtempSync(join(tmpdir(), "crawl-"));
+    const hosts = ["127.0.0.1", "localhost", "127.0.0.1"];
+    writeFileSync(
+      join(dir, "sites.tsv"),
+      hosts.map((h, i) => `g${i}\t${i + 1}\thttp://${h}:${port}/${i}/\n`).join(""),
+    );
+    const out = join(dir, "crawl.json");
+    const r = await runNode(
+      [join(SCRIPTS, "essentials-crawl.mjs"), "--sites", join(dir, "sites.tsv"), "--out", out],
+      dir,
+    );
+    site.closeAllConnections();
+    site.close();
+    expect(r.code, r.stderr).toBe(0);
+    expect(asked.map((a) => a.host)).toEqual(["127.0.0.1", "127.0.0.1", "localhost", "localhost"]);
+    const gaps = asked.slice(1).map((a, i) => a.at - asked[i]!.at);
+    expect(Math.min(...gaps)).toBeGreaterThan(1900);
+    expect(r.stderr).toContain("1 not asked: two sites on their server refused us in this run");
+  });
+});
