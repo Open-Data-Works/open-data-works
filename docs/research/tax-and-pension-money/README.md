@@ -45,8 +45,9 @@ Massachusetts and Michigan sites refused us before, so we did not ask them.
 
 ## Two warnings
 
-1. **Census pension figures are often estimates.** For local systems, 66% of discount rates, 63% of returns, 57% of
-   investment expenses and 29% of total holdings are marked as filled in by Census. The file flags each one.
+1. **Many Census pension figures are not the plan's own.** For local systems in 2025, 66% of discount rates, 63% of returns, 57% of
+   investment expenses and 29% of total holdings are missing or filled in by Census. The two rates are only ever missing; amounts can be
+   estimates. The file flags each one.
 2. **The Public Plans Database allows non-commercial use only.** Our files are open for any use, so it stays out (chief's
    ruling, 2026-12-24).
 
