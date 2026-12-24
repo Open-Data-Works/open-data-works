@@ -17,6 +17,7 @@ import {
   autoRequeueEssentials,
   isAutoRequeueTick,
   cronTurns,
+  refreshCoverage,
   tickServers,
   verifyWebsiteCandidates,
   type Mailer,
@@ -450,6 +451,20 @@ export function redactEmails(text: string): string {
   return text.replace(/[^\s@<>"',;]+@[^\s@<>"',;]+/g, "[email]").slice(0, 300);
 }
 
+/** The day's coverage counts (core/src/stored-coverage.ts). True when it used the minute. */
+async function coverageTick(controller: ScheduledController, env: Env): Promise<boolean> {
+  if (!env.EXPORTS) return false;
+  try {
+    const now = new Date(controller.scheduledTime);
+    if (!(await refreshCoverage(env.GAPMAP_DB, env.EXPORTS, now))) return false;
+    log.info("coverage counted", { count: 1 });
+    return true;
+  } catch (err) {
+    log.error("coverage count failed", { error: err, error_kind: "coverage_count" });
+    return false; // as nightlyTick: a lasting failure must not starve the other jobs
+  }
+}
+
 /** Cron: drain the website-candidate backlog one bounded batch per tick. */
 export async function scheduled(
   controller: ScheduledController,
@@ -465,6 +480,7 @@ export async function scheduled(
     return; // this minute's query budget is the sweep's; verification resumes next tick
   }
   if (await analyticsTick(controller, env)) return;
+  if (await coverageTick(controller, env)) return;
   if (await nightlyTick(controller, env)) return;
   const requeueLimit = autoRequeueBatchSize(env);
   if (requeueLimit > 0 && isAutoRequeueTick(controller.scheduledTime)) {

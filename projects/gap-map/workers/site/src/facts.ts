@@ -3,7 +3,7 @@ import { FINDINGS, type Finding } from "@gap-map/core";
 /**
  * The home page's "From the data" facts. Nothing here is typed by hand (golden-path rule): each
  * finding fact is the first clause of a published finding's answer (core/src/findings.ts), and
- * each count fact is a live count from GET /v1/coverage. Every fact links to where it is shown in
+ * each count fact comes from GET /v1/coverage (counted once a day). Every fact links to where it is shown in
  * full: the finding or the Accuracy page.
  */
 
@@ -93,7 +93,7 @@ function isCoverage(x: unknown): x is CoverageLike {
 }
 
 /**
- * GET /facts.json. The counts come through the api (cached there for an hour); when the api
+ * GET /facts.json. The counts come through the api (counted once a day); when the api
  * fails the findings alone are served, so the home page always has a fact.
  */
 export async function serveFacts(
