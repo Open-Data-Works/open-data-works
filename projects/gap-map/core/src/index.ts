@@ -2383,7 +2383,6 @@ export {
   officialNameKeys,
   publicTitleSql,
   screenItemTitle,
-  refuseOwnMasks,
   repoMeetingName,
   repoText,
   screenMeetingName,

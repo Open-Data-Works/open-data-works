@@ -18,43 +18,11 @@
 // All of it runs only when SCREEN_MODE is "names" (screen-mode.ts); "full" shows text as published.
 import { SCREEN_MODE } from "./screen-mode.js";
 import { isKnownWord } from "./fact-finder.js";
-import { TITLE_UNDER_REVIEW } from "./public-title.js";
 
 export const NAME_MASK = "[name withheld]";
 export const CONTACT_MASK = "[contact withheld]";
 export const PLATE_MASK = "[plate withheld]";
 export const ADDRESS_MASK = "[address withheld]";
-
-/** Every mask of ours that "full" text must not hold, and the one retired before "full" existed. */
-const OWN_MASKS = [
-  NAME_MASK,
-  CONTACT_MASK,
-  PLATE_MASK,
-  ADDRESS_MASK,
-  TITLE_UNDER_REVIEW,
-  "[case title withheld]",
-];
-
-/**
- * Refuses rows of a public file that hold one of our own masks while text is shown as published:
- * hiding text there would be a mistake. A name removed on request has its own mask and passes.
- * `idColumn` names the row in the error, which never quotes the text.
- */
-export function refuseOwnMasks(
-  table: string,
-  idColumn: string,
-  rows: readonly Readonly<Record<string, unknown>>[],
-): void {
-  if (SCREEN_MODE !== "full") return;
-  const held = rows.filter((r) =>
-    Object.values(r).some((v) => typeof v === "string" && OWN_MASKS.some((m) => v.includes(m))),
-  );
-  if (held.length === 0) return;
-  const ids = held.slice(0, 5).map((r) => String(r[idColumn]));
-  throw new Error(
-    `${table}: ${held.length} rows hold one of our own masks though text is shown as published (${idColumn} ${ids.join(", ")})`,
-  );
-}
 
 export const NAME_SCREEN_REASONS = [
   "context", // a phrase right before the name ("Appeal of", "Applicant:")

@@ -42,7 +42,7 @@ import {
   screenMeetingName,
   screenPublicText,
 } from "./name-screen.js";
-import { publicTextSql } from "./public-title.js";
+import { TITLE_UNDER_REVIEW, publicTextSql } from "./public-title.js";
 import { TAKEDOWN_MASK } from "./takedowns.js";
 import { SCREEN_MODE } from "./screen-mode.js";
 import {
@@ -1669,6 +1669,74 @@ export interface V1Page {
   next_after: number | null;
 }
 
+/** Where the platform text in a table's rows is stored, by the exported column of the same name. */
+const STORED_TEXT: Partial<
+  Record<V1SqlTableName, { from: string; id: string; columns: readonly string[] }>
+> = {
+  meetings: { from: "meetings", id: "meeting_id", columns: ["body", "title"] },
+  agenda_items: {
+    from: "agenda_items",
+    id: "item_id",
+    columns: ["section", "title", "matter_file", "action"],
+  },
+  agenda_item_votes: { from: "agenda_item_votes", id: "vote_id", columns: ["motion"] },
+  meeting_documents: { from: "meeting_documents", id: "document_id", columns: ["label"] },
+  agenda_item_attachments: {
+    from: "agenda_item_attachments",
+    id: "attachment_id",
+    columns: ["label"],
+  },
+};
+/** Our masks, and the one retired before "full" existed. A removal on request is not among them. */
+const OWN_MASKS = [
+  NAME_MASK,
+  CONTACT_MASK,
+  PLATE_MASK,
+  ADDRESS_MASK,
+  TITLE_UNDER_REVIEW,
+  "[case title withheld]",
+];
+
+/**
+ * While text is shown as published, refuses rows that hold a mask of ours: public record hidden by
+ * mistake. A government may print the same words itself, so a row counts only when its stored
+ * original does not hold them. Reads D1 for the rows with a mask only; the error names rows, never
+ * their text.
+ */
+export async function refuseOwnMasks(
+  db: D1Database,
+  table: V1SqlTableName,
+  rows: readonly V1Row[],
+): Promise<void> {
+  const stored = STORED_TEXT[table];
+  if (SCREEN_MODE !== "full" || !stored) return;
+  const masksIn = (v: unknown) =>
+    typeof v === "string" ? OWN_MASKS.filter((m) => v.includes(m)) : [];
+  const hits = rows.filter((r) => stored.columns.some((c) => masksIn(r[c]).length > 0));
+  const ours: V1Value[] = [];
+  for (let i = 0; i < hits.length; i += 100) {
+    const some = hits.slice(i, i + 100);
+    const { results } = await db
+      .prepare(
+        `SELECT id, ${stored.columns.join(", ")} FROM ${stored.from}
+         WHERE id IN (${some.map(() => "?").join(", ")})`,
+      )
+      .bind(...some.map((r) => r[stored.id]))
+      .all<Record<string, unknown>>();
+    const originals = new Map(results.map((o) => [o["id"], o]));
+    for (const r of some) {
+      const original = originals.get(r[stored.id]);
+      const printed = (c: string) => masksIn(original?.[c]);
+      if (stored.columns.some((c) => masksIn(r[c]).some((m) => !printed(c).includes(m))))
+        ours.push(r[stored.id] ?? null);
+    }
+  }
+  if (ours.length > 0)
+    throw new V1ExportError(
+      `${table}: ${ours.length} rows hold a mask of ours that the government did not print (${stored.id} ${ours.slice(0, 5).join(", ")})`,
+    );
+}
+
 /** One keyset page of a SQL-gated v1 table, shaped and checked. */
 export async function v1ExportPage(
   db: D1Database,
@@ -1687,6 +1755,7 @@ export async function v1ExportPage(
   const rows = results.map((r) =>
     shapeV1Row(spec, screenV1Row(table, r), `${table} ${String(r[key])}`),
   );
+  await refuseOwnMasks(db, table, rows);
   // A table whose key is not an exported column pages on the selected `cursor`.
   const last = sqlOf(table).cursor ? Number(results.at(-1)?.["cursor"]) : rows.at(-1)?.[key];
   return {

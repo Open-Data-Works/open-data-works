@@ -38,9 +38,6 @@ import {
   type V1Row,
   type V1Table,
 } from "../release-v1.js";
-import { NAME_MASK, TITLE_UNDER_REVIEW } from "../name-screen.js";
-import { SCREEN_MODE } from "../screen-mode.js";
-import { TAKEDOWN_MASK } from "../takedowns.js";
 import { RELEASE_COLUMNS, shapeReleaseRows, toReleaseCsv } from "../release-export.js";
 
 // ---- an in-memory R2 ---------------------------------------------------------------------
@@ -989,39 +986,6 @@ describe("failure and retry safety", { timeout: 30_000 }, () => {
     expect(
       await runNightlyStep({ db, bucket, now: () => new Date(d2.getTime() + 60_000), reads }, opts),
     ).toEqual({ status: "idle" });
-  });
-
-  /** Reads whose third agenda item's title is `title`. */
-  const withTitle = (title: string): NightlyReads => {
-    const { reads } = scripted(ROWS);
-    return {
-      ...reads,
-      page: async (d, table, cursor) => {
-        const page = await reads.page(d, table, cursor);
-        if (table.name === "agenda_items") page.rows[2]!["title"] = title;
-        return page;
-      },
-    };
-  };
-
-  it.runIf(SCREEN_MODE === "full")(
-    "publishes nothing that holds one of our own masks, and names the row, not its text",
-    async () => {
-      for (const mask of [NAME_MASK, TITLE_UNDER_REVIEW]) {
-        const { bucket, objects } = memoryBucket();
-        await expect(drive(bucket, withTitle(`Appeal of ${mask}`), T0)).rejects.toThrow(
-          "agenda_items: 1 rows hold one of our own masks though text is shown as published (item_id 3)",
-        );
-        expect(objects.has("latest.json")).toBe(false);
-      }
-    },
-  );
-
-  it("publishes a name removed on request, and in the names setting a masked name", async () => {
-    const title = SCREEN_MODE === "full" ? TAKEDOWN_MASK : NAME_MASK;
-    const { bucket } = memoryBucket();
-    const out = await drive(bucket, withTitle(`Appeal of ${title}`), T0);
-    expect(out.at(-1)).toMatchObject({ status: "published" });
   });
 
   it("drops a run whose steps keep starting without finishing, keeping nothing it published", async () => {

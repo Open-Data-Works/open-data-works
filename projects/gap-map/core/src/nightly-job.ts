@@ -24,7 +24,6 @@ import { ByteWriter, ParquetWriter, schemaFromColumnData } from "hyparquet-write
 import { withPublishDecisions } from "./meetings-links.js";
 import { listPageExtractions } from "./meetings-page.js";
 import { nameScreenStatus } from "./name-screen-run.js";
-import { refuseOwnMasks } from "./name-screen.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
 import {
   NIGHTLY_ALONE_PACKS,
@@ -576,7 +575,6 @@ async function collectStep(
         const page = await reads.page(deps.db, source.table, cursor);
         units += source.unitsPerPage;
         pages++;
-        refuseOwnMasks(source.table.name, source.table.columns[0]!.name, page.rows);
         for (const r of page.rows) lines.push(`${JSON.stringify(r)}\n`);
         rows += page.rows.length;
         cursor = page.next;
