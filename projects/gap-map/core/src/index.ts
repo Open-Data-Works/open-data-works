@@ -1402,9 +1402,6 @@ export {
   RECEIPT_KINDS,
   RECEIPT_ID_RE,
   RECEIPT_LIST_LIMIT,
-  STATUS_MONTHS,
-  STATUS_CHECK_SAMPLES,
-  STATUS_STATE_LIMIT,
   receiptPath,
   snapshotPath,
   getSnapshot,
@@ -1416,10 +1413,7 @@ export {
   searchRecordOf,
   SEARCH_STEP_MAX_URLS,
   SEARCH_FILE_MAX_BYTES,
-  trustStatus,
   wilson,
-  groupHandChecks,
-  parseCheckSample,
 } from "./trust.js";
 export type {
   ReceiptKind,
@@ -1434,13 +1428,6 @@ export type {
   SearchReceipt,
   SearchRecord,
   SearchRecordStep,
-  StatusDataset,
-  StatusStateRow,
-  StatusHandCheck,
-  TrustStatus,
-  HandCheckGroups,
-  EarlierHandCheck,
-  CheckSample,
 } from "./trust.js";
 
 export {

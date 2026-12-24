@@ -1,5 +1,5 @@
-// rulings/directory-not-found v2, sections 4 to 6, on real SQLite with the migrations: the status
-// page's counts, the not_found receipt, the directory readme and TRUST.md's coverage text.
+// rulings/directory-not-found v2, sections 4 to 6, on real SQLite with the migrations: the
+// not_found receipt, the directory readme and TRUST.md's coverage text.
 import { describe, expect, it } from "vitest";
 import { answerSplit } from "../directory-answers.js";
 import {
@@ -10,7 +10,7 @@ import {
   type ReleaseGovernmentRow,
 } from "../release-export.js";
 import { renderTrustPage } from "../release-v1.js";
-import { SEARCH_STEP_MAX_URLS, searchReceipt, searchRecordOf, trustStatus } from "../trust.js";
+import { SEARCH_STEP_MAX_URLS, searchReceipt, searchRecordOf } from "../trust.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 const NOW = new Date("2026-12-09T00:00:00Z");
@@ -40,39 +40,6 @@ async function seeded() {
   `);
   return { db, sqlite };
 }
-
-describe("trustStatus: the directory's answers on one base", () => {
-  it("counts every government, dissolved ones included, by the four answers", async () => {
-    const { db } = await seeded();
-    const s = await trustStatus(db, NOW);
-    expect(s.directory).toEqual({
-      governments: { website: 1, none: 1, not_found: 1, not_searched: 2, dissolved: 1 },
-      population: { website: 1000, none: 100, not_found: 10, not_searched: 6, dissolved: 0 },
-    });
-    // The status page's other numbers stay on active governments.
-    expect(s.totals.governments).toBe(5);
-  });
-
-  it("counts a later layer only for governments with a website", async () => {
-    const { db, sqlite } = await seeded();
-    sqlite.exec(`
-      INSERT INTO website_candidates (id, government_id, url, source, found_at)
-      VALUES (1, '1', 'https://a.gov/', 'cisa_dotgov', '2026-10-01');
-      INSERT INTO meeting_sources (id, government_id, website_candidate_id, platform, tenant,
-                                   portal_url, created_at)
-      VALUES (1, '1', 1, 'legistar', 'a', 'https://a.legistar.com/', '2026-11-01'),
-             (2, '6', 1, 'legistar', 'b', 'https://b.legistar.com/', '2026-11-01');
-      INSERT INTO meetings (id, government_id, meeting_source_id, platform, vendor_event_id,
-                            meeting_date, snapshot_id, first_seen_at, updated_at)
-      VALUES (1, '1', 1, 'legistar', 'm1', '2026-11-01', 1, '2026-11-01', '2026-11-01'),
-             (2, '6', 2, 'legistar', 'm2', '2026-11-01', 1, '2026-11-01', '2026-11-01');
-    `);
-    const s = await trustStatus(db, NOW);
-    const meetings = s.datasets.find((d) => d.key === "meetings");
-    expect(meetings).toMatchObject({ governments: 2, governmentsWithWebsite: 1 });
-    expect(s.datasets.find((d) => d.key === "websites")?.governmentsWithWebsite).toBeNull();
-  });
-});
 
 describe("searchReceipt", () => {
   it("reads a not_found run with its government, date, version and answer today", async () => {

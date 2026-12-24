@@ -622,9 +622,9 @@ Plain HTML pages served by the api worker (`workers/api/src/routes/trust.ts`, qu
   `docs/research/<pilot>/evidence.csv`, rebuild core and run
   `node projects/gap-map/scripts/trust-evidence.mjs`; the api test "pilot-evidence.json matches
   the CSVs" fails until you do. Never edit `pilot-evidence.json` by hand.
-- **Numbers are never typed in.** The status page reads D1 (cached 15 minutes per isolate) and the
-  bundled evidence. Hand checks appear only when stored in `meeting_checks`; to show agenda-item or
-  vote checks, store them as data first.
+- **Numbers are never typed in.** The status page shows the counts the nightly build stored in its manifest
+  (`nightlyCounts`) and the bundled evidence. It never reads D1 (a test fails if it does): it used to
+  count whole tables on each open (outage of 2026-12-24). A new count goes into the nightly build.
 
 ## Admin keys
 
