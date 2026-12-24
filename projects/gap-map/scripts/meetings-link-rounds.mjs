@@ -37,8 +37,10 @@ import { nextLinkRound, nothingNew, siteHostOf } from "../core/dist/index.js";
 import { adminClient, option } from "./lib/admin.mjs";
 import { BUSY_STOPS_AT, isOverloaded, isTransient, logUncaught, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
+import { serverUseGroup } from "./lib/shared-servers.mjs";
 
 logUncaught();
+serverUseGroup();
 /** Hour and minute, UTC. The three GAPMAP_ settings below are for the tests. */
 const NIGHT_STOP_UTC = (process.env.GAPMAP_NIGHT_STOP_UTC ?? "3:35").split(":").map(Number);
 /** From then to 06:45: the backup and the nightly files (core CROSSCHECK_QUIET_UTC). */

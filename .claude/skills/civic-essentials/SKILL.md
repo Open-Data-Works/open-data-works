@@ -759,6 +759,13 @@ document text; local-government copyright varies by state.
      `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
      or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
      `agenda-votes-attribution`).
+   - **One pace per server for all runs** (`core/src/server-use.ts`, `POST /admin/server-use`). The link
+     sweep, `meetings-load.mjs`, `agenda-items-load.mjs`, `essentials-crawl.mjs` and `essentials-verify.mjs` say once a minute which servers they ask
+     (`scripts/lib/shared-servers.mjs`); where another run asks the same server, each waits twice as long
+     (three runs: three times). The cron leaves such a server's sites in its queue (`serverBusy` in the
+     page check's log line, `outOfTime` in the website check's). A killed run is forgotten after 3
+     minutes; with the api down a run keeps its own pace. A new script that asks many governments' sites
+     uses `serverPace({ minDelayMs, share: await shareServers(args) })`.
    - **Link checks beside a long run** (chief, 2026-12-23). A long link sweep fetches without the
      marker and takes it only to post its answers (`--dry-run --out FILE`, then `--post FILE`). One
      exception: while the AgendaCenter agenda load (the marker names `agenda-items-load.mjs`) holds it,

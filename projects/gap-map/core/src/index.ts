@@ -1271,6 +1271,7 @@ export * from "./client-refusals.js";
 export * from "./agenda-reread.js";
 export * from "./meetings-reload.js";
 export * from "./run-marker.js";
+export * from "./server-use.js";
 export * from "./external-weekly.js";
 export {
   CIVICCLERK_VOTE_LISTS,

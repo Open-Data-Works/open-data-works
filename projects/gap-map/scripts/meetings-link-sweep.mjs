@@ -37,6 +37,7 @@ import { refusalsRecorded, refusingSites } from "./lib/refusing-sites.mjs";
 import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
 import { serverPace } from "./lib/server-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import { NOT_ASKED } from "./lib/shared-hosts.mjs";
 import {
   USER_AGENT,
@@ -204,7 +205,11 @@ const servers = {
   links: [],
   ...(serversFile && existsSync(serversFile) ? JSON.parse(readFileSync(serversFile, "utf8")) : {}),
 };
-const pace = serverPace({ minDelayMs: MIN_DELAY_MS, refusals: servers.refused });
+const pace = serverPace({
+  minDelayMs: MIN_DELAY_MS,
+  refusals: servers.refused,
+  share: await shareServers(args),
+});
 async function politeTurn(url) {
   const { origin, hostname } = new URL(url);
   if (!robotsByOrigin.has(origin)) {

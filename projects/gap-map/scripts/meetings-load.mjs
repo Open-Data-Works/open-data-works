@@ -76,6 +76,7 @@ import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
 import { endRefusals, refusalOf, robotsRefusal, startRefusals } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import { agendaCenterPace } from "./lib/agendacenter-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import { allowed, isWall, parseRobots, sleep, MIN_DELAY_MS, USER_AGENT } from "./lib/polite.mjs";
 import {
@@ -200,7 +201,10 @@ const lastHitByHost = new Map();
 /** The longest delay a site's robots.txt asked for: kept before its other robots.txt files too. */
 const delayBySite = new Map();
 /** Many AgendaCenter sites, and a vendor's cities, share a server. */
-const pace = agendaCenterPace({ minDelayMs: MIN_DELAY_MS });
+const pace = agendaCenterPace({
+  minDelayMs: MIN_DELAY_MS,
+  share: await shareServers(args),
+});
 /**
  * Waits until `delayMs` after the site's last request, and MIN_DELAY_MS after its server's; books the
  * time first, so none share it.
