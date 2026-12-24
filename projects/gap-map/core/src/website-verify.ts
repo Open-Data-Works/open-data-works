@@ -2306,6 +2306,7 @@ async function writeResults(
         reader: r.via === "worker" ? "worker" : "outside",
         refused,
         at: doneIso,
+        status: page.status,
       });
     const gov = govs.get(c.government_id);
     const current = gov?.website_candidate_id === c.id;

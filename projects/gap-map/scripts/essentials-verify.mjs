@@ -7,8 +7,8 @@
 //       [--limit 100] [--concurrency 6] [--via container] [--api URL] [--secret-file PATH]
 //   node projects/gap-map/scripts/essentials-verify.mjs --locations locs.tsv --out verify.json
 //       (dry run, no admin key: tab-separated location_id, government_id, candidate, category,
-//        url and optionally website_url per line; nothing is posted, the fetched pages are
-//        written to --out)
+//        url and optionally website_url per line; no result is posted, the fetched pages are
+//        written to --out. A site that refuses it is still written down, for all our readers)
 //   [--skip-ids 1,2,3]   report these locations as no_answer without fetching them (the wave's
 //        watchdog passes the one its probe caught stalling, so a stuck item costs an attempt
 //        instead of hanging every pass; MAX_VERIFY_TRIES attempts make it unreadable)
@@ -37,7 +37,7 @@
 // worked around. Locations on one host are fetched one at a time, hosts in parallel.
 import { readFileSync, writeFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
-import { withoutRefusing } from "./lib/refusing-sites.mjs";
+import { dryRunWrote, withoutRefusing } from "./lib/refusing-sites.mjs";
 import {
   logUncaught,
   retryStats,
@@ -568,7 +568,7 @@ for (const loc of skipped) collect(noAnswerReport(loc));
 
 if (dry) {
   writeFileSync(outFile ?? "essentials-verify.json", JSON.stringify({ via, reports }));
-  process.stderr.write(`wrote ${outFile ?? "essentials-verify.json"} (dry run: nothing posted)\n`);
+  process.stderr.write(`wrote ${outFile ?? "essentials-verify.json"} (${dryRunWrote()})\n`);
 } else {
   while (buffer.length > 0) enqueuePost(buffer.splice(0, MAX_VERIFY_REPORTS));
   await flushChain;

@@ -979,7 +979,7 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
       expect(refusals.sent).toEqual([]);
       // The site that refused is closed to every reader, not Legistar.
       expect(posted).toEqual([
-        { path: "/admin/sites/refused", body: { url: "https://elsewhere.example/x" } },
+        { path: "/admin/sites/refused", body: { url: "https://elsewhere.example/x", status: 403 } },
       ]);
     });
 

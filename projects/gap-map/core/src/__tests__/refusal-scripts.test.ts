@@ -14,6 +14,7 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
   let port = 0;
   /** The addresses sent to POST /admin/sites/refused. */
   const refused: string[] = [];
+  const notes: { url: string; status?: number; body?: string }[] = [];
   const asked = () => readFileSync(log, "utf8").split("\n").filter(Boolean);
   const preload = join(TREE, "fake-sites.mjs");
   const log = join(TREE, "sites.log");
@@ -43,6 +44,7 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
            return res;
          };
          if (typeof a === "string") return reply(null, { status: 302, headers: { location: a } });
+         if (a?.page) return reply(a.page);
          if (a) return reply("<html>Denied</html>", { status: a });
          if (/robots.txt|sitemap.xml/.test(u.pathname)) return reply("none", { status: 404 });
          return reply("<html><title>Town</title><body>" + text + "</body></html>");
@@ -56,7 +58,10 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
         res.setHeader("content-type", "application/json");
         if (req.url === "/admin/sites/refusing") return void res.end('{"sites":[]}');
         const late = req.url === "/admin/sites/refused";
-        if (late) refused.push((JSON.parse(text) as { url: string }).url);
+        if (late) {
+          notes.push(JSON.parse(text) as { url: string });
+          refused.push(notes.at(-1)!.url);
+        }
         // Slow enough to be cut off by an exit that does not wait for it.
         setTimeout(() => res.end('{"recorded":true,"inserted":1}'), late ? 200 : 0);
       });
@@ -66,6 +71,7 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
   });
   beforeEach(() => {
     refused.length = 0;
+    notes.length = 0;
     writeFileSync(log, "");
   });
   afterAll(() => {
@@ -75,7 +81,7 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
   const run = (
     script: string,
     args: string[],
-    answers: Record<string, number | string>,
+    answers: Record<string, number | string | { page: string }>,
     fastMs = 6000,
   ) =>
     runNode([join(SCRIPTS, script), ...args], TREE, {
@@ -113,6 +119,25 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
     expect(reportsOf(out)).toMatchObject([{ government_id: "1", site_access: "blocked_waf" }]);
     expect(asked().join()).not.toContain("/two");
     expect(r.stderr).toContain("1 not asked");
+  });
+
+  it("a dry run says that it wrote a refusal down, with the page when the status is no refusal", async () => {
+    const urls = ["https://a.example/one", "https://b.example/two", "https://c.example/three"];
+    const rows = urls.map((u, i) => [i + 1, String(i + 1), 10, "meetings", u, ""]);
+    const out = join(TREE, "dry.json");
+    const args = ["--locations", file("dry.tsv", rows), "--out", out];
+    const page = "<html><title>Just a moment...</title></html>";
+    const r = await run("essentials-verify.mjs", args, { [urls[0]!]: 403, [urls[1]!]: { page } });
+    expect(notes.sort((a, b) => a.url.localeCompare(b.url))).toEqual([
+      { url: urls[0], status: 403 },
+      { url: urls[1], status: 200, body: page },
+    ]);
+    expect(r.stderr).toContain("refused by a.example (HTTP 403): written down, dry run or not");
+    expect(r.stderr).toContain("dry run: no result posted, but 2 refusal(s) written down");
+    notes.length = 0;
+    const clean = await run("essentials-verify.mjs", args, {});
+    expect(clean.stderr).toContain("dry run: nothing posted");
+    expect(notes).toEqual([]);
   });
 
   it("essentials-verify --slow-sites: asks one vendor's pages alone, and none after a refusal", async () => {

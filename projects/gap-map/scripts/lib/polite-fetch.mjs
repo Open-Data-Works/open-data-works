@@ -122,7 +122,7 @@ export function createPoliteFetcher({
         stop(`${origin}/robots.txt`, r.status);
         await shared?.met(url, r.status, true);
         // A plain 401 or 403 here only says there is no robots.txt (polite.mjs robotsAnswer).
-        if (robotsAnswer(seen) === "wall") metRefusal(origin);
+        if (robotsAnswer(seen) === "wall") metRefusal(origin, seen);
       }
       let rules;
       if (!r) rules = { failure: "no_answer" };
@@ -184,7 +184,7 @@ export function createPoliteFetcher({
         lastHit.set(origin, Date.now());
         // Judged inside the queue, so a request already waiting for this host is not sent.
         if (res && isWall({ status: res.status, body: wallText(res) })) {
-          metRefusal(url);
+          metRefusal(url, { status: res.status, body: wallText(res) });
           stop(url, res.status);
           await shared?.met(url, res.status);
         } else if (res && res.status < 500) await shared?.answered(url);

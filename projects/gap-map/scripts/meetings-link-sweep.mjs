@@ -368,7 +368,7 @@ await Promise.all(
           const { hostname } = new URL(seen.finalUrl ?? url);
           refusedHosts.add(hostname);
           await pace.refused(hostname);
-          metRefusal(seen.finalUrl ?? url);
+          metRefusal(seen.finalUrl ?? url, { status: seen.httpStatus, body: seen.bodyStart });
         }
       }
     }

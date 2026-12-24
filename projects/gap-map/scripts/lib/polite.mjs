@@ -79,7 +79,8 @@ export const sleep = (ms, signal) =>
 
 /** Tells our api of a wall (whenRefused): the page's, or one in place of robots.txt. */
 function noteWall(page, isRobots) {
-  if (page && (isRobots ? robotsAnswer(page) === "wall" : isWall(page))) metRefusal(page.finalUrl);
+  if (page && (isRobots ? robotsAnswer(page) === "wall" : isWall(page)))
+    metRefusal(page.finalUrl, page);
   return page;
 }
 
