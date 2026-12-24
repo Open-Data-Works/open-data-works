@@ -88,6 +88,8 @@ import {
   listStoredPages,
   readStoredPage,
   vendorOriginWebsites,
+  MAX_SERVER_HOSTS,
+  serversOf,
   RELEASE_PAGE_MAX,
   releaseExportPage,
   V1_PAGE_MAX,
@@ -336,6 +338,25 @@ admin.post("/websites/refusal-marks", async (c) => {
   const rows = await markRefusedWorker(c.env.GAPMAP_DB, apply);
   log.info("refused websites marked (admin)", { apply, count: rows.length });
   return c.json({ applied: apply, count: rows.length, rows });
+});
+
+// POST /admin/sites/servers {hosts} — which server each host is on, as the Worker sees it, and how long
+// the look-ups took (core serversOf). Asks DNS only, never a site; no database, writes nothing.
+const HOST_NAME = /^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+admin.post("/sites/servers", async (c) => {
+  const { hosts } = await readJson(c.req.raw);
+  if (
+    !Array.isArray(hosts) ||
+    hosts.length === 0 ||
+    hosts.length > MAX_SERVER_HOSTS ||
+    !hosts.every((h): h is string => typeof h === "string" && HOST_NAME.test(h))
+  )
+    return c.json({ error: `hosts must be 1 to ${MAX_SERVER_HOSTS} host names` }, 400);
+  const started = Date.now();
+  const { servers, fromCache, failed, times } = await serversOf(hosts, { budgetMs: 5_000 });
+  const durationMs = Date.now() - started;
+  log.info("servers looked up (admin)", { count: servers.size, failed, fromCache, durationMs });
+  return c.json({ servers: Object.fromEntries(servers), fromCache, failed, durationMs, times });
 });
 
 // GET /admin/sites/unnoted-refusing — hosts that refused a reader before refusals were noted by host

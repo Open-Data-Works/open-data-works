@@ -238,6 +238,13 @@ records are not guarded: a county's office legitimately serves its towns. The re
 over confirmed locations is `scripts/wrong-government-scan.mjs` (same name logic); it only finds
 candidates, a person judges each (precision 88%, docs/audits/2026-12-wrong-government.md).
 
+**Pages that ask for a minute between requests (iQM2).** Its robots.txt lets us in at one request a
+minute, more than the 30 s a pass waits. The cron and every ordinary pass are never given such a page
+(`slowSiteDelayMs`, `core/src/platform-refusal.ts`), so it stays pending until a session opens it:
+`essentials-verify.mjs --slow-sites --category meetings` (one queue for the whole vendor, 2 to 4 minutes a
+page; the first refusal ends the run). Dry run first: `--slow-sites --locations FILE --out FILE`. To check
+them again: `essentials-requeue.mjs IDS_FILE --reason <slug>`, then that command.
+
 What it measures: that the page _serves_ the category, not that it is the _best_ page (BZA minutes
 confirm "meetings"). On the pilot's readable pages: 85% of the hand-checked pages confirm, 50%
 of the detector's judged-wrong picks still confirm. A later layer (research, or a preference for
