@@ -21,6 +21,7 @@
  * @module
  */
 import { crawlScope } from "./essentials-crawl.js";
+import { ESSENTIALS_REJECT_FLOW, requeueLocations } from "./essentials-verify.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { refreshMeetingSources } from "./meetings.js";
 import { refusedUrl } from "./refused-urls.js";
@@ -42,11 +43,15 @@ export const MAX_WEBSITE_MOVES = 40;
 const MAX_SOURCES_PER_RUN = 5;
 /** A town's elections link that has long led to its county asks for no more than this. */
 export const FORWARD_RECHECK_DAYS = 30;
+/** Re-checks begun for one signal that never ended (a run cut short) before it is given up. */
+const MAX_UNFINISHED = 3;
 const MOVES_MINUTE = 8;
 
 /** Every `flow_runs.status` of FORWARD_RECHECK_FLOW. */
 export const FORWARD_RECHECK_STATUSES = [
-  "rechecked", // the current website was handed to the verifier
+  "started", // the current website is being handed to the verifier
+  "rechecked", // the verifier judged it
+  "postponed", // it did not get to it (its server busy, the run out of time): asked again next run
   "refused", // the website refused us before: not asked
   "superseded", // the website is another one, or was found again, since the page was forwarded
   "outside", // the website is one only the outside checker can read
@@ -54,7 +59,7 @@ export const FORWARD_RECHECK_STATUSES = [
 /** Every `flow_runs.status` of MOVE_FOLLOWED_FLOW. */
 export const MOVE_FOLLOWED_STATUSES = [
   "followed", // `proposed` links are pending on the new host
-  "refused", // the new host refused us before: nothing proposed
+  "refused", // the new host refused us: nothing proposed until it may be asked again (`until`)
   "superseded", // the website has changed again since
   "not_whole_site", // the website is a page or folder of a host: its paths do not carry over
 ] as const;
@@ -73,6 +78,7 @@ const inBounds = (limit: number) => Math.min(Math.max(Math.trunc(limit), 0), MAX
 
 export interface ForwardRecheckSummary {
   rechecked: number;
+  postponed: number;
   skipped: number;
   verify: VerifySummary | null;
 }
@@ -105,8 +111,16 @@ export async function recheckForwarded(
        LEFT JOIN website_candidates c ON c.id = w.candidate_id
        WHERE f.flow = ?1
          AND NOT EXISTS (SELECT 1 FROM flow_runs r WHERE r.flow = ?2 AND r.subject_id = f.subject_id
+                           AND r.status NOT IN ('started', 'postponed')
                            AND (r.id > f.id OR (r.status = 'rechecked' AND r.ran_at > ?3)))
-       GROUP BY f.subject_id ORDER BY MIN(f.id) LIMIT ?4`,
+         AND (SELECT COALESCE(SUM(r.status = 'started') - SUM(r.status = 'postponed'), 0)
+              FROM flow_runs r WHERE r.flow = ?2 AND r.subject_id = f.subject_id AND r.id > f.id)
+             < ${MAX_UNFINISHED}
+       GROUP BY f.subject_id
+       -- One that was postponed goes behind the others, so a busy server holds up only its own.
+       ORDER BY (SELECT COALESCE(MAX(r.id), 0) FROM flow_runs r
+                 WHERE r.flow = ?2 AND r.subject_id = f.subject_id AND r.status = 'postponed'),
+                MIN(f.id) LIMIT ?4`,
     )
     .bind(FORWARDED_FLOW, FORWARD_RECHECK_FLOW, since, inBounds(opts.limit))
     .all<{
@@ -123,7 +137,19 @@ export async function recheckForwarded(
     results.map((r) => r.government_id),
   );
   const closed = closedTo(answers, "worker", at);
-  const candidateIds: number[] = [];
+  const begun: { governmentId: string; candidateId: number; startedId: number }[] = [];
+  const log = (
+    governmentId: string,
+    status: (typeof FORWARD_RECHECK_STATUSES)[number],
+    detail: Record<string, unknown>,
+  ) =>
+    recordFlowRun(db, {
+      flow: FORWARD_RECHECK_FLOW,
+      subjectId: governmentId,
+      status,
+      detail,
+      ranAt: at.toISOString(),
+    });
   for (const r of results) {
     const current = r.website_url && r.candidate_id !== null && r.accepted === 1 && r.due === 1;
     const status: (typeof FORWARD_RECHECK_STATUSES)[number] = !current
@@ -132,17 +158,13 @@ export async function recheckForwarded(
         ? "outside"
         : closed(r.website_url!) !== null
           ? "refused"
-          : "rechecked";
-    // Logged before the request: a run cut short never asks the same site again next hour.
-    await recordFlowRun(db, {
-      flow: FORWARD_RECHECK_FLOW,
-      subjectId: r.government_id,
-      status,
-      detail: { website_candidate_id: r.candidate_id, signal_id: r.signal_id },
-      ranAt: at.toISOString(),
-    });
-    if (status === "rechecked") candidateIds.push(r.candidate_id!);
+          : "started";
+    const detail = { website_candidate_id: r.candidate_id, signal_id: r.signal_id };
+    const startedId = await log(r.government_id, status, detail);
+    if (status === "started")
+      begun.push({ governmentId: r.government_id, candidateId: r.candidate_id!, startedId });
   }
+  const candidateIds = begun.map((b) => b.candidateId);
   const verify =
     candidateIds.length === 0
       ? null
@@ -152,9 +174,25 @@ export async function recheckForwarded(
           candidateIds,
           scheduled: true,
         });
+  let rechecked = 0;
+  for (const b of begun) {
+    // Every check the verifier made, a refusal by robots.txt included, is in its own log.
+    const judged = await db
+      .prepare(
+        `SELECT 1 AS n FROM flow_runs WHERE flow = '${WEBSITE_VERIFY_FLOW}' AND subject_id = ?
+           AND id > ? AND json_extract(detail, '$.candidate_id') = ? LIMIT 1`,
+      )
+      .bind(b.governmentId, b.startedId, b.candidateId)
+      .first();
+    await log(b.governmentId, judged ? "rechecked" : "postponed", {
+      website_candidate_id: b.candidateId,
+    });
+    if (judged) rechecked++;
+  }
   return {
-    rechecked: candidateIds.length,
-    skipped: results.length - candidateIds.length,
+    rechecked,
+    postponed: begun.length - rechecked,
+    skipped: results.length - begun.length,
     verify,
   };
 }
@@ -184,10 +222,12 @@ export async function followMoves(
        LEFT JOIN government_websites w ON w.government_id = m.subject_id AND w.status = 'found'
        WHERE m.flow = ?1
          AND NOT EXISTS (SELECT 1 FROM flow_runs d WHERE d.flow = ?2 AND d.subject_id = m.subject_id
-                           AND json_extract(d.detail, '$.move_id') = m.id)
+                           AND json_extract(d.detail, '$.move_id') = m.id
+                           AND (d.status <> 'refused'
+                                OR COALESCE(json_extract(d.detail, '$.until'), '9') > ?4))
        ORDER BY m.id LIMIT ?3`,
     )
-    .bind(MOVED_FLOW, MOVE_FOLLOWED_FLOW, inBounds(opts.limit))
+    .bind(MOVED_FLOW, MOVE_FOLLOWED_FLOW, inBounds(opts.limit), now.toISOString())
     .all<{
       id: number;
       government_id: string;
@@ -208,6 +248,7 @@ export async function followMoves(
       to: string;
       from_url: string;
     };
+    const refusal = m.website_url === null ? null : closed(m.website_url);
     const status: (typeof MOVE_FOLLOWED_STATUSES)[number] =
       m.website_url === null ||
       m.candidate_id !== move.candidate_id ||
@@ -215,7 +256,7 @@ export async function followMoves(
         ? "superseded"
         : !isWholeSite(m.website_url) || !isWholeSite(move.from_url)
           ? "not_whole_site"
-          : closed(m.website_url) !== null
+          : refusal !== null
             ? "refused"
             : "followed";
     const proposed =
@@ -224,7 +265,13 @@ export async function followMoves(
       flow: MOVE_FOLLOWED_FLOW,
       subjectId: m.government_id,
       status,
-      detail: { move_id: m.id, from: move.from, to: move.to, proposed },
+      detail: {
+        move_id: m.id,
+        from: move.from,
+        to: move.to,
+        proposed,
+        until: refusal?.until ?? null,
+      },
       ranAt: now.toISOString(),
     });
     if (status === "followed") out.followed++;
@@ -234,47 +281,75 @@ export async function followMoves(
   return out;
 }
 
+/**
+ * The confirmed links on every host this website has moved from, not only the last: a second move can
+ * come before the first one's links were judged.
+ */
 async function proposeOnNewHost(
   db: D1Database,
   moveId: number,
   websiteUrl: string,
   gov: { government_id: string; candidate_id: number | null },
-  move: { from: string },
+  move: { to: string },
   now: Date,
 ): Promise<number> {
   const { results: links } = await db
     .prepare(
       `SELECT id, url FROM essential_locations
-       WHERE government_id = ? AND website_candidate_id = ? AND verdict = 'confirmed'
-         AND ${hostSql("url")} = ? ORDER BY id`,
+       WHERE government_id = ?1 AND website_candidate_id = ?2 AND verdict = 'confirmed'
+         AND ${hostSql("url")} <> ?3
+         AND ${hostSql("url")} IN (
+           SELECT json_extract(detail, '$.from') FROM flow_runs
+           WHERE flow = '${MOVED_FLOW}' AND subject_id = ?1 AND id <= ?4
+             AND json_extract(detail, '$.candidate_id') = ?2)
+       ORDER BY id`,
     )
-    .bind(gov.government_id, gov.candidate_id, move.from)
+    .bind(gov.government_id, gov.candidate_id, move.to, moveId)
     .all<{ id: number; url: string }>();
-  const statements = links.flatMap((l) => {
-    const old = new URL(l.url);
-    const url = new URL(old.pathname + old.search + old.hash, new URL(websiteUrl).origin).href;
-    if (refusedUrl(url) !== null) return [];
-    return [
-      db
-        .prepare(
-          // Its score, label and method are what the old site's link said of the page.
-          `INSERT INTO essential_locations
-             (government_id, website_candidate_id, category, url, host_kind, vendor, method, score,
-              label, source_ref, verdict, found_at)
-           SELECT government_id, website_candidate_id, category, ?, host_kind, vendor, method, score,
-                  label, ?, 'pending', ?
-           FROM essential_locations WHERE id = ?
-           ON CONFLICT (government_id, website_candidate_id, category, url) DO NOTHING`,
-        )
-        .bind(url, `website_move:${moveId}:${l.id}`, now.toISOString(), l.id),
-    ];
-  });
-  let added = 0;
-  for (let i = 0; i < statements.length; i += 50) {
-    const done = (await db.batch(statements.slice(i, i + 50))) as { meta?: { changes?: number } }[];
-    for (const d of done) added += d.meta?.changes ?? 0;
+  const site = new URL(websiteUrl);
+  const reason = `website_move:${moveId}`;
+  let proposed = 0;
+  for (const l of links) {
+    // A copy of the old address on the new host: a path such as "//AgendaCenter" stays a path.
+    const u = new URL(l.url);
+    u.protocol = site.protocol;
+    u.host = site.host;
+    if (!site.port) u.port = "";
+    if (refusedUrl(u.href) !== null) continue;
+    const added = await db
+      .prepare(
+        // Its score, label and method are what the old site's link said of the page.
+        `INSERT INTO essential_locations
+           (government_id, website_candidate_id, category, url, host_kind, vendor, method, score,
+            label, source_ref, verdict, found_at)
+         SELECT government_id, website_candidate_id, category, ?, host_kind, vendor, method, score,
+                label, ?, 'pending', ?
+         FROM essential_locations WHERE id = ?
+         ON CONFLICT (government_id, website_candidate_id, category, url) DO NOTHING
+         RETURNING id`,
+      )
+      .bind(u.href, `${reason}:${l.id}`, now.toISOString(), l.id)
+      .first<{ id: number }>();
+    if (added) {
+      proposed++;
+      continue;
+    }
+    // Judged before the website was there: judged again, unless a person rejected it.
+    const known = await db
+      .prepare(
+        `SELECT t.id FROM essential_locations t JOIN essential_locations l ON l.id = ?1
+         WHERE t.government_id = l.government_id AND t.category = l.category
+           AND t.website_candidate_id = l.website_candidate_id AND t.url = ?2
+           AND t.verdict IN ('rejected', 'unreadable')
+           AND NOT EXISTS (SELECT 1 FROM flow_runs f
+             WHERE f.flow = '${ESSENTIALS_REJECT_FLOW}' AND f.subject_id = t.government_id
+               AND json_extract(f.detail, '$.location_id') = t.id)`,
+      )
+      .bind(l.id, u.href)
+      .first<{ id: number }>();
+    if (known) proposed += (await requeueLocations(db, [known.id], reason, () => now)).requeued;
   }
-  return added;
+  return proposed;
 }
 
 /**

@@ -1,7 +1,13 @@
 import { readFileSync as read } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { recordVerifications, type VerifyReport } from "../essentials-verify.js";
-import { recordMeetingFetchFailure, recordMeetingSnapshot } from "../meetings.js";
+import { AGENDA_ITEMS_FLOW, listAgendaMeetings } from "../agenda-items.js";
+import { AGENDA_PDF_CHECKED_PARSERS, agendaItemPublishableSql } from "../agenda-crosscheck.js";
+import {
+  recordMeetingFetchFailure,
+  recordMeetingSnapshot,
+  refreshMeetingSources,
+} from "../meetings.js";
 import { listDueMeetingSources } from "../meetings-reload.js";
 import {
   FORWARD_RECHECK_STATUSES,
@@ -173,6 +179,41 @@ describe("reacting to a forwarded page", () => {
     expect(t.statuses("website_forward_recheck")).toEqual(["refused", "superseded"]);
   });
 
+  it("asks again next hour when the verifier did not get to it", async () => {
+    const t = await town(MOVED_WEB);
+    t.forwarded();
+    const busy = { ...t.verify, serverOf: () => Promise.resolve("s1"), busyServer: () => true };
+    for (let hour = 0; hour < 5; hour++)
+      expect(await recheckForwarded(t.db, t.bucket, { limit: 20, verify: busy })).toMatchObject({
+        rechecked: 0,
+        postponed: 1,
+      });
+    expect(t.asked).toEqual([]);
+    expect(await recheck(t)).toMatchObject({ rechecked: 1, postponed: 0 });
+    expect(t.site()).toMatchObject({ website_url: `${NEW}/` });
+  });
+
+  it("gives up a re-check that is cut short every time", async () => {
+    const t = await town(MOVED_WEB);
+    t.forwarded();
+    // The clock is read once before the verifier starts, then the run dies.
+    const crash = () => {
+      let calls = 0;
+      const now = () => {
+        if (calls++ > 0) throw new Error("cut short");
+        return new Date(NOW);
+      };
+      return { ...t.verify, now };
+    };
+    let runs = 0;
+    for (let hour = 0; hour < 6; hour++)
+      await recheckForwarded(t.db, t.bucket, { limit: 20, verify: crash() }).then(
+        (r) => expect(r).toMatchObject({ rechecked: 0, postponed: 0 }),
+        () => runs++,
+      );
+    expect(runs).toBe(3);
+  });
+
   it("works off a vendor-wide move a few at a time", async () => {
     const t = await town({}, 7);
     for (let i = 1; i <= 7; i++)
@@ -314,6 +355,49 @@ describe("following a move", () => {
     expect(t.statuses("website_move_followed")).toEqual(["refused"]);
   });
 
+  it("proposes there once the refusal has run out", async () => {
+    const t = await moved();
+    t.sqlite.exec(`INSERT INTO flow_runs (flow, subject_id, status, method, note, detail, ran_at)
+      VALUES ('website_verify', 'g1', 'inconclusive', 'worker', '${NEW}/',
+        '{"candidate_id":1,"http_status":403,"final_url":"${NEW}/","reasons":["blocked"]}',
+        '2026-12-24T12:30:00Z')`);
+    const follow = (now: string) => followMoves(t.db, { limit: 20, now: new Date(now) });
+    expect(await follow("2026-12-24T13:00:00Z")).toMatchObject({ skipped: 1 });
+    expect(await follow("2026-12-25T13:00:00Z")).toMatchObject({ skipped: 0, followed: 0 });
+    expect(await follow("2027-03-24T13:00:00Z")).toMatchObject({ followed: 1, proposed: 2 });
+  });
+
+  it("carries the first host's links to the third when a second move comes early", async () => {
+    const third = "https://www.oakmere-in.gov";
+    const web: Web = { ...MOVED_WEB };
+    const t = await moved(web);
+    await followMoves(t.db, { limit: 20 });
+    web[`${OLD}/`] = { to: `${third}/` };
+    web[`${third}/`] = HOME;
+    await check(t);
+    expect(t.site()).toMatchObject({ website_url: `${third}/` });
+    expect(await followMoves(t.db, { limit: 20 })).toMatchObject({ followed: 1, proposed: 2 });
+  });
+
+  it("keeps a doubled slash a path, and judges again a page rejected before the move", async () => {
+    const t = await moved();
+    t.sqlite.exec(`UPDATE essential_locations SET url = '${OLD}//AgendaCenter' WHERE id = 1`);
+    t.location(8, `${NEW}/Archive.aspx?AMID=36`);
+    t.location(9, `${OLD}/Bad`);
+    t.location(10, `${NEW}/Bad`);
+    t.sqlite.exec(`UPDATE essential_locations SET verdict = 'rejected' WHERE id IN (8, 10);
+      INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at)
+      VALUES ('essentials_reject', 'g1', 'rejected', '{"location_id":10}', '2026-12-01')`);
+    expect(await followMoves(t.db, { limit: 20 })).toMatchObject({ proposed: 2 });
+    expect(
+      t.rows("SELECT url, verdict FROM essential_locations WHERE url LIKE '%.gov%' ORDER BY id"),
+    ).toEqual([
+      { url: `${NEW}/Archive.aspx?AMID=36`, verdict: "pending" },
+      { url: `${NEW}/Bad`, verdict: "rejected" }, // a person's rejection stands
+      { url: `${NEW}//AgendaCenter`, verdict: "pending" },
+    ]);
+  });
+
   it("does not carry paths from or to a page on another government's site", async () => {
     const t = await moved();
     t.sqlite.exec(`UPDATE government_websites SET website_url = '${NEW}/360/Town-of-Oakmere'`);
@@ -349,12 +433,83 @@ describe("the AgendaCenter moves with the website", () => {
     body: `${PAGE}<!-- ${host} -->`,
   });
 
-  it("keeps one source, one meeting and one row a document", async () => {
-    const t = await town(MOVED_WEB);
+  const withSource = async (count = 1) => {
+    const t = await town(MOVED_WEB, count);
     t.location(1, `${OLD}/AgendaCenter`);
     t.sqlite.exec(`INSERT INTO meeting_sources (id, government_id, website_candidate_id,
         essential_location_id, platform, tenant, portal_url, status, created_at)
       VALUES (7, 'g1', 1, 1, 'agendacenter', '${OLD}', '${OLD}/AgendaCenter', 'active', '2026-10-10')`);
+    return t;
+  };
+
+  it("stays one source while another government's link also names the new portal", async () => {
+    const t = await withSource(2);
+    await check(t);
+    t.location(2, `${NEW}/AgendaCenter`);
+    t.sqlite
+      .exec(`UPDATE government_websites SET website_url = '${NEW}/' WHERE government_id = 'g2';
+      INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+        host_kind, method, verdict, found_at, verified_at)
+      VALUES (3, 'g2', 2, 'meetings', '${NEW}/AgendaCenter', 'own_site', 'module_path', 'confirmed',
+              '2026-12-01', '2026-12-01')`);
+    const sources = () =>
+      t.rows("SELECT id, tenant, status FROM meeting_sources WHERE government_id = 'g1'");
+    await refreshMeetingSources(t.db);
+    expect(sources()).toEqual([{ id: 7, tenant: NEW, status: "shared" }]);
+    t.sqlite.exec("UPDATE essential_locations SET verdict = 'rejected' WHERE id = 3");
+    await refreshMeetingSources(t.db);
+    expect(sources()).toEqual([{ id: 7, tenant: NEW, status: "active" }]);
+  });
+
+  it("keeps an agenda's items published, unread again, and ignores a load of the old address", async () => {
+    const t = await withSource();
+    await recordMeetingSnapshot(t.db, t.bucket, listing(OLD), new Date("2026-12-16T00:00:00Z"));
+    const parser = AGENDA_PDF_CHECKED_PARSERS[0];
+    t.sqlite
+      .exec(`INSERT INTO agenda_items (id, meeting_id, government_id, platform, vendor_item_id,
+        title, snapshot_id, first_seen_at, updated_at)
+      SELECT m.id, m.id, 'g1', 'agendacenter', 'i' || m.id, 'Item', 1, 'x', 'y' FROM meetings m
+      WHERE m.agenda_url IS NOT NULL;
+      INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+      SELECT '${AGENDA_ITEMS_FLOW}', 'meeting:' || m.id, 'loaded', 'items',
+             json_object('url', m.agenda_url, 'parser', '${parser}'), '2026-12-24' FROM meetings m
+      WHERE m.agenda_url IS NOT NULL`);
+    const published = () =>
+      t.rows(`SELECT i.id FROM agenda_items i WHERE ${agendaItemPublishableSql("i")}`).length;
+    const due = async () =>
+      (
+        await listAgendaMeetings(t.db, {
+          platform: "agendacenter",
+          state: null,
+          afterId: 0,
+          since: "2000-01-01",
+          until: "2026-12-31",
+          limit: 100,
+          pendingOnly: true,
+          pdfParser: { version: parser, now: new Date(NOW) },
+        })
+      ).length;
+    const before = published();
+    expect(before).toBeGreaterThan(0);
+    expect(await due()).toBe(0);
+    await check(t);
+    t.location(2, `${NEW}/AgendaCenter`);
+    expect(await moveMeetingSources(t.db)).toBe(1);
+    await recordMeetingSnapshot(t.db, t.bucket, listing(NEW), new Date(NOW));
+    expect(published()).toBe(before);
+    expect(await due()).toBe(0);
+
+    await recordMeetingFetchFailure(t.db, {
+      meetingSourceId: 7,
+      url: `${OLD}/AgendaCenter`,
+      reason: "redirected_off_tenant",
+    });
+    expect(t.rows("SELECT status FROM meeting_sources")).toEqual([{ status: "active" }]);
+    expect(t.statuses("website_forwarded")).toEqual([]);
+  });
+
+  it("keeps one source, one meeting and one row a document", async () => {
+    const t = await withSource();
     await recordMeetingSnapshot(t.db, t.bucket, listing(OLD), new Date("2026-12-16T00:00:00Z"));
     const counts = () =>
       t.rows(`SELECT (SELECT COUNT(*) FROM meeting_sources) sources,
@@ -419,7 +574,9 @@ describe("the hourly job's switch and vocabularies", () => {
   });
   it("lists every status", () => {
     expect([...FORWARD_RECHECK_STATUSES]).toEqual([
+      "started",
       "rechecked",
+      "postponed",
       "refused",
       "superseded",
       "outside",

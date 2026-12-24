@@ -338,6 +338,10 @@ now `"20"` governments per run; `"0"` pauses it). No step writes a website or a 
    the new address (`meeting_source_moved`), so no meeting or document is listed twice. Never add a
    second AgendaCenter source by hand for a website that moved.
 
+Limit: this follows one recorded website to its new address. When a different candidate becomes the
+website (a `.gov` from the registry replacing the old `.org`), the new site is crawled as usual, but its
+AgendaCenter is added as a second source beside the old one: check for a pair before loading it.
+
 A move onto a hosting vendor's own address (`isVendorHost`) is never followed. For a website that
 moved before 2026-12-24: `POST /admin/websites/moves {government_ids}` logs the move from the checks
 on record, and the job does the rest.

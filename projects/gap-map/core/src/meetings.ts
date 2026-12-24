@@ -2222,11 +2222,8 @@ export async function refreshMeetingSources(
       })),
   );
   const held = new Set(holds.map((h) => h.locationId));
-  const movedSources = await moveAgendaCenters(
-    db,
-    wanted.filter((w) => !claimedByOthers(w) && !held.has(w.row.id)),
-    at,
-  );
+  // Shared or held portals too: the one source then takes that status below, and loses it with it.
+  const movedSources = await moveAgendaCenters(db, wanted, at);
   const spelling = await agendaCenterSpellings(db, wanted);
 
   let shared = 0;
@@ -2715,20 +2712,33 @@ async function writeMeetingDepth(
   const docRows = [...byId].flatMap(([id, m]) =>
     m.documents.map((d) => [id, d.kind, d.label, d.url, d.format, snapshotId, at, at]),
   );
-  const readdressed = [...byId].flatMap(([id, m]) =>
-    m.documents
-      .filter((d) => d.url.startsWith(`${source.tenant}/`))
-      .flatMap((d) =>
-        former.map((tenant) =>
+  // Only the rows still at a former address: none, once each was listed again.
+  const readdressed: D1PreparedStatement[] = [];
+  const meetingIds = former.length > 0 ? [...byId.keys()] : [];
+  for (const tenant of former) {
+    for (let i = 0; i < meetingIds.length; i += 90) {
+      const { results: old } = await db
+        .prepare(
+          `SELECT id, meeting_id, substr(url, length(?1) + 1) AS path FROM meeting_documents
+           WHERE substr(url, 1, length(?1)) = ?1
+             AND meeting_id IN (SELECT value FROM json_each(?2))`,
+        )
+        .bind(tenant, JSON.stringify(meetingIds.slice(i, i + 90)))
+        .all<{ id: number; meeting_id: number; path: string }>();
+      for (const o of old) {
+        const url = source.tenant + o.path;
+        if (!byId.get(o.meeting_id)?.documents.some((d) => d.url === url)) continue;
+        readdressed.push(
           db
             .prepare(
               `UPDATE OR IGNORE meeting_documents SET url = ?, snapshot_id = ?, updated_at = ?
-               WHERE meeting_id = ? AND url = ?`,
+               WHERE id = ?`,
             )
-            .bind(d.url, snapshotId, at, id, tenant + d.url.slice(source.tenant.length)),
-        ),
-      ),
-  );
+            .bind(url, snapshotId, at, o.id),
+        );
+      }
+    }
+  }
   await runBatched(db, readdressed);
   await runBatched(
     db,
@@ -3528,6 +3538,14 @@ export async function recordMeetingFetchFailure(
     failureReason: input.reason,
     detail: { url: input.url.slice(0, 500) },
   });
+  const from = bareHost(src.tenant);
+  // An answer from the address the source had when the load began: it has moved since.
+  if (
+    src.platform === "agendacenter" &&
+    bareHost(input.url) !== from &&
+    (await formerTenants(db, src)).some((t) => bareHost(t) === bareHost(input.url))
+  )
+    return;
   await markSource(db, src.id, "fetch_failed", now.toISOString());
   if (src.platform !== "agendacenter" || input.reason !== "redirected_off_tenant") return;
   // The website's own AgendaCenter answers from another host: maybe the website moved.
@@ -3538,7 +3556,6 @@ export async function recordMeetingFetchFailure(
     )
     .bind(src.government_id)
     .first<{ website_url: string | null; candidate_id: number | null }>();
-  const from = bareHost(src.tenant);
   if (!website || from === null || bareHost(website.website_url ?? "") !== from) return;
   await recordFlowRun(db, {
     flow: FORWARDED_FLOW,

@@ -550,10 +550,11 @@ export async function scheduled(
       verify: { serverOf, busyServer, runsOn },
     })
       .then((r) => {
-        const { rechecked, skipped } = r.forwarded;
-        const did = rechecked + skipped + r.moves.followed + r.moves.skipped + r.sourcesMoved;
+        const { rechecked, postponed, skipped } = r.forwarded;
+        const did =
+          rechecked + postponed + skipped + r.moves.followed + r.moves.skipped + r.sourcesMoved;
         if (did > 0) log.info("website moves tick", { ...r, count: did });
-        return rechecked > 0;
+        return rechecked + postponed > 0;
       })
       .catch((err: unknown) => {
         log.error("website moves tick failed", { error: err, error_kind: "website_moves" });
