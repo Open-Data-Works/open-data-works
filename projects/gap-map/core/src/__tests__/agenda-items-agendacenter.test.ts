@@ -491,15 +491,27 @@ describe("listAgendaMeetings: which AgendaCenter PDFs need not be read again", (
     expect(await list(db, "2026-12-20T00:00:00Z", { pdfParser: undefined })).toEqual([1, 2]);
   });
 
-  it("a refusal stands for a later parser that only refuses more", async () => {
+  it("a refusal the later parser cannot lift stands: a scan, not a layout", async () => {
     const { db, sqlite } = await seeded();
-    const [[later, [earlier]]] = Object.entries(AGENDA_PDF_REFUSALS_STAND) as [[string, [string]]];
+    const [[later, { parsers, except }]] = Object.entries(AGENDA_PDF_REFUSALS_STAND) as [
+      [string, { parsers: [string]; except: string }],
+    ];
+    const earlier = parsers[0];
     expect(later).toBe(AGENDA_PDF_PARSER_VERSION);
-    await read(db, sqlite, "2026-11-11T08:00:00.000Z", { ...REFUSED, parser: earlier });
+    expect(REFUSED.error.startsWith(except)).toBe(true);
+    await read(db, sqlite, "2026-11-11T08:00:00.000Z", {
+      items: [],
+      error: "no text layer (scanned PDF)",
+      parser: earlier,
+    });
     const by = (version: string) => ({ pdfParser: { version, now: new Date("2026-12-20") } });
     expect(await list(db, "2026-12-20T00:00:00Z", by(later))).toEqual([2]);
     expect(await list(db, "2026-12-20T00:00:00Z", by(earlier))).toEqual([2]);
     expect(await list(db, "2026-12-20T00:00:00Z", by("agenda-pdf/next"))).toEqual([1, 2]);
+    await read(db, sqlite, "2026-11-12T08:00:00.000Z", { ...REFUSED, parser: earlier });
+    sqlite.prepare(`DELETE FROM flow_runs WHERE failure_reason LIKE 'no text layer%'`).all();
+    expect(await list(db, "2026-12-20T00:00:00Z", by(later))).toEqual([1, 2]);
+    expect(await list(db, "2026-12-20T00:00:00Z", by(earlier))).toEqual([2]);
   });
 
   it("an old parser's late refusal puts no gap before the new parser's read", async () => {
