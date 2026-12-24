@@ -141,6 +141,28 @@ describe("verifyEssentialsBatch", () => {
     expect(verdict(sqlite, more[0]!)).toBe("confirmed");
   });
 
+  it("leaves a page whose server another run is asking in the queue, and takes the next one", async () => {
+    const { db, sqlite, ids } = await seed(["busy.gov", "free.gov", "moved.gov"]);
+    const { fetchImpl, calls } = fakeFetch({
+      "https://free.gov/agendas": { body: AGENDAS },
+      "https://moved.gov/agendas": { status: 301, headers: { location: "https://busy.gov/x" } },
+    });
+    const out = await verifyEssentialsBatch(db, mockBucket().bucket, {
+      limit: 2,
+      fetchImpl,
+      ...noWait,
+      serverOf: (host) => Promise.resolve(host),
+      busyServer: (server) => server === "busy.gov",
+    });
+    expect(out).toMatchObject({ checked: 1, confirmed: 1, serverBusy: 2, noAnswer: 0 });
+    expect(calls.map((c) => new URL(c.url).hostname)).not.toContain("busy.gov");
+    expect(ids.map((id) => verdict(sqlite, id))).toEqual(["pending", "confirmed", "pending"]);
+    const attempts = sqlite
+      .prepare(`SELECT status FROM flow_runs WHERE status = 'no_answer'`)
+      .all();
+    expect(attempts).toEqual([]);
+  });
+
   it("respects the batch limit and a limit of 0", async () => {
     const { db, sqlite, ids } = await seed(["a.gov", "b.gov", "c.gov"]);
     const { fetchImpl, calls } = fakeFetch({});

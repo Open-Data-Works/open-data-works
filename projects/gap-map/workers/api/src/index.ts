@@ -16,6 +16,7 @@ import {
   autoRequeueBatchSize,
   autoRequeueEssentials,
   isAutoRequeueTick,
+  busyServers,
   tickServers,
   verifyWebsiteCandidates,
   type Mailer,
@@ -492,6 +493,7 @@ export async function scheduled(
     const job = verifyEssentialsBatch(env.GAPMAP_DB, env.SOURCES, {
       limit: essentialsLimit,
       serverOf,
+      busyServer: await busyServers(env.GAPMAP_DB),
     })
       .then((summary) => {
         if (summary.outage) {
@@ -521,6 +523,7 @@ export async function scheduled(
     recheckStale,
     quickClaim: !recheckStale,
     serverOf,
+    busyServer: await busyServers(env.GAPMAP_DB),
   })
     .then((summary) => {
       if (

@@ -200,6 +200,8 @@ export interface VerifyOptions {
   sleep?: (ms: number) => Promise<void>;
   /** The server a host is on: its sites share one pace too (polite-get.ts). */
   serverOf?: (host: string) => Promise<string>;
+  /** A server another run is asking: its candidates are given back, for a later run. */
+  busyServer?: (server: string) => boolean;
   /** The polite getter's clock and budget, for tests. */
   polite?: Partial<PoliteOptions>;
   now?: () => Date;
@@ -241,7 +243,7 @@ export interface VerifySummary {
   noAnswer: number;
   /** Pages robots.txt did not let us read, never fetched: logged as `blocked_by_robots`. */
   blockedByRobots: number;
-  /** Rows given back unchecked because the run's time was up (RUN_BUDGET_MS). */
+  /** Rows given back unchecked: the run's time was up (RUN_BUDGET_MS), or their server in use. */
   outOfTime: number;
   /** Not asked: the site's last answer to one of our readers was a refusal (site-refusals.ts). */
   notAsked: number;
@@ -1420,6 +1422,7 @@ export async function verifyWebsiteCandidates(
     ...(opts.polite ??
       (opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots, budgetMs: RUN_BUDGET_MS })),
     ...(opts.serverOf ? { serverOf: opts.serverOf } : {}),
+    ...(opts.busyServer ? { busyServer: opts.busyServer } : {}),
     closed: (url) => closed(url),
   });
   const started = now();
