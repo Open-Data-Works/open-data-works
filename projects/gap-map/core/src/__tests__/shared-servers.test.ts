@@ -19,6 +19,7 @@ describe("shareServers", { timeout: 30_000 }, () => {
       `import { shareServers } from "./scripts/lib/shared-servers.mjs";
        const share = await shareServers([]);
        share?.use("192.0.2");
+       share?.use('"https'); // the "host" of a link with a stray quote
        await new Promise((r) => setTimeout(r, 400));
        console.log(JSON.stringify([share?.others("192.0.2"), share?.others("192.0.3")]));`,
     );

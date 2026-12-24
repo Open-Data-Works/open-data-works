@@ -6,7 +6,11 @@
 import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
 import { adminClient, hasAdmin } from "./admin.mjs";
-import { SERVER_USE_BEAT_SECONDS, SERVER_USE_EXPIRY_SECONDS } from "../../core/dist/index.js";
+import {
+  SERVER_USE_BEAT_SECONDS,
+  SERVER_USE_EXPIRY_SECONDS,
+  isServerName,
+} from "../../core/dist/index.js";
 
 /**
  * The run's group, passed on to the scripts it starts. A script that only starts others calls it too:
@@ -50,7 +54,8 @@ export async function shareServers(
   await beat();
   setInterval(beat, beatMs).unref();
   return {
-    use: (server) => void lastUse.set(server, Date.now()),
+    // One bad name would make the api refuse the whole list.
+    use: (server) => void (isServerName(server) && lastUse.set(server, Date.now())),
     others: (server) => (Date.now() < heard.until ? (heard.others?.[server] ?? 0) : 0),
   };
 }

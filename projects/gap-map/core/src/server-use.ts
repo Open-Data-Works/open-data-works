@@ -31,6 +31,10 @@ export interface ServerUse {
   servers: string[];
 }
 
+/** A broken link can have a "host" that is no name at all (`"https`): it is nobody's server. */
+export const isServerName = (s: unknown): s is string =>
+  typeof s === "string" && /^[\w.-]{1,253}$/.test(s);
+
 const UUID = /^[0-9a-f-]{36}$/;
 
 /** The request body, or why it is none. */
@@ -40,12 +44,9 @@ export function parseServerUse(body: unknown): ServerUse | { error: string } {
   if (typeof group !== "string" || !UUID.test(group)) return { error: "group must be a UUID" };
   if (typeof script !== "string" || !/^[\w.-]{1,60}$/.test(script))
     return { error: "script must be the script's file name" };
-  if (
-    !Array.isArray(servers) ||
-    servers.length > MAX_SERVERS_IN_USE ||
-    !servers.every((s): s is string => typeof s === "string" && /^[\w.-]{1,253}$/.test(s))
-  )
-    return { error: `servers must be at most ${MAX_SERVERS_IN_USE} server names` };
+  if (!Array.isArray(servers) || servers.length > MAX_SERVERS_IN_USE)
+    return { error: `servers must be a list of at most ${MAX_SERVERS_IN_USE}` };
+  if (!servers.every(isServerName)) return { error: "servers must be server names" };
   return { runId, group, script, servers };
 }
 
