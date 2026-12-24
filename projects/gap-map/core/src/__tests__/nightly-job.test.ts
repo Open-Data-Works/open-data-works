@@ -24,12 +24,16 @@ import {
   LEASE_MS,
   PAGES_PER_PART,
   RUN_MAX_AGE_MS,
+  nightlyCounts,
   nightlyResult,
   nightlyStatus,
   runNightlyStep,
   type NightlyOutcome,
   type NightlyReads,
+  NIGHTLY_WORK_STATE_KEY,
+  type NightlyRunState,
 } from "../nightly-job.js";
+import type { AnswerCounts } from "../directory-answers.js";
 import {
   V1_DIRECTORY,
   V1_TABLES,
@@ -238,6 +242,72 @@ describe("the dictionary the job carries", () => {
 });
 
 describe("a full run", { timeout: 30_000 }, () => {
+  it.each([
+    ["by the code from before they were counted", undefined],
+    ["with a count that cannot be added to", {} as AnswerCounts],
+  ])("publishes without the directory's answers when a run was left %s", async (_, left) => {
+    const { bucket } = memoryBucket();
+    const inner = scripted(ROWS).reads;
+    let failures = 1;
+    const reads: NightlyReads = {
+      ...inner,
+      page: async (d, table, cursor) => {
+        if (table.name !== V1_DIRECTORY.name) return inner.page(d, table, cursor);
+        const n = cursor && typeof cursor.after === "number" ? cursor.after : 0;
+        if (n === 7 && failures-- > 0) throw new Error("D1 went away");
+        return {
+          rows: [directoryRow(n + 1)],
+          next: n + 1 < ROWS.governments ? { after: n + 1 } : null,
+        };
+      },
+    };
+    await expect(drive(bucket, reads, T0)).rejects.toThrow("D1 went away");
+    const state = JSON.parse(await text(bucket, NIGHTLY_WORK_STATE_KEY)) as NightlyRunState;
+    expect(state.tables[V1_DIRECTORY.name]!.rows).toBe(5);
+    if (left) state.answers = left;
+    else delete state.answers;
+    await bucket.put(NIGHTLY_WORK_STATE_KEY, JSON.stringify(state));
+    const later = new Date(T0.getTime() + 60 * 60_000);
+    expect((await drive(bucket, reads, later)).at(-1)).toMatchObject({ status: "published" });
+    expect((await nightlyCounts(bucket))!.answers).toBeNull();
+  });
+
+  it("counts the directory's answers once each, over a failed page and a second reading", async () => {
+    const { bucket } = memoryBucket();
+    const inner = scripted(ROWS).reads;
+    // The directory a row a page, so a part holds several pages; one page fails once, mid-part.
+    let failures = 1;
+    let read = 0;
+    const key = NIGHTLY_FINGERPRINT_SOURCES.directory[0]!.key;
+    const reads: NightlyReads = {
+      ...inner,
+      removals: async () => ({ [key]: { rows: 2, latest: "2026-12-02" } }), // reads it all again
+      page: async (d, table, cursor) => {
+        if (table.name !== V1_DIRECTORY.name) return inner.page(d, table, cursor);
+        const n = cursor && typeof cursor.after === "number" ? cursor.after : 0;
+        if (n === 7 && failures-- > 0) throw new Error("D1 went away");
+        read++;
+        return {
+          rows: [directoryRow(n + 1)],
+          next: n + 1 < ROWS.governments ? { after: n + 1 } : null,
+        };
+      },
+    };
+    await expect(drive(bucket, reads, T0)).rejects.toThrow("D1 went away");
+    const later = new Date(T0.getTime() + 60 * 60_000);
+    expect((await drive(bucket, reads, later)).at(-1)).toMatchObject({ status: "published" });
+    expect(read).toBeGreaterThan(2 * ROWS.governments);
+    const { answers, tables, date } = (await nightlyCounts(bucket))!;
+    expect(date).toBe("2026-12-16");
+    expect(answers).toEqual({
+      governments: { website: 0, none: 0, not_found: 0, not_searched: 25, dissolved: 0 },
+      population: { website: 0, none: 0, not_found: 0, not_searched: 150_325, dissolved: 0 },
+    });
+    expect(tables.filter((t) => t.table === "agenda_items")).toMatchObject([
+      { rows: ROWS.agenda_items, filesFrom: null },
+    ]);
+  });
+
   it("collects, packs every zip, and publishes the same layout the script does", async () => {
     const { bucket, objects } = memoryBucket();
     const { reads } = scripted(ROWS);

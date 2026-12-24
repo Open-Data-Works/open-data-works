@@ -53,6 +53,7 @@ import {
   type NightlyTableInfo,
 } from "./nightly-fingerprint.js";
 import { dataDictionary } from "./data-dictionary.js";
+import { emptyAnswerCounts, type AnswerCounts, type DirectoryAnswer } from "./directory-answers.js";
 import {
   RELEASE_COLUMNS,
   RELEASE_PAGE_MAX,
@@ -239,6 +240,8 @@ export interface NightlyRunState {
   name_screen?: string;
   stage: "collect" | "pack" | "publish";
   tables: Record<string, TableProgress>;
+  /** Counted as the directory's rows are read; absent in a run started before it was counted. */
+  answers?: AnswerCounts;
   files: NightlyFileInfo[];
   /** Packs whose data changed (for the log). */
   changed: NightlyPackId[];
@@ -554,6 +557,25 @@ async function startRun(
 // ---------------------------------------------------------------------------------------------
 // Collect.
 
+/**
+ * `answers` with these rows added, or null when they cannot be counted. A count is never a reason to
+ * stop the build: from then on this run has none, and its manifest says nothing about answers.
+ */
+function countAnswers(answers: AnswerCounts, rows: Row[]): AnswerCounts | null {
+  try {
+    for (const r of rows) {
+      const answer = r["directory_status"] as DirectoryAnswer;
+      answers.governments[answer]++;
+      answers.population[answer] += Number(r["population"] ?? 0);
+    }
+    // An answer this code does not know, or a population that is no number, leaves a NaN.
+    const all = [...Object.values(answers.governments), ...Object.values(answers.population)];
+    return all.every(Number.isFinite) ? answers : null;
+  } catch {
+    return null;
+  }
+}
+
 async function collectStep(
   deps: NightlyDeps,
   reads: NightlyReads,
@@ -578,11 +600,20 @@ async function collectStep(
       let rows = 0;
       let cursor = progress.cursor;
       let done = false;
+      // Kept with the cursor below, like the rows: a table read again from its start, or a part
+      // read again after an error, is counted once.
+      const isDirectory = source.table.name === V1_DIRECTORY.name;
+      let answers: AnswerCounts | null = !isDirectory
+        ? null
+        : cursor === null
+          ? emptyAnswerCounts()
+          : structuredClone(state.answers ?? null);
       for (let p = 0; p < PAGES_PER_PART && !done; p++) {
         const page = await reads.page(deps.db, source.table, cursor);
         units += source.unitsPerPage;
         pages++;
         for (const r of page.rows) lines.push(`${JSON.stringify(r)}\n`);
+        if (answers) answers = countAnswers(answers, page.rows);
         rows += page.rows.length;
         cursor = page.next;
         done = page.next === null;
@@ -595,6 +626,8 @@ async function collectStep(
       progress.cursor = cursor;
       progress.rows += rows;
       progress.done = done;
+      if (answers) state.answers = answers;
+      else if (isDirectory) delete state.answers;
       await checkpoint();
       units += 1;
     }
@@ -1015,6 +1048,7 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
     files,
     fingerprint,
     notRebuilt,
+    directoryAnswers: state.answers,
   });
   const alsoFailed = failed.length > 0 ? { failed } : {};
   const index = (await getJson<{ dates: string[] }>(bucket, "index.json")) ?? { dates: [] };
@@ -1114,6 +1148,41 @@ export async function nightlyResult(bucket: R2Bucket, now: Date): Promise<Nightl
   if (checked?.slice(0, 10) === day)
     return { status: "nothing changed", note: last, problem: false };
   return { status: "NOT BUILT TODAY", note: `see the logs; ${last}`, problem: true };
+}
+
+/** What the last build's manifest says each public table holds; null before the first build. */
+export interface NightlyCounts {
+  /** UTC build date. */
+  date: string;
+  /** Null for a build that did not count them. */
+  answers: AnswerCounts | null;
+  tables: (NightlyTableInfo & {
+    label: string;
+    /** The older build this pack's files came from, when the last one could not make them. */
+    filesFrom: string | null;
+  })[];
+}
+
+export async function nightlyCounts(bucket: R2Bucket): Promise<NightlyCounts | null> {
+  const latest = await getJson<{ date: string }>(bucket, "latest.json");
+  const m = latest
+    ? await getJson<NightlyManifest>(bucket, `${latest.date}/${NIGHTLY_MANIFEST}`)
+    : null;
+  if (!m) return null;
+  return {
+    date: m.build_date,
+    answers: m.directory_answers ?? null,
+    // Every pack is there once per format, with the same rows.
+    tables: m.files
+      .filter((f) => f.format === NIGHTLY_FORMATS[0])
+      .flatMap((f) =>
+        f.tables.map((t) => ({
+          ...t,
+          label: NIGHTLY_PACKS.find((p) => p.id === f.pack)?.label ?? f.pack,
+          filesFrom: m.not_rebuilt?.find((p) => p.pack === f.pack)?.files_from ?? null,
+        })),
+      ),
+  };
 }
 
 export async function nightlyStatus(bucket: R2Bucket): Promise<NightlyStatus> {

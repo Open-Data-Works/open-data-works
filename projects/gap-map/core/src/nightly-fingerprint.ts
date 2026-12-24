@@ -8,6 +8,7 @@
 // (sameNightlyContent), so a false "changed" costs a few minutes of CI and a false "unchanged"
 // cannot happen for a gated row that was inserted, edited or withdrawn.
 
+import type { AnswerCounts } from "./directory-answers.js";
 import { AGENDA_CHECK_VERSION } from "./agenda-crosscheck.js";
 import { officialPublishedSql } from "./officials-public.js";
 import { isD1Overloaded } from "./d1-overload.js";
@@ -427,6 +428,8 @@ export interface NightlyManifest {
   fingerprint: NightlyFingerprint;
   /** Packs this build could not make; absent when it made all of them. */
   not_rebuilt?: NightlyNotRebuilt[];
+  /** The directory's answers, counted from its rows as they were read; absent in older builds. */
+  directory_answers?: AnswerCounts;
 }
 export interface NightlyNotRebuilt {
   pack: NightlyPackId;
@@ -443,6 +446,7 @@ export function buildNightlyManifest(input: {
   files: NightlyFileInfo[];
   fingerprint: NightlyFingerprint;
   notRebuilt?: NightlyNotRebuilt[];
+  directoryAnswers?: AnswerCounts | undefined;
 }): NightlyManifest {
   const buildDate = input.builtAt.slice(0, 10);
   if (!isNightlyDate(buildDate))
@@ -471,6 +475,7 @@ export function buildNightlyManifest(input: {
     files: [...input.files].sort((a, b) => a.name.localeCompare(b.name)),
     fingerprint: input.fingerprint,
     ...(notRebuilt.length > 0 ? { not_rebuilt: notRebuilt } : {}),
+    ...(input.directoryAnswers ? { directory_answers: input.directoryAnswers } : {}),
   };
 }
 

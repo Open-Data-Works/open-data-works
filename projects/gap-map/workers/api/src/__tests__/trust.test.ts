@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   CHECK_PHRASES,
   LIVE_CHECK_PHRASES,
@@ -13,12 +13,7 @@ import {
   type ResearchTopic,
 } from "@gap-map/core";
 import { app, type Env } from "../index.js";
-import {
-  parseByteRange,
-  pilotSummaries,
-  resetTrustStatusCache,
-  safeContentType,
-} from "../routes/trust.js";
+import { parseByteRange, pilotSummaries, safeContentType } from "../routes/trust.js";
 import pilotJson from "../data/pilot-evidence.json";
 import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
 
@@ -122,8 +117,6 @@ const ITEM: Row = {
   agenda_check: "not_matched",
   crosscheck: "mismatch|2026-12-03T08:08:26Z",
 };
-
-beforeEach(() => resetTrustStatusCache());
 
 describe("trust pages gate", () => {
   it("is closed without the admin key by default", async () => {
@@ -538,134 +531,90 @@ describe("helpers", () => {
 });
 
 describe("GET /status", () => {
-  const answers: [RegExp, Row[]][] = [
-    [
-      /FROM governments g LEFT JOIN government_websites/,
-      [
-        {
-          state: "CO",
-          n: 10,
-          pop: 1000,
-          found: 5,
-          resolved: 6,
-          found_pop: 800,
-          updated: "2026-12-01",
-        },
-      ],
-    ],
-    [/FROM meetings\s+GROUP BY government_id/, [{ state: "CO", govs: 2, pop: 700, meetings: 30 }]],
-    [
-      /FROM meeting_checks/,
-      [
-        {
-          sample: "co-page-v1",
-          target: "meeting_pages",
-          n: 50,
-          correct: 47,
-          wrong: 3,
-          dead: 0,
-          unclear: 0,
-          first_at: "2026-12-01T03:00:00Z",
-          last_at: "2026-12-01T03:43:22Z",
-        },
-        {
-          sample: "co-page-v0-old",
-          target: "meeting_pages",
-          n: 20,
-          correct: 10,
-          wrong: 10,
-          dead: 0,
-          unclear: 0,
-          first_at: "2026-11-30T03:00:00Z",
-          last_at: "2026-11-30T03:43:22Z",
-        },
-        {
-          sample: "co-page-v1-dropped-x",
-          target: "meeting_pages",
-          n: 7,
-          correct: 0,
-          wrong: 7,
-          dead: 0,
-          unclear: 0,
-          first_at: "2026-11-30T03:00:00Z",
-          last_at: "2026-11-30T04:00:00Z",
-        },
-      ],
-    ],
-    [
-      /substr\(first_seen_at, 1, 7\) month, COUNT\(\*\) n FROM meetings/,
-      [
-        { month: "2026-11", n: 10 },
-        { month: "2026-12", n: 20 },
-      ],
-    ],
+  /** Any use of the database is a failure: the page must never start a count. */
+  const noDb = new Proxy({} as D1Database, {
+    get: (_, use) => {
+      throw new Error(`GET /status used the database (${String(use)})`);
+    },
+  });
+  const exportsWith = (objects: Record<string, unknown>) =>
+    ({
+      get: (key: string) =>
+        Promise.resolve(
+          key in objects ? { json: () => Promise.resolve(structuredClone(objects[key])) } : null,
+        ),
+    }) as unknown as R2Bucket;
+  const file = (pack: string, format: string, tables: object[]) => ({ pack, format, tables });
+  const items = [
+    { table: "meetings", rows: 421207, governments: 2993 },
+    { table: "agenda_items", rows: 606854, governments: 782 },
   ];
-
-  it("renders live counts, hand checks with their sample size and date, and tracker links", async () => {
-    const res = await app.request("/status", { headers: AUTH }, env({}, answers));
+  const build = {
+    "latest.json": { date: "2026-12-24" },
+    "2026-12-24/manifest.json": {
+      build_date: "2026-12-24",
+      files: [
+        file("meetings", "csv", items),
+        file("meetings", "parquet", items),
+        file("jobs", "csv", [{ table: "census_employment", rows: 5, governments: 4 }]),
+      ],
+      not_rebuilt: [{ pack: "jobs", files_from: "2026-12-23" }],
+    },
+  };
+  const status = async (over: Partial<Env>) => {
+    const res = await app.request("/status", { headers: AUTH }, env({ GAPMAP_DB: noDb, ...over }));
     expect(res.status).toBe(200);
-    const body = (await res.text()).replace(/\s+/g, " ");
-    expect(body).toContain("counts the 10 active governments");
-    expect(body).toContain("co-page-v1");
-    expect(body).toContain("94.0%");
-    expect(body).toContain("2026-12-01");
-    expect(body).toMatch(/83\.\d–97\.\d%/);
+    return (await res.text()).replace(/\s+/g, " ");
+  };
+
+  it("shows the last nightly build's own counts, once per table, and never asks the database", async () => {
+    const body = await status({ EXPORTS: exportsWith(build) });
+    expect(body).toContain("counted by the nightly build of 2026-12-24");
+    expect(body.match(/<td>606,854<\/td> <td>782<\/td>/g)).toHaveLength(1);
+    expect(body).toContain("(files of 2026-12-23)");
+    // A build from before the directory's answers were counted has only the tables.
+    expect(body.match(/Not counted yet/g)).toHaveLength(1);
     expect(body).toContain("docs/research/datacenter-pilot/README.md");
-    expect(body).toContain("30 <small>+20</small>");
-    expect(body).toContain("10 <small>+10</small>");
-    expect(body).toContain("<b>94.0%</b> correct of 50 checked");
-    expect(body).toContain("the true rate is very likely between these two numbers");
-    // The latest run leads; the older run and the drop audit sit under "Earlier checks".
-    const [lead, earlier] = body.split("Measured accuracy")[1]!.split("Earlier checks (2)");
-    expect(lead).toContain("co-page-v1</code>");
-    expect(lead).not.toContain("0.0%");
-    expect(earlier).toContain("Replaced by</b> Meeting pages, page-v1, CO");
-    expect(earlier).toContain("Here “wrong” means the removal was right");
-    expect(earlier).toContain("<b>0.0%</b> correct of 7");
   });
 
-  it("counts template trees apart from the cross-check's match rate", async () => {
-    const withCrosscheck: [RegExp, Row[]][] = [
-      ...answers,
-      [
-        /THEN 'unchecked'/,
-        [
-          { k: "match", n: 30 },
-          { k: "mismatch", n: 10 },
-          { k: "template", n: 7 },
-        ],
-      ],
-    ];
-    const res = await app.request("/status", { headers: AUTH }, env({}, withCrosscheck));
-    const body = (await res.text()).replace(/\s+/g, " ");
-    expect(body).toContain("30 of 40 meetings match (75.0%)");
-    expect(body).toContain("7 more are the platform's unedited agenda template");
+  it("leads the directory with the ruling's headline, on one base (directory-not-found v2)", async () => {
+    const manifest = {
+      ...build["2026-12-24/manifest.json"],
+      directory_answers: {
+        governments: { website: 600, none: 100, not_found: 50, not_searched: 240, dissolved: 10 },
+        population: {
+          website: 900000,
+          none: 5000,
+          not_found: 1000,
+          not_searched: 94000,
+          dissolved: 0,
+        },
+      },
+    };
+    const body = await status({
+      EXPORTS: exportsWith({ ...build, "2026-12-24/manifest.json": manifest }),
+    });
+    expect(body).toContain(
+      "Answered 75.0% (750 of 1,000 governments): with a website 60.0% (600), none (source says so) " +
+        "10.0% (100), not found after a standard search 5.0% (50).",
+    );
+    expect(body).toContain("Answered 90.6% (906,000 of 1,000,000 people)");
+    expect(body).toContain("240 governments not yet searched");
+    expect(body).toContain("Dissolved or merged since the Census: 1.0% (10).");
+    expect(body).not.toContain("Not counted yet");
   });
 
-  it("counts the running total back from today's total, so older rows are not dropped", async () => {
-    const older: [RegExp, Row[]][] = [
-      [
-        /FROM meetings\s+GROUP BY government_id/,
-        [{ state: "CO", govs: 2, pop: 700, meetings: 100 }],
-      ],
-      [
-        /substr\(first_seen_at, 1, 7\) month, COUNT\(\*\) n FROM meetings/,
-        [{ month: "2026-12", n: 20 }],
-      ],
-    ];
-    const body = (
-      await (await app.request("/status", { headers: AUTH }, env({}, older))).text()
-    ).replace(/\s+/g, " ");
-    expect(body).toContain("100 <small>+20</small>");
-  });
-
-  it("reuses one read for the cache window", async () => {
-    const db = fakeDb(answers);
-    const e = env({ GAPMAP_DB: db.db });
-    await app.request("/status", { headers: AUTH }, e);
-    const after = db.queries();
-    await app.request("/status", { headers: AUTH }, e);
-    expect(db.queries()).toBe(after);
+  it("says not counted yet when there is no build, or it cannot be read", async () => {
+    const broken = { get: () => Promise.reject(new Error("R2 down")) } as unknown as R2Bucket;
+    const noManifest = exportsWith({ "latest.json": { date: "2026-12-24" } });
+    for (const over of [
+      {},
+      ...[exportsWith({}), noManifest, broken].map((b) => ({ EXPORTS: b })),
+    ]) {
+      const body = await status(over);
+      expect(body).toContain("Not counted yet");
+      expect(body).toContain("Topic trackers");
+    }
   });
 });
 
@@ -973,55 +922,6 @@ describe("pilot-evidence.json", () => {
       return existsSync(path) ? readFileSync(path, "utf8") : null;
     });
     expect(pilotJson).toEqual(JSON.parse(JSON.stringify(rows)));
-  });
-});
-
-describe("the directory headline on /status (rulings/directory-not-found v2)", () => {
-  const answers: [RegExp, Row[]][] = [
-    [
-      /gov_not_found/,
-      [
-        {
-          n: 1000,
-          gov_website: 600,
-          gov_none: 100,
-          gov_not_found: 50,
-          gov_not_searched: 240,
-          gov_dissolved: 10,
-          pop_website: 900000,
-          pop_none: 5000,
-          pop_not_found: 1000,
-          pop_not_searched: 94000,
-        },
-      ],
-    ],
-    [
-      /FROM meetings\s+GROUP BY government_id/,
-      [{ state: "CO", govs: 310, pop: 700, meetings: 30, web_govs: 300 }],
-    ],
-  ];
-
-  it("shows answered and its split on one base, counts beside every percentage", async () => {
-    const res = await app.request("/status", { headers: AUTH }, env({}, answers));
-    expect(res.status).toBe(200);
-    const body = (await res.text()).replace(/\s+/g, " ");
-    expect(body).toContain(
-      "Answered 75.0% (750 of 1,000 governments): with a website 60.0% (600), none (source says so) " +
-        "10.0% (100), not found after a standard search 5.0% (50).",
-    );
-    expect(body).toContain("Answered 90.6% (906,000 of 1,000,000 people)");
-    expect(body).toContain("240 governments not yet searched");
-    expect(body).toContain("Dissolved or merged since the Census: 1.0% (10).");
-    expect(body).toContain("Dissolved or merged since the Census: 10, counted on the base");
-    expect(body).toContain("including 10 since dissolved or merged");
-    // Later layers: against governments with a website, the all-governments share beside it.
-    expect(body).toContain(
-      "Found for 300 of the 600 governments with a website (50.0%); 30.0% of all 1,000 governments.",
-    );
-    expect(body).toContain("600 governments with a website (60.0% of all 1,000)");
-    expect(body).not.toContain("governments resolved");
-    // One base, stated once in words.
-    expect(body).toContain("The directory's base is all 1,000 general-purpose governments");
   });
 });
 
