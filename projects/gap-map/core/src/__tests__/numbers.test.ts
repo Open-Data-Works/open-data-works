@@ -814,6 +814,10 @@ describe("public libraries", () => {
     const { card, section } = read([FULL, with_({ 1: "missing" })]);
     expect(card!.headline).toBe("56,700 library visits");
     expect(card!.cautions[0]).toContain("2 libraries added up");
+    // They can serve the same people: no sum of service areas.
+    expect(section.rows[0]!.service_area_population).toBeNull();
+    expect(card!.cautions.join(" ")).toContain("Their service areas can differ from this place");
+    expect(card!.cautions.join(" ")).not.toContain("by the survey");
     expect(section.rows[0]).toMatchObject({ physical_items_lent: null, branches: 4 });
   });
 
