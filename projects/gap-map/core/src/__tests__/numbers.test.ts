@@ -4,6 +4,7 @@ import { CENSUS_FINANCE_CAUTION } from "../census-finance.js";
 import { EPA_WATER_AS_OF } from "../epa-water.js";
 import type { PermitRecord, PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
+import type { StoredLibrary } from "../libraries.js";
 import type { TurnoutBundle, TurnoutTuple } from "../voter-turnout.js";
 import type { BridgeTotals } from "../nbi.js";
 import {
@@ -727,5 +728,98 @@ describe("voters and turnout", () => {
     expect(why("municipal", "VT")).toContain("Not matched");
     expect(why("county", "AK")).toContain("whole state");
     expect(read({}, place).card).toBeNull();
+  });
+});
+
+describe("public libraries", () => {
+  const FULL: StoredLibrary = [
+    "ELM PUBLIC LIBRARY",
+    "2023-07-01",
+    "2024-06-30",
+    [1, 2, 1],
+    0,
+    [28350, 41000, 900, 5200, 7800, 412000, 398000, 14100],
+  ];
+  const place = { id: "1", name: "Elm", gov_type: "municipal", state: "OH" };
+  const read = (libraries: StoredLibrary[], p = place) =>
+    NUMBER_DATASETS.find((d) => d.id === "libraries")!.read([], p, {
+      libraries: {
+        source: "imls_pls",
+        source_url: "https://example.gov/pls",
+        year: "2024",
+        fetched_at: "2026-12-24T00:39:00Z",
+        files: [],
+        governments: { "1": libraries },
+      },
+    });
+  const with_ = (more: Record<number, StoredLibrary[5][number]>): StoredLibrary =>
+    [...FULL.slice(0, 5), FULL[5].map((v, i) => more[i] ?? v)] as StoredLibrary;
+
+  it("shows what the library reported, for its own year", () => {
+    const card = read([FULL]).card!;
+    expect(card).toMatchObject({
+      basis: "reported",
+      headline: "28,350 library visits",
+      period: "Jul 1, 2023 to Jun 30, 2024",
+    });
+    expect(card.details.map((d) => d.value)).toEqual([
+      "ELM PUBLIC LIBRARY",
+      "1 main library, 2 branches, 1 bookmobile",
+      "28,350",
+      "41,000",
+      "900",
+      "5,200",
+      "7,800",
+      "$412,000",
+      "$398,000",
+    ]);
+    expect(card.citation).toContain(
+      "ELM PUBLIC LIBRARY (Elm, Ohio) reported 28,350 visits, 41,000 physical items lent, $412,000 to run the library",
+    );
+    expect(card.cautions.join(" ")).toContain("Its service area holds 14,100 people");
+  });
+
+  it("never shows the survey's own estimate, or a missing number as zero", () => {
+    const { card, section } = read([with_({ 0: "estimated", 1: "missing" })]);
+    expect(card!.headline).toBe("$412,000 to run the library");
+    expect(card!.details[2]!.value).toBe("Not reported");
+    expect(section.rows[0]).toMatchObject({ visits: null, visits_estimated: null });
+    expect(card!.cautions.join(" ")).toContain("We do not show those");
+    const closed = read([with_({ 0: "closed", 1: "closed", 5: "closed" })]).card!;
+    expect(closed.headline).toBe("No numbers reported");
+    expect(closed.cautions.join(" ")).toContain('marks this library "temporarily closed"');
+    expect(closed.citation).toContain("gave no numbers for visits, lending or spending");
+  });
+
+  it("does not headline a zero, and says what it can mean", () => {
+    const card = read([with_({ 0: "missing", 1: 0 })]).card!;
+    expect(card.headline).toBe("$412,000 to run the library");
+    expect(card.details[3]!.value).toBe("0");
+    expect(card.citation).not.toContain("0 physical items");
+    expect(card.cautions.join(" ")).toContain("can also mean the library gave no answer");
+    const none = [...FULL] as StoredLibrary;
+    none[3] = null;
+    expect(read([none]).section.rows[0]).toMatchObject({ main_libraries: null, branches: null });
+  });
+
+  it("says when the library estimated its visits itself", () => {
+    const guess = [...FULL] as StoredLibrary;
+    guess[4] = 1;
+    const card = read([guess]).card!;
+    expect(card.headline).toBe("About 28,350 library visits");
+    expect(card.cautions.join(" ")).toContain("typical weeks");
+  });
+
+  it("adds several libraries up, and leaves a total out when one part is missing", () => {
+    const { card, section } = read([FULL, with_({ 1: "missing" })]);
+    expect(card!.headline).toBe("56,700 library visits");
+    expect(card!.cautions[0]).toContain("2 libraries added up");
+    expect(section.rows[0]).toMatchObject({ physical_items_lent: null, branches: 4 });
+  });
+
+  it("does not say there is no library where we matched none", () => {
+    const { card, section } = read([FULL], { ...place, id: "2" });
+    expect(card).toBeNull();
+    expect(section.checked).toContain("there may still be one here");
   });
 });

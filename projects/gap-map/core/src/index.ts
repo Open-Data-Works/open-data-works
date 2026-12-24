@@ -2101,6 +2101,16 @@ export {
   parseTurnoutRow,
 } from "./voter-turnout.js";
 export type { TurnoutBundle } from "./voter-turnout.js";
+// Public libraries (scripts/load-libraries.mjs).
+export {
+  LIBRARY_COLUMNS,
+  LIBRARY_FILE,
+  LIBRARY_SOURCE,
+  LIBRARY_YEAR,
+  buildLibraries,
+  parseLibraryRow,
+} from "./libraries.js";
+export type { LibraryBundle } from "./libraries.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,

@@ -30,6 +30,7 @@ import {
 } from "../public-site.js";
 import type { WastewaterBundle } from "../epa-wastewater.js";
 import type { GrantBundle } from "../federal-grants.js";
+import type { LibraryBundle } from "../libraries.js";
 import type { TurnoutBundle } from "../voter-turnout.js";
 import type { BridgeBundle } from "../nbi.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
@@ -390,6 +391,17 @@ const TURNOUT: TurnoutBundle = {
   merged: {},
   voted_2020: {},
   held: {},
+};
+
+const LIBRARIES: LibraryBundle = {
+  source: "imls_pls",
+  source_url: "https://example.gov/pls",
+  year: "2024",
+  fetched_at: "2026-12-24T00:39:00Z",
+  files: [],
+  governments: {
+    "1": [["X PUBLIC LIBRARY", "2023-07-01", "2024-06-30", [1, 0, 0], 0, [9, 8, 7, 6, 5, 4, 3, 2]]],
+  },
 };
 
 const WASTEWATER: WastewaterBundle = {
@@ -1162,6 +1174,7 @@ describe("field dictionary", () => {
       bridges: BRIDGES,
       grants: GRANTS,
       turnout: TURNOUT,
+      libraries: LIBRARIES,
       wastewater: WASTEWATER,
     }))!;
     expect(SECTION_DOCS.map((d) => d.id)).toEqual([...SECTION_IDS]);
