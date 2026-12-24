@@ -638,6 +638,8 @@ export {
 export {
   V1_PAGE_MAX,
   V1_SAMPLE_ROWS,
+  V1_ITEM_ATTACHMENTS,
+  V1_MEETING_DOCUMENTS,
   V1_MEETINGS,
   V1_MEETING_PAGES,
   V1_AGENDA_ITEMS,
@@ -666,6 +668,8 @@ export {
   accuracyBenchmarksOf,
   renderTrustPage,
   v1ExportPage,
+  v1ParquetColumns,
+  v1ParquetMismatch,
   v1ExportCount,
 } from "./release-v1.js";
 export {
@@ -966,6 +970,8 @@ export type {
 } from "./meetings-checks.js";
 
 export {
+  nextLinkRound,
+  nothingNew,
   LINK_RECHECK_AGE_DAYS,
   MAX_EXTRACTION_LINK_IDS,
   extractionLinks,
@@ -1683,6 +1689,50 @@ export type {
   GrantTotals,
   GrantUnmatchedReason,
 } from "./federal-grants.js";
+export { STATE_FILE_ROWS_BUILD, stateFileRowLines, stateFileTable } from "./state-file-rows.js";
+// Property tax from states' own files (scripts/load-state-files.mjs).
+export {
+  STATE_FILE_UNMATCHED,
+  StateFileMatcher,
+  joinStateFile,
+  looksLikeStateFile,
+  stateFilePlaceKey,
+} from "./state-file-match.js";
+export type {
+  SheetValues,
+  StateFileGovernment,
+  StateFileKind,
+  StateFileMatch,
+  StateFilePlace,
+  StateFileProvenance,
+  StateFileUnmatched,
+} from "./state-file-match.js";
+export {
+  PROPERTY_TAX_ROWS_SOURCE,
+  PROPERTY_TAX_SOURCE,
+  TAX_STATES,
+  isTaxHeader,
+  isTaxState,
+  parseCtTax,
+  parseIaTax,
+  parseMnTax,
+  parseNyTax,
+  parseTxCityTax,
+  parseTxCountyTax,
+  taxEntries,
+  taxFacts,
+  taxHeaderStack,
+  taxRowPlace,
+  txCountyNumbers,
+} from "./property-tax.js";
+export type {
+  PropertyTaxBundle,
+  StateFileReport,
+  TaxFacts,
+  TaxPoint,
+  TaxRow,
+  TaxStateCode,
+} from "./property-tax.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,
@@ -2235,7 +2285,6 @@ export {
   EVENT_TYPE_NAMES,
   EXPORT_KINDS,
   FRUSTRATION_SIGNALS,
-  NIGHTLY_FLOW,
   REDACTED,
   REPORT_FLOW,
   REPORT_STATUSES,
@@ -2305,9 +2354,11 @@ export type { ScreenMode } from "./screen-mode.js";
 export { publicTextSql } from "./public-title.js";
 export {
   MAX_TAKEDOWN_WORDS,
+  SITE_TAKEDOWN_FLOW,
   TAKEDOWN_FLOW,
   TAKEDOWN_MASK,
   TakedownInputError,
+  withSiteTakedowns,
   addTakedown,
   liftTakedown,
   listTakedowns,
@@ -2319,10 +2370,11 @@ export {
   parseTakedownRecord,
   recordKeysTakenDown,
   removeWords,
+  takedownName,
   takedownsToCheck,
   withTakedownsSql,
 } from "./takedowns.js";
-export type { TakedownRecordKind, TakedownTarget } from "./takedowns.js";
+export type { TakedownCheck, TakedownRecordKind, TakedownTarget } from "./takedowns.js";
 export {
   ACCEPTED_NAME_SCREENS,
   ADDRESS_MASK,
@@ -2570,6 +2622,7 @@ export {
 export type { OfficialTermState, StoredOfficial } from "./officials-public.js";
 export { REREAD_REASON, rereadWork } from "./meetings-reread.js";
 export type { RereadWork } from "./meetings-reread.js";
+export { PAGE_BODY_CHECK, publicPageBody, publicPageTitle } from "./page-meeting-names.js";
 export { readStoredFile, storedFileReader, storedFileState } from "./stored-files.js";
 export type { FileCache, StoredFile, StoredFilePin, StoredFileState } from "./stored-files.js";
 export {
@@ -2617,3 +2670,5 @@ export {
   loadSiteAnswers,
   siteHostOf,
 } from "./site-refusals.js";
+export { MAX_SERVER_HOSTS, UNKNOWN_SERVER, serverKey, serversOf } from "./server-lookup.js";
+export type { ServerLookup } from "./server-lookup.js";

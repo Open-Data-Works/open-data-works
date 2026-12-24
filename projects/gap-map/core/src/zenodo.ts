@@ -88,7 +88,7 @@ const RECORD_TEXTS = ["title", "section", "matter_file", "action"] as const;
 export function zenodoRecordGate(
   built: readonly RecordRow[],
   stored: readonly RecordRow[],
-  takedowns: readonly { meeting_id: number; since: string; words: readonly string[] }[],
+  takedowns: readonly { meeting_id: number | null; since: string; words: readonly string[] }[],
   builtAt: string,
 ): { ok: true; compared: number; changed: number } | { ok: false; reason: string } {
   const byId = new Map(stored.map((r) => [r.item_id, r]));
@@ -97,7 +97,7 @@ export function zenodoRecordGate(
   if (late.length)
     return {
       ok: false,
-      reason: `names were removed from ${late.length} meetings on request after this build started: use a newer build`,
+      reason: `names were removed on request in ${late.length} places after this build started: use a newer build`,
     };
   const no = (what: string, ids: number[]) => ({
     ok: false as const,
@@ -149,12 +149,14 @@ export function zenodoMetadata(manifest: NightlyManifest, today: string): Record
     description:
       "<p>Open Data Works publishes the official website of U.S. counties, municipalities and " +
       "townships in the Census of Governments, with where each civic essential lives on it, a " +
-      "meetings index (meetings, agenda items, votes) and Census finance totals. Every value " +
+      "meetings index (meetings, agenda items, votes), links to meeting documents and attachments, " +
+      "Census finance totals, and files on public jobs, building permits, drinking water systems " +
+      "and opioid settlement payments. Every value " +
       "traces to its source. The officials files are not deposited: they are in the daily build " +
       "only, so that a name can be taken down on request.</p>" +
       `<p>This version was built on ${manifest.build_date} (schema version ` +
       `${manifest.schema_version}). It has ${rows("directory")} directory rows, ` +
-      `${rows("meetings")} meeting-pack rows and ${rows("finance")} finance rows. Each pack is a ` +
+      `${rows("meetings")} meeting-pack rows, ${rows("links")} links and ${rows("finance")} finance rows. Each pack is a ` +
       "zip of CSV or Parquet files with a data dictionary; every file joins on government_id, " +
       "the Census unit id. manifest.json lists each file's rows, bytes and sha256.</p>" +
       "<p>Licenses: the website list is CC0 1.0; all other data is CC BY 4.0. See " +

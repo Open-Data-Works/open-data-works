@@ -34,7 +34,7 @@ publishing gates: [`DATA-DICTIONARY.md`](../release/v1/DATA-DICTIONARY.md).
 
 ## Measured accuracy
 
-Each check is a seeded random sample judged by hand against the official source. Correct / judged,
+Each check is a seeded random sample judged against the official source. Correct / judged,
 with the 95% Wilson interval. Full table and methods: [`TRUST.md`](../release/v1/TRUST.md).
 
 | What was checked                                     | Correct / judged |   Accuracy | 95% CI    | Against the bar |
@@ -86,25 +86,25 @@ the stored copy it was checked against. **10,061 rows in all.** They searched th
 CivicClerk and eScribe portals only, so they lean to larger places. Index:
 [`research/README.md`](research/README.md).
 
-| Tracker                      | Rows · governments · states · people served | Checks                                                                         |
-| ---------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
-| Data centers[^dc]            | 298 · 217 · 39 · 39.5M                      | Every quote matched the record (287 exact, 11 by OCR, fields or text copy)     |
-| Tax incentives[^ti]          | 1,108 · 196 · 38 · 30.2M                    | All 289 quotes in stored copies; hand check 27/30 right as extracted (3 fixed) |
-| Surveillance tech[^st]       | 753 · 229 · 42 · 40.6M                      | 753/753 quotes in stored copies; 136/138 re-fetched live                       |
-| Opioid settlements[^os]      | 512 · 171 · 32 · 39.2M                      | 246/246 quotes in stored copies; 76/76 source files still carry them           |
-| Energy siting[^es]           | 243 · 97 · 29 · 22.7M                       | 92 of 100 hand-triaged candidates verified                                     |
-| Immigration enforcement[^ie] | 331 · 91 · 26 · 26.9M                       | 151/151 in stored copies; 36/36 live                                           |
-| Police settlements[^ps]      | 40 · 9 · 7 · 2.9M                           | 34/34 quotes; 24/24 source files byte-identical on re-fetch                    |
-| Local AI[^ai]                | 332 · 150 · 34 · 35.1M                      | 176/176 in stored copies; 78/78 live                                           |
-| No-bid contracts[^nb]        | 3,750 · 256 · 38 · 46.9M                    | 2,041/2,041 quotes exact; hand check 59/60 (CI 91.1–99.7)                      |
-| Housing and zoning[^hz]      | 2,694 · 299 · 45 · 45.9M                    | 1,129/1,129 in stored copies; 312/312 live                                     |
+| Tracker                      | Rows · governments · states · people served | Checks                                                                     |
+| ---------------------------- | ------------------------------------------- | -------------------------------------------------------------------------- |
+| Data centers[^dc]            | 298 · 217 · 39 · 39.5M                      | Every quote matched the record (287 exact, 11 by OCR, fields or text copy) |
+| Tax incentives[^ti]          | 1,108 · 196 · 38 · 30.2M                    | All 289 quotes in stored copies; check 27/30 right as extracted (3 fixed)  |
+| Surveillance tech[^st]       | 753 · 229 · 42 · 40.6M                      | 753/753 quotes in stored copies; 136/138 re-fetched live                   |
+| Opioid settlements[^os]      | 512 · 171 · 32 · 39.2M                      | 246/246 quotes in stored copies; 76/76 source files still carry them       |
+| Energy siting[^es]           | 243 · 97 · 29 · 22.7M                       | 92 of 100 hand-triaged candidates verified                                 |
+| Immigration enforcement[^ie] | 331 · 91 · 26 · 26.9M                       | 151/151 in stored copies; 36/36 live                                       |
+| Police settlements[^ps]      | 40 · 9 · 7 · 2.9M                           | 34/34 quotes; 24/24 source files byte-identical on re-fetch                |
+| Local AI[^ai]                | 332 · 150 · 34 · 35.1M                      | 176/176 in stored copies; 78/78 live                                       |
+| No-bid contracts[^nb]        | 3,750 · 256 · 38 · 46.9M                    | 2,041/2,041 quotes exact; check 59/60 (CI 91.1–99.7)                       |
+| Housing and zoning[^hz]      | 2,694 · 299 · 45 · 45.9M                    | 1,129/1,129 in stored copies; 312/312 live                                 |
 
 ## How we verify
 
 Every upstream file (a Census zip, a platform's answer, a meeting page) is downloaded once, stored
 byte for byte, and registered with its sha256 before anything is read from it. A value is recorded
 only with the source it came from: a website, for example, is a candidate until a check of the
-live site accepts it. Accuracy is measured on seeded random samples checked by hand. Every fetch
+live site accepts it. Accuracy is measured on seeded random samples checked against the source. Every fetch
 follows our [crawl policy](CRAWL-POLICY.md): an honest User-Agent, robots.txt honored, no
 work-arounds of walls, stop on any block.
 
@@ -158,7 +158,7 @@ included; a person's name is removed on request ([content policy](CONTENT-POLICY
 
 [^dc]: `docs/research/datacenter-pilot/DATA_CARD.md` and `SUMMARY.md`.
 
-[^ti]: `docs/research/tax-incentives-pilot/DATA_CARD.md`; hand check in `README.md`.
+[^ti]: `docs/research/tax-incentives-pilot/DATA_CARD.md`; check in `README.md`.
 
 [^st]: `docs/research/surveillance-tech-pilot/DATA_CARD.md`; `README.md`, "Precision".
 

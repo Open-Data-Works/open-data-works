@@ -6,21 +6,35 @@
     }
   },
   "meetings_names": {
-    "rules": "agenda_check_rule=2 export_rules=5 name_screen_rules=names-v4 outcome_reading_rule=2",
+    "rules": "agenda_check_rule=2 export_rules=6 name_screen_rules=names-v4 outcome_reading_rule=2",
     "tables": {
       "meetings": "13d40b8c86b19e5c",
-      "meeting_pages": "f0ecc7d467a2e280",
+      "meeting_pages": "4f2952f55df1ee73",
       "agenda_items": "6f21d36f7a23cd28",
       "agenda_item_votes": "ebca053285a3e97b"
     }
   },
   "meetings_full": {
-    "rules": "agenda_check_rule=2 export_rules=5 name_screen_rules=full-v1 outcome_reading_rule=2",
+    "rules": "agenda_check_rule=2 export_rules=6 name_screen_rules=full-v1 outcome_reading_rule=2",
     "tables": {
       "meetings": "0a48d9cbdf213091",
-      "meeting_pages": "f0ecc7d467a2e280",
+      "meeting_pages": "4f2952f55df1ee73",
       "agenda_items": "8463519720e72fd4",
       "agenda_item_votes": "18c63dc22a89160b"
+    }
+  },
+  "links_names": {
+    "rules": "agenda_check_rule=2 export_rules=1 name_screen_rules=names-v4",
+    "tables": {
+      "meeting_documents": "3e5ebb5074d131a5",
+      "agenda_item_attachments": "306c97d8e787d142"
+    }
+  },
+  "links_full": {
+    "rules": "agenda_check_rule=2 export_rules=1 name_screen_rules=full-v1",
+    "tables": {
+      "meeting_documents": "3e5ebb5074d131a5",
+      "agenda_item_attachments": "306c97d8e787d142"
     }
   },
   "finance": {
@@ -34,6 +48,30 @@
     "tables": {
       "officials": "3f5e044154fe6028",
       "official_terms": "62b5315a4a7dce15"
+    }
+  },
+  "jobs": {
+    "rules": "export_rules=1",
+    "tables": {
+      "census_employment": "e3a76dd2d8db2c5e"
+    }
+  },
+  "permits": {
+    "rules": "export_rules=1",
+    "tables": {
+      "census_building_permits": "c8b67db9d839dca2"
+    }
+  },
+  "water": {
+    "rules": "export_rules=1",
+    "tables": {
+      "epa_water_systems": "e9c5d0b44eee4f38"
+    }
+  },
+  "opioid": {
+    "rules": "export_rules=1",
+    "tables": {
+      "opioid_payments": "0953913d57b59643"
     }
   }
 }

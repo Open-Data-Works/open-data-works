@@ -83,6 +83,26 @@ check, 99 of 100 items were right and 48 of 50 agendas missed no item of busines
 ([check](audits/agendacenter-rules-2026-12-23/README.md)). Of the first 456 agendas we read, we found 4
 that were a list of the meeting's files, not its agenda. We now refuse such lists.
 
+## Document links
+
+From the 2026-12-25 build, the nightly files have two tables of links: the documents and recordings a
+meeting platform lists for a published meeting (`odw-meeting-documents`), and the files it attaches
+to a published agenda item (`odw-item-attachments`). Names and links are as the platform gives them, and a file's name can contain a person's name;
+we have not opened every link. An attachment has an empty link when the platform names the file and
+gives none, or gives one that is not a web address. Row counts are in each build's `manifest.json`.
+
+## Whole dataset files: jobs, permits, water, opioid money
+
+From the 2026-12-25 build, four more nightly files hold a dataset each: `odw-jobs`, `odw-permits`,
+`odw-water` and `odw-opioid-payments`. They keep rows we could not match to a government, with an
+empty `government_id`, so no total is short because of our matching. Three
+files need care before adding rows up: jobs has a total row per unit (`function_code` 000), permits
+has county rows that already include their places, and opioid payments has `projected` rows, which are
+not money received. Names are as the source
+publishes them, and the name of a privately owned water system can be a person's. Only finished loads
+are exported, and only the newest load of each source file. The dictionary inside each zip says how to
+read the columns and quotes the Census Bureau's cautions.
+
 ## Government finances (Census of Governments 2022, Annual Survey 2024)
 
 Revenue, spending and debt for each county, city and township, from the U.S. Census Bureau's
@@ -272,8 +292,9 @@ Finding where a government publishes its information, measuring civic transparen
 and research. Not for emergency use or legal service of notices. Most records are
 organization websites and page locations; the officials files name people in
 public office with their office and term, and the votes file names the members who cast recorded
-votes, as the government published them. Agenda items and meeting names are exactly as the government published them, so some
-name private people. A name is removed on request ([`CONTENT-POLICY.md`](CONTENT-POLICY.md)).
+votes, as the government published them. Agenda items, meeting names and the names of linked documents and attachments are
+exactly as the government published them, so some
+name private people; so can the name of a privately owned water system. A name is removed on request ([`CONTENT-POLICY.md`](CONTENT-POLICY.md)).
 
 ## License
 

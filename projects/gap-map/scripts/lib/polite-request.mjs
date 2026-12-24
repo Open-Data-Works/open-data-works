@@ -33,12 +33,13 @@ export class SiteRefusedBefore extends Error {}
 
 /**
  * A `politeFetch` under our one name. `getter` is shared by callers that pace requests too.
- * `refusedBefore(url)` true rejects with SiteRefusedBefore and sends nothing.
+ * `refusedBefore(url)` true rejects with SiteRefusedBefore and sends nothing. `options`: the core
+ * PoliteGetter's own (oneServerMs).
  */
-export function politeFetcher({ refusedBefore = () => false } = {}) {
+export function politeFetcher({ refusedBefore = () => false, ...options } = {}) {
   const closed = (url) =>
     refusedBefore(url) ? { reader: "worker", at: new Date().toISOString(), until: null } : null;
-  const getter = new PoliteGetter(fetch, { closed });
+  const getter = new PoliteGetter(fetch, { ...options, closed });
 
   /**
    * `init`: method, body, headers as for fetch; `timeoutMs` bounds each request, not the waits.
