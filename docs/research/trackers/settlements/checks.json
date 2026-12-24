@@ -1,0 +1,237 @@
+{
+  "full_read": {
+    "on": "2026-12-24",
+    "read": 455,
+    "wrong": 35,
+    "earlier": []
+  },
+  "earlier": [],
+  "accuracy": {
+    "checked_at": "2026-12-24",
+    "seed": 24122406,
+    "rows_to_draw_from": 426,
+    "n": 120,
+    "right": 118,
+    "percent": 98.3,
+    "ci_low": 94.1,
+    "ci_high": 99.5,
+    "bar": 95,
+    "passed": true,
+    "private_names_found": 0,
+    "wrong": {
+      "se-0090": "counted wrong later: wrong_kind",
+      "se-0304": "counted wrong later: wrong_kind"
+    },
+    "data_sha256": "14a9899ac1d0264ed78f36dd74ffcdfbfd16b4041142df40548d5d5805a5d59f"
+  },
+  "checked_ids": [
+    "se-0002",
+    "se-0004",
+    "se-0006",
+    "se-0008",
+    "se-0010",
+    "se-0012",
+    "se-0014",
+    "se-0018",
+    "se-0039",
+    "se-0041",
+    "se-0043",
+    "se-0045",
+    "se-0047",
+    "se-0049",
+    "se-0051",
+    "se-0053",
+    "se-0055",
+    "se-0072",
+    "se-0074",
+    "se-0076",
+    "se-0078",
+    "se-0080",
+    "se-0082",
+    "se-0084",
+    "se-0086",
+    "se-0088",
+    "se-0090",
+    "se-0111",
+    "se-0115",
+    "se-0117",
+    "se-0119",
+    "se-0121",
+    "se-0123",
+    "se-0125",
+    "se-0127",
+    "se-0144",
+    "se-0146",
+    "se-0148",
+    "se-0150",
+    "se-0152",
+    "se-0156",
+    "se-0158",
+    "se-0160",
+    "se-0162",
+    "se-0183",
+    "se-0185",
+    "se-0187",
+    "se-0189",
+    "se-0191",
+    "se-0193",
+    "se-0195",
+    "se-0197",
+    "se-0199",
+    "se-0216",
+    "se-0218",
+    "se-0220",
+    "se-0222",
+    "se-0224",
+    "se-0226",
+    "se-0228",
+    "se-0230",
+    "se-0232",
+    "se-0234",
+    "se-0253",
+    "se-0255",
+    "se-0257",
+    "se-0259",
+    "se-0261",
+    "se-0263",
+    "se-0265",
+    "se-0267",
+    "se-0269",
+    "se-0271",
+    "se-0288",
+    "se-0290",
+    "se-0292",
+    "se-0294",
+    "se-0296",
+    "se-0298",
+    "se-0300",
+    "se-0302",
+    "se-0304",
+    "se-0306",
+    "se-0308",
+    "se-0327",
+    "se-0329",
+    "se-0331",
+    "se-0333",
+    "se-0335",
+    "se-0337",
+    "se-0339",
+    "se-0341",
+    "se-0343",
+    "se-0360",
+    "se-0362",
+    "se-0364",
+    "se-0366",
+    "se-0368",
+    "se-0370",
+    "se-0372",
+    "se-0374",
+    "se-0376",
+    "se-0378",
+    "se-0380",
+    "se-0397",
+    "se-0399",
+    "se-0401",
+    "se-0409",
+    "se-0411",
+    "se-0415",
+    "se-0432",
+    "se-0434",
+    "se-0438",
+    "se-0440",
+    "se-0442",
+    "se-0444",
+    "se-0446",
+    "se-0448",
+    "se-0450",
+    "se-0452"
+  ],
+  "corrected_after": {
+    "on": "2026-12-24",
+    "from_sha256": "53e6e1de2668a051d9dc9b1ce080c5ab9a79d65f91aa0c3d26bf8d4e3b6c14de",
+    "to_sha256": "14a9899ac1d0264ed78f36dd74ffcdfbfd16b4041142df40548d5d5805a5d59f",
+    "right_before": 120,
+    "rows": [
+      {
+        "row": "se-0090",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0092",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0114",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0132",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0145",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0297",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0304",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      },
+      {
+        "row": "se-0455",
+        "why": "wrong_kind",
+        "was": {
+          "title": "Vehicle accident"
+        },
+        "now": {
+          "title": "Vehicle accident or vehicle liability claim"
+        }
+      }
+    ]
+  }
+}

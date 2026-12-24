@@ -1,0 +1,146 @@
+{
+  "format": "odw-tracker-meta/1",
+  "topic": "government-ai",
+  "title": "Local governments' use of AI",
+  "definition": "Agenda items whose title names artificial intelligence as something the government itself uses, buys, limits or studies: AI policies, contracts for AI tools, facial recognition, and staff presentations. Data centers, school and youth programs and items where AI is only part of a company's name are left out.",
+  "as_of": "2026-12-24",
+  "publishable": true,
+  "searched": {
+    "build_date": "2026-12-24",
+    "files": {
+      "odw-directory-csv.zip": "814400989b5ecc89734dbf3132400783c0db0538ce0ca8935199ebd80e77916c",
+      "odw-meetings-csv.zip": "c4c2ef7d5c092b8453c16e20a390c92f80085627ba22f32445c6bb15721f5295"
+    },
+    "items": 606854,
+    "governments": 782,
+    "states": 50,
+    "population": 89052148,
+    "platforms": [
+      "Legistar",
+      "CivicClerk",
+      "eScribe"
+    ],
+    "first_row": "2026-01-05"
+  },
+  "categories": {
+    "policy": "Policy, rules or strategy",
+    "purchase": "Contract, purchase, grant or pilot",
+    "board": "AI board or committee",
+    "discussion": "Presentation, report, training or discussion",
+    "not_named": "Kind of item not named in the record"
+  },
+  "detail_labels": {
+    "recipient": "Recipient",
+    "term": "Term",
+    "jobs": "Jobs"
+  },
+  "evidence_levels": {
+    "document": "The quote is word for word in the government's own document (agenda, packet, minutes or matter record), stored with its sha256.",
+    "record": "The quote is word for word in the meeting platform's official answer for the meeting, stored with its sha256.",
+    "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
+  },
+  "counts": {
+    "rows": 251,
+    "matters": 251,
+    "governments": 142,
+    "states": 35,
+    "population": 32244025,
+    "held_rows": 3,
+    "first_date": "2026-01-05",
+    "last_date": "2026-12-15",
+    "by_category": {
+      "policy": 92,
+      "purchase": 72,
+      "discussion": 56,
+      "not_named": 26,
+      "board": 5
+    },
+    "by_state": {
+      "CA": 59,
+      "TX": 35,
+      "WI": 26,
+      "IL": 24,
+      "FL": 14,
+      "CO": 13,
+      "MI": 8,
+      "AL": 7,
+      "MN": 7,
+      "MA": 6,
+      "CT": 4,
+      "VT": 4,
+      "IA": 3,
+      "MD": 3,
+      "NC": 3,
+      "OH": 3,
+      "UT": 3,
+      "VA": 3,
+      "AR": 2,
+      "GA": 2,
+      "ID": 2,
+      "ME": 2,
+      "MS": 2,
+      "NY": 2,
+      "OK": 2,
+      "TN": 2,
+      "WA": 2,
+      "AK": 1,
+      "AZ": 1,
+      "DE": 1,
+      "HI": 1,
+      "NV": 1,
+      "PA": 1,
+      "SC": 1,
+      "WY": 1
+    },
+    "by_outcome": {
+      "none_recorded": 144,
+      "passed": 69,
+      "other": 37,
+      "failed": 1
+    },
+    "by_evidence": {
+      "record": 251
+    },
+    "with_amount": 42
+  },
+  "accuracy": {
+    "data_sha256": "5c692c75db65e2eb4837d0d11f85032be1e0c102713de7eea3db64297d2d8196",
+    "checked_at": "2026-12-24",
+    "seed": 24122411,
+    "n": 120,
+    "right": 118,
+    "ci_low": 94.1,
+    "ci_high": 99.5,
+    "private_names_found": 0,
+    "checks": [
+      "the topic and the kind of item",
+      "the government",
+      "the outcome and the amounts",
+      "the quote, word for word",
+      "the link to the record",
+      "no private person is named"
+    ],
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 118 right. That is the second check. The first, counted again after its corrections, gave 105 of 120 right and did not pass: some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that. We corrected this in every row, then other readers checked rows that the first check had not drawn. The first reading of 261 rows found 33 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "passed": true
+  },
+  "missed": null,
+  "limits": [
+    "Only items whose title names AI, or a kind of it such as a chatbot, facial recognition or Copilot, are listed. Many software contracts include AI features that the title does not mention.",
+    "The words on an agenda do not show how a tool is used.",
+    "An item about facial recognition can also be on the page about police surveillance technology.",
+    "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates, and places cannot be compared.",
+    "Only the title of each agenda item is searched, not the documents behind it.",
+    "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
+    "We have not searched for items this list missed, so we do not know how many there are.",
+    "Known rows on this topic that are not shown: 3 (3: did not hold up against the record, or could not be read clearly).",
+    "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
+  ],
+  "reviewed_names": [
+    "specifically",
+    "Current",
+    "Roadmap",
+    "Intelligence",
+    "Comm. Dev. Mgr",
+    "Government Relations Associate"
+  ]
+}

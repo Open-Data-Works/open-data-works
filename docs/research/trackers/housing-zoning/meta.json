@@ -1,0 +1,167 @@
+{
+  "format": "odw-tracker-meta/1",
+  "topic": "housing-zoning",
+  "title": "Housing and zoning rules",
+  "definition": "Agenda items whose title names a rule on what homes may be built or rented: accessory dwelling units, duplexes and other small multi-unit homes, parking requirements, affordable housing requirements, short-term rentals, housing elements, and zoning code rewrites. Applications for one property (rezonings, permits, variances) are left out.",
+  "as_of": "2026-12-24",
+  "publishable": true,
+  "searched": {
+    "build_date": "2026-12-24",
+    "files": {
+      "odw-directory-csv.zip": "814400989b5ecc89734dbf3132400783c0db0538ce0ca8935199ebd80e77916c",
+      "odw-meetings-csv.zip": "c4c2ef7d5c092b8453c16e20a390c92f80085627ba22f32445c6bb15721f5295"
+    },
+    "items": 606854,
+    "governments": 782,
+    "states": 50,
+    "population": 89052148,
+    "platforms": [
+      "Legistar",
+      "CivicClerk",
+      "eScribe"
+    ],
+    "first_row": "2026-01-05"
+  },
+  "categories": {
+    "short_term_rentals": "Short-term rentals: rules, fees and taxes",
+    "short_term_other": "Short-term rentals: no rule, fee or tax named in the record",
+    "accessory_units": "Accessory dwelling units",
+    "middle_housing": "Duplexes and other small multi-unit homes",
+    "parking": "Parking requirements",
+    "affordable_rules": "Affordable housing requirements and density bonuses",
+    "housing_plan": "Housing element, housing plan or state pro-housing status",
+    "code_rewrite": "Zoning or development code rewrite or update",
+    "residential_rules": "Other zoning rules for homes"
+  },
+  "detail_labels": {
+    "recipient": "Recipient",
+    "term": "Term",
+    "jobs": "Jobs"
+  },
+  "evidence_levels": {
+    "document": "The quote is word for word in the government's own document (agenda, packet, minutes or matter record), stored with its sha256.",
+    "record": "The quote is word for word in the meeting platform's official answer for the meeting, stored with its sha256.",
+    "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
+  },
+  "counts": {
+    "rows": 935,
+    "matters": 935,
+    "governments": 285,
+    "states": 46,
+    "population": 35487084,
+    "held_rows": 0,
+    "first_date": "2026-01-05",
+    "last_date": "2026-12-21",
+    "by_category": {
+      "short_term_rentals": 217,
+      "accessory_units": 153,
+      "housing_plan": 142,
+      "residential_rules": 125,
+      "affordable_rules": 112,
+      "code_rewrite": 103,
+      "parking": 32,
+      "middle_housing": 27,
+      "short_term_other": 24
+    },
+    "by_state": {
+      "CA": 302,
+      "MA": 60,
+      "TX": 57,
+      "FL": 53,
+      "WA": 38,
+      "CO": 33,
+      "MN": 31,
+      "WI": 27,
+      "NY": 26,
+      "SC": 25,
+      "MI": 23,
+      "UT": 21,
+      "MS": 20,
+      "OR": 20,
+      "VA": 19,
+      "NC": 17,
+      "MO": 16,
+      "IL": 15,
+      "OH": 12,
+      "NJ": 9,
+      "NV": 9,
+      "CT": 8,
+      "KS": 8,
+      "MD": 8,
+      "VT": 8,
+      "AR": 7,
+      "AK": 6,
+      "TN": 6,
+      "AZ": 5,
+      "IN": 5,
+      "HI": 4,
+      "ID": 4,
+      "NE": 4,
+      "OK": 4,
+      "RI": 4,
+      "GA": 3,
+      "IA": 3,
+      "ME": 3,
+      "AL": 2,
+      "LA": 2,
+      "ND": 2,
+      "WY": 2,
+      "KY": 1,
+      "PA": 1,
+      "SD": 1,
+      "WV": 1
+    },
+    "by_outcome": {
+      "none_recorded": 617,
+      "other": 202,
+      "passed": 114,
+      "failed": 2
+    },
+    "by_evidence": {
+      "record": 935
+    },
+    "with_amount": 4
+  },
+  "accuracy": {
+    "data_sha256": "e409a2613c6202b764023368574e7d692ec2a6c3c2ae37da3d3cdfa13b8d7d5b",
+    "checked_at": "2026-12-24",
+    "seed": 24122402,
+    "n": 120,
+    "right": 118,
+    "ci_low": 94.1,
+    "ci_high": 99.5,
+    "private_names_found": 0,
+    "checks": [
+      "the topic and the kind of item",
+      "the government",
+      "the outcome and the amounts",
+      "the quote, word for word",
+      "the link to the record",
+      "no private person is named"
+    ],
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 118 right. The first reading of 957 rows found 87 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "passed": true
+  },
+  "missed": null,
+  "limits": [
+    "Agreements for one project, such as a density bonus agreement, are left out where the title says so.",
+    "One property's rezoning, permit or variance is left out, so this is not a list of housing projects.",
+    "A zoning change whose title does not name homes, rentals, parking or a code rewrite is missed.",
+    "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates, and places cannot be compared.",
+    "Only the title of each agenda item is searched, not the documents behind it.",
+    "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
+    "We have not searched for items this list missed, so we do not know how many there are.",
+    "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
+  ],
+  "reviewed_names": [
+    "specifically",
+    "Rialto",
+    "Requiring",
+    "Adding",
+    "U.S. Route",
+    "Short Term Rentals",
+    "Logan Simpson",
+    "Local Law",
+    "B. Adding"
+  ]
+}

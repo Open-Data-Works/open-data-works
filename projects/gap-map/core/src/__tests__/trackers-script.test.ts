@@ -144,6 +144,12 @@ describe("private names never reach the repository", () => {
   it("puts an approved phrase back at the end of a sentence", () => {
     const text = t.answerText(JSON.stringify([{ a: "Signs that are Free Standing." }, { a: "Next item" }])); // prettier-ignore
     expect(t.unmask("Signs that are [name withheld].", text, ["Free Standing"]).text).toBe("Signs that are Free Standing."); // prettier-ignore
+    const M = "[name withheld]";
+    const agency = ["Coastal Patrol", "Harbor Investigations"];
+    expect(t.unmask(`Money from the ${M}, ${M} (HI) program`, "money from the coastal patrol harbor investigations hi program", agency).text).toBe("Money from the Coastal Patrol, Harbor Investigations (HI) program"); // prettier-ignore
+    // A real name beside a phrase that is none stays hidden, and so do two names.
+    expect(t.unmask(`Submitted by ${M}, ${M} today`, "submitted by gerald voss coastal patrol today", agency).text).toBe(`Submitted by ${M}, Coastal Patrol today`); // prettier-ignore
+    expect(t.unmask(`Submitted by ${M}, ${M} today`, "submitted by gerald voss dana reyes today", agency).text).toBe(`Submitted by ${M}, ${M} today`); // prettier-ignore
   });
   it("never cuts a quote inside a mask", () => {
     for (let n = 0; n < 60; n++) {
@@ -554,6 +560,29 @@ describe("the confirming round", () => {
     expect(text).toContain("not shown: 4 (1: the meeting's full item list");
     expect(text).toContain("1: no longer in our public files; 2: did not hold up");
   });
+  it("allows a full read one second check, fixed before the draw and told with the first", () => {
+    const failed = { seed: 1, n: 120, right: 107, passed: false, data_sha256: "a" };
+    const checks = { full_read: { on: "2026-12-24", read: 261, wrong: 33, earlier: [] }, accuracy: failed, corrected_after: { rows: [{ row: "x-1" }] } }; // prettier-ignore
+    const ask = { on: "2026-12-24", seed: 2, sha: "a", why: "some labels were guesses." };
+    expect(() => t.assertNewRound(checks, 2)).toThrow(/one check/);
+    expect(() => t.startSecondCheck(checks, { ...ask, sha: "b" })).toThrow(/corrections first/);
+    expect(() => t.startSecondCheck(checks, { ...ask, seed: 1 })).toThrow(/new seed/);
+    expect(() => t.startSecondCheck(checks, { ...ask, why: "" })).toThrow(/why/);
+    expect(() => t.startSecondCheck({ ...checks, accuracy: { ...failed, passed: true } }, ask)).toThrow(/passed/); // prettier-ignore
+    const fixed = { ...checks, ...t.startSecondCheck(checks, ask) };
+    expect(() => t.assertNewRound(fixed, 3)).toThrow(/seed is fixed: 2/);
+    expect(() => t.assertNewRound(fixed, 2)).not.toThrow();
+    // Not told as a second check until it was made.
+    expect(t.methodOf(fixed)).not.toMatch(/second check/);
+    const made = { ...fixed, corrected_after: undefined, accuracy: { seed: 2, n: 120, right: 117, passed: true, data_sha256: "a" } }; // prettier-ignore
+    expect(t.methodOf(made)).toMatch(/117 right\. That is the second check\. The first, counted again after its corrections, gave 107 of 120 right and did not pass: some labels were guesses\./); // prettier-ignore
+    expect(t.methodOf(made)).toMatch(/drew its rows at random/);
+    const every = { ...made, accuracy: { ...made.accuracy, n: 101, rows_to_draw_from: 101 } };
+    expect(t.methodOf(every)).toMatch(/checked every row that the first check had not drawn/);
+    expect(t.methodOf(every)).not.toMatch(/at random/);
+    expect(() => t.assertNewRound(made, 3)).toThrow(/second check was made/);
+    expect(() => t.startSecondCheck(made, { ...ask, seed: 3 })).toThrow(/had its second check/);
+  });
   it("starts again after a full read: one check, told with every earlier figure", () => {
     const wilsonOf = () => ({ low: 90, high: 99 });
     const round = (seed: number, right: number) => ({ seed, n: 60, right, wrong: {}, private_names_found: 0, passed: right > 56 }); // prettier-ignore
@@ -589,10 +618,26 @@ describe("the confirming round", () => {
 });
 describe("the committed files", () => {
   const { topics } = JSON.parse(readFileSync(join(HOME, "topics.json"), "utf8"));
-  it.each<string>(topics.map((x: any) => String(x.id)))(
+  const waiting = topics.filter((x: any) => x.awaiting_data === true);
+  it("holds no rows of a topic that still waits for its data", () => {
+    for (const x of waiting) {
+      expect(x.rules).toBeTruthy();
+      expect(existsSync(join(HOME, x.id, "rows.json"))).toBe(false);
+    }
+  });
+  it.each<string>(topics.filter((x: any) => !waiting.includes(x)).map((x: any) => String(x.id)))(
     "%s is complete and consistent",
-    (id: string) => {
-      const x = topics.find((y: any) => y.id === id);
+    async (id: string) => {
+      const entry = topics.find((y: any) => y.id === id);
+      // A topic with "rules" keeps its kinds in that module, as the script reads them.
+      const x = entry.rules
+        ? {
+            ...(
+              await import(pathToFileURL(join(LIB, `../topic-candidates/${entry.rules}.mjs`)).href)
+            ).default,
+            ...entry,
+          }
+        : entry;
       const text = readFileSync(join(HOME, id, "rows.json"), "utf8");
       const meta = JSON.parse(readFileSync(join(HOME, id, "meta.json"), "utf8"));
       const { rows, format } = JSON.parse(text);

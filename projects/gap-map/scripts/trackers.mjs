@@ -10,9 +10,13 @@
 //   $T correct    --dir D --topic T --before F --reasons F --seed S --on YYYY-MM-DD
 //                 records rows corrected since the passing round and fixes the confirming seed
 //   $T tally ... --confirms   joins that seed's round with the passing one: the published figure
+//   $T labels     --dir D --topic T [--rows F]   (labels no title names; changes nothing)
+//   $T recheck    --dir D --topic T --seed S --why "..." --on YYYY-MM-DD   (a full read's one second check)
 //   $T fullread   --dir D --topic T --read N --wrong M --on YYYY-MM-DD [--reread F]
 //                 every row was read: ends the old rounds; the next sample draws from all rows
 //   $T probe      --dir D --topic T --seed S     a sample of near items the search did not pick
+//   $T packets    --dir D --topic T [--seed S] [--size 70]   every shown row, or a sample, with its
+//                 whole record, for the readers: holds names, so it stays in the working folder
 //   $T missed     --dir D --topic T --seed S --found K --on YYYY-MM-DD   scores that sample
 //
 // Run build again after tally or missed: the meta file carries the result.
@@ -39,8 +43,11 @@ import {
   repoText,
   wilson,
 } from "../core/dist/index.js";
-import { accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { RAW, REASON_CODES, freeWords, accuracyOf, assertNewRound, correctedAfter, startFullRead, startSecondCheck, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, withoutTitleKey, TITLES_PUBLISHED_ONLY, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, notesOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { LABEL_WORDS, labelProblems } from "./lib/topic-labels.mjs";
+import { COMMON_LIMITS, advises, readMotion, stepBeyond } from "./lib/topic-candidates/steps.mjs";
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
+import { packetOf } from "./lib/trackers-packets.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
 const [command, ...args] = process.argv.slice(2);
@@ -58,11 +65,27 @@ mkdirSync(dir, { recursive: true });
 if (!relative(REPO, realpathSync(dir)).startsWith(".."))
   fail("--dir must be outside the repository: it holds item titles");
 
-function topicOf() {
-  const { topics } = readJson(join(HOME, "topics.json"));
-  const topic = topics.find((t) => t.id === option(args, "topic", undefined));
-  return topic ?? fail(`--topic must be one of ${topics.map((t) => t.id).join(", ")}`);
+const { topics: TOPICS } = readJson(join(HOME, "topics.json"));
+const chosen =
+  command === "fetch"
+    ? null
+    : (TOPICS.find((t) => t.id === option(args, "topic", undefined)) ??
+      fail(`--topic must be one of ${TOPICS.map((t) => t.id).join(", ")}`));
+// A topic with "rules" takes its title, kinds, limits and classify() from that module.
+const RULES = chosen?.rules
+  ? (await import(new URL(`./lib/topic-candidates/${chosen.rules}.mjs`, import.meta.url).href))
+      .default
+  : {};
+// An item that only gives a resident's comment is on no topic.
+if (RULES.classify) {
+  const classify = RULES.classify.bind(RULES);
+  RULES.classify = (title) => (isResidentComment(title) ? null : classify(title));
+  RULES.step_of = stepBeyond;
+  RULES.advises = advises;
+  RULES.read_motion = readMotion;
+  RULES.limits = [...RULES.limits, ...COMMON_LIMITS];
 }
+const topicOf = () => ({ ...RULES, ...chosen });
 function readJudgements(topic) {
   const f = join(HOME, topic.id, "judgements.csv");
   if (!existsSync(f)) return new Map();
@@ -78,9 +101,17 @@ function writeJudgements(topic, judgements) {
     const p = judgementProblems(j, topic);
     if (p.length) fail(`judgement ${j.item_id}: ${p.join(", ")}`);
   }
-  writeFileSync(join(HOME, topic.id, "judgements.csv"), judgementsFile(judgements));
+  const lines = new Map([...judgements].map(([id, j]) => [id, withoutTitleKey(topic, j)]));
+  writeFileSync(join(HOME, topic.id, "judgements.csv"), judgementsFile(lines));
 }
 const candidatesOf = async (topic) => {
+  // An item judged before stays a candidate, so a changed rule drops its row and does not hold it.
+  const judged = topic.classify ? readJudgements(topic) : null;
+  if (judged) {
+    // Also a title a reader kept that the rules do not take, when a re-read gave it a new id.
+    const byHand = new Set([...judged.values()].filter((j) => j.by === "hand" && j.decision === "keep" && j.title_key).map((j) => j.title_key)); // prettier-ignore
+    return readExport(dir, (i) => judged.has(Number(i.item_id)) || topic.classify(oneLine(i.title)) !== null || (byHand.size > 0 && topic.near.test(i.title) && byHand.has(titleKey({ ...i, title: repoText(i.title) })))); // prettier-ignore
+  }
   const search = compileSearch(topic.search);
   return readExport(dir, (i) => matchSearch(search, i) !== null);
 };
@@ -90,6 +121,10 @@ async function candidates() {
   const { items, searched } = await candidatesOf(topic);
   const judgements = readJudgements(topic);
   const plan = planJudgements(topic, items, judgements);
+  // Those calls hold for an item id only: a re-read with new ids needs them made again.
+  const here = new Set(items.map((i) => Number(i.item_id)));
+  const gone = topic.titles === TITLES_PUBLISHED_ONLY ? [...judgements.values()].filter((j) => j.by === "hand" && !here.has(j.item_id)) : []; // prettier-ignore
+  if (gone.length) say(`${topic.id}: ${gone.length} calls by hand are for items no longer in the file, read their new listings again: ${gone.map((j) => j.item_id).join(", ")}`); // prettier-ignore
   for (const [id, j] of plan.settled) judgements.set(id, j);
   mkdirSync(join(HOME, topic.id), { recursive: true });
   writeJudgements(topic, judgements);
@@ -180,6 +215,7 @@ async function readStored(ids) {
             text: answerText(s.body),
             votes: votesOf(s.body),
             motions: motionsOf(s.body),
+            notes: notesOf(s.body),
             sections: sectionsOf(s.body),
             consent: consentItemsOf(s.body),
           });
@@ -212,18 +248,22 @@ async function build() {
   old.rows = old.rows.filter((r) => !removed.has(r.id));
   // Also the calls on items no longer in the files: they keep an earlier row held, not lost.
   const all = new Map([...judgements, ...plan.settled]);
-  const patterns = compileSearch(topic.search).flatMap((g) => [...g.any, ...g.all]);
+  const patterns = compileSearch(topic.search ?? []).flatMap((g) => [...g.any, ...g.all]);
   const asOf = searched.build_date;
   const {
-    not_names: notNames = [],
+    not_names: sharedNotNames = [],
     withheld_names: withheld = [],
     government_names: names = {},
     minutes_check: minutes,
   } = readJson(join(HOME, "topics.json"));
+  const notNames = [...sharedNotNames, ...(topic.not_names ?? [])];
   const { rows, lastId, hidden } = buildRows(topic, { mask: repoText, maskBody: repoMeetingName, names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements: all, previous: old.rows, stored: (i) => stored.get(String(i.snapshot_id)) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
   const ids = new Set(rows.map((r) => r.id));
   const lost = old.rows.filter((r) => !ids.has(r.id)).map((r) => r.id);
   if (lost.length) say(`${topic.id}: ${lost.length} earlier rows are gone, joined to another row or no longer kept: ${lost.slice(0, 20).join(", ")}`); // prettier-ignore
+  // What a person read for a row holds by its id: say so when that row is no longer shown.
+  const unread = Object.entries(topic.read_outcomes ?? {}).filter(([id, r]) => !r.hold && rows.find((x) => x.id === id)?.status !== "shown").map(([id]) => id); // prettier-ignore
+  if (unread.length) say(`${topic.id}: ${unread.length} hand readings no longer reach a shown row, read them again: ${unread.join(", ")}`); // prettier-ignore
   const checks = readJson(join(HOME, topic.id, "checks.json"), null);
   // The page's own guards (core/src/topics.ts), on the public files themselves.
   const problems = rows
@@ -241,9 +281,21 @@ async function build() {
     });
   if (problems.length)
     fail(`fix first (a drop rule, removed_rows or withheld_names):\n${problems.join("\n")}`);
-  const rowsText = rowsFile(topic, asOf, rows, lastId);
+  // With their quotes, for the readers of the check; never in git.
+  // The titles as published come along: the page shows them, so the readers judge them.
+  const published = new Map(kept.map((i) => [Number(i.item_id), oneLine(i[RAW].title)]));
+  const full = rows.map((r) => ({ ...r, titles_published: [...new Set(r.item_ids.map((i) => published.get(i)).filter(Boolean))] })); // prettier-ignore
+  writeFileSync(join(dir, topic.id, "rows.full.json"), JSON.stringify({ rows: full }, null, 1));
+  // A topic without a rules module may be built before it has label words; one with rules may not.
+  const guessed = topic.classify || LABEL_WORDS[topic.id] ? guessedLabels(topic.id, full, (r) => r.titles_published) : []; // prettier-ignore
+  if (guessed.length && topic.classify)
+    fail(`a label must be named in the record (lib/topic-labels.mjs):\n${guessed.map((g) => `${g.id}: ${g.problems.join("; ")}`).join("\n")}`); // prettier-ignore
+  if (guessed.length)
+    say(`${topic.id}: ${guessed.length} labels not named in the title: run labels`);
+  const committed = rows.map((r) => withoutTitle(topic, r));
+  const rowsText = rowsFile(topic, asOf, committed, lastId);
   writeFileSync(join(HOME, topic.id, "rows.json"), rowsText);
-  writeFileSync(join(HOME, topic.id, "meta.json"), metaFile(topic, { asOf, rows, rowsText, searched, checks, reviewed: notNames, minutes })); // prettier-ignore
+  writeFileSync(join(HOME, topic.id, "meta.json"), metaFile(topic, { asOf, rows: committed, rowsText, searched, checks, reviewed: notNames, minutes: topic.classify ? undefined : minutes })); // prettier-ignore
   writeFileSync(join(dir, topic.id, "hidden.json"), JSON.stringify(hidden, null, 1));
   if (checks?.accuracy && checkBlock(checks, rowsText) === null)
     say(`${topic.id}: the rows differ from the checked ones: not publishable until a new check`);
@@ -253,6 +305,36 @@ async function build() {
     `${topic.id}: ${c.rows} rows shown in ${c.governments} governments (${c.states} states), ` +
       `${rows.filter((r) => r.added_on === asOf).length} new, ${c.held_rows} held${why.length ? ` (${why.join(", ")})` : ""}`,
   );
+}
+
+const guessedLabels = (id, rows, titlesOf) =>
+  rows
+    .filter((r) => r.status === "shown")
+    .map((r) => ({
+      id: r.id,
+      label: r.title,
+      problems: labelProblems(id, r, titlesOf(r)),
+      titles: titlesOf(r),
+    })) // prettier-ignore
+    .filter((r) => r.problems.length);
+
+/**
+ * Lists the shown rows whose label no published title names. Changes nothing: the list, with its
+ * titles, goes to the working folder. `--rows F` reads another copy of the topic's rows.json.
+ */
+async function labels() {
+  const topic = topicOf();
+  const { rows } = readJson(option(args, "rows", join(HOME, topic.id, "rows.json")));
+  const want = new Set(rows.flatMap((r) => r.item_ids));
+  const { items } = await readExport(dir, (i) => want.has(Number(i.item_id)));
+  const byId = new Map(items.map((i) => [Number(i.item_id), oneLine(i[RAW].title)]));
+  // A row from a file or an item no longer listed has only its quote.
+  const titlesOf = (r) => [...r.item_ids.map((i) => byId.get(i)), r.quote].filter(Boolean);
+  const found = guessedLabels(topic.id, rows, titlesOf);
+  mkdirSync(join(dir, topic.id), { recursive: true });
+  writeFileSync(join(dir, topic.id, "labels.json"), JSON.stringify(found, null, 1));
+  const shown = rows.filter((r) => r.status === "shown").length;
+  say(`${topic.id}: ${found.length} of ${shown} shown rows have a label their titles do not name`);
 }
 
 const checksFile = (topic) => join(HOME, topic.id, "checks.json");
@@ -267,7 +349,11 @@ const dayOf = () => {
 };
 function writeChecks(topic, change) {
   const old = readJson(checksFile(topic), {});
-  writeFileSync(checksFile(topic), `${JSON.stringify({ ...old, ...change(old) }, null, 2)}\n`);
+  const next = change(old);
+  const free = freeWords(topic, next);
+  if (free.length)
+    fail(`${topic.id}: only these reasons may be written: ${REASON_CODES.join(", ")} (not so: ${[...new Set(free)].join(", ")})`); // prettier-ignore
+  writeFileSync(checksFile(topic), `${JSON.stringify({ ...old, ...next }, null, 2)}\n`);
 }
 
 const shaOfRows = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -337,6 +423,14 @@ function fullRead() {
   say(`${topic.id}: every row read, ${change.wrong} of ${change.read} wrong and dealt with; draw its one check`); // prettier-ignore
 }
 
+/** The one second check of a full read: fixes the file and the seed before anything is drawn. */
+function recheck() {
+  const topic = topicOf();
+  const change = { on: dayOf(), seed: seedOf(), sha: shaOfRows(join(HOME, topic.id, "rows.json")), why: option(args, "why", "") }; // prettier-ignore
+  writeChecks(topic, (old) => startSecondCheck(old, change));
+  say(`${topic.id}: second check fixed: seed ${change.seed}, rows ${change.sha}`);
+}
+
 function sample() {
   const topic = topicOf();
   const seed = seedOf();
@@ -350,6 +444,8 @@ function sample() {
   const n = Number(option(args, "n", "60"));
   const drawn = drawSeeded(pool, { kind: "lcg1", seed, n, idOf: drawId });
   const rowsSha = createHash("sha256").update(readFileSync(join(HOME, topic.id, "rows.json"))).digest("hex"); // prettier-ignore
+  const frozen = known.second_check?.rows_sha256;
+  if (frozen && frozen !== rowsSha) fail("rows.json changed since the second check was fixed");
   const file = join(dir, topic.id, `sample-${seed}.json`);
   writeFileSync(file, JSON.stringify({ seed, pool: pool.length, rows_sha256: rowsSha, rows: drawn }, null, 1)); // prettier-ignore
   say(`${topic.id}: ${drawn.length} of ${pool.length} rows drawn with seed ${seed}`);
@@ -410,9 +506,10 @@ function confirm(topic, second, ids) {
 async function probe() {
   const topic = topicOf();
   const seed = seedOf();
-  const search = compileSearch(topic.search);
-  const near = new RegExp(topic.probe, "i");
-  const { items } = await readExport(dir, (i) => near.test(i.title) && matchSearch(search, i) === null); // prettier-ignore
+  const search = compileSearch(topic.search ?? []);
+  const near = topic.near ?? new RegExp(topic.probe, "i");
+  const picked = (i) => (topic.classify ? topic.classify(oneLine(i.title)) : matchSearch(search, i)) !== null; // prettier-ignore
+  const { items } = await readExport(dir, (i) => near.test(i.title) && !picked(i));
   const n = Number(option(args, "n", "100"));
   const drawn = drawSeeded(items, { kind: "lcg1", seed, n, idOf: (i) => Number(i.item_id) });
   mkdirSync(join(dir, topic.id), { recursive: true });
@@ -437,7 +534,27 @@ function missed() {
   say(`${topic.id}: ${found} of ${checked} on topic, about ${block.estimated_missed_items} items missed`); // prettier-ignore
 }
 
-const commands = { candidates, judge, build, correct, fullread: fullRead, sample, tally, probe, missed, fetch: async () => {
+/** Rows with their whole record, in files of --size rows: packets-<seed or "all">-<n>.jsonl. */
+async function packets() {
+  const topic = topicOf();
+  const seed = option(args, "seed", null);
+  const size = Number(option(args, "size", "70"));
+  if (!(Number.isInteger(size) && size > 0)) fail("--size must be a whole number above 0");
+  const drawn = seed === null ? null : new Set(readJson(join(dir, topic.id, `sample-${seed}.json`)).rows.map((r) => r.id)); // prettier-ignore
+  const rows = readJson(join(dir, topic.id, "rows.full.json")).rows.filter((r) => r.status === "shown" && (!drawn || drawn.has(r.id))); // prettier-ignore
+  const want = new Set(rows.flatMap((r) => r.item_ids));
+  const { items } = await readExport(dir, (i) => want.has(Number(i.item_id)));
+  const byId = new Map(items.map((i) => [Number(i.item_id), i]));
+  await readStored(new Set(items.map((i) => i.snapshot_id)));
+  const bodyOf = (i) => readJson(join(dir, "stored", `${i.snapshot_id}.json`)).body;
+  const all = rows.map((r) => packetOf(r, r.item_ids.map((i) => byId.get(i)).filter(Boolean), bodyOf, (i) => i[RAW].title)); // prettier-ignore
+  const files = Math.ceil(all.length / size);
+  for (let n = 0; n < files; n++)
+    writeFileSync(join(dir, topic.id, `packets-${seed ?? "all"}-${n + 1}.jsonl`), all.slice(n * size, (n + 1) * size).map((p) => `${JSON.stringify(p)}\n`).join("")); // prettier-ignore
+  say(`${topic.id}: ${all.length} rows in ${files} packet files`);
+}
+
+const commands = { candidates, packets, judge, build, labels, correct, fullread: fullRead, recheck, sample, tally, probe, missed, fetch: async () => {
   const m = await fetchExport(dir, { day: option(args, "day", "latest") });
   say(`files of ${m.build_date}`);
 } }; // prettier-ignore

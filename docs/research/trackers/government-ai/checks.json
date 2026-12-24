@@ -1,0 +1,672 @@
+{
+  "full_read": {
+    "on": "2026-12-24",
+    "read": 261,
+    "wrong": 33,
+    "earlier": []
+  },
+  "earlier": [
+    {
+      "checked_at": "2026-12-24",
+      "seed": 24122401,
+      "rows_to_draw_from": 252,
+      "n": 120,
+      "right": 105,
+      "percent": 87.5,
+      "ci_low": 80.4,
+      "ci_high": 92.3,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "ai-0002": "mask: \"Purchasing Dept.\" (a city department) is masked as a person; the quote should read \"submitted by [name withheld], Purchasing Dept.\"",
+        "ai-0189": "outcome: the council approved it with the consent agenda (vote 4 to 0); should be passed, not other \"so moved\"",
+        "ai-0191": "mask: \"[name withheld]\" is masked as a name; should read \"(AI) Strategy and [name withheld] Discussion regarding One Coppell\"",
+        "ai-0230": "counted wrong later: a job title was masked as a name",
+        "ai-0043": "counted wrong later: the label was not named in the record",
+        "ai-0092": "counted wrong later: the label was not named in the record",
+        "ai-0098": "counted wrong later: the label was not named in the record",
+        "ai-0115": "counted wrong later: the label was not named in the record",
+        "ai-0135": "counted wrong later: the label was not named in the record",
+        "ai-0139": "counted wrong later: the label was not named in the record",
+        "ai-0160": "counted wrong later: the label was not named in the record",
+        "ai-0213": "counted wrong later: the label was not named in the record",
+        "ai-0246": "counted wrong later: the label was not named in the record",
+        "ai-0024": "counted wrong later: the label did not say what the title says",
+        "ai-0259": "counted wrong later: the label did not say what the title says"
+      },
+      "data_sha256": "3404e3f9b0f638e01da797c37074e5237faf488a19577f1241664c5df255b25c"
+    }
+  ],
+  "accuracy": {
+    "checked_at": "2026-12-24",
+    "seed": 24122411,
+    "rows_to_draw_from": 132,
+    "n": 120,
+    "right": 118,
+    "percent": 98.3,
+    "ci_low": 94.1,
+    "ci_high": 99.5,
+    "bar": 95,
+    "passed": true,
+    "private_names_found": 0,
+    "wrong": {
+      "ai-0081": "off_topic: AI appears only in the vendor name (Tranquility AI - TimePilot); the title does not name AI as something bought or used, so under the page definition it should be left out",
+      "ai-0182": "outcome: the record gives the motion words (the motion recorded on this item sends items 6-11 to DA review as to form and legality, then to be brought back); should show that step, not say the words are not given"
+    },
+    "data_sha256": "5c692c75db65e2eb4837d0d11f85032be1e0c102713de7eea3db64297d2d8196"
+  },
+  "checked_ids": [
+    "ai-0001",
+    "ai-0002",
+    "ai-0003",
+    "ai-0004",
+    "ai-0005",
+    "ai-0006",
+    "ai-0007",
+    "ai-0008",
+    "ai-0009",
+    "ai-0010",
+    "ai-0011",
+    "ai-0013",
+    "ai-0014",
+    "ai-0015",
+    "ai-0016",
+    "ai-0017",
+    "ai-0018",
+    "ai-0019",
+    "ai-0020",
+    "ai-0022",
+    "ai-0023",
+    "ai-0024",
+    "ai-0025",
+    "ai-0026",
+    "ai-0027",
+    "ai-0028",
+    "ai-0029",
+    "ai-0030",
+    "ai-0031",
+    "ai-0032",
+    "ai-0034",
+    "ai-0036",
+    "ai-0037",
+    "ai-0038",
+    "ai-0039",
+    "ai-0040",
+    "ai-0041",
+    "ai-0042",
+    "ai-0043",
+    "ai-0044",
+    "ai-0045",
+    "ai-0046",
+    "ai-0047",
+    "ai-0048",
+    "ai-0049",
+    "ai-0050",
+    "ai-0051",
+    "ai-0052",
+    "ai-0053",
+    "ai-0054",
+    "ai-0055",
+    "ai-0056",
+    "ai-0057",
+    "ai-0058",
+    "ai-0059",
+    "ai-0060",
+    "ai-0061",
+    "ai-0062",
+    "ai-0063",
+    "ai-0064",
+    "ai-0065",
+    "ai-0066",
+    "ai-0067",
+    "ai-0069",
+    "ai-0071",
+    "ai-0072",
+    "ai-0073",
+    "ai-0074",
+    "ai-0076",
+    "ai-0077",
+    "ai-0078",
+    "ai-0079",
+    "ai-0080",
+    "ai-0081",
+    "ai-0082",
+    "ai-0083",
+    "ai-0084",
+    "ai-0085",
+    "ai-0086",
+    "ai-0087",
+    "ai-0088",
+    "ai-0089",
+    "ai-0090",
+    "ai-0091",
+    "ai-0092",
+    "ai-0093",
+    "ai-0094",
+    "ai-0095",
+    "ai-0096",
+    "ai-0097",
+    "ai-0098",
+    "ai-0099",
+    "ai-0103",
+    "ai-0104",
+    "ai-0106",
+    "ai-0108",
+    "ai-0109",
+    "ai-0110",
+    "ai-0111",
+    "ai-0112",
+    "ai-0113",
+    "ai-0114",
+    "ai-0115",
+    "ai-0116",
+    "ai-0117",
+    "ai-0118",
+    "ai-0119",
+    "ai-0120",
+    "ai-0121",
+    "ai-0122",
+    "ai-0123",
+    "ai-0124",
+    "ai-0125",
+    "ai-0126",
+    "ai-0127",
+    "ai-0128",
+    "ai-0129",
+    "ai-0130",
+    "ai-0131",
+    "ai-0132",
+    "ai-0133",
+    "ai-0134",
+    "ai-0135",
+    "ai-0136",
+    "ai-0137",
+    "ai-0138",
+    "ai-0139",
+    "ai-0140",
+    "ai-0141",
+    "ai-0143",
+    "ai-0144",
+    "ai-0145",
+    "ai-0146",
+    "ai-0147",
+    "ai-0148",
+    "ai-0149",
+    "ai-0150",
+    "ai-0151",
+    "ai-0152",
+    "ai-0153",
+    "ai-0154",
+    "ai-0155",
+    "ai-0157",
+    "ai-0158",
+    "ai-0159",
+    "ai-0160",
+    "ai-0161",
+    "ai-0162",
+    "ai-0163",
+    "ai-0164",
+    "ai-0165",
+    "ai-0166",
+    "ai-0167",
+    "ai-0168",
+    "ai-0170",
+    "ai-0171",
+    "ai-0172",
+    "ai-0173",
+    "ai-0174",
+    "ai-0175",
+    "ai-0176",
+    "ai-0178",
+    "ai-0180",
+    "ai-0181",
+    "ai-0182",
+    "ai-0183",
+    "ai-0184",
+    "ai-0186",
+    "ai-0187",
+    "ai-0189",
+    "ai-0190",
+    "ai-0191",
+    "ai-0192",
+    "ai-0193",
+    "ai-0195",
+    "ai-0196",
+    "ai-0197",
+    "ai-0198",
+    "ai-0199",
+    "ai-0200",
+    "ai-0201",
+    "ai-0202",
+    "ai-0203",
+    "ai-0204",
+    "ai-0205",
+    "ai-0206",
+    "ai-0207",
+    "ai-0208",
+    "ai-0209",
+    "ai-0210",
+    "ai-0211",
+    "ai-0212",
+    "ai-0213",
+    "ai-0215",
+    "ai-0216",
+    "ai-0217",
+    "ai-0218",
+    "ai-0219",
+    "ai-0220",
+    "ai-0221",
+    "ai-0222",
+    "ai-0223",
+    "ai-0224",
+    "ai-0225",
+    "ai-0226",
+    "ai-0227",
+    "ai-0228",
+    "ai-0229",
+    "ai-0230",
+    "ai-0231",
+    "ai-0232",
+    "ai-0233",
+    "ai-0234",
+    "ai-0235",
+    "ai-0236",
+    "ai-0237",
+    "ai-0238",
+    "ai-0239",
+    "ai-0240",
+    "ai-0241",
+    "ai-0242",
+    "ai-0243",
+    "ai-0244",
+    "ai-0245",
+    "ai-0246",
+    "ai-0247",
+    "ai-0248",
+    "ai-0250",
+    "ai-0252",
+    "ai-0253",
+    "ai-0254",
+    "ai-0255",
+    "ai-0256",
+    "ai-0257",
+    "ai-0258",
+    "ai-0259",
+    "ai-0260",
+    "ai-0261",
+    "ai-0262",
+    "ai-0263"
+  ],
+  "second_check": {
+    "on": "2026-12-24",
+    "seed": 24122411,
+    "rows_sha256": "3404e3f9b0f638e01da797c37074e5237faf488a19577f1241664c5df255b25c",
+    "why": "some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that.",
+    "first": {
+      "seed": 24122401,
+      "n": 120,
+      "right": 105,
+      "corrected": [
+        {
+          "row": "ai-0002",
+          "why": "a department was masked as a name",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "ai-0189",
+          "why": "passed with the consent agenda",
+          "was": {
+            "outcome": "other",
+            "outcome_text": "so moved"
+          },
+          "now": {
+            "outcome": "passed",
+            "outcome_text": "so moved (with the consent agenda)"
+          }
+        },
+        {
+          "row": "ai-0191",
+          "why": "a word was masked as a name",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "ai-0178",
+          "why": "a job title was masked as a name",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "ai-0230",
+          "why": "a job title was masked as a name",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "ai-0043",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0046",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0048",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0079",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0092",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0098",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0115",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0132",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0135",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0139",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0140",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0145",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0156",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0157",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0160",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0169",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0171",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0184",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0206",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0208",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0210",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0213",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0233",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0237",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0245",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0246",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0260",
+          "why": "the label was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "ai-0024",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "policy",
+            "title": "Policy, rules or strategy"
+          },
+          "now": {
+            "category": "not_named",
+            "title": "Kind of item not named in the record"
+          }
+        },
+        {
+          "row": "ai-0081",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "purchase",
+            "title": "Contract, purchase, grant or pilot"
+          },
+          "now": {
+            "category": "not_named",
+            "title": "Kind of item not named in the record"
+          }
+        },
+        {
+          "row": "ai-0167",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "policy",
+            "title": "Policy, rules or strategy"
+          },
+          "now": {
+            "category": "not_named",
+            "title": "Kind of item not named in the record"
+          }
+        },
+        {
+          "row": "ai-0180",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "policy",
+            "title": "Policy, rules or strategy"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Presentation, report, training or discussion"
+          }
+        },
+        {
+          "row": "ai-0192",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "purchase",
+            "title": "Contract, purchase, grant or pilot"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Presentation, report, training or discussion"
+          }
+        },
+        {
+          "row": "ai-0259",
+          "why": "the label did not say what the title says",
+          "was": {
+            "category": "policy",
+            "title": "Policy, rules or strategy"
+          },
+          "now": {
+            "category": "discussion",
+            "title": "Presentation, report, training or discussion"
+          }
+        }
+      ]
+    }
+  },
+  "corrected_after": {
+    "on": "2026-12-24",
+    "from_sha256": "3404e3f9b0f638e01da797c37074e5237faf488a19577f1241664c5df255b25c",
+    "to_sha256": "5c692c75db65e2eb4837d0d11f85032be1e0c102713de7eea3db64297d2d8196",
+    "right_before": 118,
+    "rows": [
+      {
+        "row": "ai-0081",
+        "why": "AI stood only in the vendor's name: left out",
+        "fields": [
+          "outcome_text",
+          "amount_usd",
+          "amounts",
+          "quote",
+          "status",
+          "hold_reason"
+        ]
+      },
+      {
+        "row": "ai-0182",
+        "why": "the recorded motion's words were not shown",
+        "was": {
+          "outcome_text": "a motion passed; the record does not give its words"
+        },
+        "now": {
+          "outcome_text": "sent for legal review, then to come back"
+        }
+      }
+    ]
+  }
+}

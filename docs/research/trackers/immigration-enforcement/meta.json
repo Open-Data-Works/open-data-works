@@ -1,0 +1,151 @@
+{
+  "format": "odw-tracker-meta/1",
+  "topic": "immigration-enforcement",
+  "title": "Immigration enforcement: agreements and policies",
+  "definition": "Agenda items whose title names an agreement with a federal immigration agency (such as a 287(g) agreement), money for immigration enforcement, or a local policy, resolution or report on it. Items about a person, appointments, legal aid and cultural events are left out.",
+  "as_of": "2026-12-24",
+  "publishable": true,
+  "searched": {
+    "build_date": "2026-12-24",
+    "files": {
+      "odw-directory-csv.zip": "814400989b5ecc89734dbf3132400783c0db0538ce0ca8935199ebd80e77916c",
+      "odw-meetings-csv.zip": "c4c2ef7d5c092b8453c16e20a390c92f80085627ba22f32445c6bb15721f5295"
+    },
+    "items": 606854,
+    "governments": 782,
+    "states": 50,
+    "population": 89052148,
+    "platforms": [
+      "Legistar",
+      "CivicClerk",
+      "eScribe"
+    ],
+    "first_row": "2026-01-05"
+  },
+  "categories": {
+    "agreement": "Agreement with a federal immigration agency",
+    "grant": "Grant or money for enforcement",
+    "limits": "Local policy on enforcement",
+    "report": "Report or forum on contact with ICE",
+    "position": "Resolution, letter or statement",
+    "discussion": "Presentation, report or discussion",
+    "not_named": "Kind of item not named in the record"
+  },
+  "detail_labels": {
+    "recipient": "Recipient",
+    "term": "Term",
+    "jobs": "Jobs"
+  },
+  "evidence_levels": {
+    "document": "The quote is word for word in the government's own document (agenda, packet, minutes or matter record), stored with its sha256.",
+    "record": "The quote is word for word in the meeting platform's official answer for the meeting, stored with its sha256.",
+    "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
+  },
+  "counts": {
+    "rows": 220,
+    "matters": 220,
+    "governments": 87,
+    "states": 26,
+    "population": 25373161,
+    "held_rows": 1,
+    "first_date": "2026-01-05",
+    "last_date": "2026-12-18",
+    "by_category": {
+      "limits": 64,
+      "position": 39,
+      "discussion": 34,
+      "agreement": 26,
+      "grant": 26,
+      "not_named": 22,
+      "report": 9
+    },
+    "by_state": {
+      "CA": 55,
+      "TX": 44,
+      "MA": 36,
+      "MN": 16,
+      "MI": 8,
+      "WI": 8,
+      "FL": 7,
+      "OH": 6,
+      "PA": 6,
+      "WA": 6,
+      "VT": 4,
+      "GA": 3,
+      "AL": 2,
+      "AZ": 2,
+      "IL": 2,
+      "MS": 2,
+      "NJ": 2,
+      "NY": 2,
+      "OR": 2,
+      "KS": 1,
+      "ME": 1,
+      "MO": 1,
+      "NC": 1,
+      "NH": 1,
+      "OK": 1,
+      "VA": 1
+    },
+    "by_outcome": {
+      "none_recorded": 111,
+      "passed": 67,
+      "other": 41,
+      "failed": 1
+    },
+    "by_evidence": {
+      "record": 220
+    },
+    "with_amount": 11
+  },
+  "accuracy": {
+    "data_sha256": "f39a09e68d0eaa93ae5d483606707a8d0870107e370ed2428eee81fb10df7d0d",
+    "checked_at": "2026-12-24",
+    "seed": 24122415,
+    "n": 101,
+    "right": 97,
+    "ci_low": 90.3,
+    "ci_high": 98.4,
+    "private_names_found": 0,
+    "checks": [
+      "the topic and the kind of item",
+      "the government",
+      "the outcome and the amounts",
+      "the quote, word for word",
+      "the link to the record",
+      "no private person is named"
+    ],
+    "method": "Every row was read against the meeting record, by AI readers, then 101 were checked again by others, 97 right. That is the second check. The first, counted again after its corrections, gave 98 of 120 right and did not pass: some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that. We corrected this in every row, then other readers checked every row that the first check had not drawn. The first reading of 249 rows found 56 wrong; each was corrected against the record or left out before the check. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "passed": true
+  },
+  "missed": null,
+  "limits": [
+    "A sheriff can sign an agreement without a vote, so an agreement can exist that no agenda shows.",
+    "A policy can be adopted by a police chief, a manager or a state law, which this list does not show.",
+    "Titles are shown as the government wrote them; the words are not ours.",
+    "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates, and places cannot be compared.",
+    "Only the title of each agenda item is searched, not the documents behind it.",
+    "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
+    "We have not searched for items this list missed, so we do not know how many there are.",
+    "Known rows on this topic that are not shown: 1 (1: did not hold up against the record, or could not be read clearly).",
+    "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
+  ],
+  "reviewed_names": [
+    "specifically",
+    "Ann Arbor",
+    "Current",
+    "U.S. Immigration",
+    "Customs Enforcement",
+    "Customs Enforcement Intergovernmental",
+    "U.S. Customs",
+    "Border Protection",
+    "Homeland Security U.S. Immigration",
+    "U.S. Constitution",
+    "Boston",
+    "Twin Cities",
+    "Salem",
+    "Homeland Security Investigations",
+    "Customs Enforcement’s",
+    "Urging Protection"
+  ]
+}
