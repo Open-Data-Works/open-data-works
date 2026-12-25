@@ -8,6 +8,7 @@ import {
   recordMeetingSnapshot,
   refreshMeetingSources,
 } from "../meetings.js";
+import { liveMeeting } from "../check-meetings.js";
 import { listDueMeetingSources } from "../meetings-reload.js";
 import {
   FORWARD_RECHECK_STATUSES,
@@ -585,6 +586,153 @@ describe("the AgendaCenter moves with the website", () => {
       t.rows(`SELECT url FROM meeting_documents WHERE url LIKE '${OLD}/%'
               UNION ALL SELECT agenda_url FROM meetings WHERE agenda_url LIKE '${OLD}/%'`),
     ).toEqual([]);
+  });
+});
+
+describe("AgendaCenters that moved, some of them numbering their agendas anew", () => {
+  const IDS = [769, 868, 1548, 1706, 2029];
+  /** These start again at 1 on the new domain; the others keep their numbers. */
+  const RESTART = [868, 2029];
+  const from = (id: number) => `https://www.town${id}.example.org`;
+  const to = (id: number) => `https://www.town${id}.example.gov`;
+  const entry = ([id, date, title]: readonly [number, string, string]) => {
+    const [y, m, d] = date.split("-");
+    const file = (kind: string) => `/AgendaCenter/ViewFile/${kind}/_${m}${d}${y}-${id}`;
+    return `<tr class="catAgendaRow"><td><p><a href="${file("Agenda")}">${title}</a></p>
+      <a href="${file("Minutes")}">Minutes</a></td></tr>`;
+  };
+  const BEFORE = [
+    [1, "2026-03-10", "Budget hearing"],
+    [2, "2026-04-14", "Zoning hearing"],
+    [3, "2026-12-08", "Regular meeting"],
+  ] as const;
+
+  const moved = async () => {
+    const t = await town();
+    const load = (id: number, host: string, rows: readonly (readonly [number, string, string])[]) =>
+      recordMeetingSnapshot(
+        t.db,
+        t.bucket,
+        {
+          ...{ meetingSourceId: id, url: `${host}/AgendaCenter`, contentType: "text/html" },
+          body: `<h2 aria-controls="category-panel-2">Town Council</h2><span id="section2">${rows.map(entry).join("")}<!-- ${host} -->`,
+        },
+        new Date(NOW),
+      );
+    for (const id of IDS) {
+      t.location(id, `${from(id)}/AgendaCenter`);
+      t.sqlite.exec(`INSERT INTO meeting_sources (id, government_id, website_candidate_id,
+          essential_location_id, platform, tenant, portal_url, status, created_at)
+        VALUES (${id}, 'g1', 1, ${id}, 'agendacenter', '${from(id)}', '${from(id)}/AgendaCenter', 'active', '2026-10-10')`);
+      await load(id, from(id), BEFORE);
+    }
+    const all = (sql: string) => t.rows(sql).map((r) => ({ ...r }));
+    const meetings = (id: number) =>
+      all(`SELECT id, vendor_event_id AS event, meeting_date AS date, title, agenda_url AS agenda
+           FROM meetings WHERE meeting_source_id = ${id} ORDER BY id`);
+    const documents = (id: number) =>
+      all(`SELECT d.meeting_id, d.url FROM meeting_documents d JOIN meetings m ON m.id = d.meeting_id
+           WHERE m.meeting_source_id = ${id} ORDER BY d.id`);
+    const before = new Map(IDS.map((id) => [id, { m: meetings(id), d: documents(id) }]));
+    for (const id of IDS)
+      t.sqlite.exec(`UPDATE meeting_sources SET tenant = '${to(id)}' WHERE id = ${id};
+        INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at)
+        VALUES ('meeting_source_moved', 'meeting_source:${id}', 'moved',
+                '{"from":"${from(id)}","to":"${to(id)}"}', '2026-12-24')`);
+    return { ...t, load, meetings, documents, before };
+  };
+  const date = (r: Record<string, unknown>) => [r["title"], r["date"]];
+
+  it("loses no stored meeting and changes no date, on the first load and later ones", async () => {
+    const t = await moved();
+    const next = [4, "2026-12-15", "Special meeting"] as const;
+    const anew = [
+      [1, "2026-12-15", "Special meeting"],
+      [2, "2026-12-22", "Work session"],
+    ] as const;
+    for (const round of [1, 2])
+      for (const id of IDS) {
+        const restarts = RESTART.includes(id);
+        const r = await t.load(id, to(id), restarts ? anew : [...BEFORE, next]);
+        expect(r.renumbered).toBe(restarts ? 2 : undefined);
+        expect(r.inserted).toBe(round === 2 ? 0 : restarts ? 2 : 1);
+        if (round === 2) expect([r.updated, r.documents]).toEqual([0, 0]);
+      }
+    for (const id of IDS) {
+      const was = t.before.get(id)!;
+      const now = t.meetings(id);
+      expect(now.slice(0, 3).map(date)).toEqual(was.m.map(date));
+      expect(now.map((m) => m["id"]).slice(0, 3)).toEqual(was.m.map((m) => m["id"]));
+      if (RESTART.includes(id)) {
+        // The old ones as they were, documents too; the new ones beside them.
+        expect(now.slice(0, 3)).toEqual(was.m);
+        expect(t.documents(id).slice(0, 6)).toEqual(was.d);
+        expect(now.slice(3).map((m) => [m["event"], ...date(m)])).toEqual([
+          [`1@town${id}.example.gov`, "Special meeting", "2026-12-15"],
+          [`2@town${id}.example.gov`, "Work session", "2026-12-22"],
+        ]);
+        expect(t.documents(id)).toHaveLength(6 + 4);
+      } else {
+        // As before: the same rows, at the new address.
+        expect(now.map((m) => m["event"])).toEqual(["1", "2", "3", "4"]);
+        expect(now.every((m) => String(m["agenda"]).startsWith(`${to(id)}/`))).toBe(true);
+        expect(t.documents(id)).toHaveLength(8);
+      }
+    }
+  });
+
+  it("still follows a meeting that is rescheduled, on a new number too", async () => {
+    const t = await moved();
+    const [kept, anew] = [769, 868];
+    await t.load(kept, to(kept), BEFORE);
+    await t.load(kept, to(kept), [[3, "2026-12-29", "Regular meeting"]]);
+    expect(t.meetings(kept).map(date)[2]).toEqual(["Regular meeting", "2026-12-29"]);
+    expect(t.meetings(kept)).toHaveLength(3);
+    await t.load(anew, to(anew), [[1, "2026-12-15", "Special meeting"]]);
+    // Even to the very day of the old meeting that had its number.
+    for (const day of ["2026-12-16", "2026-03-10"]) {
+      await t.load(anew, to(anew), [[1, day, "Special meeting"]]);
+      expect(t.meetings(anew).slice(0, 3)).toEqual(t.before.get(anew)!.m);
+      expect(t.meetings(anew).slice(3).map(date)).toEqual([["Special meeting", day]]);
+    }
+    // One that has not moved: the number alone says which meeting it is.
+    t.sqlite.exec(`DELETE FROM flow_runs WHERE flow = 'meeting_source_moved';
+      UPDATE meeting_sources SET tenant = '${from(1548)}' WHERE id = 1548`);
+    await t.load(1548, from(1548), [[3, "2026-12-29", "Regular meeting"]]);
+    expect(t.meetings(1548).map(date)[2]).toEqual(["Regular meeting", "2026-12-29"]);
+    expect(t.meetings(1548)).toHaveLength(3);
+  });
+
+  it("finds such a row in the site's listing by the number it has there", () => {
+    const row = {
+      ...{ platform: "agendacenter", tenant: to(868) },
+      vendor_event_id: "1@town868.example.gov",
+    };
+    const page = `<span id="section2">${entry([1, "2026-12-15", "Special meeting"])}`;
+    expect(liveMeeting(row, page)?.title).toBe("Special meeting");
+  });
+
+  it("removes no old meeting for a placeholder that has its number", async () => {
+    const t = await moved();
+    const r = await t.load(868, to(868), [[1, "2026-12-30", "Pending Agenda Items"]]);
+    expect(r.placeholders).toBe(1);
+    expect(t.meetings(868)).toEqual(t.before.get(868)!.m);
+    expect(t.rows("SELECT 1 FROM meeting_details WHERE withdrawn_at IS NOT NULL")).toEqual([]);
+  });
+
+  it("keeps the new numbers' rows when the site moves once more", async () => {
+    const t = await moved();
+    const rows = [[1, "2026-12-15", "Special meeting"]] as const;
+    await t.load(868, to(868), rows);
+    const third = "https://www.town868.example.us";
+    t.sqlite.exec(`UPDATE meeting_sources SET tenant = '${third}' WHERE id = 868;
+      INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at)
+      VALUES ('meeting_source_moved', 'meeting_source:868', 'moved', '{"from":"${to(868)}"}', '2026-12-25')`);
+    await t.load(868, third, rows);
+    expect(t.meetings(868).map(date)).toEqual([
+      ...t.before.get(868)!.m.map(date),
+      ["Special meeting", "2026-12-15"],
+    ]);
   });
 });
 

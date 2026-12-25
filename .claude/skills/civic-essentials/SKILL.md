@@ -336,7 +336,9 @@ now `"20"` governments per run; `"0"` pauses it). No step writes a website or a 
    `website_move_followed`. Once a page is confirmed there, it is the one shown.
 3. **Meetings.** When the new AgendaCenter link is confirmed, the existing `meeting_sources` row takes
    the new address (`meeting_source_moved`), so no meeting or document is listed twice. Never add a
-   second AgendaCenter source by hand for a website that moved.
+   second AgendaCenter source by hand for a website that moved. A new site may number its agendas
+   anew: a listed number that a stored meeting of the old address has, with another date, is stored
+   as `<number>@<host>` and the old meeting stays as it was (`renumbered` in the `meetings_load` run).
 
 **A `.gov` beside an older address** (`core/src/gov-switch.ts`). Never switch one with SQL.
 

@@ -12,6 +12,7 @@ import { extractOutboundLinksWithText } from "./html.js";
 import { classifyDocText } from "./meetings-doc-text.js";
 import {
   isMeetingPlatform,
+  listedEventId,
   meetingListingUrl,
   parseMeetingListing,
   type MeetingPlatform,
@@ -116,7 +117,7 @@ export function liveMeeting(row: Record<string, unknown>, body: string): ParsedM
   const s = sourceOf(row);
   // eScribe's, Municode's and iQM2's record is the meeting's own page, not a listing to parse.
   if (!s || ["escribe", "municode_meetings", "iqm2"].includes(s.platform)) return null;
-  const id = String(row["vendor_event_id"]);
+  const id = listedEventId(String(row["vendor_event_id"]));
   try {
     // A single event is parsed as a listing of one.
     const listing =
@@ -353,7 +354,7 @@ export function meetingPacket(
       if (row["platform"] === "agendacenter")
         return {
           ...base,
-          row: agendaCenterRow(p.body, String(row["vendor_event_id"])),
+          row: agendaCenterRow(p.body, listedEventId(String(row["vendor_event_id"]))),
           board: liveMeeting(row, p.body)?.body ?? null,
         };
       const v = parsed(p.body);
