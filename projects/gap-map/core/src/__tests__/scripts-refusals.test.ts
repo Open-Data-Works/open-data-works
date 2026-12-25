@@ -39,6 +39,7 @@ const NOT_A_GOVERNMENT: Record<string, string> = {
   "packet-minutes.mjs": LOADS,
   "dissolution-precheck.mjs": "a national source",
   "in-gov-townships.mjs": "a state's list",
+  "load-california-returns.mjs": "a state's finance office",
   "load-census-bps.mjs": "a national source",
   "load-census-employment.mjs": "a national source",
   "load-census-finance.mjs": "a national source",

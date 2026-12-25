@@ -33,6 +33,7 @@ import type { GrantBundle } from "../federal-grants.js";
 import type { ElectricBundle } from "../city-electric.js";
 import type { TransitBundle } from "../city-transit.js";
 import type { LibraryBundle } from "../libraries.js";
+import type { CaliforniaReturnsBundle } from "../california-returns.js";
 import type { CensusPensionBundle } from "../census-pensions.js";
 import type { PensionBundle } from "../pensions.js";
 import type { PropertyTaxBundle } from "../property-tax.js";
@@ -448,6 +449,17 @@ const CENSUS_PENSIONS_FILE: CensusPensionBundle = {
   governments: {
     "1": {
       plans: [{ name: "TOWN PLAN", other: 0, years: [[2025, 90_000, 9_000, 81_000, 6, 5, 7]] }],
+    },
+  },
+};
+
+const CALIFORNIA_RETURNS_FILE: CaliforniaReturnsBundle = {
+  source: "state_pensions",
+  files: PROPERTY_TAX.files["CT"]!,
+  latest: 2024,
+  governments: {
+    "1": {
+      plans: [{ name: "Town Plan", other: 0, years: [[2024, 8, 4, 7, 9, 5, 6, 7.5, 5, 7]] }],
     },
   },
 };
@@ -1270,6 +1282,7 @@ describe("field dictionary", () => {
       property_tax: PROPERTY_TAX,
       pensions: PENSIONS,
       census_pensions: CENSUS_PENSIONS_FILE,
+      california_returns: CALIFORNIA_RETURNS_FILE,
       wastewater: WASTEWATER,
     }))!;
     expect(p.topics.at(-1)!.detail).toBe("federal and state data");

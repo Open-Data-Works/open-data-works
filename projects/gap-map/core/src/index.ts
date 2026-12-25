@@ -1749,6 +1749,7 @@ export type {
 } from "./property-tax.js";
 // Local pensions from states' own files (the same script).
 export {
+  PENSIONS_MAX_BYTES,
   PENSIONS_ROWS_SOURCE,
   PENSIONS_SOURCE,
   PENSION_STATES,
@@ -1801,6 +1802,19 @@ export type {
   PensionItem,
   SurveyPlan,
 } from "./census-pensions.js";
+// What California's own pension plans earned and cost (scripts/load-california-returns.mjs).
+export {
+  CALIFORNIA_RETURNS,
+  californiaFacts,
+  checkCaliforniaNames,
+  californiaOwner,
+  parseCaliforniaReturns,
+} from "./california-returns.js";
+export type {
+  CaliforniaPlan,
+  CaliforniaReturnsBundle,
+  CaliforniaYear,
+} from "./california-returns.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,
