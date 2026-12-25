@@ -1875,7 +1875,7 @@ const STORED_TEXT: Partial<
   },
 };
 /** Our masks, and the one retired before "full" existed. A removal on request is not among them. */
-const OWN_MASKS = [
+export const OWN_MASKS: readonly string[] = [
   NAME_MASK,
   CONTACT_MASK,
   PLATE_MASK,
