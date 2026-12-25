@@ -450,7 +450,7 @@ One row per active community drinking water system: who owns it, people served, 
 | `violations_5y` | integer | `src_epa_water_systems.violations_5y` | INTEGER NOT NULL | distinct violations, compliance period began in 5 years |
 | `health_violations_5y` | integer | `src_epa_water_systems.health_violations_5y` | INTEGER NOT NULL | of those, health-based |
 | `open_health_violations` | integer | `src_epa_water_systems.open_health_violations` | INTEGER NOT NULL | health-based, status Unaddressed or Addressed |
-| `lead_copper_violations_5y` | integer | `src_epa_water_systems.lead_copper_violations_5y` | INTEGER NOT NULL | Lead and Copper Rule (350), 5 years |
+| `lead_copper_violations_5y` | integer | `src_epa_water_systems.lead_copper_violations_5y` | INTEGER NOT NULL | Leaves out the Lead and Copper Rule Revisions (EPA rule 351, from October 2024): 12,643 violations at 7,973 systems in EPA's file of 2026Q3, beside the 18,191 counted here. `violations_5y` counts both. Lead and Copper Rule (350), 5 years |
 | `last_health_violation` | string | `src_epa_water_systems.last_health_violation` | TEXT | YYYY-MM-DD, compliance period begin, any year |
 | `lead_90th_mg_l` | number | `src_epa_water_systems.lead_90th_mg_l` | REAL | EPA's action level is 0.015. newest 90th-percentile lead result (PB90), mg/L |
 | `lead_90th_date` | string | `src_epa_water_systems.lead_90th_date` | TEXT | YYYY-MM-DD, that sample period's end |
