@@ -192,7 +192,13 @@ export const V1_WATER: V1Table = {
     ["violations_5y", undefined, "integer"],
     ["health_violations_5y", undefined, "integer"],
     ["open_health_violations", undefined, "integer"],
-    ["lead_copper_violations_5y", undefined, "integer"],
+    [
+      "lead_copper_violations_5y",
+      "Leaves out the Lead and Copper Rule Revisions (EPA rule 351, from October 2024): 12,643 " +
+        "violations at 7,973 systems in EPA's file of 2026Q3, beside the 18,191 counted here. " +
+        "`violations_5y` counts both",
+      "integer",
+    ],
     "last_health_violation",
     ["lead_90th_mg_l", `EPA's action level is ${LEAD_ACTION_LEVEL_MG_L}`, "number"],
     "lead_90th_date",
