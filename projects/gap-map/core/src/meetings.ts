@@ -2093,6 +2093,9 @@ async function formerTenants(db: D1Database, source: SourceRecord): Promise<stri
   return results.map((r) => r.tenant).filter((t) => t !== source.tenant);
 }
 
+/** How far a site may have moved a meeting's date for its two rows to be flagged as one meeting. */
+const MAYBE_TWICE_MS = 60 * 86_400_000;
+
 /** The number a listing gives a meeting, without the host meetingsAfterMove may have added. */
 export const listedEventId = (vendorEventId: string): string =>
   vendorEventId.replace(/^(\d+)@.*$/, "$1");
@@ -2104,28 +2107,31 @@ export const listedEventId = (vendorEventId: string): string =>
  * `<number>@<host>` instead, on this load and every later one, so the old row keeps its meeting,
  * documents and items. A site that kept its numbers lists the same dates, and nothing changes. (A
  * meeting whose date the site changed between our last load and the move becomes a second row: the
- * listing does not tell the two apart.)
+ * listing does not tell the two apart. `maybeTwice` names the ones that look like it, once, when the
+ * second row is added.)
  */
 async function meetingsAfterMove(
   db: D1Database,
   source: SourceRecord,
   former: readonly string[],
   meetings: ParsedMeeting[],
-): Promise<{ meetings: ParsedMeeting[]; renumbered: number }> {
-  if (former.length === 0) return { meetings, renumbered: 0 };
+): Promise<{ meetings: ParsedMeeting[]; renumbered: number; maybeTwice: string[] }> {
+  if (former.length === 0) return { meetings, renumbered: 0, maybeTwice: [] };
   const keysOf = (id: string) => [
     id,
     ...[source.tenant, ...former].map((t) => `${id}@${bareHost(t)}`),
   ];
   interface Stored {
     vendor_event_id: string;
+    body: string | null;
+    title: string | null;
     meeting_date: string;
     agenda_url: string | null;
     minutes_url: string | null;
   }
   const { results } = await db
     .prepare(
-      `SELECT vendor_event_id, meeting_date, agenda_url, minutes_url FROM meetings
+      `SELECT vendor_event_id, body, title, meeting_date, agenda_url, minutes_url FROM meetings
        WHERE meeting_source_id = ? AND vendor_event_id IN (SELECT value FROM json_each(?))`,
     )
     .bind(source.id, JSON.stringify(meetings.flatMap((m) => keysOf(m.vendorEventId))))
@@ -2140,6 +2146,7 @@ async function meetingsAfterMove(
     }),
   ];
   let renumbered = 0;
+  const maybeTwice: string[] = [];
   const out = meetings.map((m) => {
     const [plain, own] = keysOf(m.vendorEventId) as [string, string];
     const dates = datesOf(m.meetingDate, m.agendaUrl, m.minutesUrl);
@@ -2157,9 +2164,19 @@ async function meetingsAfterMove(
       : (keysOf(plain).find(listedBefore) ?? (!old || here ? plain : own));
     if (key === plain) return m;
     renumbered++;
+    // New beside an old one with its number, board, title and nearly its date: the same, perhaps.
+    if (
+      old &&
+      key === own &&
+      !stored.has(own) &&
+      old.body === m.body &&
+      old.title === m.title &&
+      Math.abs(Date.parse(old.meeting_date) - Date.parse(m.meetingDate)) <= MAYBE_TWICE_MS
+    )
+      maybeTwice.push(`source ${source.id}: ${old.meeting_date} and ${m.meetingDate}`);
     return { ...m, vendorEventId: key };
   });
-  return { meetings: out, renumbered };
+  return { meetings: out, renumbered, maybeTwice };
 }
 
 /**
@@ -2459,6 +2476,8 @@ export interface MeetingLoadResult {
   documents: number;
   /** Listed meetings whose number another stored meeting has (meetingsAfterMove). */
   renumbered?: number;
+  /** Of those, new rows that look like the old meeting with its date changed. */
+  maybeTwice?: string[];
   /**
    * The api's clock when it took this response: every meeting it listed has
    * meeting_details.last_seen_at at or after it. The loader passes its first page's value to
@@ -2591,12 +2610,11 @@ export async function recordMeetingSnapshot(
 
   // Before anything goes by the ids: a placeholder's stored copy is removed by its id too.
   const former = await formerTenants(db, src);
-  const { meetings: listed, renumbered } = await meetingsAfterMove(
-    db,
-    src,
-    former,
-    parsed.meetings,
-  );
+  const {
+    meetings: listed,
+    renumbered,
+    maybeTwice,
+  } = await meetingsAfterMove(db, src, former, parsed.meetings);
   const dates = checkMeetingDates(listed, now);
   const meetings = dates.meetings;
   const ids = meetings.map((m) => m.vendorEventId);
@@ -2693,6 +2711,7 @@ export async function recordMeetingSnapshot(
       documents,
       skipped: parsed.skipped,
       ...(renumbered > 0 ? { renumbered } : {}),
+      ...(maybeTwice.length > 0 ? { maybeTwice } : {}),
       ...(dates.examples.length > 0
         ? { dateFlags: dates.counts, dateFlagged: dates.examples }
         : {}),
@@ -2722,6 +2741,7 @@ export async function recordMeetingSnapshot(
     listedIds: [...new Set(listed.map((m) => m.vendorEventId))],
     documents,
     ...(renumbered > 0 ? { renumbered } : {}),
+    ...(maybeTwice.length > 0 ? { maybeTwice } : {}),
     loadedAt: at,
   };
 }

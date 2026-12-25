@@ -339,6 +339,10 @@ now `"20"` governments per run; `"0"` pauses it). No step writes a website or a 
    second AgendaCenter source by hand for a website that moved. A new site may number its agendas
    anew: a listed number that a stored meeting of the old address has, with another date, is stored
    as `<number>@<host>` and the old meeting stays as it was (`renumbered` in the `meetings_load` run).
+   Two limits, accepted by the chief on 2026-12-25: a meeting whose date the site changed between our
+   last load and the move is stored twice, once per date (the reload's summary names it, "may show
+   twice after the site moved"); and a reused number that falls on the old meeting's own date still
+   updates the old row.
 
 **A `.gov` beside an older address** (`core/src/gov-switch.ts`). Never switch one with SQL.
 

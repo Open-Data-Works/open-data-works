@@ -93,6 +93,7 @@ const TEXT_SITES: Record<string, Site> = {
     raw: { body: 3, title: 1 },
     internal: COUNTS,
   },
+  "core/src/meetings.ts#meetingsAfterMove": { raw: { body: 1, title: 1 }, internal: LOADER },
   "core/src/meetings.ts#recordMeetingSnapshot": { raw: { body: 3, title: 3 }, internal: LOADER },
   "core/src/meetings.ts#writeMeetingDepth": { raw: { label: 3 }, internal: LOADER },
   "core/src/meetings.ts#reshapeMeetings": { raw: { body: 3, title: 3 }, internal: LOADER },

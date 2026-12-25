@@ -703,6 +703,22 @@ describe("AgendaCenters that moved, some of them numbering their agendas anew", 
     expect(t.meetings(1548)).toHaveLength(3);
   });
 
+  it("names a meeting that may show twice, once: its date changed while the site moved", async () => {
+    const t = await moved();
+    // 3 was on December 8. The restarted 1 and 2 are other meetings.
+    const rows = [
+      [1, "2026-03-24", "Special meeting"],
+      [2, "2026-12-22", "Zoning hearing"],
+      [3, "2026-12-10", "Regular meeting"],
+    ] as const;
+    const first = await t.load(868, to(868), rows);
+    expect(first).toMatchObject({
+      renumbered: 3,
+      maybeTwice: ["source 868: 2026-12-08 and 2026-12-10"],
+    });
+    expect((await t.load(868, to(868), rows)).maybeTwice).toBeUndefined();
+  });
+
   it("finds such a row in the site's listing by the number it has there", () => {
     const row = {
       ...{ platform: "agendacenter", tenant: to(868) },

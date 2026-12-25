@@ -292,6 +292,8 @@ export interface ReloadTotals {
    * again once the site may be asked.
    */
   closedSites?: number;
+  /** Meetings that may show twice since their AgendaCenter moved (MeetingLoadResult.maybeTwice). */
+  maybeTwice?: string[];
   /** Platforms or clients not asked because they refused an earlier run (RefusalStop.leftAlone). */
   leftAlone?: string[];
 }
@@ -342,6 +344,9 @@ export function reloadReport(run: ReloadRun): { line: string; problem: boolean }
             : []),
           `failed ${n(l.failures)}, no answer ${n(l.noAnswer)}`,
         ]
+      : []),
+    ...(l?.maybeTwice?.length
+      ? [`may show twice after the site moved, look at both: ${l.maybeTwice.join("; ")}`]
       : []),
     ...(l?.closedSites
       ? [`not asked, the town's own site refused another of our readers: ${n(l.closedSites)}`]
