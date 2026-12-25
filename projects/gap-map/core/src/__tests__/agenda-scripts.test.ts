@@ -392,7 +392,8 @@ describe("agenda-items-load.mjs: an AgendaCenter site that refused another reade
       const host = req.headers.host!.split(":")[0]!;
       log.push(`${host}${req.url}`);
       const to = req.url === "/robots.txt" ? robots(host, sitePort) : null;
-      res.writeHead(to ? 302 : 404, to ? { location: to } : {}).end();
+      const other = req.url!.startsWith("/refuses/") ? 403 : 404;
+      res.writeHead(to ? 302 : other, to ? { location: to } : {}).end();
     });
     await new Promise<void>((r) => site.listen(0, "0.0.0.0", r));
     const sitePort = (site.address() as AddressInfo).port;
@@ -462,6 +463,21 @@ describe("agenda-items-load.mjs: an AgendaCenter site that refused another reade
     );
     expect(log).toEqual(["look-up", "127.0.0.1/robots.txt"]);
     expect(posted).toEqual([]);
+  }, 60_000);
+
+  it("asks a vendor that refused one town's robots.txt for no other town's", async () => {
+    const { r, log, posted } = await run(
+      (port) => [`http://127.0.0.3:${port}`, `http://127.0.0.4:${port}`, "https://closed.example"],
+      ["closed.example"],
+      (host, port) => `http://127.0.0.2:${port}/refuses/${host}/robots.txt`,
+    );
+    expect(
+      log.filter((l) => l.startsWith("127.0.0.2")),
+      r.stderr,
+    ).toHaveLength(1);
+    // The vendor's refusal is written down, and nothing against a town or its meetings.
+    expect(posted).toMatchObject([{ url: expect.stringContaining("//127.0.0.2:") as string }]);
+    expect(refusals.sent).toEqual([]);
   }, 60_000);
 
   it("asks no site when the look-up fails", async () => {

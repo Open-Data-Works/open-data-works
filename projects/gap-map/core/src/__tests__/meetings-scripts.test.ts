@@ -805,6 +805,8 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
          const to = { "into.example": "https://webapi.legistar.com/v1/shut/events", "webapi.legistar.com": "https://elsewhere.example/x" }[u.hostname];
          if (to && process.env.FAKE_REFUSING === "elsewhere" && u.pathname !== "/robots.txt") return Response.redirect(to, 302);
          if (u.hostname.startsWith("private") && u.pathname === "/robots.txt") return new Response("no", { status: 403 });
+         if (u.hostname.startsWith("kept")) return Response.redirect("https://vendor.example/" + u.hostname + "/robots.txt", 302);
+         if (u.hostname === "vendor.example") return denied();
          if (u.hostname === "moved.example") return Response.redirect("https://shut.example/robots.txt", 302);
          if (u.pathname === "/robots.txt") return new Response("", { status: 404 });
          const city = oneHost ? u.pathname.split("/")[2] : u.hostname.split(".")[0];
@@ -985,6 +987,14 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", { timeout
       expect(last(r.stdout)).toContain("0 due, 0 read whole, 0 left");
       expect(last(r.stdout)).toContain("another of our readers: 1 |");
       expect(r.code).toBe(0);
+    });
+
+    it("a vendor that refuses one town's robots.txt is asked for no other's", async () => {
+      due = [own(1, "kept1.example"), own(2, "kept2.example")];
+      const r = await reload();
+      expect(asked().match(/vendor\.example/g), r.stderr).toHaveLength(1);
+      expect(posted.map((p) => p.path)).toEqual(["/admin/sites/refused"]);
+      expect(refusals.sent).toEqual([]);
     });
 
     it("no site is asked when the look-up fails, and the report says PROBLEM", async () => {

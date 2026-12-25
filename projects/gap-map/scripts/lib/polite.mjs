@@ -78,6 +78,17 @@ export const sleep = (ms, signal) =>
     );
   });
 
+/**
+ * Whether the vendor that keeps a site's robots.txt (`url`) refused us there (`at`): it did, not the
+ * site. Written down for the vendor, so that no other client's file is asked of it.
+ */
+export function keeperRefused(url, at, page) {
+  const refused =
+    keptElsewhere(url, at) && (isRefusalStatus(page.status) || robotsAnswer(page) === "wall");
+  if (refused) metRefusal(at);
+  return refused;
+}
+
 /** Tells our api of a wall (whenRefused): the page's, or one in place of robots.txt. */
 function noteWall(page, isRobots) {
   if (page && (isRobots ? robotsAnswer(page) === "wall" : isWall(page)))
@@ -137,19 +148,11 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
       if (refuses(at)) return leftAlone(at);
       await getter.turn(at, delayBySite.get(siteOf(at)) ?? MIN_DELAY_MS);
       if (signal?.aborted) return null;
+      if (refuses(at)) return leftAlone(at); // refused another one while this one waited
       const { next, page } = await once(at);
       if (!next) {
-        // The vendor that keeps this site's robots.txt refused us, not the site: written down for
-        // the vendor, and the site is not asked, as when it had refused before.
-        if (
-          isRobots(url) &&
-          page &&
-          keptElsewhere(url, at) &&
-          (isRefusalStatus(page.status) || robotsAnswer(page) === "wall")
-        ) {
-          metRefusal(at);
-          return leftAlone(at);
-        }
+        // The site is not asked either, as when its vendor had refused before.
+        if (isRobots(url) && page && keeperRefused(url, at, page)) return leftAlone(at);
         if (isRobots(url) && page && robotsAnswer(page) === "file") {
           const { delayMs } = parseRobots(page.body);
           if (delayMs <= MAX_CRAWL_DELAY_MS)

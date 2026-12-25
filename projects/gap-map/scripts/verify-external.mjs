@@ -31,19 +31,19 @@
 import { adminClient, option } from "./lib/admin.mjs";
 import { refusingSites } from "./lib/refusing-sites.mjs";
 import { isRefusalStatus } from "../core/dist/index.js";
-import { metRefusal } from "./lib/polite-request.mjs";
 import { withRetry } from "./lib/retry.mjs";
 import {
   MIN_DELAY_MS,
   allowed,
   isWall,
+  keeperRefused,
   parseRobots,
   robotsAnswer,
   sleep,
   MAX_CRAWL_DELAY_MS,
   USER_AGENT,
 } from "./lib/polite.mjs";
-import { askRobots, keptElsewhere, redirectOf, siteOf } from "./lib/redirects.mjs";
+import { askRobots, redirectOf, siteOf } from "./lib/redirects.mjs";
 
 const args = process.argv.slice(2);
 const via = option(args, "via", "container");
@@ -151,14 +151,7 @@ function robotsFor(origin) {
         return { failure: "no_answer" };
       }
       if (r.leftAlone) return { leftAlone: true };
-      // Its vendor refused us, it did not: that is written down for the vendor's host.
-      if (
-        keptElsewhere(origin, r.at) &&
-        (isRefusalStatus(r.status) || robotsAnswer(r) === "wall")
-      ) {
-        metRefusal(r.at);
-        return { leftAlone: true };
-      }
+      if (keeperRefused(origin, r.at, r)) return { leftAlone: true };
       // RFC 9309: a 5xx means the file is unreachable, so assume everything is disallowed. A
       // bot wall or 429 in its place (polite.mjs robotsAnswer) is the site's refusal, as for its page.
       if (r.status === 429 || robotsAnswer(r) === "wall")

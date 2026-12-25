@@ -289,8 +289,13 @@ export class PoliteGetter {
     const passed: string[] = [];
     let res: Response;
     let askedAt: number;
+    const refusalOf = (at: string) =>
+      this.opts.closed?.(at) ?? this.refusedHere.get(siteOf(at)) ?? null;
     for (let hop = 0; ; hop++) {
       askedAt = await this.turn(url, MIN_DELAY_MS);
+      // It may have refused another site's file while this one waited.
+      const meanwhile = hop > 0 ? refusalOf(url) : null;
+      if (meanwhile) return { kind: "closed", url, refusal: meanwhile };
       const signal = AbortSignal.timeout(ROBOTS_TIMEOUT_MS);
       res = await this.request(url, "text/plain,*/*;q=0.5", signal);
       const next = await redirectTarget(res, url);
@@ -302,7 +307,7 @@ export class PoliteGetter {
       if (hop === MAX_ROBOTS_REDIRECTS) return { kind: "policy", policy: readRobots("") };
       // A vendor may keep its clients' files on its own host (www.x.gov/robots.txt leads to
       // cms2.revize.com/...): when that host refused us, neither it nor the site is asked.
-      const refusal = this.opts.closed?.(next) ?? this.refusedHere.get(siteOf(next)) ?? null;
+      const refusal = refusalOf(next);
       if (refusal) return { kind: "closed", url: next, refusal };
       passed.push(url);
       url = next;

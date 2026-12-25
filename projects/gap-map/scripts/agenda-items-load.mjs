@@ -77,6 +77,7 @@ import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
   isWall,
+  keeperRefused,
   parseRobots,
   sleep,
   MAX_CRAWL_DELAY_MS,
@@ -402,6 +403,8 @@ async function robotsFor(origin, p) {
     // No answer is a request too: the next one, here or at the vendor's next city, waits for it.
     lastHitByHost.set(siteOf(origin), Date.now());
     if (!r) return null;
+    // The vendor that keeps this town's file refused us, not the town.
+    if (p === "agendacenter" && keeperRefused(origin, r.at, r)) return { leftAlone: r.at };
     // Asked again next time, but counted as the refusal it is.
     const refused = robotsRefusal(p, r, origin);
     if (refused) return refused;
