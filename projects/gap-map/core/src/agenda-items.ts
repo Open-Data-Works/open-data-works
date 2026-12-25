@@ -2606,6 +2606,17 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
       );
     });
   const sectioned = hasSections(data.items);
+  // Some templates print one file number on many rows (Warren Co VA: 2026-536 on ten), headings
+  // included: beside a section's name it says nothing about the row.
+  const fileUses = new Map<string, number>();
+  const countFiles = (list: unknown[]): void => {
+    for (const x of list.map(obj)) {
+      const no = str(x.agendaObjectItemNumber, 100);
+      if (no) fileUses.set(no, (fileUses.get(no) ?? 0) + 1);
+      if (Array.isArray(x.childItems)) countFiles(x.childItems);
+    }
+  };
+  countFiles(data.items);
   // A consent motion recorded on a section ("Approve Consent Agenda Items 4A through 4J") decides
   // every item under it that has no motion of its own: they inherit its result and named votes. Of
   // several, or of one that leaves items out, each item takes only those on it (consent-motions.ts).
@@ -2675,8 +2686,9 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
       // as Legistar's decided rows. A section over items keeps heading them: its consent motion is
       // theirs (inherited below), and "Close the public hearing" decides none of them.
       const ownMotions = motionsOf(x);
+      const childless = kids.every((k) => obj(k).isDeleted === true);
       const decided =
-        kids.length === 0 &&
+        childless &&
         (ownMotions.length > 0 || (typeof x.passFail === "number" && x.passFail !== 0));
       const id = typeof x.id === "number" ? String(x.id) : null;
       const leaveOut = (reason: DropReason) => {
@@ -2698,10 +2710,14 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
       // Under an item (not a section), a row with no outline number is a document label or note
       // ("Applicant Comments" under Huerfano Co's 4.a), not an agenda item.
       // A row that records a decision stays with no number too, there and at the top ("Agenda Order",
-      // Gulfport MS, 6 to 1): its vote is public record. So does an empty section row that carries a
-      // file number or a published file ("XIV. Executive Session ...", filed 2026-566): the clerk
-      // filed it as business, where a bare "PUBLIC COMMENTS" is a heading with nothing under it.
-      const filed = kids.length === 0 && (fileNo !== null || civicClerkHasFiles(x));
+      // Gulfport MS, 6 to 1): its vote is public record. So does a top-level or section row with
+      // nothing under it that carries a published file or, in a section row, a file number ("XIV.
+      // Executive Session ...", filed 2026-566): the clerk filed it as business, where a bare "PUBLIC
+      // COMMENTS" is a heading with nothing under it. A section's name beside a file number that other
+      // rows carry too ("New Business") stays a heading.
+      const ownFileNo =
+        fileNo !== null && ((fileUses.get(fileNo) ?? 0) < 2 || !looksLikeEmptySection(name));
+      const filed = childless && (ownFileNo || civicClerkHasFiles(x));
       const heads = isSection && !decided && !filed;
       const unnumberedRow = !decided && ((!fileNo && !own && !filed) || (underItem && !own));
       if (heads || !id || !name || unnumberedRow) {

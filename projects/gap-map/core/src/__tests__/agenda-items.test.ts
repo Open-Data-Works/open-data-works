@@ -2851,6 +2851,26 @@ describe("parseCivicClerkAgenda", () => {
     expect(p.unlisted!.get("22")).toBe("note");
   });
 
+  it("reads no filing from a file number many rows share, or from deleted rows under one", () => {
+    const row = (id: number, name: string, no: string, more = {}) => ({
+      id,
+      isSection: 1,
+      agendaObjectItemName: name,
+      agendaObjectItemNumber: no,
+      ...more,
+    });
+    const gone = [{ id: 90, isDeleted: true, agendaObjectItemName: "Withdrawn row" }];
+    const p = lost([
+      row(2, "OLD BUSINESS", "2026-536"),
+      row(3, "ADJOURNMENT", "2026-536"),
+      row(4, "Executive Session, re: Litigation", "2026-536"),
+      row(5, "Harbor lease", "2026-540", { childItems: gone }),
+      row(6, "Agenda Order", "", { minutesItemVotes: [vote], childItems: gone }),
+    ]);
+    expect(p.items.map((i) => i.vendorItemId)).toEqual(["11", "4", "5", "6"]);
+    for (const id of ["2", "3"]) expect(p.unlisted!.get(id)).toBe("heading");
+  });
+
   it("keeps an empty section row with a file number or a published file; a bare one is a heading", () => {
     const file = { id: 9, fileName: "Report.pdf", isPublished: true };
     const p = lost([
