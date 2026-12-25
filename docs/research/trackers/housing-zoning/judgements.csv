@@ -1217,7 +1217,7 @@ item_id,title_key,hash,decision,category,by,reason
 1278294,4cc534b76d1a09e5,029ffbafbf25,keep,code_rewrite,rule,
 1281598,bb298359365aa450,a31646fe4ac4,keep,accessory_units,rule,
 1281600,bb298359365aa450,a31646fe4ac4,keep,accessory_units,rule,
-1281747,f09d4a3014c937ce,d3347bf02f23,keep,housing_plan,rule,
+1281747,f09d4a3014c937ce,d3347bf02f23,drop,,rule,not on the topic
 1284710,56df250299770a5b,fd6f92849483,keep,short_term_rentals,rule,
 1285348,e719643bb8df8e04,7079b525ab2f,keep,middle_housing,rule,
 1285377,e719643bb8df8e04,7079b525ab2f,keep,middle_housing,rule,

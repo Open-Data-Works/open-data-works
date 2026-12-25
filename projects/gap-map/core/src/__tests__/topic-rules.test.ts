@@ -589,6 +589,8 @@ describe("causes found in governments new to a topic (2026-12-25)", () => {
     ["government-ai", "Policy on the use of Artificial Intelligence (AI)", "policy"],
     ["immigration-enforcement", "ICE BREAKER", null],
     ["immigration-enforcement", "Reaffirming the City's stance on immigration enforcement", "position"], // prettier-ignore
+    ["immigration-enforcement", "Resolution to accept and appropriate $5,000 from Immigration and Customs Enforcement", "grant"], // prettier-ignore
+    ["housing-zoning", "Invoice recommended for payment from the Housing Production Plan", null],
     ["energy-siting", "Pay request #3 for the water tower and transmission line", null],
     ["energy-siting", "Award of contract for WWTP solar project", null],
     ["energy-siting", "Presentation and public comment on a zoning text amendment for battery energy storage systems", "rules"], // prettier-ignore

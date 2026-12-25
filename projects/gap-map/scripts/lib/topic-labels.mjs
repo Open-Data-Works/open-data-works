@@ -164,6 +164,7 @@ export const LABEL_WORDS = {
 export const READ_LABELS = {
   "hz-1215": "names an in-lieu fee, paid instead of building affordable homes",
   "hz-1115": "a change to a contract for work on the land use code",
+  "es-0298": "names new solar projects that are proposed",
   "es-0413": "more time for a named battery project's application, with its case numbers",
   "im-0067": "asks to apply for a federal program's money",
   "se-0107": "a prime contractor's claim over the construction of a road",

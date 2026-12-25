@@ -3239,6 +3239,12 @@
           "outcome": "other",
           "outcome_text": "no action",
           "outcome_basis": "platform"
+        },
+        "se-0521": {
+          "on": "2026-03-10",
+          "outcome": "other",
+          "outcome_text": "recorded as passed",
+          "outcome_basis": "platform"
         }
       }
     }

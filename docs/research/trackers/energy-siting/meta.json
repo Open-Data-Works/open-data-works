@@ -51,12 +51,12 @@
     "first_date": "2026-01-05",
     "last_date": "2027-01-21",
     "by_category": {
-      "project": 164,
+      "project": 165,
       "rules": 105,
       "moratorium": 51,
       "discussion": 27,
       "position": 16,
-      "not_named": 15
+      "not_named": 14
     },
     "by_state": {
       "NY": 56,

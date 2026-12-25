@@ -74,7 +74,7 @@ export default {
         ? "discussion"
         : /expressing grave concern|^denouncing\b/i.test(title)
           ? "position"
-          : /ice stipend|overtime (\(\w+\) )?funding|immigration[- ]related deficits|law enforcement grant/i.test(title) || (G287.test(title) && GRANT.test(title)) // prettier-ignore
+          : /ice stipend|overtime (\(\w+\) )?funding|immigration[- ]related deficits|law enforcement grant|accept and appropriate/i.test(title) || (G287.test(title) && GRANT.test(title)) // prettier-ignore
             ? "grant"
             : (G287.test(title) || AGENCY.test(title)) && (AGREEMENT.test(title) || /\bagent with ICE\b/.test(title)) && !/council (to )?approv/i.test(title) && !/prohibit|restrict|discontinu|terminat|oppos|exclu/i.test(title) // prettier-ignore
               ? "agreement"

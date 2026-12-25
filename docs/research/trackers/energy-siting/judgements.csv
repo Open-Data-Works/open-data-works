@@ -437,7 +437,7 @@ item_id,title_key,hash,decision,category,by,reason
 1335524,a6c9d561205968f3,4abc57acaaf8,keep,rules,rule,
 1339201,878829b4d9c126a4,d685c1fc828a,keep,project,rule,
 1340170,38c6b0f1ebe78ddd,f4c16eaf8cb7,keep,project,rule,
-1340377,e9462d3c8a4a6b51,edd49ac1ddc3,keep,not_named,rule,
+1340377,e9462d3c8a4a6b51,edd49ac1ddc3,keep,project,hand,"kind, read in full"
 1342603,212aa67b8c4f11d2,b32e38d0cd87,drop,,rule,not on the topic
 1345783,6d84dacbce130fd3,633532627ec1,keep,project,rule,
 1345792,91b9ef68ed5cd061,b7fceccf27c8,drop,,rule,not on the topic

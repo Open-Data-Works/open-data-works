@@ -352,7 +352,7 @@ item_id,title_key,hash,decision,category,by,reason
 1514238,ab838590e2b40d40,b1c09940460b,keep,not_named,rule,
 1516454,8016d40a27310daf,54b40f6516ad,keep,limits,rule,
 1516872,ac2c89f301e0830c,a83998179c6c,keep,grant,rule,
-1517306,3c7f0ad59a3044d1,0b9b31a52291,keep,position,rule,
+1517306,3c7f0ad59a3044d1,0b9b31a52291,keep,grant,rule,
 1519125,cb934dab76617dbe,95d42eb9e4a0,keep,not_named,rule,
 1519144,1ae751f86bc86968,e357596856fc,keep,discussion,rule,
 1528887,143bf166aad59928,2a5a0465ecfb,keep,limits,rule,

@@ -95,9 +95,9 @@
       "OR": 1
     },
     "by_outcome": {
-      "passed": 296,
+      "passed": 295,
       "none_recorded": 165,
-      "other": 18,
+      "other": 19,
       "failed": 1
     },
     "by_evidence": {
