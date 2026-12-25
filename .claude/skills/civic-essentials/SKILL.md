@@ -1588,11 +1588,12 @@ limit, dry_run}` pages through stored rows (≤ 1,000 a call, repeat with `after
     clerk built in the platform, and it can differ from the agenda the clerk published (Palm
     Beach's tree numbered an item 24 that the PDF printed as 10; San Juan Co WA's and Brooklyn CT's
     trees were unedited templates). `ADMIN_SECRET=proxy-injected node
-projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] [--max-minutes 100] [--count]`
+projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--ids FILE] [--all] [--max-minutes 100] [--count]`
     lists CivicClerk meetings with live items and a published agenda (`GET
 /admin/agenda-items/crosscheck`, pending by default), fetches each `meetings.agenda_url`
     politely (robots first, one request at a time over all tenants, 2 s apart, ≤ 10 MB; the first
-    refusal ends the run; never 03:45 to 06:45 UTC), takes the text out with
+    refusal, or a database still busy after the retries, ends the run; never 03:45 to 06:45 UTC; `--ids
+    FILE` reads the meetings it lists that are due, in its order, e.g. biggest governments first), takes the text out with
     `pdftotext -layout`, and posts PDF + text to `POST /admin/agenda-items/crosscheck`: the PDF is
     stored raw (`sources/agenda_pdf_civicclerk/` + `source_snapshots`), then judged. Verdicts are
     `flow_runs` rows (flow `agenda_crosscheck`, subject `meeting:<id>`): `match` (every live item's
