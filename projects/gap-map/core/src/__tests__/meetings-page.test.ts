@@ -2776,19 +2776,38 @@ describe("page-v19: a link's own date in a file name's spelling", () => {
       "Lots $4 12 2021",
       "Agenda Posted-June-13-2022",
       "Agenda revised 11 3 2026",
+      "Final Agenda December 11-15 2023",
+      "Agenda Nov 3-4 2023",
+      "Agenda Nov 3 4 2023",
+      "03 - March 2024 Minutes",
+      "Agenda Packet Part 2 - March 2024",
+      "03-March-2024 Minutes",
       "",
     ])
       expect(spacedDatesIn(t), t).toEqual([]);
   });
 
-  it("takes the title's date over a posting day in the file name (Port Clinton OH)", () => {
+  it("reads a tightly joined day-month-year", () => {
+    expect(spacedDatesIn("15-September-2026 Board Agenda")).toEqual(["2026-09-15"]);
+  });
+
+  it("a span of days in a file name is no month-day-year", () => {
+    expect(datesIn("Final-Agenda-December-11-15-2023", true)).toEqual([]);
+    expect(datesIn("December-12-11-2023-minutes", true)).toEqual(["2023-12-11"]);
+    const r = extract(
+      "<table><tr><td>December 11, 2023</td><td><a href='/Final-Agenda-December-11-15-2023.pdf'>Final Agenda December 11-15 2023</a></td></tr></table>",
+    );
+    expect(r.meetings.map((m) => m.meetingDate)).toEqual(["2023-12-11"]);
+  });
+
+  it("takes the title's date over a posting day in the file name", () => {
     const r = extract(
       "<ul><li><a href='/January-14-2025-Council-Minutes-011525-5.pdf'>January-14-2025 Meeting Minutes</a></li></ul>",
     );
     expect(r.meetings.map((m) => m.meetingDate)).toEqual(["2025-01-14"]);
   });
 
-  it("takes the title's date over a posting day beside the link (Guadalupe CA)", () => {
+  it("takes the title's date over a posting day beside the link", () => {
     const r = extract(
       "<table><tr><td>February 19, 2021</td><td><a href='/document/cc-agenda-2-23-2021/'>CC Agenda 2 23 2021</a></td></tr></table>",
     );

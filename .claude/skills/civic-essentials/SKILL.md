@@ -1006,8 +1006,10 @@ projects/gap-map/scripts/meetings-extract.mjs --state CO [--dry-run] [--out FILE
      A title's date in a file name's spelling (page-v19, the 400-row check of 2026-12-25): "January-14-2025
      Meeting Minutes" and "CC Agenda 11 22 2022" date their link when no ordinary date does, before
      the file name (Port Clinton OH adds the posting day to it) or a posting day beside the link
-     (Guadalupe CA). In the public file of 2026-12-25 it reads 1,060 titles: 871 as published, 189
-     another day (171 of them on those two sites). Two-digit years are not read.
+     (Guadalupe CA). In the public file of 2026-12-25 it reads 962 titles: 774 as published, 188
+     another day (171 of them on those two sites). Two-digit years, a list number before a month
+     ("03 - March 2024") and spans of days are not read. A span in a file name
+     ("Sept-12-16-2022-Commissioner-Minutes") is no longer December 16: 86 published file names.
      **A version bump empties the live gate until a full re-extract.** The reader
      (`/admin/meetings/extractions`, the export, the link sweep, the doc-text reader) defaults to
      the deployed `PAGE_EXTRACTOR_VERSION`, so after a bump deploys no state has rows until it is
