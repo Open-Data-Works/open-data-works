@@ -1894,6 +1894,10 @@ const turnout: NumberDataset = {
     const compare = "States keep voter lists differently. Do not compare this with another state.";
     const cautions = [
       why,
+      // Only carried when it is far from this election's count (buildTurnout), so say so beside it.
+      facts.voted2020 !== null
+        ? "The survey of 2020 gives a count of voters for this place that is far from this one. One of the two may not be right."
+        : null,
       counted ? `The file says: "${counted}".` : null,
       facts.note ? `The election office wrote in the file: "${facts.note}"` : null,
       scope,

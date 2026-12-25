@@ -752,10 +752,14 @@ describe("voters and turnout", () => {
     }
   });
 
-  it("puts the 2020 count beside one that differs much from it", () => {
-    const { card } = read(file(FULL, { voted_2020: { "1": 17993 } }));
+  it("puts the 2020 count beside one that differs much from it, and says that it does", () => {
+    const { card, section } = read(file(FULL, { voted_2020: { "1": 17993 } }));
     expect(of(card!, "People who voted on Nov 3, 2020")).toBe("17,993");
-    expect(of(read(file(FULL)).card!, "People who voted on Nov 3, 2020")).toBeUndefined();
+    expect(card!.cautions[0]).toMatch(/survey of 2020 .* far from this one/);
+    expect(section.note).toContain(card!.cautions[0]);
+    const usual = read(file(FULL)).card!;
+    expect(of(usual, "People who voted on Nov 3, 2020")).toBeUndefined();
+    expect(usual.cautions.join(" ")).not.toContain("2020");
   });
 
   it("says where a row covers more or less than the government", () => {
