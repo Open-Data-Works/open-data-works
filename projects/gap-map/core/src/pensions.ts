@@ -29,6 +29,10 @@ export const PENSIONS_MAX_BYTES = 50 * 1024 * 1024;
 export interface PensionState {
   publisher: string;
   page_url: string;
+  /** The page of the file for county governments, where that is another one. */
+  county_page_url?: string;
+  /** The files the years before `before` come from, where those are other ones. */
+  older?: { before: number; page_url: string; county_page_url: string };
   /** What a year of the file is, as the page says it. */
   terms: SourceTerms;
   year: "report_year" | "fiscal_year";
@@ -55,18 +59,24 @@ export const PENSION_STATES = {
   CA: {
     publisher: "California State Controller",
     page_url: "https://bythenumbers.sco.ca.gov/d/83vk-3ee7",
+    county_page_url: "https://bythenumbers.sco.ca.gov/d/ry2k-kt2i",
+    older: {
+      before: 2021,
+      page_url: "https://bythenumbers.sco.ca.gov/d/iud7-8e6p",
+      county_page_url: "https://bythenumbers.sco.ca.gov/d/eby9-kyf9",
+    },
     terms: {
       page: "https://bythenumbers.sco.ca.gov/api/views/83vk-3ee7.json",
       opened: "2026-12-24",
       says: "The dataset's own record says Public Domain.",
     },
     year: "fiscal_year",
-    // The file names no plans. A city's part of CalPERS is in its own reported liability (GASB 68).
+    // The files name no plans. A city's part of CalPERS is in its own reported liability (GASB 68).
     covers:
-      "This is what the city reported for its pensions. For many cities that includes their part of a plan the state runs, such as CalPERS.",
+      "This is what the government reported for its pensions. For many that includes their part of a plan the state runs, such as CalPERS.",
     notes: [
-      "The state's file gives only the difference between what is promised and what is set aside, not both amounts.",
-      "It adds up the city's governmental, utility and internal service funds. Trust and custodial funds are left out.",
+      "The state's files give only the difference between what is promised and what is set aside, not both amounts.",
+      "It adds up the governmental, utility and internal service funds. Trust and custodial funds are left out.",
       "The difference can change a lot from one year to the next. One reason is what the money earned.",
     ],
   },
@@ -220,7 +230,7 @@ export function parsePaPensions(rows: SheetValues, year: number): PensionRow[] {
   });
 }
 
-/** California State Controller: per city and fiscal year, the net liability and asset by fund. */
+/** California State Controller: per city or county and fiscal year, the net liability and asset by fund. */
 const CA_MAIN_FUNDS = "Governmental funds (most tax-paid services)";
 const CA_FUNDS: readonly (readonly [plan: string, asset: string, liability: string])[] = [
   [CA_MAIN_FUNDS, "governmental_funds_net_pension", "governmental_funds_net_pension_1"],
@@ -232,43 +242,63 @@ const CA_FUNDS: readonly (readonly [plan: string, asset: string, liability: stri
   ["Internal service funds", "intenal_service_funds_net", "intenal_service_funds_net_1"],
 ];
 
-const caPlace = (name: string): StateFilePlace => ({
+/** The files of cities and of counties name a place in the same words: "Alameda" is in both. */
+export type CaPensionFile = "MUNICIPAL" | "COUNTY";
+const caPlace = (kind: CaPensionFile, name: string): StateFilePlace => ({
   state: "CA",
-  kind: "MUNICIPAL",
+  kind,
   name,
   county: null,
 });
 
-export function parseCaPensions(rows: SheetValues): PensionRow[] {
-  const t = tableAt(rows, [
-    "entity_name",
-    "fiscal_year",
-    ...CA_FUNDS.flatMap(([, a, l]) => [a, l]),
-  ]);
-  const read = t.rows.flatMap((r) => {
-    const name = cellText(r[t.at("entity_name")]);
-    const year = cellNumber(r[t.at("fiscal_year")]);
-    if (!name || year === null) return [];
-    return CA_FUNDS.map(([plan, asset, liability]) => {
-      const [a, l] = [dollars(r[t.at(asset)]), dollars(r[t.at(liability)])];
-      return { name, year, plan, short: a === null && l === null ? null : (l ?? 0) - (a ?? 0) };
+/**
+ * All files together, so an amount in one can tell that a blank in the other is a missing one. A blank
+ * is otherwise a fund the place does not have. It is missing, and the year has no total, when it is:
+ *   - the governmental funds, which every city and county has, with an amount in any year;
+ *   - a fund whose last amount before it in the same file was not zero (Brisbane since 2022);
+ *   - a fund with an amount both before and after it, in any file (Kings County, 2021 to 2023).
+ * An amount only in the older file does not count: the form changed in 2021, and a place may have
+ * closed the fund. Counting it would hide such a place's newest years for good.
+ */
+export function parseCaPensions(
+  files: readonly { kind: CaPensionFile; rows: SheetValues }[],
+): PensionRow[] {
+  const read = files.flatMap(({ kind, rows }, file) => {
+    const t = tableAt(rows, [
+      "entity_name",
+      "fiscal_year",
+      ...CA_FUNDS.flatMap(([, a, l]) => [a, l]),
+    ]);
+    const found = t.rows.flatMap((r) => {
+      const name = cellText(r[t.at("entity_name")]);
+      const year = cellNumber(r[t.at("fiscal_year")]);
+      if (!name || year === null) return [];
+      return CA_FUNDS.map(([plan, asset, liability]) => {
+        const [a, l] = [dollars(r[t.at(asset)]), dollars(r[t.at(liability)])];
+        const short = a === null && l === null ? null : (l ?? 0) - (a ?? 0);
+        return { file, kind, name, year, plan, short };
+      });
     });
+    if (!found.length) throw new Error(`California file ${file + 1} (${kind}) has no rows`);
+    return found;
   });
-  /** The fund's last amount before a year; 0 when the file never gave one. */
-  const lastBefore = (name: string, plan: string, year: number): number =>
-    read
-      .filter((x) => x.name === name && x.plan === plan && x.year < year && x.short !== null)
-      .sort((x, y) => y.year - x.year)[0]?.short ?? 0;
-  return read.flatMap(({ name, year, plan, short: now }): PensionRow[] => {
-    // A blank fund is one the city does not have, unless its last amount was not zero: then the
-    // amount is missing (Brisbane's general funds since 2022) and the year has no total.
-    // Every city has governmental funds: with an amount in any year, a blank one is missing.
-    const has =
+  const keyOf = (x: { kind: string; name: string; plan: string }) =>
+    `${x.kind}|${x.name}|${x.plan}`;
+  const amounts = new Map<string, { file: number; year: number; short: number }[]>();
+  for (const x of [...read].sort((a, b) => a.year - b.year))
+    if (x.short !== null)
+      amounts.set(keyOf(x), [...(amounts.get(keyOf(x)) ?? []), { ...x, short: x.short }]);
+  return read.flatMap((x): PensionRow[] => {
+    const { file, kind, name, year, plan, short } = x;
+    const all = amounts.get(keyOf(x)) ?? [];
+    const before = all.filter((y) => y.year < year);
+    const missing =
       plan === CA_MAIN_FUNDS
-        ? read.some((x) => x.name === name && x.plan === plan && (x.short ?? 0) !== 0)
-        : lastBefore(name, plan, year) !== 0;
-    if (now === null && !has) return [];
-    return [{ ...caPlace(name), year, plan, promised: null, set_aside: null, short: now }];
+        ? all.some((y) => y.short !== 0)
+        : !!before.filter((y) => y.file === file).at(-1)?.short ||
+          (!!before.at(-1)?.short && !!all.find((y) => y.year > year)?.short);
+    if (short === null && !missing) return [];
+    return [{ ...caPlace(kind, name), year, plan, promised: null, set_aside: null, short }];
   });
 }
 
@@ -324,11 +354,12 @@ export const isPensionHeader = (names: readonly string[]): boolean =>
 export function pensionRowPlace(
   state: PensionStateCode,
   get: (column: string) => string,
+  caFile: CaPensionFile = "MUNICIPAL",
 ): StateFilePlace | null {
   if (state === "PA") return paPlace(get("County"), get("Municipality"));
   const name = get("entity_name");
   if (!name) return null;
-  return state === "CA" ? caPlace(name) : ctPlace(name);
+  return state === "CA" ? caPlace(caFile, name) : ctPlace(name);
 }
 
 // ── The bundle ────────────────────────────────────────────────────────────────────────────────
@@ -415,6 +446,8 @@ export interface PensionFacts {
   years: PensionYear[];
   /** The newest year the state's files hold for anyone, when this place has none complete for it. */
   missing_year: number | null;
+  /** Years between the ones shown that have no total, newest first. */
+  gaps: readonly number[];
   /** How the plans or funds differ between the years; null when they do not. */
   changed: "count" | "kinds" | "funds" | null;
   /** Years with over twice, or under half, the amount promised or set aside of the year before. */
@@ -454,11 +487,16 @@ export function pensionFacts(bundle: PensionBundle, id: string): PensionFacts | 
   const complete = years.map(pensionYear).filter((y) => y !== null);
   const latest = bundle.latest[state] ?? 0;
   const missing_year = latest > (complete[0]?.year ?? latest) ? latest : null;
+  const shown = complete.map((y) => y.year);
+  const gaps = years
+    .map(([year]) => year)
+    .filter((y) => !shown.includes(y) && y < shown[0]! && y > shown.at(-1)!);
   const pairs = complete.slice(1).map((before, i) => [complete[i]!, before] as const);
   return {
     state,
     years: complete,
     missing_year,
+    gaps,
     changed: plansChanged(state, complete),
     jumps: pairs
       .filter(([a, b]) => farApart(a.promised, b.promised) || farApart(a.set_aside, b.set_aside))

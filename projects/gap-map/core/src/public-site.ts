@@ -1788,7 +1788,7 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       {
         name: "promised_usd",
         description:
-          "Estimated cost of the pensions promised so far, dollars. Empty in California, whose file gives only the difference.",
+          "Estimated cost of the pensions promised so far, dollars. Empty in California, whose files give only the difference.",
       },
       {
         name: "set_aside_usd",

@@ -59,6 +59,7 @@ import {
   isPensionState,
   pensionFacts,
   type PensionPlan,
+  type PensionState,
   type PensionYear,
 } from "./pensions.js";
 import { TAX_STATES, isTaxState, taxFacts, type TaxPoint, type TaxState } from "./property-tax.js";
@@ -2151,7 +2152,7 @@ const propertyTax: NumberDataset = {
 export const NO_PENSION_LINE =
   "Not matched. We found no local pension figures for this government in the state's file. Its workers may still have a pension, for example in a plan the state runs.";
 
-/** None of the three files has a county government in it. */
+/** California has files for counties; Pennsylvania's and Connecticut's have cities and towns only. */
 export const COUNTY_PENSION_LINE =
   "The state file we use does not cover counties. This county may have a pension plan of its own.";
 
@@ -2194,14 +2195,15 @@ const pensions: NumberDataset = {
     const held = isPensionState(code) ? file.files[code] : undefined;
     if (!isPensionState(code) || !held)
       return empty("State pension files", null, `We hold no pension file for ${stateName(code)}.`);
-    const st = PENSION_STATES[code];
+    const st: PensionState = PENSION_STATES[code];
+    const page_url = (place.gov_type === "county" && st.county_page_url) || st.page_url;
     const date = fetchedDay(held);
     const facts = pensionFacts(file, place.id);
     if (!facts)
       return empty(
         st.publisher,
         date,
-        place.gov_type === "county" ? COUNTY_PENSION_LINE : NO_PENSION_LINE,
+        place.gov_type === "county" && !st.county_page_url ? COUNTY_PENSION_LINE : NO_PENSION_LINE,
       );
     const [newest, ...earlier] = facts.years;
     if (!newest)
@@ -2224,6 +2226,9 @@ const pensions: NumberDataset = {
     const cautions = [
       facts.missing_year !== null
         ? `The state's file has no complete ${facts.missing_year} figures for this place.`
+        : null,
+      facts.gaps.length
+        ? `Some years have no complete figures in the state's file, so they are not listed: ${facts.gaps.join(", ")}.`
         : null,
       short === 0 && !promised
         ? "The state's file lists $0 here. That can also mean no amount was reported."
@@ -2258,6 +2263,9 @@ const pensions: NumberDataset = {
       "The amount promised is an estimate. It depends on how long people live, future pay and what the money earns.",
       st.covers,
       ...st.notes,
+      st.older && facts.years.some((y) => y.year < st.older!.before)
+        ? `The years before ${st.older.before} are from an older file of the state: ${place.gov_type === "county" ? st.older.county_page_url : st.older.page_url}`
+        : null,
     ].filter((x): x is string => x !== null);
     return {
       section: section(
@@ -2281,8 +2289,8 @@ const pensions: NumberDataset = {
         basis: "reported",
         headline: sentence(shortUsd),
         period,
-        source: { label: st.publisher, url: st.page_url },
-        citation: `${place.name}: ${sentence(usd)} (${period.charAt(0).toLowerCase()}${period.slice(1)}). Source: ${st.publisher}, ${st.page_url}`,
+        source: { label: st.publisher, url: page_url },
+        citation: `${place.name}: ${sentence(usd)} (${period.charAt(0).toLowerCase()}${period.slice(1)}). Source: ${st.publisher}, ${page_url}`,
         details: [
           ...(both
             ? [

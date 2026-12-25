@@ -1,0 +1,1382 @@
+[
+  {
+    "n": 1,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "133726",
+    "value": "Promised",
+    "shown": "$24,070",
+    "read": "24070",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "174351",
+    "value": "Set aside",
+    "shown": "$1,461,635",
+    "read": "1461635",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "174304",
+    "value": "Promised",
+    "shown": "$226,887",
+    "read": "226887",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "194004",
+    "value": "Set aside",
+    "shown": "$626,484",
+    "read": "626484",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "174764",
+    "value": "Promised",
+    "shown": "$522,195",
+    "read": "522195",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "133829",
+    "value": "Set aside",
+    "shown": "$235,224",
+    "read": "235224",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "174620",
+    "value": "Promised",
+    "shown": "$1,200",
+    "read": "1200",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "209362",
+    "value": "Set aside",
+    "shown": "$787,098",
+    "read": "787098",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "174340",
+    "value": "Promised",
+    "shown": "$511,160",
+    "read": "511160",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "111932",
+    "value": "Set aside",
+    "shown": "$1,246,651",
+    "read": "1246651",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "174265",
+    "value": "Promised",
+    "shown": "$6,610",
+    "read": "6610",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "174259",
+    "value": "Set aside",
+    "shown": "$26,621",
+    "read": "26621",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "133835",
+    "value": "Promised",
+    "shown": "$336,406",
+    "read": "336406",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "209372",
+    "value": "Set aside",
+    "shown": "$77,735",
+    "read": "77735",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "212104",
+    "value": "Promised",
+    "shown": "$360,629",
+    "read": "360629",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "pensions",
+    "stratum": "PA, one plan",
+    "government_id": "174783",
+    "value": "Set aside",
+    "shown": "$1,233,758",
+    "read": "1233758",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "133565",
+    "value": "Promised",
+    "shown": "$910,867",
+    "read": "910867",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "194872",
+    "value": "Set aside",
+    "shown": "$1,067,737",
+    "read": "1067737",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "205294",
+    "value": "Promised",
+    "shown": "$2,128,603",
+    "read": "2128603",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "133807",
+    "value": "Set aside",
+    "shown": "$13,224,515",
+    "read": "13224515",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "173922",
+    "value": "Promised",
+    "shown": "$260,056,788",
+    "read": "260056788",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "174289",
+    "value": "Set aside",
+    "shown": "$29,371,595",
+    "read": "29371595",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "112063",
+    "value": "Promised",
+    "shown": "$5,413,651",
+    "read": "5413651",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "174280",
+    "value": "Set aside",
+    "shown": "$48,513,837",
+    "read": "48513837",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "174554",
+    "value": "Promised",
+    "shown": "$8,486,386",
+    "read": "8486386",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "111961",
+    "value": "Set aside",
+    "shown": "$3,246,009",
+    "read": "3246009",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "191391",
+    "value": "Promised",
+    "shown": "$6,474,802",
+    "read": "6474802",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "133551",
+    "value": "Set aside",
+    "shown": "$1,377,968",
+    "read": "1377968",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "194871",
+    "value": "Promised",
+    "shown": "$4,546,767",
+    "read": "4546767",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "174243",
+    "value": "Set aside",
+    "shown": "$237,448",
+    "read": "237448",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "173985",
+    "value": "Promised",
+    "shown": "$4,640,572",
+    "read": "4640572",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "174640",
+    "value": "Set aside",
+    "shown": "$1,254,456",
+    "read": "1254456",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "174001",
+    "value": "Promised",
+    "shown": "$209,912,147",
+    "read": "209912147",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "133466",
+    "value": "Set aside",
+    "shown": "$5,768,989",
+    "read": "5768989",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "173782",
+    "value": "Promised",
+    "shown": "$1,934,451",
+    "read": "1934451",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "174050",
+    "value": "Set aside",
+    "shown": "$407,511",
+    "read": "407511",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "174236",
+    "value": "Promised",
+    "shown": "$771,701",
+    "read": "771701",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "pensions",
+    "stratum": "PA, several plans",
+    "government_id": "205261",
+    "value": "Set aside",
+    "shown": "$29,520,447",
+    "read": "29520447",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "211229",
+    "value": "Promised",
+    "shown": "$25,276,245",
+    "read": "25276245",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "161473",
+    "value": "Set aside",
+    "shown": "$511,404,000",
+    "read": "511404000",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "161494",
+    "value": "Promised",
+    "shown": "$147,813,254",
+    "read": "147813254",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "161462",
+    "value": "Set aside",
+    "shown": "$385,950,940",
+    "read": "385950940",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "207640",
+    "value": "Promised",
+    "shown": "$60,678,069",
+    "read": "60678069",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "101725",
+    "value": "Set aside",
+    "shown": "$4,765,424",
+    "read": "4765424",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "183950",
+    "value": "Promised",
+    "shown": "$109,228,073",
+    "read": "109228073",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "161463",
+    "value": "Set aside",
+    "shown": "$40,420,466",
+    "read": "40420466",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "183954",
+    "value": "Promised",
+    "shown": "$152,052,799",
+    "read": "152052799",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "161485",
+    "value": "Set aside",
+    "shown": "$9,065,361",
+    "read": "9065361",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "193131",
+    "value": "Promised",
+    "shown": "$495,390,000",
+    "read": "495390000",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "124047",
+    "value": "Set aside",
+    "shown": "$135,160,245",
+    "read": "135160245",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "124059",
+    "value": "Promised",
+    "shown": "$345,432,000",
+    "read": "345432000",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "211228",
+    "value": "Set aside",
+    "shown": "$3,873,830",
+    "read": "3873830",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "161519",
+    "value": "Promised",
+    "shown": "$97,349,705",
+    "read": "97349705",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "124042",
+    "value": "Set aside",
+    "shown": "$280,102,000",
+    "read": "280102000",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "183946",
+    "value": "Promised",
+    "shown": "$694,876",
+    "read": "694876",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "161447",
+    "value": "Set aside",
+    "shown": "$565,597,547",
+    "read": "565597547",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "101746",
+    "value": "Promised",
+    "shown": "$31,756,921",
+    "read": "31756921",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "pensions",
+    "stratum": "CT",
+    "government_id": "101709",
+    "value": "Set aside",
+    "shown": "$132,242,697",
+    "read": "132242697",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "183835",
+    "value": "Difference",
+    "shown": "$10,154,909",
+    "read": "10154909",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "183843",
+    "value": "Difference",
+    "shown": "$70,204,659",
+    "read": "70204659",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "100689",
+    "value": "Difference",
+    "shown": "$53,747,290",
+    "read": "53747290",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "161264",
+    "value": "Difference",
+    "shown": "$72,833,079",
+    "read": "72833079",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "213242",
+    "value": "Difference",
+    "shown": "$2,720,204",
+    "read": "2720204",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "100692",
+    "value": "Difference",
+    "shown": "$51,875,747",
+    "read": "51875747",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "161186",
+    "value": "Difference",
+    "shown": "$8,708,162",
+    "read": "8708162",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "161196",
+    "value": "Difference",
+    "shown": "$6,823,253",
+    "read": "6823253",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "100736",
+    "value": "Difference",
+    "shown": "$296,067,618",
+    "read": "296067618",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "225041",
+    "value": "Difference",
+    "shown": "$10,225,484",
+    "read": "10225484",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "189636",
+    "value": "Difference",
+    "shown": "-$347,588,996",
+    "read": "-347588996",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "161222",
+    "value": "Difference",
+    "shown": "$51,567,805",
+    "read": "51567805",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "191947",
+    "value": "Difference",
+    "shown": "$370,034",
+    "read": "370034",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "161142",
+    "value": "Difference",
+    "shown": "$5,813,493",
+    "read": "5813493",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "100741",
+    "value": "Difference",
+    "shown": "$10,566,838",
+    "read": "10566838",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "161232",
+    "value": "Difference",
+    "shown": "$726,627",
+    "read": "726627",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "161132",
+    "value": "Difference",
+    "shown": "$251,838,597",
+    "read": "251838597",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "100745",
+    "value": "Difference",
+    "shown": "$2,962,050,211",
+    "read": "2962050211",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "161183",
+    "value": "Difference",
+    "shown": "$47,211,847",
+    "read": "47211847",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "dataset": "pensions",
+    "stratum": "CA, city",
+    "government_id": "161165",
+    "value": "Difference",
+    "shown": "$273,890,746",
+    "read": "273890746",
+    "verdict": "correct"
+  },
+  {
+    "n": 79,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "183752",
+    "value": "Difference",
+    "shown": "$446,581,981",
+    "read": "446581981",
+    "verdict": "correct"
+  },
+  {
+    "n": 80,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "100642",
+    "value": "Difference",
+    "shown": "$664,056,585",
+    "read": "664056585",
+    "verdict": "correct"
+  },
+  {
+    "n": 81,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "161106",
+    "value": "Difference",
+    "shown": "$28,517,242",
+    "read": "28517242",
+    "verdict": "correct"
+  },
+  {
+    "n": 82,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "161096",
+    "value": "Difference",
+    "shown": "$341,952,634",
+    "read": "341952634",
+    "verdict": "correct"
+  },
+  {
+    "n": 83,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "161107",
+    "value": "Difference",
+    "shown": "$312,364,473",
+    "read": "312364473",
+    "verdict": "correct"
+  },
+  {
+    "n": 84,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "161101",
+    "value": "Difference",
+    "shown": "$204,918,372",
+    "read": "204918372",
+    "verdict": "correct"
+  },
+  {
+    "n": 85,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "123085",
+    "value": "Difference",
+    "shown": "$12,982,670,000",
+    "read": "12982670000",
+    "verdict": "correct"
+  },
+  {
+    "n": 86,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "189634",
+    "value": "Difference",
+    "shown": "$1,834,197,851",
+    "read": "1834197851",
+    "verdict": "correct"
+  },
+  {
+    "n": 87,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "100630",
+    "value": "Difference",
+    "shown": "$121,917,239",
+    "read": "121917239",
+    "verdict": "correct"
+  },
+  {
+    "n": 88,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "203965",
+    "value": "Difference",
+    "shown": "$70,629,048",
+    "read": "70629048",
+    "verdict": "correct"
+  },
+  {
+    "n": 89,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "161121",
+    "value": "Difference",
+    "shown": "$359,406,568",
+    "read": "359406568",
+    "verdict": "correct"
+  },
+  {
+    "n": 90,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "161117",
+    "value": "Difference",
+    "shown": "$139,119,176",
+    "read": "139119176",
+    "verdict": "correct"
+  },
+  {
+    "n": 91,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "161104",
+    "value": "Difference",
+    "shown": "$238,231,820",
+    "read": "238231820",
+    "verdict": "correct"
+  },
+  {
+    "n": 92,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "123089",
+    "value": "Difference",
+    "shown": "$3,166,177",
+    "read": "3166177",
+    "verdict": "correct"
+  },
+  {
+    "n": 93,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "161113",
+    "value": "Difference",
+    "shown": "$1,015,396,520",
+    "read": "1015396520",
+    "verdict": "correct"
+  },
+  {
+    "n": 94,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "183754",
+    "value": "Difference",
+    "shown": "$65,324,195",
+    "read": "65324195",
+    "verdict": "correct"
+  },
+  {
+    "n": 95,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "161095",
+    "value": "Difference",
+    "shown": "$15,521,317",
+    "read": "15521317",
+    "verdict": "correct"
+  },
+  {
+    "n": 96,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "100622",
+    "value": "Difference",
+    "shown": "$88,300,917",
+    "read": "88300917",
+    "verdict": "correct"
+  },
+  {
+    "n": 97,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "161102",
+    "value": "Difference",
+    "shown": "$129,617,119",
+    "read": "129617119",
+    "verdict": "correct"
+  },
+  {
+    "n": 98,
+    "dataset": "pensions",
+    "stratum": "CA, county",
+    "government_id": "183757",
+    "value": "Difference",
+    "shown": "$196,703,410",
+    "read": "196703410",
+    "verdict": "correct"
+  },
+  {
+    "n": 99,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "183835",
+    "value": "2018",
+    "shown": "$18,989,769",
+    "read": "18989769",
+    "verdict": "correct"
+  },
+  {
+    "n": 100,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "183843",
+    "value": "2018",
+    "shown": "$56,111,274",
+    "read": "56111274",
+    "verdict": "correct"
+  },
+  {
+    "n": 101,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "100689",
+    "value": "2018",
+    "shown": "$185,149,727",
+    "read": "185149727",
+    "verdict": "correct"
+  },
+  {
+    "n": 102,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "161264",
+    "value": "2018",
+    "shown": "$57,357,994",
+    "read": "57357994",
+    "verdict": "correct"
+  },
+  {
+    "n": 103,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "100692",
+    "value": "2018",
+    "shown": "$39,199,075",
+    "read": "39199075",
+    "verdict": "correct"
+  },
+  {
+    "n": 104,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "161186",
+    "value": "2018",
+    "shown": "$5,537,585",
+    "read": "5537585",
+    "verdict": "correct"
+  },
+  {
+    "n": 105,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "161196",
+    "value": "2018",
+    "shown": "$4,479,822",
+    "read": "4479822",
+    "verdict": "correct"
+  },
+  {
+    "n": 106,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "100736",
+    "value": "2018",
+    "shown": "$245,578,734",
+    "read": "245578734",
+    "verdict": "correct"
+  },
+  {
+    "n": 107,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "225041",
+    "value": "2018",
+    "shown": "$9,723,507",
+    "read": "9723507",
+    "verdict": "correct"
+  },
+  {
+    "n": 108,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "189636",
+    "value": "2018",
+    "shown": "-$318,219,533",
+    "read": "-318219533",
+    "verdict": "correct"
+  },
+  {
+    "n": 109,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "161222",
+    "value": "2018",
+    "shown": "$36,386,837",
+    "read": "36386837",
+    "verdict": "correct"
+  },
+  {
+    "n": 110,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "191947",
+    "value": "2018",
+    "shown": "$305,677",
+    "read": "305677",
+    "verdict": "correct"
+  },
+  {
+    "n": 111,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "100741",
+    "value": "2018",
+    "shown": "$7,595,683",
+    "read": "7595683",
+    "verdict": "correct"
+  },
+  {
+    "n": 112,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "161232",
+    "value": "2018",
+    "shown": "$708,789",
+    "read": "708789",
+    "verdict": "correct"
+  },
+  {
+    "n": 113,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "161132",
+    "value": "2018",
+    "shown": "$189,844,803",
+    "read": "189844803",
+    "verdict": "correct"
+  },
+  {
+    "n": 114,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "100745",
+    "value": "2018",
+    "shown": "$3,192,356,551",
+    "read": "3192356551",
+    "verdict": "correct"
+  },
+  {
+    "n": 115,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "161183",
+    "value": "2018",
+    "shown": "$36,410,081",
+    "read": "36410081",
+    "verdict": "correct"
+  },
+  {
+    "n": 116,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "161165",
+    "value": "2018",
+    "shown": "$266,270,458",
+    "read": "266270458",
+    "verdict": "correct"
+  },
+  {
+    "n": 117,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "161163",
+    "value": "2018",
+    "shown": "$71,235,425",
+    "read": "71235425",
+    "verdict": "correct"
+  },
+  {
+    "n": 118,
+    "dataset": "pensions",
+    "stratum": "CA, city, 2018",
+    "government_id": "207608",
+    "value": "2018",
+    "shown": "$300,485,614",
+    "read": "300485614",
+    "verdict": "correct"
+  },
+  {
+    "n": 119,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "183752",
+    "value": "2018",
+    "shown": "$345,165,615",
+    "read": "345165615",
+    "verdict": "correct"
+  },
+  {
+    "n": 120,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "100642",
+    "value": "2018",
+    "shown": "$531,876,484",
+    "read": "531876484",
+    "verdict": "correct"
+  },
+  {
+    "n": 121,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "161106",
+    "value": "2018",
+    "shown": "$25,653,747",
+    "read": "25653747",
+    "verdict": "correct"
+  },
+  {
+    "n": 122,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "161096",
+    "value": "2018",
+    "shown": "$233,950,200",
+    "read": "233950200",
+    "verdict": "correct"
+  },
+  {
+    "n": 123,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "161107",
+    "value": "2018",
+    "shown": "$239,233,201",
+    "read": "239233201",
+    "verdict": "correct"
+  },
+  {
+    "n": 124,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "161101",
+    "value": "2018",
+    "shown": "$168,093,235",
+    "read": "168093235",
+    "verdict": "correct"
+  },
+  {
+    "n": 125,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "123085",
+    "value": "2018",
+    "shown": "$10,849,931,000",
+    "read": "10849931000",
+    "verdict": "correct"
+  },
+  {
+    "n": 126,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "189634",
+    "value": "2018",
+    "shown": "$1,827,467,975",
+    "read": "1827467975",
+    "verdict": "correct"
+  },
+  {
+    "n": 127,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "100630",
+    "value": "2018",
+    "shown": "$207,841,379",
+    "read": "207841379",
+    "verdict": "correct"
+  },
+  {
+    "n": 128,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "203965",
+    "value": "2018",
+    "shown": "$48,750,588",
+    "read": "48750588",
+    "verdict": "correct"
+  },
+  {
+    "n": 129,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "161121",
+    "value": "2018",
+    "shown": "$290,253,476",
+    "read": "290253476",
+    "verdict": "correct"
+  },
+  {
+    "n": 130,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "161104",
+    "value": "2018",
+    "shown": "$186,099,824",
+    "read": "186099824",
+    "verdict": "correct"
+  },
+  {
+    "n": 131,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "123089",
+    "value": "2018",
+    "shown": "$78,595,125",
+    "read": "78595125",
+    "verdict": "correct"
+  },
+  {
+    "n": 132,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "161113",
+    "value": "2018",
+    "shown": "$529,032,751",
+    "read": "529032751",
+    "verdict": "correct"
+  },
+  {
+    "n": 133,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "183754",
+    "value": "2018",
+    "shown": "$44,134,008",
+    "read": "44134008",
+    "verdict": "correct"
+  },
+  {
+    "n": 134,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "161095",
+    "value": "2018",
+    "shown": "$11,724,223",
+    "read": "11724223",
+    "verdict": "correct"
+  },
+  {
+    "n": 135,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "100622",
+    "value": "2018",
+    "shown": "$72,945,813",
+    "read": "72945813",
+    "verdict": "correct"
+  },
+  {
+    "n": 136,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "161102",
+    "value": "2018",
+    "shown": "$87,581,781",
+    "read": "87581781",
+    "verdict": "correct"
+  },
+  {
+    "n": 137,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "183757",
+    "value": "2018",
+    "shown": "$141,226,349",
+    "read": "141226349",
+    "verdict": "correct"
+  },
+  {
+    "n": 138,
+    "dataset": "pensions",
+    "stratum": "CA, county, 2018",
+    "government_id": "100633",
+    "value": "2018",
+    "shown": "$644,052,466",
+    "read": "644052466",
+    "verdict": "correct"
+  }
+]
