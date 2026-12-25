@@ -1526,7 +1526,7 @@ export function renderDataDictionary(schema: Schema): string {
 /** One hand-checked accuracy result (a docs/benchmarks/*.json with `"kind": "accuracy"`). */
 export interface AccuracyBenchmark {
   kind: "accuracy";
-  dataset: "directory" | "meetings" | "agenda_items" | "votes";
+  dataset: "directory" | "meetings" | "agenda_items" | "votes" | "town_numbers";
   scope: string;
   measure: string;
   sample: string;
@@ -1552,7 +1552,8 @@ export function isAccuracyBenchmark(v: unknown): v is AccuracyBenchmark {
   const t = (k: string) => typeof b[k] === "string" && b[k] !== "";
   return (
     b["kind"] === "accuracy" &&
-    ["directory", "meetings", "agenda_items", "votes"].includes(b["dataset"] as string) &&
+    typeof b["dataset"] === "string" &&
+    Object.hasOwn(DATASET_TITLES, b["dataset"]) &&
     ["scope", "measure", "sample", "checked_on", "method", "source"].every(t) &&
     ["drawn", "judged", "correct"].every(n) &&
     (b["correct"] as number) <= (b["judged"] as number) &&
@@ -1658,6 +1659,7 @@ const DATASET_TITLES: Record<AccuracyBenchmark["dataset"], string> = {
   meetings: "Meetings",
   agenda_items: "Agenda items",
   votes: "Roll-call votes",
+  town_numbers: "Town page numbers",
 };
 
 /**
