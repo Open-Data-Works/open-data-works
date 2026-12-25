@@ -2910,6 +2910,24 @@ describe("parseCivicClerkAgenda: passFail -1 (stored shapes, 2026-12)", () => {
 });
 
 describe("parseEscribeAgenda", () => {
+  it("names the outer heading a subheading would hide (CONSENT CALENDAR over Bids)", () => {
+    const row = (id: number, h: number, n: string, title: string) =>
+      `<div class="AgendaItemContainer"><div class="AgendaItem AgendaItem${id}"><h${h} class="x" id="AgendaItemAgendaItem${id}TitleHeader"><div class="AgendaItemCounter">${n}</div><div class="AgendaItemTitle"><a>${title}</a></div></h${h}></div></div>`;
+    const html =
+      row(1, 2, "7.", "CONSENT CALENDAR") +
+      row(2, 3, "7.a", "Bids") +
+      row(3, 4, "7.a.1", "Award a paving bid") +
+      row(4, 3, "7.b", "CONSENT CALENDAR - TRAFFIC") +
+      row(5, 4, "7.b.1", "Stop sign on Elm Street") +
+      row(6, 2, "8.", "NEW BUSINESS") +
+      row(7, 3, "8.a", "Sewer rates");
+    expect(parseEscribeAgenda(html, "pub-x").items.map((i) => [i.itemNumber, i.section])).toEqual([
+      ["7.a.1", "CONSENT CALENDAR: Bids"],
+      ["7.b.1", "CONSENT CALENDAR - TRAFFIC"],
+      ["8.a", "NEW BUSINESS"],
+    ]);
+  });
+
   it("does not give the last item the selected-item panel's list of every item's files (Teton Co WY)", () => {
     const item = (id: number, n: string, title: string, doc: number | null) =>
       `<div class='AgendaItemContainer'><div class='AgendaItem AgendaItem${id}'><h2 id='AgendaItemAgendaItem${id}TitleHeader'><div class='AgendaItemCounter'>${n}</div><div class='AgendaItemTitle'><a>${title}</a></div></h2>` +

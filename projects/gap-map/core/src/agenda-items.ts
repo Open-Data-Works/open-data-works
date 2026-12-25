@@ -2826,6 +2826,8 @@ function withOuterHeadings(
       const name = h.name.slice(0, MAX_TEXT);
       const key = fold(name);
       if ((h.id !== null && ids.has(h.id)) || shown.has(key) || added.has(key)) continue;
+      // "CONSENT AGENDA - TRAFFIC" under "CONSENT AGENDA" names it already.
+      if (fold(section).startsWith(`${key} `)) continue;
       added.add(key);
       section = `${name.replace(/[\s:]+$/, "")}: ${section}`;
     }
@@ -3445,8 +3447,14 @@ export function parseEscribeAgenda(html: string, tenant: string): ParsedAgenda {
       level: Number(ESCRIBE_LEVEL_RE.exec(chunk)?.[1] ?? NaN) || null,
     });
   });
-  const { headers, sectionOf, numberOf } = escribeSections(rows);
+  const { headers, sectionOf, numberOf, parentOf } = escribeSections(rows);
   const items: ParsedAgendaItem[] = [];
+  const headings = new Map<ParsedAgendaItem, Heading | null>();
+  const headingOf = (r: Row): Heading | null => {
+    const up = parentOf(r);
+    if (!up) return null;
+    return up.title ? { name: up.title, id: up.id, outer: headingOf(up) } : headingOf(up);
+  };
   let dropped = 0;
   const seenIds = new Set<string>();
   rows.forEach((r, i) => {
@@ -3472,8 +3480,9 @@ export function parseEscribeAgenda(html: string, tenant: string): ParsedAgenda {
       votes: [],
       attachments: r.attachments,
     });
+    headings.set(items[items.length - 1]!, headingOf(r));
   });
-  return { items, dropped, recognized: true };
+  return { items: withOuterHeadings(items, headings), dropped, recognized: true };
 }
 
 /**
@@ -3491,11 +3500,17 @@ function escribeSections<
   },
 >(
   rows: R[],
-): { headers: Set<R>; sectionOf: (r: R) => string | null; numberOf: (r: R) => string | null } {
+): {
+  headers: Set<R>;
+  sectionOf: (r: R) => string | null;
+  numberOf: (r: R) => string | null;
+  /** The heading row a row sits under, when the page's heading levels say. */
+  parentOf: (r: R) => R | null;
+} {
   const levels = rows.map((r) => r.level);
   if (rows.length === 0 || levels.some((l) => l === null)) {
     const byNumber = sectionsByNumber(rows, (r) => r.title ?? "");
-    return { ...byNumber, numberOf: (r) => r.itemNumber };
+    return { ...byNumber, numberOf: (r) => r.itemNumber, parentOf: () => null };
   }
   const headers = new Set<R>();
   const parent = new Map<R, R>();
@@ -3510,7 +3525,7 @@ function escribeSections<
   // Every row at one level says nothing about structure: the numbers decide ("6." over "6.1").
   if (headers.size === 0) {
     const byNumber = sectionsByNumber(rows, (r) => r.title ?? "");
-    return { ...byNumber, numberOf: (r) => r.itemNumber };
+    return { ...byNumber, numberOf: (r) => r.itemNumber, parentOf: () => null };
   }
   {
     const top = Math.min(...levels.map((l) => l!));
@@ -3538,6 +3553,7 @@ function escribeSections<
   return {
     headers,
     sectionOf: (r) => parent.get(r)?.title?.slice(0, MAX_TEXT) ?? null,
+    parentOf: (r) => parent.get(r) ?? null,
     numberOf,
   };
 }
