@@ -401,7 +401,7 @@ describe("POST /admin/sources/:source/load", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
       directory: { governments: { rows: 4, latest: "2026-12-01T00:00:00Z" } },
-      meetings: { meetings: { rows: 4 } },
+      meetings: { takedowns: { rows: 4 } },
       finance: { src_census_finance: { rows: 4 } },
     });
     expect(seen.length).toBeGreaterThan(5);

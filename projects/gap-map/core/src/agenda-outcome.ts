@@ -29,12 +29,6 @@ export const OUTCOME_READINGS = [
 ] as const;
 export type OutcomeReading = (typeof OUTCOME_READINGS)[number];
 
-/**
- * Bump with any change to what `outcomeReading` returns: the nightly export's change check reads it,
- * so the public `outcome_reading` column is rebuilt even when no row changed.
- */
-export const OUTCOME_READING_VERSION = "2";
-
 /** Items marked `passed`, and those whose passed motion did not approve them, by their action. */
 export interface PassedCounts {
   passed: number;

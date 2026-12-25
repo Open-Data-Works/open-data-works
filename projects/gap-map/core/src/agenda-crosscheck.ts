@@ -1556,9 +1556,6 @@ export type AgendaCheck = keyof typeof AGENDA_CHECKS;
  */
 const MISS_TITLE_CHARS = 60;
 
-/** Bump with any change to how an item gets its label: no stored row changes when the rule does. */
-export const AGENDA_CHECK_VERSION = "2";
-
 function checkedAlias(alias: string): string {
   if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) throw new Error(`bad alias ${alias}`);
   return alias;

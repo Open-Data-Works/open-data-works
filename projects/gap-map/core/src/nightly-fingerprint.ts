@@ -2,7 +2,8 @@
 // the retention rule. Pure and Worker-safe; the zip packaging is in nightly-pack.ts (it needs
 // fflate and is a separate entry point so the api does not bundle it).
 //
-// The fingerprint is deliberately wider than the gates: it counts rows and takes the latest
+// The meetings and links packs are built every night without counting (everyNight). For the others
+// the fingerprint is deliberately wider than the gates: it counts rows and takes the latest
 // timestamp of every table a published row or its gate reads, so it can only err towards
 // rebuilding. A rebuild that changes nothing is caught afterwards by the content hash
 // (sameNightlyContent), so a false "changed" costs a few minutes of CI and a false "unchanged"
@@ -10,13 +11,10 @@
 
 import type { PassedCounts } from "./agenda-outcome.js";
 import type { AnswerCounts } from "./directory-answers.js";
-import { AGENDA_CHECK_VERSION } from "./agenda-crosscheck.js";
 import { officialPublishedSql } from "./officials-public.js";
 import { isD1Overloaded } from "./d1-overload.js";
-import { NAME_SCREEN_VERSION } from "./public-title.js";
 import { SITE_TAKEDOWN_FLOW, TAKEDOWN_FLOW } from "./takedowns.js";
 import { FINANCE_BLANK_VERSION } from "./census-finance.js";
-import { OUTCOME_READING_VERSION } from "./agenda-outcome.js";
 import { datasetFingerprint, type V1DatasetName } from "./release-datasets.js";
 import { MEETING_PLATFORM_RULE_VERSION } from "./meeting-platforms-version.js";
 
@@ -24,15 +22,14 @@ import { MEETING_PLATFORM_RULE_VERSION } from "./meeting-platforms-version.js";
 export const NIGHTLY_SCHEMA_VERSION = "1";
 /**
  * Bump a pack's number with any change to its export query, gate or shaping that has no version of
- * its own (OUTCOME_READING_VERSION, FINANCE_BLANK_VERSION): no stored row changes then, and the
- * change check would keep the old files. export-rules.test.ts fails when this is forgotten.
+ * its own (FINANCE_BLANK_VERSION): no stored row changes then, and the change check would keep the
+ * old files. export-rules.test.ts fails when this is forgotten. The meetings and links packs need
+ * none: they are built every night.
  */
 export const NIGHTLY_EXPORT_RULES = {
   directory: "2",
-  meetings: "10",
   finance: "1",
   officials: "1",
-  links: "3",
   jobs: "1",
   permits: "1",
   water: "1",
@@ -101,10 +98,12 @@ export type NightlyPackId = (typeof NIGHTLY_PACKS)[number]["id"];
 /**
  * Packs that fail alone: when one cannot be built, the others are published without waiting for it,
  * its files stay the last ones built (none, if a name was removed on request since), and the next
- * night tries again. They come last in
- * NIGHTLY_PACKS and V1_TABLES, so nothing else is still to do when one fails (tested).
+ * night tries again. They come last in NIGHTLY_PACKS and V1_TABLES, so nothing else is still to do
+ * when one fails (tested).
  */
 export const NIGHTLY_ALONE_PACKS: readonly NightlyPackId[] = [
+  "finance",
+  "officials",
   "links",
   "jobs",
   "permits",
@@ -155,23 +154,24 @@ const src = (key: string, table: string, column: string | null): FingerprintSour
     : `SELECT COUNT(*) AS n, MAX(snapshot_id) AS latest FROM ${table}`,
 });
 
-/** A later reading of an AgendaCenter PDF can take its items out without touching their rows. */
-const agendaPdfReadings = () =>
-  src(
-    "agenda_pdf_readings",
-    "flow_runs WHERE flow = 'agenda_items_load' AND method = 'items' " +
-      "AND status IN ('loaded', 'parse_failed')",
-    "ran_at",
-  );
-
 const takedownSource = () =>
   src(TAKEDOWNS_KEY, `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at");
 
 const siteTakedownSource = () =>
   src("site_takedowns", `flow_runs WHERE flow = '${SITE_TAKEDOWN_FLOW}'`, "ran_at");
 
+/** Officials taken off on request (officials-public.ts): they also leave the links from votes. */
+const retiredSource = () =>
+  src("officials_retired", "officials WHERE status = 'retired'", "updated_at");
+
 /** The checks of names removed on request, read again before a build is published. */
-const REMOVAL_SOURCES: readonly FingerprintSource[] = [takedownSource(), siteTakedownSource()];
+const REMOVAL_SOURCES: readonly FingerprintSource[] = [
+  takedownSource(),
+  siteTakedownSource(),
+  retiredSource(),
+];
+/** Their keys. The meetings pack, which never fails alone, has every one of them. */
+export const REMOVAL_KEYS: readonly string[] = REMOVAL_SOURCES.map((s) => s.key);
 
 /** The removed names as they are now, by check: a build's own checks were read when it started. */
 export async function readRemovals(db: D1Database): Promise<Record<string, FingerprintEntry>> {
@@ -191,6 +191,16 @@ export async function readRemovals(db: D1Database): Promise<Record<string, Finge
 const weekly = (): FingerprintSource => ({
   key: "weekly_refresh",
   sql: "SELECT 0 AS n, strftime('%Y-%W', 'now') AS latest",
+});
+
+/**
+ * Never the same twice, so the pack is built every night. Its tables are our largest and loaders
+ * write to them every day, so counting them cost D1 a lot and always said "changed". The content
+ * hash still decides whether anything is uploaded.
+ */
+const everyNight = (): FingerprintSource => ({
+  key: "every_night",
+  sql: "SELECT 0 AS n, strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AS latest",
 });
 
 const dataset = (
@@ -251,60 +261,9 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     rule("export_rules", NIGHTLY_EXPORT_RULES.directory),
     weekly(),
   ],
-  meetings: [
-    src("meetings", "meetings", "updated_at"),
-    src("meeting_sources", "meeting_sources", "created_at"),
-    // Not last_fetched_at: it moves with every fetch and would defeat the check. A source
-    // switching to or from `shared` changes this count.
-    src("meeting_sources_unshared", "meeting_sources WHERE status <> 'shared'", "created_at"),
-    src("meeting_details", "meeting_details", "updated_at"),
-    src("page_meeting_extractions", "page_meeting_extractions", "created_at"),
-    src("meeting_checks", "meeting_checks", "checked_at"),
-    src("agenda_items", "agenda_items", "updated_at"),
-    // A takedown, or one lifted, changes no row of its own table.
-    takedownSource(),
-    // The same for own-website rows, which only this pack holds.
-    siteTakedownSource(),
-    // The screen writes titles without touching updated_at, so new rules must show here.
-    rule("name_screen_rules", NAME_SCREEN_VERSION),
-    // Superseding a row (empty headings, items no longer listed) does not touch updated_at.
-    src("agenda_items_live", "agenda_items WHERE superseded_at IS NULL", "updated_at"),
-    // Link sweeps decide which page-meeting links are published.
-    src("meetings_link_check", "flow_runs WHERE flow = 'meetings_link_check'", "ran_at"),
-    // So does what a document's first page says (publishableMeeting).
-    src("meetings_doc_text", "flow_runs WHERE flow = 'meetings_doc_text'", "ran_at"),
-    weekly(),
-    src("agenda_item_votes", "agenda_item_votes", "updated_at"),
-    // Which person a vote's name links to (`official_id`), and people taken down on request.
-    src("official_vote_names", "official_vote_names", "updated_at"),
-    src("officials_published", `officials o WHERE ${officialPublishedSql("o")}`, "updated_at"),
-    src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
-    agendaPdfReadings(),
-    // The rule behind the computed `outcome_reading` column: no row changes when the rule does.
-    rule("outcome_reading_rule", OUTCOME_READING_VERSION),
-    // The rule behind `agenda_check`: a new comparison shows above, a new rule only here.
-    rule("agenda_check_rule", AGENDA_CHECK_VERSION),
-    rule("export_rules", NIGHTLY_EXPORT_RULES.meetings),
-  ],
-  // Their own tables, and what the meetings and agenda-items gates read (the same queries as above:
-  // nightlyFingerprint runs each once).
-  links: [
-    takedownSource(),
-    // The "names" setting masks document and attachment names by these rules.
-    rule("name_screen_rules", NAME_SCREEN_VERSION),
-    src("meeting_documents", "meeting_documents", "updated_at"),
-    src("agenda_item_attachments", "agenda_item_attachments", "updated_at"),
-    src("meetings", "meetings", "updated_at"),
-    src("meeting_sources_unshared", "meeting_sources WHERE status <> 'shared'", "created_at"),
-    src("meeting_details", "meeting_details", "updated_at"),
-    src("agenda_items_live", "agenda_items WHERE superseded_at IS NULL", "updated_at"),
-    src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
-    agendaPdfReadings(),
-    // The rule that says which agenda items are published, so whose attachments are.
-    rule("agenda_check_rule", AGENDA_CHECK_VERSION),
-    rule("export_rules", NIGHTLY_EXPORT_RULES.links),
-    weekly(),
-  ],
+  // Not counted (everyNight). The removal checks stay: a build compares them before it publishes.
+  meetings: [everyNight(), takedownSource(), siteTakedownSource(), retiredSource()],
+  links: [everyNight(), takedownSource()],
   finance: [
     src("src_census_finance", "src_census_finance WHERE government_id IS NOT NULL", null),
     // The rule that leaves unlisted amounts empty: no row changes when the rule does.
@@ -315,6 +274,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
   officials: [
     src("officials", "officials", "updated_at"),
     src("officials_published", `officials o WHERE ${officialPublishedSql("o")}`, "updated_at"),
+    retiredSource(),
     src("official_terms", "official_terms", "updated_at"),
     rule("export_rules", NIGHTLY_EXPORT_RULES.officials),
     weekly(),
