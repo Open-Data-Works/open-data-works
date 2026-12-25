@@ -2774,6 +2774,129 @@ describe("parseCivicClerkAgenda", () => {
     ]);
   });
 
+  // Invented rows in the shapes stored answers carry: rows that vanished before 2026-12-25.
+  const lost = (rows: Record<string, unknown>[]) =>
+    parseCivicClerkAgenda(
+      JSON.stringify({
+        items: [
+          {
+            id: 1,
+            isSection: 1,
+            agendaObjectItemOutlineNumber: "1.",
+            agendaObjectItemName: "NEW BUSINESS",
+            childItems: [
+              {
+                id: 11,
+                agendaObjectItemOutlineNumber: "a.",
+                agendaObjectItemName: "Paving contract",
+                childItems: [],
+              },
+            ],
+          },
+          ...rows,
+        ],
+      }),
+    );
+  const vote = {
+    motionName: "Accept",
+    passFail: 1,
+    yesVotes: ["A. Member", "B. Member"], // pr-gate: allow (invented name)
+    noVotes: ["C. Member"], // pr-gate: allow (invented name)
+  };
+
+  it("keeps a decided row with no number, with its result and votes (Gulfport MS: Agenda Order)", () => {
+    const p = lost([
+      { id: 2, isSection: 1, agendaObjectItemName: "Agenda Order", minutesItemVotes: [vote] },
+      { id: 3, isSection: 0, agendaObjectItemName: "Adjournment", minutesItemVotes: [vote] },
+      { id: 4, isSection: 0, agendaObjectItemName: "Closed session", passFail: 1 },
+      // With nothing decided and nothing filed, the same rows stay out.
+      { id: 5, isSection: 1, agendaObjectItemName: "Agenda Order" },
+      { id: 6, isSection: 0, agendaObjectItemName: "Adjournment" },
+      // A row with a vote but no name has nothing to show.
+      { id: 7, isSection: 0, agendaObjectItemName: "", minutesItemVotes: [vote] },
+    ]);
+    expect(p.items.map((i) => [i.vendorItemId, i.itemNumber, i.outcome, i.votes.length])).toEqual([
+      ["11", "1.a", null, 0],
+      ["2", null, "passed", 3],
+      ["3", null, "passed", 3],
+      ["4", null, "passed", 0],
+    ]);
+    expect(p.unlisted!.get("5")).toBe("heading");
+    expect(p.unlisted!.get("6")).toBe("no_number");
+    expect(p.unlisted!.get("7")).toBe("no_name");
+  });
+
+  it("keeps a decided row with no number under an item; an undecided one there is a note", () => {
+    const p = lost([
+      {
+        id: 2,
+        isSection: 0,
+        agendaObjectItemOutlineNumber: "2.",
+        agendaObjectItemNumber: "2026-400",
+        agendaObjectItemName: "Consider the resolutions listed below as one group tonight",
+        minutesItemVotes: [vote],
+        childItems: [
+          {
+            id: 21,
+            agendaObjectItemNumber: "2026-406",
+            agendaObjectItemName: "Resolution authorizing payment of bills",
+            minutesItemVotes: [vote],
+          },
+          { id: 22, agendaObjectItemNumber: "2026-407", agendaObjectItemName: "Bill list" },
+        ],
+      },
+    ]);
+    expect(p.items.map((i) => i.vendorItemId)).toEqual(["11", "2", "21"]);
+    expect(p.items[2]).toMatchObject({ matterFile: "2026-406", outcome: "passed" });
+    expect(p.unlisted!.get("22")).toBe("note");
+  });
+
+  it("keeps an empty section row with a file number or a published file; a bare one is a heading", () => {
+    const file = { id: 9, fileName: "Report.pdf", isPublished: true };
+    const p = lost([
+      {
+        id: 2,
+        isSection: 1,
+        agendaObjectItemOutlineNumber: "XIV.",
+        agendaObjectItemNumber: "2026-566",
+        agendaObjectItemName: "Executive Session, re: Litigation",
+        childItems: [],
+      },
+      { id: 3, isSection: 1, agendaObjectItemName: "Finance report", attachmentsList: [file] },
+      {
+        id: 4,
+        isSection: 1,
+        agendaObjectItemName: "Draft",
+        attachmentsList: [{ ...file, isPublished: false }],
+      },
+      {
+        id: 5,
+        isSection: 1,
+        agendaObjectItemOutlineNumber: "XV.",
+        agendaObjectItemName: "PUBLIC COMMENTS",
+      },
+      // A section with a file number and rows under it still heads them.
+      {
+        id: 6,
+        isSection: 1,
+        agendaObjectItemOutlineNumber: "XVI.",
+        agendaObjectItemNumber: "2026-566",
+        agendaObjectItemName: "OLD BUSINESS",
+        childItems: [
+          { id: 61, agendaObjectItemOutlineNumber: "a.", agendaObjectItemName: "Sewer rates" },
+        ],
+      },
+    ]);
+    expect(p.items.map((i) => [i.vendorItemId, i.itemNumber, i.matterFile])).toEqual([
+      ["11", "1.a", null],
+      ["2", "XIV", "2026-566"],
+      ["3", null, null],
+      ["61", "XVI.a", null],
+    ]);
+    expect(p.items[3]!.section).toBe("OLD BUSINESS");
+    for (const id of ["4", "5", "6"]) expect(p.unlisted!.get(id)).toBe("heading");
+  });
+
   it("does not pass other section motions down to the items", () => {
     const tree = {
       items: [
@@ -3007,6 +3130,34 @@ describe("parseEscribeAgenda", () => {
       ["C.", "Call to Order", null],
       ["E.1", "Rezoning Z-24-26 1613 Battery Drive", "Old Business"],
     ]);
+  });
+
+  it("keeps an empty section-named row that has files of its own (Beaumont CA: CITY TREASURER REPORT)", () => {
+    const row = (id: number, h: number, n: string, title: string, docs: number[] = []) =>
+      `<div class="AgendaItemContainer"><div class="AgendaItem AgendaItem${id}"><h${h} class="x" id="AgendaItemAgendaItem${id}TitleHeader"><div class="AgendaItemCounter">${n}</div><div class="AgendaItemTitle"><a>${title}</a></div></h${h}>${docs
+        .map((d) => `<a href="filestream.ashx?DocumentId=${d}">File ${d}</a>`)
+        .join("")}</div></div>`;
+    const read = (html: string) =>
+      parseEscribeAgenda(html, "pub-x").items.map((i) => [
+        i.itemNumber,
+        i.title,
+        i.section,
+        i.attachments.length,
+      ]);
+    // Sections read from the heading level, then from the numbers (every row at one level).
+    for (const child of [3, 2]) {
+      expect(
+        read(
+          row(1, 2, "1.", "CONSENT CALENDAR") +
+            row(2, child, "1.1", "Warrants") +
+            row(3, 2, "2.", "CITY TREASURER REPORT", [7, 8]) +
+            row(4, 2, "3.", "CITY CLERK REPORT"),
+        ),
+      ).toEqual([
+        ["1.1", "Warrants", "CONSENT CALENDAR", 0],
+        ["2.", "CITY TREASURER REPORT", null, 2],
+      ]);
+    }
   });
 
   it("calls a page without item markup unrecognized, not empty", () => {
@@ -3811,7 +3962,12 @@ describe("backfillAgendaItems (stored rows, no refetch)", () => {
                 (10, '1', 'legistar', 'g3', 'A.', 'Call To Order', 1, 'x', 'x'),
                 (20, '2', 'civicclerk', 'g4', '6', 'Action Items', 1, 'x', 'x'),
                 (30, '3', 'escribe', 'g5', '6.', 'Action Items', 1, 'x', 'x'),
-                (30, '3', 'escribe', 'g9', '7.1', 'Paving bid', 1, 'x', 'x')`);
+                (30, '3', 'escribe', 'g9', '7.1', 'Paving bid', 1, 'x', 'x'),
+                (30, '3', 'escribe', 'g10', '8.', 'CITY TREASURER REPORT', 1, 'x', 'x')`);
+    // An empty section-named row with a file of its own is business (g10): the parser keeps it.
+    one(`INSERT INTO agenda_item_attachments (agenda_item_id, vendor_attachment_id, snapshot_id,
+                                              updated_at)
+         SELECT id, '7', 1, 'x' FROM agenda_items WHERE vendor_item_id = 'g10'`);
     one(`INSERT INTO agenda_items (meeting_id, government_id, platform, vendor_item_id, item_number,
                                    title, outcome, snapshot_id, first_seen_at, updated_at)
          VALUES (10, '1', 'legistar', 'g6', 'E.', 'Consent Agenda', 'passed', 1, 'x', 'x'),
