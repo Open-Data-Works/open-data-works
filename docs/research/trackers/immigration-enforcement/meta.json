@@ -3,18 +3,18 @@
   "topic": "immigration-enforcement",
   "title": "Immigration enforcement: agreements and policies",
   "definition": "Agenda items whose title names an agreement with a federal immigration agency (such as a 287(g) agreement), money for immigration enforcement, or a local policy, resolution or report on it. Items about a person, appointments, legal aid and cultural events are left out.",
-  "as_of": "2026-12-24",
-  "publishable": true,
+  "as_of": "2026-12-25",
+  "publishable": false,
   "searched": {
-    "build_date": "2026-12-24",
+    "build_date": "2026-12-25",
     "files": {
-      "odw-directory-csv.zip": "814400989b5ecc89734dbf3132400783c0db0538ce0ca8935199ebd80e77916c",
-      "odw-meetings-csv.zip": "c4c2ef7d5c092b8453c16e20a390c92f80085627ba22f32445c6bb15721f5295"
+      "odw-directory-csv.zip": "74a7e9dcabfa2fb0d6c36a53c66ead129283a55ddac70555aefe0910fecd1646",
+      "odw-meetings-csv.zip": "fb1abbc853cd00788b1ef580c794c73be33c3b2af3a356b037f8fae8bab57f86"
     },
-    "items": 606854,
-    "governments": 782,
+    "items": 786527,
+    "governments": 1967,
     "states": 50,
-    "population": 89052148,
+    "population": 120567621,
     "platforms": [
       "Legistar",
       "CivicClerk",
@@ -42,82 +42,63 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 220,
-    "matters": 220,
-    "governments": 87,
+    "rows": 259,
+    "matters": 259,
+    "governments": 107,
     "states": 26,
-    "population": 25373161,
-    "held_rows": 1,
+    "population": 26966591,
+    "held_rows": 5,
     "first_date": "2026-01-05",
     "last_date": "2026-12-18",
     "by_category": {
-      "limits": 64,
-      "position": 39,
-      "discussion": 34,
-      "agreement": 26,
-      "grant": 26,
-      "not_named": 22,
+      "limits": 70,
+      "position": 44,
+      "discussion": 41,
+      "not_named": 39,
+      "grant": 29,
+      "agreement": 27,
       "report": 9
     },
     "by_state": {
-      "CA": 55,
-      "TX": 44,
-      "MA": 36,
-      "MN": 16,
+      "CA": 57,
+      "TX": 48,
+      "MA": 41,
+      "MN": 29,
+      "FL": 9,
       "MI": 8,
       "WI": 8,
-      "FL": 7,
       "OH": 6,
       "PA": 6,
+      "VT": 6,
       "WA": 6,
-      "VT": 4,
+      "NH": 5,
+      "VA": 4,
+      "AL": 3,
       "GA": 3,
-      "AL": 2,
+      "IL": 3,
+      "ME": 3,
       "AZ": 2,
-      "IL": 2,
       "MS": 2,
       "NJ": 2,
       "NY": 2,
       "OR": 2,
       "KS": 1,
-      "ME": 1,
       "MO": 1,
       "NC": 1,
-      "NH": 1,
-      "OK": 1,
-      "VA": 1
+      "OK": 1
     },
     "by_outcome": {
-      "none_recorded": 111,
-      "passed": 67,
+      "none_recorded": 148,
+      "passed": 69,
       "other": 41,
       "failed": 1
     },
     "by_evidence": {
-      "record": 220
+      "record": 259
     },
-    "with_amount": 11
+    "with_amount": 13
   },
-  "accuracy": {
-    "data_sha256": "f39a09e68d0eaa93ae5d483606707a8d0870107e370ed2428eee81fb10df7d0d",
-    "checked_at": "2026-12-24",
-    "seed": 24122415,
-    "n": 101,
-    "right": 97,
-    "ci_low": 90.3,
-    "ci_high": 98.4,
-    "private_names_found": 0,
-    "checks": [
-      "the topic and the kind of item",
-      "the government",
-      "the outcome and the amounts",
-      "the quote, word for word",
-      "the link to the record",
-      "no private person is named"
-    ],
-    "method": "Every row was read against the meeting record, by AI readers, then 101 were checked again by others, 97 right. That is the second check. The first, counted again after its corrections, gave 98 of 120 right and did not pass: some labels, such as the kind of item, were our guess and not named in the record, and the readers had not been told to look for that. We corrected this in every row, then other readers checked every row that the first check had not drawn. The first reading of 249 rows found 56 wrong; each was corrected against the record or left out before the check. That record is the meeting system's own; the final minutes can differ. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
-    "passed": true
-  },
+  "accuracy": null,
   "missed": null,
   "limits": [
     "A sheriff can sign an agreement without a vote, so an agreement can exist that no agenda shows.",
@@ -127,7 +108,7 @@
     "Only the title of each agenda item is searched, not the documents behind it.",
     "An outcome is what the meeting system recorded that day. The final minutes can differ, and none recorded does not mean that nothing was decided.",
     "We have not searched for items this list missed, so we do not know how many there are.",
-    "Known rows on this topic that are not shown: 1 (1: did not hold up against the record, or could not be read clearly).",
+    "Known rows on this topic that are not shown: 5 (5: did not hold up against the record, or could not be read clearly).",
     "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
   ],
   "reviewed_names": [
