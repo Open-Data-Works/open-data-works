@@ -3,6 +3,7 @@ import { parquetReadObjects } from "hyparquet";
 import { parquetWriteBuffer } from "hyparquet-writer";
 import { beforeAll, describe, expect, it } from "vitest";
 import { CENSUS_EMPLOYMENT_DISCLAIMER } from "../census-employment.js";
+import { dataDictionary } from "../data-dictionary.js";
 import { nightlyFingerprint } from "../nightly-fingerprint.js";
 import { V1_DATASETS, V1_JOBS, V1_OPIOID, V1_WATER } from "../release-datasets.js";
 import {
@@ -126,6 +127,14 @@ describe("dataset files", () => {
     expect(loaded.jobs).not.toEqual(matched.jobs);
     expect(loaded.permits).toEqual(before.permits);
   });
+});
+
+it("the dictionary names only the codes source_water can hold", () => {
+  const line = dataDictionary()
+    .split("\n")
+    .find((l) => l.startsWith("| `source_water`"));
+  expect(line).toContain("GW ground water, SW surface water");
+  expect(line).not.toMatch(/GWP|SWP|GUP/);
 });
 
 it("the dictionary carries Census's warnings with its jobs file", () => {

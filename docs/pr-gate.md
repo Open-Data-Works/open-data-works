@@ -52,7 +52,8 @@ A phone number, email or comment has no exception; an official text that cites r
 `scripts/export-rule-numbers.mjs` fails when a pack's public files change under rule numbers `main`
 already uses (`export-rules.lock.json`). Two open pull requests can both take the next number, and
 the nightly job compares numbers, so it would keep the old files. Fix: bring `main` in and move the
-pack in `NIGHTLY_EXPORT_RULES` to the next free number.
+pack in `NIGHTLY_EXPORT_RULES` to the next free number. The meetings and links packs have no
+number: they are built every night.
 
 ## A deliberate exception
 

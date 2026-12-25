@@ -451,6 +451,16 @@ describe("shapeV1Row", () => {
     expect(csv.split("\r\n")).toHaveLength(3);
   });
 
+  it("labels a calendar entry that is no meeting, last in the row", () => {
+    const base = { meeting_id: 1, government_id: "1", platform: "civicclerk", body: null };
+    const entry = (o: object) => shapeV1Row(V1_MEETINGS, { ...base, ...o }, "t")["entry"];
+    expect(entry({ title: "City Offices - CLOSED" })).toBe("office_closed");
+    expect(entry({ title: "Food Truck Festival" })).toBe("event");
+    expect(entry({ title: "Food Truck Festival", agenda_url: "https://a.gov/1.pdf" })).toBeNull();
+    expect(entry({ title: "Council Meeting" })).toBeNull();
+    expect(V1_MEETINGS.columns.at(-1)?.name).toBe("entry");
+  });
+
   it("refuses a non-http URL, user info and a non-integer id", () => {
     const base = {
       meeting_id: 1,

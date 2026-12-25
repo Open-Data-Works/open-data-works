@@ -1312,7 +1312,6 @@ export {
   MAX_CROSSCHECK_TEXT_CHARS,
   agendaCrosscheckStatus,
   AGENDA_CHECKS,
-  AGENDA_CHECK_VERSION,
   agendaCheckSql,
   agendaItemPublishableSql,
   TEMPLATE_MIN_MEETINGS,

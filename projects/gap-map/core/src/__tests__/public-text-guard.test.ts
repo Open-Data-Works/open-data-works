@@ -110,8 +110,8 @@ const TEXT_SITES: Record<string, Site> = {
   "core/src/officials-public.ts#GOVERNMENT_OFFICIALS_SQL": { raw: { body: 1 }, internal: OFFICE },
   "core/src/release-v1.ts#V1_SQL": { raw: { body: 1 }, internal: OFFICE },
   "core/src/release-v1.ts#V1_MEETINGS": {
-    raw: { body: 1, title: 1 },
-    internal: "the column list; the rows come from V1_SQL",
+    raw: { body: 1, title: 2 },
+    internal: "the column list; the rows come from V1_SQL, and `entry` shows only its own label",
   },
   "core/src/takedowns.ts#otherMeetings": {
     raw: { action: 1, body: 1, matter_file: 1, motion: 1, outcome_raw: 1, section: 1, title: 2 },

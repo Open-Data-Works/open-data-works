@@ -21,7 +21,7 @@ import {
   PACKET_MINUTES_KIND,
   outdatedPacketMinutesSql,
 } from "./packet-minutes-kind.js";
-import { quorumNoticeSql } from "./meeting-notices.js";
+import { calendarEntryKind, quorumNoticeSql } from "./meeting-notices.js";
 import {
   CENSUS_FINANCE_CAUTION,
   FINANCE_BLANK_VERSION,
@@ -147,6 +147,11 @@ const OWN_WORDS =
 const RECEIPT =
   "the row's receipt page path on the api (`/receipts/<kind>/<id>`): stored copy, checks";
 
+const CALENDAR_ENTRY_NOTE =
+  "set when the platform's calendar lists something that is not a meeting: `office_closed` (a " +
+  "holiday or closure) or `event` (a ribbon cutting, a parade). Empty for a meeting, and when the " +
+  "name does not say. Never set on a row with an agenda or minutes";
+
 export const V1_MEETINGS: V1Table = {
   name: "meetings",
   file: "odw-meetings",
@@ -156,7 +161,8 @@ export const V1_MEETINGS: V1Table = {
     "the government's current found website, from a meetings location that is still confirmed. " +
     "The platform still lists the meeting (`meeting_details.withdrawn_at` is empty). Cancelled " +
     "meetings stay, flagged by `cancelled` when the platform's listing says so; a cancellation stated " +
-    "only inside the agenda or minutes document is not flagged.",
+    "only inside the agenda or minutes document is not flagged. Closures and events of a platform's " +
+    "calendar stay too, labelled by `entry`.",
   omitted:
     "The platform's internal ids and source/tenant keys, and every column about our own loads.",
   columns: [
@@ -177,6 +183,18 @@ export const V1_MEETINGS: V1Table = {
     s("source_fetched_at", "source_snapshots.fetched_at", "fetched_at of the row's snapshot"),
     s("updated_at", "meetings.updated_at"),
     s("receipt", "meetings.id", RECEIPT),
+    // Last, so a reader that counts columns still finds the older ones.
+    {
+      ...s("entry", "meetings.title", CALENDAR_ENTRY_NOTE),
+      storedAs: "worked out at export from the row's name and links",
+      compute: (raw) =>
+        calendarEntryKind({
+          body: textOrNull(raw["body"]),
+          title: textOrNull(raw["title"]),
+          agenda_url: textOrNull(raw["agenda_url"]),
+          minutes_url: textOrNull(raw["minutes_url"]),
+        }),
+    },
   ],
 };
 

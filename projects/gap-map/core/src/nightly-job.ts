@@ -28,7 +28,7 @@ import { NAME_SCREEN_VERSION } from "./public-title.js";
 import {
   NIGHTLY_ALONE_PACKS,
   NIGHTLY_FINGERPRINT_SOURCES,
-  TAKEDOWNS_KEY,
+  REMOVAL_KEYS,
   readRemovals,
   type FingerprintEntry,
   NIGHTLY_FILE_NAMES,
@@ -984,18 +984,20 @@ async function recollectRemovals(
 
 /**
  * Whether a name was removed on request (or one put back) since the last build. A pack that shows
- * platform text then has no files until it is built again: a removal must not wait for that. Compared
- * with a core pack's check, which is in every manifest, also after a night this pack failed; this
- * run's own was read again just now (recollectRemovals).
+ * such names then has no files until it is built again: a removal must not wait for that. Compared
+ * with the meetings pack's checks, which are in every manifest, also after a night this pack
+ * failed; this run's own were read again just now (recollectRemovals).
  */
 function removalSince(
   last: NightlyManifest | null,
   now: NightlyFingerprint,
   pack: NightlyPackId,
 ): boolean {
-  if (!NIGHTLY_FINGERPRINT_SOURCES[pack].some((s) => s.key === TAKEDOWNS_KEY)) return false;
-  const before = last?.fingerprint.meetings?.[TAKEDOWNS_KEY];
-  return !before || !sameEntry(before, now.meetings[TAKEDOWNS_KEY]);
+  return NIGHTLY_FINGERPRINT_SOURCES[pack].some(({ key }) => {
+    if (!REMOVAL_KEYS.includes(key)) return false;
+    const before = last?.fingerprint.meetings?.[key];
+    return !before || !sameEntry(before, now.meetings[key]);
+  });
 }
 
 /**
@@ -1094,9 +1096,12 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
         `${state.date}/${f.name}: stored ${head?.size ?? "nothing"}, expected ${f.bytes} bytes`,
       );
   }
-  await bucket.put("latest.json", json({ date: state.date, built_at: state.built_at }), {
-    httpMetadata: { contentType: "application/json" },
-  });
+  const finished = (deps.now?.() ?? new Date()).toISOString();
+  await bucket.put(
+    "latest.json",
+    json({ date: state.date, built_at: state.built_at, finished_at: finished }),
+    { httpMetadata: { contentType: "application/json" } },
+  );
   await bucket.put("state.json", json({ fingerprint, checked_at: state.built_at }));
   const dates = [...new Set([...index.dates, state.date])].sort();
   const prune = nightlyDatesToPrune(dates);
@@ -1128,7 +1133,8 @@ export interface NightlyStatus {
     tables: Record<string, { rows: number; parts: number; done: boolean }>;
     files_packed: number;
   };
-  latest: { date: string; built_at: string } | null;
+  /** built_at is when the build started; finished_at is absent on builds before 2026-12-26. */
+  latest: { date: string; built_at: string; finished_at?: string } | null;
   manifest_files: number | null;
 }
 
@@ -1201,7 +1207,7 @@ export async function nightlyCounts(bucket: R2Bucket): Promise<NightlyCounts | n
 
 export async function nightlyStatus(bucket: R2Bucket): Promise<NightlyStatus> {
   const held = await readWork(bucket);
-  const latest = await getJson<{ date: string; built_at: string }>(bucket, "latest.json");
+  const latest = await getJson<NonNullable<NightlyStatus["latest"]>>(bucket, "latest.json");
   const manifest = latest
     ? await getJson<NightlyManifest>(bucket, `${latest.date}/${NIGHTLY_MANIFEST}`)
     : null;
