@@ -25,11 +25,11 @@ says so. San Francisco and Philadelphia are in as cities.
 Opened 2026-12-24; the words are in the code (`PENSION_STATES`, `terms`) and in the first line of every-column files. This is a
 reading, not legal advice.
 
-| State        | Page opened                                                | What it says                                                                       |
-| ------------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Pennsylvania | <https://www.paauditor.gov/privacy-policy/>                | Nothing on reuse. The site links no terms page, only this policy, and has a © line |
-| California   | <https://bythenumbers.sco.ca.gov/api/views/83vk-3ee7.json> | Public Domain, in the dataset's own record                                         |
-| Connecticut  | <https://data.ct.gov/api/views/73q3-sgr8.json>             | Public Domain, in the dataset's own record                                         |
+| State        | Page opened                                                | What it says                                                                                    |
+| ------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Pennsylvania | <https://www.paauditor.gov/privacy-policy/>                | Nothing on reuse. The site links no terms page, only this policy, and has a © line              |
+| California   | <https://bythenumbers.sco.ca.gov/api/views/83vk-3ee7.json> | Public Domain, in the records of all four datasets (83vk-3ee7, iud7-8e6p, ry2k-kt2i, eby9-kyf9) |
+| Connecticut  | <https://data.ct.gov/api/views/73q3-sgr8.json>             | Public Domain, in the dataset's own record                                                      |
 
 ## Result
 

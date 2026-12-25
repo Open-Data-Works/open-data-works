@@ -68,7 +68,7 @@ export const PENSION_STATES = {
     terms: {
       page: "https://bythenumbers.sco.ca.gov/api/views/83vk-3ee7.json",
       opened: "2026-12-24",
-      says: "The dataset's own record says Public Domain. So do those of the other three files.",
+      says: "The dataset's own record says Public Domain.",
     },
     year: "fiscal_year",
     // The files name no plans. A city's part of CalPERS is in its own reported liability (GASB 68).
