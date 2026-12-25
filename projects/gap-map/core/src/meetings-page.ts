@@ -27,7 +27,7 @@ import {
 } from "./meetings.js";
 
 /** `page_meeting_extractions.extractor_version` this code writes. Bump it when the rules change. */
-export const PAGE_EXTRACTOR_VERSION = "page-v18";
+export const PAGE_EXTRACTOR_VERSION = "page-v19";
 /** `page_meeting_extractions.date_source`, most to least direct. */
 export const PAGE_DATE_SOURCES = ["link_text", "file_name", "heading"] as const;
 export type PageDateSource = (typeof PAGE_DATE_SOURCES)[number];
@@ -199,6 +199,36 @@ function monthNameDates(t: string): string[] {
   return out;
 }
 
+/** "Sept 12-16, 2022", "July-8-12-2024": a span of days in one month. */
+const DAY_SPAN_RE = new RegExp(
+  `(?<![a-z])(${MONTH})\\.?[-_\\s]{0,3}(\\d{1,2})\\s?[-_\\u2013]\\s?(\\d{1,2}),?[-_\\s]{1,3}(20\\d{2})(?!\\d)`,
+  "gi",
+);
+/**
+ * page-v19: the first day of each span of days a text names. A week's minutes ("Sept 12-16, 2022
+ * Commissioner Minutes") is filed under the day the week's meetings began.
+ */
+function spanStartsIn(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.slice(0, MAX_DATE_SCAN).matchAll(DAY_SPAN_RE)) {
+    const [month, from, to] = [monthOf(m[1]!), Number(m[2]), Number(m[3])];
+    const d = month !== from && from < to ? ymd(Number(m[4]), month, from) : null;
+    if (d && ymd(Number(m[4]), month, to)) out.push(d);
+  }
+  return out;
+}
+
+const MONTH_BEFORE_RE = new RegExp(`(?<![a-z])(${MONTH})[-_.\\s]{1,3}$`, "i");
+/**
+ * page-v19: whether the number at `at` follows a month name it is not the number of: a span of
+ * days ("Final-Agenda-December-11-15-2023.pdf", Mineral County MT's week), not November 15. Asked
+ * for four-digit years only: "Notice-of-Dec.-4-21-25" is April 21 (Hudson Falls NY).
+ */
+function spanAfterMonth(t: string, at: number, month: number): boolean {
+  const m = MONTH_BEFORE_RE.exec(t.slice(Math.max(0, at - 14), at));
+  return m !== null && monthOf(m[1]!) !== month;
+}
+
 /**
  * The distinct valid dates a text names (bounded). `compact` also reads digit runs (file names
  * only: in prose they are phone numbers and ids).
@@ -227,6 +257,7 @@ export function datesIn(text: string, compact = false): string[] {
   const inStamp = (i: number) => stampSpans.some(([a, b]) => i >= a && i < b);
   for (const m of t.matchAll(MDY_NUM_RE)) {
     if (ymdSpans.some(([a, b]) => m.index >= a! && m.index < b!)) continue;
+    if (m[4]!.length === 4 && spanAfterMonth(t, m.index, Number(m[1]))) continue;
     if (inStamp(m.index) || stamped(m.index, m.index + m[0].length)) continue;
     add(ymd(year2(m[4]!), Number(m[1]), Number(m[3])));
   }
@@ -257,7 +288,7 @@ function fileNameDates(file: string): string[] {
   // A bare number is a document id ("/DocumentCenter/View/102125"), as in fileContradictsDate.
   if (/^\s*\d+\s*$/.test(file)) return [];
   const spaced = monthNameDates(file.slice(0, MAX_DATE_SCAN).replace(/[-_]+/g, " "));
-  return [...new Set([...datesIn(file, true), ...spaced])];
+  return [...new Set([...datesIn(file, true), ...spaced, ...spanStartsIn(file)])];
 }
 
 /**
@@ -297,6 +328,44 @@ export function withoutPostedDates(text: string, revisions = false): string {
     });
   }
   return out;
+}
+
+/** "11 22 2022": month, day and a four-digit year set apart by spaces (page-v19). */
+const MDY_SPACED_RE = /(?<![\d./#$-])(\d{1,2}) (\d{1,2}) (20\d{2})(?!\d)/g;
+/** "15-September-2026", tightly joined. "3 - March 2024" is a list number before a month. */
+const DMY_JOINED_RE = new RegExp(`(?<![a-z0-9])(\\d{1,2})([-_])(${MONTH})\\2(\\d{4})(?!\\d)`, "gi");
+
+/**
+ * page-v19: the dates a link's text names in a file name's spelling, read only when datesIn finds
+ * none in it: "January-14-2025 Meeting Minutes" (Port Clinton OH, whose files also carry the day
+ * they were posted) and "CC Agenda 11 22 2022" (Guadalupe CA, posting days beside the links).
+ * Before, the posting day dated the meeting. A span of days gives its first (spanStartsIn). A date after a posting or revision word is not read,
+ * nor is a number that repeats the month ("03-March-2024",
+ * a sorting number as often as a day).
+ */
+export function spacedDatesIn(text: string): string[] {
+  const raw = text.slice(0, MAX_DATE_SCAN).replace(/_/g, " ");
+  const found = new Set<string>();
+  const read = (t: string, re: RegExp, date: (m: RegExpMatchArray) => string | null) => {
+    for (const m of t.matchAll(re)) {
+      const at = m.index ?? 0;
+      if (REVISED_BEFORE_RE.test(t.slice(Math.max(0, at - POSTED_LOOKBACK), at))) continue;
+      const d = date(m);
+      if (d) found.add(d);
+    }
+  };
+  read(raw.replace(/-+/g, " "), MDY_NAME_RE, (m) =>
+    ymd(Number(m[3]), monthOf(m[1]!), Number(m[2])),
+  );
+  read(raw, MDY_SPACED_RE, (m) =>
+    spanAfterMonth(raw, m.index ?? 0, Number(m[1]))
+      ? null
+      : ymd(Number(m[3]), Number(m[1]), Number(m[2])),
+  );
+  read(text.slice(0, MAX_DATE_SCAN), DMY_JOINED_RE, (m) =>
+    Number(m[1]) === monthOf(m[3]!) ? null : ymd(Number(m[4]), monthOf(m[3]!), Number(m[1])),
+  );
+  return found.size > 0 ? [...found] : [...new Set(spanStartsIn(text))];
 }
 
 /** A year in a file name; "1900hrs" is a time (page-v13). */
@@ -1296,7 +1365,9 @@ export function extractPageMeetings(
       // amended 04.24.23", Hiram GA's April 25 agenda): the file name or row is read first, and
       // the revision date only when nothing else dates the link (the last source).
       ["link_text", datesIn(withoutPostedDates(said, true))],
+      ["link_text", spacedDatesIn(said)],
       ["file_name", file ? datesIn(file, true) : []],
+      ["file_name", spanStartsIn(file)],
       [
         "heading",
         inRow
@@ -1309,7 +1380,7 @@ export function extractPageMeetings(
       ["heading", cardMetaDates(at, close, rowStart, url.toString())],
       ["link_text", datesIn(withoutPostedDates(said))],
     ];
-    const CARD_SOURCE = 3;
+    const CARD_SOURCE = 5;
     let fromCard = false;
     for (const [i, [source, dates]] of sources.entries()) {
       const ok = dates.filter(sane);
