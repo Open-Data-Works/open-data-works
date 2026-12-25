@@ -215,6 +215,27 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
     if (rounds === 1) expect(await other("x.mjs")).toMatchObject({ held: true });
   });
 
+  it("only fetches while another run has the marker for hours, and records later in one go", async () => {
+    await other("agenda-items-load.mjs");
+    const rounds = () =>
+      readdirSync(join(dir, "work")).filter((f) => /^round-\d+\.json(\.recorded)?$/.test(f));
+    const urls = [link(10), link(11), link(12)];
+    const fetched = await start(urls, ["--fetch-only", "--round", "2"]);
+    expect(fetched.code).toBe(0);
+    expect(fetched.stdout).toContain("0 links left; the answers wait");
+    expect(rounds()).toHaveLength(2);
+    const held = await start(urls, ["--record-only"]);
+    expect(held.code).toBe(3);
+    expect(posts).toEqual([]);
+    await endRunMarker(markers().db, otherRun, new Date());
+    asked = [];
+    expect((await start(urls, ["--record-only"])).code).toBe(0);
+    expect(asked).toEqual([]);
+    expect(recorded().sort()).toEqual(urls);
+    expect(rounds().every((f) => f.endsWith(".recorded"))).toBe(true);
+    expect((await start(urls, ["--fetch-only", "--record-only"])).code).toBe(2);
+  });
+
   it("pauses while the database is busy and ends at the third time, losing nothing", async () => {
     busy = 2;
     expect((await start([link(16)])).code).toBe(0);
