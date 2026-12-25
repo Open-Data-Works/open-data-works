@@ -33,6 +33,10 @@ describe("pensions.json", () => {
         .some((p) => p[3] === null);
     for (const year of [2017, 2018, 2019, 2020]) expect(total("161142", year)).toBe(true); // Fowler
     for (const year of [2021, 2022, 2023]) expect(total("161101", year)).toBe(true); // Kings County
+    const blankNow = Object.values(file.governments).filter(
+      ([state, y]) => state === "CA" && y?.[0] === 2025 && y[1].some((p) => p[3] === null),
+    );
+    expect(blankNow.length).toBeGreaterThan(0); // newest years with a fund blank after an amount
   });
 
   it("names the file and the day behind every state", () => {

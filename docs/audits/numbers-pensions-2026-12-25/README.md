@@ -22,7 +22,7 @@ answered that question fresh. The first draw was also 138 of 138.
 - **Official side:** a second reader, on a different model, got only the questions, the rules and the states' eight
   files. It did not see our matching or our values.
 - **The comparison works:** every right answer was changed by the smallest step, and all 138 then failed.
-- **Another program** read all four California files and got the same 9,779 amounts, and compared their 68,916 cells with
+- **Another program** read all four California files and got the same 9,779 amounts for the governments we matched, and compared their 68,916 cells with
   the every-column files: no difference.
 - **What was shown before:** every year of the 2,167 governments already on the card has the same figures, except Mammoth Lakes. Its
   2021 and 2022 have no total any more, because the older file shows that the blank internal service funds are missing amounts.

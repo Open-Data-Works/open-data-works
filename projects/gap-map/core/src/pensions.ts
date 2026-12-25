@@ -446,6 +446,8 @@ export interface PensionFacts {
   years: PensionYear[];
   /** The newest year the state's files hold for anyone, when this place has none complete for it. */
   missing_year: number | null;
+  /** Years between the ones shown that have no total, newest first. */
+  gaps: readonly number[];
   /** How the plans or funds differ between the years; null when they do not. */
   changed: "count" | "kinds" | "funds" | null;
   /** Years with over twice, or under half, the amount promised or set aside of the year before. */
@@ -485,11 +487,16 @@ export function pensionFacts(bundle: PensionBundle, id: string): PensionFacts | 
   const complete = years.map(pensionYear).filter((y) => y !== null);
   const latest = bundle.latest[state] ?? 0;
   const missing_year = latest > (complete[0]?.year ?? latest) ? latest : null;
+  const shown = complete.map((y) => y.year);
+  const gaps = years
+    .map(([year]) => year)
+    .filter((y) => !shown.includes(y) && y < shown[0]! && y > shown.at(-1)!);
   const pairs = complete.slice(1).map((before, i) => [complete[i]!, before] as const);
   return {
     state,
     years: complete,
     missing_year,
+    gaps,
     changed: plansChanged(state, complete),
     jumps: pairs
       .filter(([a, b]) => farApart(a.promised, b.promised) || farApart(a.set_aside, b.set_aside))

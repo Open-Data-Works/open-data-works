@@ -2227,6 +2227,9 @@ const pensions: NumberDataset = {
       facts.missing_year !== null
         ? `The state's file has no complete ${facts.missing_year} figures for this place.`
         : null,
+      facts.gaps.length
+        ? `Some years have no complete figures in the state's file, so they are not listed: ${facts.gaps.join(", ")}.`
+        : null,
       short === 0 && !promised
         ? "The state's file lists $0 here. That can also mean no amount was reported."
         : null,

@@ -251,6 +251,11 @@ describe("each state's pension file", () => {
       ["Kings", "2022", "", "900", "", "", "", "12"],
       ["Kings", "2021", "", "900", "", "", "", ""],
       ["Oak", "2021", "", "900", "", "", "", ""],
+      ["Fir", "2023", "", "900", "", "", "", "12"],
+      ["Fir", "2022", "", "900", "", "", "", ""],
+      ["Fir", "2021", "", "900", "", "", "", "0"],
+      ["Yew", "2023", "", "900", "", "", "", ""],
+      ["Yew", "2022", "", "900", "", "", "", "11"],
       ["Ash", "2022", "", "900", "", "", "", "0"],
       ["Ash", "2021", "", "900", "", "", "", ""],
     ];
@@ -259,6 +264,7 @@ describe("each state's pension file", () => {
       ["Elm", "2020", "", "", "", "30", "", ""],
       ["Kings", "2020", "", "900", "", "", "", "11"],
       ["Oak", "2020", "", "900", "", "", "", "11"],
+      ["Fir", "2020", "", "900", "", "", "", "11"],
       ["Ash", "2020", "", "900", "", "", "", "11"],
     ];
     const short = (kind: "MUNICIPAL" | "COUNTY", name: string, year: number) =>
@@ -274,6 +280,10 @@ describe("each state's pension file", () => {
     expect(short("MUNICIPAL", "Kings", 2021)).toEqual([900, null]);
     expect(short("MUNICIPAL", "Oak", 2021)).toEqual([900]);
     expect(short("MUNICIPAL", "Ash", 2021)).toEqual([900]);
+    // Only the amounts next to the blank count: $0 before it is a fund not in use yet.
+    expect(short("MUNICIPAL", "Fir", 2022)).toEqual([900]);
+    // Blank after an amount in the same file, with nothing later: missing.
+    expect(short("MUNICIPAL", "Yew", 2023)).toEqual([900, null]);
     // Another kind of government with the same name says nothing about it.
     expect(short("COUNTY", "Kings", 2021)).toEqual([900]);
     expect(short("COUNTY", "Elm", 2020)).toEqual([30]);
@@ -518,6 +528,24 @@ describe("pension card", () => {
     expect(said("county", old)).toEqual([PENSION_STATES.CA.older.county_page_url]);
     expect(said("municipal", old)).toEqual([PENSION_STATES.CA.older.page_url]);
     expect(said("municipal", pensionBundle)).toEqual([]);
+    // A year between the others that has no total is named, not skipped in silence.
+    const gap = {
+      ca: [
+        "CA",
+        [2021, [[MAIN, null, null, 5]]],
+        [2020, [[MAIN, null, null, null]]],
+        [2019, [[MAIN, null, null, 4]]],
+        [2018, [[MAIN, null, null, null]]],
+      ],
+    } as PensionBundle["governments"];
+    const cautions = dataset
+      .read(
+        [],
+        { ...place, gov_type: "county" },
+        { pensions: { ...pensionBundle, governments: gap } },
+      )
+      .card!.cautions.join(" ");
+    expect(cautions).toContain("so they are not listed: 2020.");
     // No entry in a state that has a file for counties: not "does not cover counties".
     const none = dataset.read([], { ...place, id: "x", gov_type: "county" }, { pensions: old });
     expect(none.section.checked).toBe(NO_PENSION_LINE);

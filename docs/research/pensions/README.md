@@ -71,7 +71,7 @@ None of the three says what the money is invested in. That needs another source.
   last complete year and says so. California cities and counties all have governmental funds, so a blank there counts as missing.
 - **California's other blanks** are funds the place does not have, unless the fund's last amount before it in the same file is not zero, or it
   has an amount both before and after the blank in either file. Then the amount is missing: Kings County has no total for 2021 to 2023, Mammoth Lakes none
-  for 2021 and 2022, Fowler none before 2021. An amount only in the older file does not count, because the form changed in 2021 and a fund may have closed:
+  for 2020 to 2023, Fowler none before 2021. An amount only in the older file does not count, because the form changed in 2021 and a fund may have closed:
   Hemet had $4.9 million in internal service funds in 2020 and a blank since. The card says that the types of fund differ by year.
 - **A $0 can be a blank.** Some plans with members are listed at $0 and $0, such as one of Scranton's with 117. We cannot tell
   which they are, so the figure stays and the card says the total may leave something out.
