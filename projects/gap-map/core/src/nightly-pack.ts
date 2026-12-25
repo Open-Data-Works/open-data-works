@@ -1,6 +1,6 @@
 // Zip packaging for the nightly public files. Own entry point (@gap-map/core/nightly-pack): it
 // pulls in fflate, which the Workers do not need.
-import { zipSync } from "fflate";
+import { unzipSync, zipSync } from "fflate";
 import {
   nightlyVersionText,
   type NightlyFormat,
@@ -44,3 +44,6 @@ export function packZip(
   }
   return zipSync(tree);
 }
+
+/** The members of a published zip, by name. Throws when it does not open. */
+export const openZip = (zip: Uint8Array): Record<string, Uint8Array> => unzipSync(zip);
