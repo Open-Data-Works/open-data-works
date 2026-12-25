@@ -8,7 +8,7 @@
  */
 import {
   MEETINGS_PAGE_EXTRACT_FLOW,
-  PAGE_EXTRACTOR_VERSION,
+  PUBLIC_PAGE_VERSIONS_SQL,
   SUBPAGE_READ_FLOW,
 } from "./meetings-page.js";
 import { ESSENTIALS_REQUEUE_FLOW } from "./essentials-verify.js";
@@ -44,18 +44,18 @@ export async function rereadWork(db: D1Database, now: Date = new Date()): Promis
     .prepare(
       `SELECT el.id, el.url, el.verified_at,
               (SELECT MAX(r.ran_at) FROM flow_runs r
-               WHERE r.flow = ?1 AND r.subject_id = el.government_id AND r.method = ?2
+               WHERE r.flow = ?1 AND r.subject_id = el.government_id AND r.method IN (${PUBLIC_PAGE_VERSIONS_SQL})
                  AND json_extract(r.detail, '$.location_id') = el.id) read_at,
               (SELECT MAX(r.ran_at) FROM flow_runs r
-               WHERE r.flow = ?4 AND r.subject_id = el.government_id AND r.method = ?5
+               WHERE r.flow = ?3 AND r.subject_id = el.government_id AND r.method = ?4
                  AND json_extract(r.detail, '$.location_id') = el.id) sent_at,
               EXISTS (SELECT 1 FROM flow_runs r
-                      WHERE r.flow = ?3 AND r.subject_id = el.government_id AND r.method = ?2
+                      WHERE r.flow = ?2 AND r.subject_id = el.government_id AND r.method IN (${PUBLIC_PAGE_VERSIONS_SQL})
                         AND r.status = 'extracted'
                         AND json_extract(r.detail, '$.location_id') = el.id) by_subpages,
               (SELECT p.meeting_date FROM page_meeting_extractions p
                  INDEXED BY idx_page_meeting_extractions_gov
-               WHERE p.government_id = el.government_id AND p.meeting_date <= ?6
+               WHERE p.government_id = el.government_id AND p.meeting_date <= ?5
                ORDER BY p.meeting_date DESC LIMIT 1) latest
        FROM essential_locations el
        JOIN government_websites gw ON gw.government_id = el.government_id AND gw.status = 'found'
@@ -66,7 +66,6 @@ export async function rereadWork(db: D1Database, now: Date = new Date()): Promis
     )
     .bind(
       MEETINGS_PAGE_EXTRACT_FLOW,
-      PAGE_EXTRACTOR_VERSION,
       SUBPAGE_READ_FLOW,
       ESSENTIALS_REQUEUE_FLOW,
       REREAD_REASON,
