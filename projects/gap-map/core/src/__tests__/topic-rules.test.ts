@@ -568,18 +568,12 @@ describe("causes found in governments new to a topic (2026-12-25)", () => {
     t.unmask(masked, t.wordsOf(title), [], title).text;
 
   it("shows a department, a state, a company and an agenda letter", () => {
-    expect(
-      raw("Bids from Q.R.S. Electronics and Services", `Bids from ${M} and Services`),
-    ).toContain("Q.R.S. Electronics"); // prettier-ignore; pr-gate: allow
-    expect(
-      raw(
-        "Route 5, Sampleton, NY Applicant: Sampleton PV, LLV for a permit",
-        `Route 5, Sampleton, ${M} Applicant: ${M} for a permit`,
-      ),
-    ).toBe("Route 5, Sampleton, NY Applicant: Sampleton PV, LLV for a permit"); // prettier-ignore; pr-gate: allow
-    expect(raw("B. Briefing and notice of hearing", `${M} and notice of hearing`)).toBe(
-      "B. Briefing and notice of hearing",
-    ); // prettier-ignore; pr-gate: allow
+    // prettier-ignore
+    expect(raw("Bids from Q.R.S. Electronics and Services", `Bids from ${M} and Services`)).toContain("Q.R.S. Electronics"); // pr-gate: allow
+    // prettier-ignore
+    expect(raw("Route 5, Sampleton, NY Applicant: Sampleton PV, LLV for a permit", `Route 5, Sampleton, ${M} Applicant: ${M} for a permit`)).toBe("Route 5, Sampleton, NY Applicant: Sampleton PV, LLV for a permit"); // pr-gate: allow
+    // prettier-ignore
+    expect(raw("B. Briefing and notice of hearing", `${M} and notice of hearing`)).toBe("B. Briefing and notice of hearing"); // pr-gate: allow
   });
   it("never shows the person who stands beside a department", () => {
     for (const dept of ["Purchasing Dept", "Public Works Dept"]) {
@@ -588,9 +582,9 @@ describe("causes found in governments new to a topic (2026-12-25)", () => {
       expect(shown).toContain("Dept.).");
       expect(shown).not.toMatch(/Gerald|Voss/);
     }
-    expect(raw("Sent by Gerald Voss Purchasing Dept today", `Sent by ${M} today`)).toBe(
-      `Sent by ${M} today`,
-    ); // prettier-ignore; pr-gate: allow
+    // prettier-ignore
+    expect(raw("Sent by Gerald Voss Purchasing Dept today", `Sent by ${M} today`)).toBe(`Sent by ${M} today`); // pr-gate: allow
+    // prettier-ignore
     expect(raw("Sent by Gerald Voss today", `Sent by ${M} today`)).toBe(`Sent by ${M} today`); // pr-gate: allow
   });
 
