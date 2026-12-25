@@ -26,7 +26,7 @@ at exactly one government:
 | Address |            7,639 |                    54 |         1,492 |            205 of 206 |                22 of 27 |
 | Email   |            4,094 |                    58 |         1,099 |            108 of 109 |                16 of 17 |
 
-About 2,100 systems without a link have at least one signal, before the guards below.
+About 2,200 systems without a link have at least one signal, before the guards below.
 
 ## The rule to build
 
