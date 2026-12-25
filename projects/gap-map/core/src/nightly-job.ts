@@ -21,6 +21,7 @@ import type { NightlyResult } from "./site-events.js";
 import { createHash, type Hash } from "node:crypto";
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { ByteWriter, ParquetWriter, schemaFromColumnData } from "hyparquet-writer";
+import { isD1Exporting } from "./d1-overload.js";
 import { withPublishDecisions } from "./meetings-links.js";
 import { listPageExtractionsByGovernment } from "./meetings-page.js";
 import { nameScreenStatus } from "./name-screen-run.js";
@@ -478,6 +479,8 @@ export async function runNightlyStep(
     return out;
   } catch (err) {
     state.last_error = String(err).slice(0, 500);
+    // The daily backup: D1 answers nobody for some minutes. Waiting for it is no failed try.
+    if (isD1Exporting(err)) state.attempts = Math.max(0, (state.attempts ?? 0) - 1);
     await release().catch(() => undefined);
     throw err;
   }
@@ -1103,7 +1106,9 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
     { httpMetadata: { contentType: "application/json" } },
   );
   await bucket.put("state.json", json({ fingerprint, checked_at: state.built_at }));
-  const dates = [...new Set([...index.dates, state.date])].sort();
+  // The last build may have gone live without reaching the index: listed now, it is pruned in time.
+  const live = lastPointer ? [lastPointer.date] : [];
+  const dates = [...new Set([...index.dates, ...live, state.date])].sort();
   const prune = nightlyDatesToPrune(dates);
   for (const d of prune) await bucket.delete(NIGHTLY_FILE_NAMES.map((n) => `${d}/${n}`));
   await bucket.put("index.json", json({ dates: dates.filter((d) => !prune.includes(d)) }), {
