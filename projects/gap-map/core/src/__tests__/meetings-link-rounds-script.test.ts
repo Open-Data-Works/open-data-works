@@ -236,6 +236,42 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
     expect((await start(urls, ["--fetch-only", "--record-only"])).code).toBe(2);
   });
 
+  it("logs every request by host, time and status, and nothing of the page or its address", async () => {
+    const r = await start([link(23, "/a.pdf?name=Voss"), link(24, "/refused")]);
+    expect(r.code, r.stderr).toBe(0);
+    const day = new Date().toISOString().slice(0, 10);
+    const text = readFileSync(join(dir, `work/requests-${day}.jsonl`), "utf8");
+    const lines = text
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as { n: string; host?: string; robots?: boolean; status?: number });
+    const got = lines
+      .filter((l) => l.host)
+      .map((l) => [l.host, l.robots, lines.find((a) => a.n === l.n && !a.host)?.status]);
+    expect(got.sort()).toEqual([
+      [`127.0.0.23:${port}`, false, 200],
+      [`127.0.0.23:${port}`, true, 404],
+      [`127.0.0.24:${port}`, false, 403],
+      [`127.0.0.24:${port}`, true, 404],
+    ]);
+    expect(got).toHaveLength(asked.length);
+    expect(text).not.toMatch(/Voss|a\.pdf|admin/);
+  });
+
+  it("keeps the answers of a round that was stopped, and asks only its other links", async () => {
+    mkdirSync(join(dir, "work"));
+    const part = join(dir, "work/round-5.json.part.jsonl");
+    const answer = { url: link(25), status: "live", reason: "ok", http_status: 200 };
+    const full = { ...answer, final_url: link(25), content_type: null, checked_at: "2026-12-25" };
+    writeFileSync(part, `${JSON.stringify(full)}\n{"url":"http://127.0.0.26`);
+    const r = await start([link(25), link(26)]);
+    expect(r.code, r.stderr).toBe(0);
+    expect(asked.filter((a) => a.startsWith("127.0.0.25"))).toEqual([]);
+    expect(recorded()).toEqual([link(25), link(26)]);
+    expect(left()).toEqual([]);
+    expect(readdirSync(join(dir, "work")).filter((f) => f.includes(".part"))).toEqual([]);
+  });
+
   it("pauses while the database is busy and ends at the third time, losing nothing", async () => {
     busy = 2;
     expect((await start([link(16)])).code).toBe(0);

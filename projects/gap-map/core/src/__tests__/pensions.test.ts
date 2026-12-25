@@ -21,6 +21,7 @@ import {
   pensionRowPlace,
   pensionYear,
   type PensionBundle,
+  type PensionPlan,
 } from "../pensions.js";
 import { StateFileMatcher } from "../state-file-match.js";
 import { stateFileTable } from "../state-file-rows.js";
@@ -61,17 +62,22 @@ describe("each state's pension file", () => {
 
   it("California: liability minus asset by fund, a fund with neither left out", () => {
     const rows = parseCaPensions([
-      [
-        "entity_name",
-        "fiscal_year",
-        "governmental_funds_net_pension",
-        "governmental_funds_net_pension_1",
-        "enterprise_funds_net_pension",
-        "enterprise_funds_net_pension_1",
-        "intenal_service_funds_net",
-        "intenal_service_funds_net_1",
-      ],
-      ["Elm", "2025", "100", "1000", "50", "", "", ""],
+      {
+        kind: "MUNICIPAL",
+        rows: [
+          [
+            "entity_name",
+            "fiscal_year",
+            "governmental_funds_net_pension",
+            "governmental_funds_net_pension_1",
+            "enterprise_funds_net_pension",
+            "enterprise_funds_net_pension_1",
+            "intenal_service_funds_net",
+            "intenal_service_funds_net_1",
+          ],
+          ["Elm", "2025", "100", "1000", "50", "", "", ""],
+        ],
+      },
     ]);
     expect(rows.map((r) => [r.plan, r.short])).toEqual([
       [MAIN, 900],
@@ -91,12 +97,17 @@ describe("each state's pension file", () => {
       "intenal_service_funds_net_1",
     ];
     const rows = parseCaPensions([
-      head,
-      ["Elm", "2025", "", "", "", "30", "", "0"],
-      ["Elm", "2024", "", "", "", "30", "", "0"],
-      ["Elm", "2023", "", "44", "", "31", "", ""],
-      ["Oak", "2025", "", "", "", "30", "", ""],
-      ["Oak", "2024", "", "0", "", "31", "", ""],
+      {
+        kind: "MUNICIPAL",
+        rows: [
+          head,
+          ["Elm", "2025", "", "", "", "30", "", "0"],
+          ["Elm", "2024", "", "", "", "30", "", "0"],
+          ["Elm", "2023", "", "44", "", "31", "", ""],
+          ["Oak", "2025", "", "", "", "30", "", ""],
+          ["Oak", "2024", "", "0", "", "31", "", ""],
+        ],
+      },
     ]);
     const short = (name: string) =>
       rows.filter((r) => r.name === name && r.year === 2025).map((r) => r.short);
@@ -104,9 +115,14 @@ describe("each state's pension file", () => {
     expect(short("Oak")).toEqual([30]);
     // Blank first and filled later is missing too, for the funds every city has.
     const early = parseCaPensions([
-      head,
-      ["Fir", "2022", "", "80", "", "17", "", ""],
-      ["Fir", "2021", "", "", "", "17", "", ""],
+      {
+        kind: "MUNICIPAL",
+        rows: [
+          head,
+          ["Fir", "2022", "", "80", "", "17", "", ""],
+          ["Fir", "2021", "", "", "", "17", "", ""],
+        ],
+      },
     ]);
     expect(early.filter((r) => r.year === 2021).map((r) => r.short)).toEqual([null, 17]);
   });
@@ -216,6 +232,96 @@ describe("each state's pension file", () => {
       "Other employees, plan 2",
     ]);
     expect(() => parsePaPensions([head, row("ELM TWP", 5, 4, 9)], 2023)).toThrow(/ELM.*add up/);
+  });
+
+  it("California: reads a blank with the other file of the same kind", () => {
+    const head = [
+      "entity_name",
+      "fiscal_year",
+      "governmental_funds_net_pension",
+      "governmental_funds_net_pension_1",
+      "enterprise_funds_net_pension",
+      "enterprise_funds_net_pension_1",
+      "intenal_service_funds_net",
+      "intenal_service_funds_net_1",
+    ];
+    const newer = [
+      head,
+      ["Elm", "2021", "", "900", "", "30", "", ""],
+      ["Kings", "2022", "", "900", "", "", "", "12"],
+      ["Kings", "2021", "", "900", "", "", "", ""],
+      ["Oak", "2021", "", "900", "", "", "", ""],
+      ["Fir", "2023", "", "900", "", "", "", "12"],
+      ["Fir", "2022", "", "900", "", "", "", ""],
+      ["Fir", "2021", "", "900", "", "", "", "0"],
+      ["Yew", "2023", "", "900", "", "", "", ""],
+      ["Yew", "2022", "", "900", "", "", "", "11"],
+      ["Ash", "2022", "", "900", "", "", "", "0"],
+      ["Ash", "2021", "", "900", "", "", "", ""],
+    ];
+    const older = [
+      head,
+      ["Elm", "2020", "", "", "", "30", "", ""],
+      ["Kings", "2020", "", "900", "", "", "", "11"],
+      ["Oak", "2020", "", "900", "", "", "", "11"],
+      ["Fir", "2020", "", "900", "", "", "", "11"],
+      ["Ash", "2020", "", "900", "", "", "", "11"],
+    ];
+    const short = (kind: "MUNICIPAL" | "COUNTY", name: string, year: number) =>
+      parseCaPensions([
+        { kind: "MUNICIPAL", rows: newer },
+        { kind, rows: older },
+      ])
+        .filter((r) => r.name === name && r.year === year)
+        .map((r) => r.short);
+    // The main fund has an amount only in the newer file: 2020 is not complete.
+    expect(short("MUNICIPAL", "Elm", 2020)).toEqual([null, 30]);
+    // An amount before and after the blank: missing. Only before it, or $0 after it: a closed fund.
+    expect(short("MUNICIPAL", "Kings", 2021)).toEqual([900, null]);
+    expect(short("MUNICIPAL", "Oak", 2021)).toEqual([900]);
+    expect(short("MUNICIPAL", "Ash", 2021)).toEqual([900]);
+    // Only the amounts next to the blank count: $0 before it is a fund not in use yet.
+    expect(short("MUNICIPAL", "Fir", 2022)).toEqual([900]);
+    // Blank after an amount in the same file, with nothing later: missing.
+    expect(short("MUNICIPAL", "Yew", 2023)).toEqual([900, null]);
+    // Another kind of government with the same name says nothing about it.
+    expect(short("COUNTY", "Kings", 2021)).toEqual([900]);
+    expect(short("COUNTY", "Elm", 2020)).toEqual([30]);
+    expect(() => parseCaPensions([{ kind: "COUNTY", rows: [head] }])).toThrow(/COUNTY.*no rows/);
+  });
+
+  it("California: a county and a city of one name are two places", () => {
+    const head = [
+      "entity_name",
+      "fiscal_year",
+      "governmental_funds_net_pension",
+      "governmental_funds_net_pension_1",
+      "enterprise_funds_net_pension",
+      "enterprise_funds_net_pension_1",
+      "intenal_service_funds_net",
+      "intenal_service_funds_net_1",
+    ];
+    const elm = [head, ["Elm", "2020", "", "1,000", "", "", "", ""]];
+    const rows = parseCaPensions([
+      { kind: "MUNICIPAL", rows: elm },
+      { kind: "COUNTY", rows: elm },
+    ]);
+    expect(rows.map((r) => [r.kind, r.name, r.short])).toEqual([
+      ["MUNICIPAL", "Elm", 1000],
+      ["COUNTY", "Elm", 1000],
+    ]);
+    const gov = { fips_state: "06", fips_county: "001", county_name: "ELM" };
+    const matcher = new StateFileMatcher(
+      [
+        { ...gov, id: "1", name: "COUNTY OF ELM", gov_type: "county", fips_place: "99001" },
+        { ...gov, id: "2", name: "CITY OF ELM", gov_type: "municipal", fips_place: "00001" },
+      ],
+      new Set(),
+    );
+    expect(Object.keys(pensionEntries("CA", rows, matcher).governments).sort()).toEqual(["1", "2"]);
+    const get = () => "Elm";
+    expect(pensionRowPlace("CA", get, "COUNTY")?.kind).toBe("COUNTY");
+    expect(pensionRowPlace("CA", get)?.kind).toBe("MUNICIPAL");
   });
 
   it("Pennsylvania: names what a left-out spelling could be, and is quiet about known bodies", () => {
@@ -403,6 +509,48 @@ describe("pension card", () => {
     expect(r.section.checked).toBe(COUNTY_PENSION_LINE);
   });
 
+  it("sends a California county to the state's county file, a city to the city one", () => {
+    const place = { id: "ca", name: "Elm", state: "CA" };
+    const url = (gov_type: string) =>
+      dataset.read([], { ...place, gov_type }, { pensions: pensionBundle }).card!.source.url;
+    expect(url("county")).toBe(PENSION_STATES.CA.county_page_url);
+    expect(url("municipal")).toBe(PENSION_STATES.CA.page_url);
+    // The years before 2021 are in other files, which the card names.
+    const governments = {
+      ca: ["CA", [2021, [[MAIN, null, null, 5]]], [2020, [[MAIN, null, null, 4]]]],
+    } as PensionBundle["governments"];
+    const said = (gov_type: string, bundle: PensionBundle) =>
+      dataset
+        .read([], { ...place, gov_type }, { pensions: bundle })
+        .card!.cautions.filter((c) => c.includes("older file"))
+        .map((c) => c.split(": ")[1]);
+    const old = { ...pensionBundle, governments };
+    expect(said("county", old)).toEqual([PENSION_STATES.CA.older.county_page_url]);
+    expect(said("municipal", old)).toEqual([PENSION_STATES.CA.older.page_url]);
+    expect(said("municipal", pensionBundle)).toEqual([]);
+    // A year between the others that has no total is named, not skipped in silence.
+    const gap = {
+      ca: [
+        "CA",
+        [2021, [[MAIN, null, null, 5]]],
+        [2020, [[MAIN, null, null, null]]],
+        [2019, [[MAIN, null, null, 4]]],
+        [2018, [[MAIN, null, null, null]]],
+      ],
+    } as PensionBundle["governments"];
+    const cautions = dataset
+      .read(
+        [],
+        { ...place, gov_type: "county" },
+        { pensions: { ...pensionBundle, governments: gap } },
+      )
+      .card!.cautions.join(" ");
+    expect(cautions).toContain("so they are not listed: 2020.");
+    // No entry in a state that has a file for counties: not "does not cover counties".
+    const none = dataset.read([], { ...place, id: "x", gov_type: "county" }, { pensions: old });
+    expect(none.section.checked).toBe(NO_PENSION_LINE);
+  });
+
   it("says a California figure can hold a plan the state runs, and others only listed plans", () => {
     const said = (id: string, state: string) => card(id, state).card!.cautions.join(" ");
     expect(said("ca", "CA")).toContain("such as CalPERS");
@@ -467,21 +615,25 @@ describe("its blind check", () => {
   it("draws every kind, finds each value on the card, and cannot pass a changed answer", async () => {
     const { db, sqlite } = await migratedD1();
     sqlite.exec("PRAGMA foreign_keys = OFF");
-    const add = (id: string, state: string) =>
+    const add = (id: string, state: string, type = "municipal") =>
       sqlite
         .prepare(
           `INSERT INTO governments (id, name, gov_type, state, county_name, snapshot_id, is_active, census_gid, updated_at)
-           VALUES (?, 'CITY OF ELM', 'municipal', ?, 'X', 1, 1, ?, '2026-12-24')`,
+           VALUES (?, 'ELM', ?, ?, 'X', 1, 1, ?, '2026-12-24')`,
         )
-        .all(id, state, id);
+        .all(id, type, state, id);
     const plans: PensionBundle["governments"] = {};
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 120; i++) {
       const st = (["PA", "CT", "CA"] as const)[i % 3]!;
       const id = String(400_000 + i);
-      add(id, st);
+      add(id, st, st === "CA" && i % 2 ? "county" : "municipal");
       const one = (n: number): [string, number | null, number | null, number | null] =>
         st === "CA" ? [MAIN, null, null, 500 - 40 * n] : ["Plan", 9000 + n, 800 + n, null];
-      plans[id] = [st, [2023, i % 2 ? [one(i)] : [one(i), one(i + 1)]]];
+      plans[id] = [
+        st,
+        [2023, i % 2 ? [one(i)] : [one(i), one(i + 1)]],
+        ...(st === "CA" ? [[2018, [one(i + 2)]] as [number, PensionPlan[]]] : []),
+      ];
     }
     // No complete year, so no card and nothing to ask.
     add("500000", "PA");

@@ -35,14 +35,19 @@
 // the headers and, for an HTML, plain-text or untyped answer, the first 64 KB are read. Hosts many
 // governments share, and servers we do not ask: lib/shared-hosts.mjs.
 //
+// --requests FILE (default: link-requests-<day>.jsonl in the temporary folder) gets every request to
+// another server: host, time and status (lib/request-log.mjs). With --out FILE each answer also goes to
+// FILE.jsonl as it comes; FILE replaces it at the end, so it is there only when a sweep was stopped.
+//
 // --refusals-stop N: when N sites have refused us nothing more is asked; the links left go to --unreached,
 // and the --servers file says "stopped".
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
 import { metRefusal } from "./lib/polite-request.mjs";
 import { refusalsRecorded, refusingSites } from "./lib/refusing-sites.mjs";
+import { logRequestsTo } from "./lib/request-log.mjs";
 import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
 import { serverPace } from "./lib/server-pace.mjs";
@@ -84,6 +89,11 @@ const refusalsFile = option(
   "refusals",
   join(tmpdir(), `link-refusals-${new Date().toISOString().slice(0, 10)}.jsonl`),
 );
+const requestsFile = option(
+  args,
+  "requests",
+  join(tmpdir(), `link-requests-${new Date().toISOString().slice(0, 10)}.jsonl`),
+);
 const limit = Number(option(args, "limit", "0"));
 const concurrency = Number(option(args, "concurrency", "6"));
 const perMinute = Number(option(args, "per-minute", "200"));
@@ -121,6 +131,10 @@ const onlyIds = idsFile ? new Set(JSON.parse(readFileSync(idsFile, "utf8")).map(
 // A dry run that reads no rows from the api needs no admin key.
 const call = dryRun && !state ? null : adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const answers = [];
+if (!postFile) logRequestsTo(requestsFile);
+/** Each answer as it comes: a sweep that is stopped loses none. */
+const partFile = outFile ? `${outFile}.jsonl` : null;
+if (partFile) writeFileSync(partFile, "");
 const heartbeat = startHeartbeat(() => ({ checked: answers.length }));
 
 // ── Which links need a check ────────────────────────────────────────────────────────────────
@@ -434,6 +448,7 @@ await Promise.all(
           checked_at: new Date().toISOString(),
         };
         answers.push(answer);
+        if (partFile) appendFileSync(partFile, `${JSON.stringify(answer)}\n`);
         keep(answer);
         flush();
         heartbeat.notify();
@@ -444,6 +459,8 @@ await Promise.all(
           refusedHosts.add(hostname);
           refusedSites.add(siteHostOf(seen.finalUrl ?? url));
           await pace.refused(hostname);
+          // Now, not at the end: a stopped run must still know which servers refused.
+          if (serversFile) writeFileSync(serversFile, JSON.stringify(servers));
           metRefusal(
             seen.finalUrl ?? url,
             seen.robotsPage ?? {
@@ -467,7 +484,10 @@ if (refusedSites.size >= refusalsStop) {
 }
 if (serversFile) writeFileSync(serversFile, JSON.stringify(servers));
 if (unreachedFile) writeFileSync(unreachedFile, JSON.stringify(unreached));
-if (outFile) writeFileSync(outFile, JSON.stringify(answers, null, 1));
+if (outFile) {
+  writeFileSync(outFile, JSON.stringify(answers, null, 1));
+  rmSync(partFile);
+}
 const reasons = {};
 for (const a of answers)
   reasons[`${a.status}/${a.reason}`] = (reasons[`${a.status}/${a.reason}`] ?? 0) + 1;

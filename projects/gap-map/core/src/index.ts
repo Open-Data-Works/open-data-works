@@ -660,6 +660,7 @@ export {
   V1_TABLES,
   V1_DIRECTORY,
   V1_DIRECTORY_COLUMNS,
+  OWN_MASKS,
   USPS_CODES,
   V1ExportError,
   isV1SqlTable,

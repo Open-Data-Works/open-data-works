@@ -65,8 +65,9 @@ import {
 
 const NY = "https://www.osc.ny.gov/files/local-government/data/excel";
 const TX = "https://comptroller.texas.gov/taxes/property-tax/docs";
+const CA = "https://bythenumbers.sco.ca.gov/resource";
 const PA = "https://www.paauditor.gov/wp-content/uploads";
-/** Every file of a kind. `year` where the file itself does not carry one per row. */
+/** Every file of a kind. `year` and `place` (city or county) where its rows do not say so. */
 const FILES = {
   tax: [
     ...[2022, 2023, 2024, 2025, 2026].map((y) => ({
@@ -108,10 +109,24 @@ const FILES = {
       file: `pa-${year}.xlsx`,
       url: `${PA}/Table_1_${year}.xlsx`,
     })),
+    { state: "CA", place: "MUNICIPAL", file: "ca.csv", url: `${CA}/83vk-3ee7.csv?$limit=1000000` },
     {
       state: "CA",
-      file: "ca.csv",
-      url: "https://bythenumbers.sco.ca.gov/resource/83vk-3ee7.csv?$limit=1000000",
+      place: "MUNICIPAL",
+      file: "ca-2017-2020.csv",
+      url: `${CA}/iud7-8e6p.csv?$limit=1000000`,
+    },
+    {
+      state: "CA",
+      place: "COUNTY",
+      file: "ca-county.csv",
+      url: `${CA}/ry2k-kt2i.csv?$limit=1000000`,
+    },
+    {
+      state: "CA",
+      place: "COUNTY",
+      file: "ca-county-2017-2020.csv",
+      url: `${CA}/eby9-kyf9.csv?$limit=1000000`,
     },
     {
       state: "CT",
@@ -139,7 +154,7 @@ const KINDS = {
     entries: pensionEntries,
     isHeader: isPensionHeader,
     headerStack: () => 0,
-    rowPlace: (state, _sheet, get) => pensionRowPlace(state, get),
+    rowPlace: (state, _sheet, get, _counties, f) => pensionRowPlace(state, get, f.place),
     nearMisses: pensionNearMisses,
     // A leftover list of names in Pennsylvania's 2019 workbook.
     noHeader: ["Sheet2"],
@@ -235,7 +250,7 @@ function writeRows(f, joins, matcher) {
   let [all, matched] = [-1, 0]; // the first line is about the file
   const [lines, lookLike] = [[], []];
   for (const line of stateFileRowLines(about, tables, (name, get) => {
-    const place = rowPlace(f.state, name, get, counties);
+    const place = rowPlace(f.state, name, get, counties, f);
     // A name written a new way would leave the page without a trace, or make a total a part.
     if (!place && nearMisses && !noHeader.includes(name))
       for (const p of nearMisses(f.state, get)) {
@@ -262,13 +277,15 @@ function writeRows(f, joins, matcher) {
 
 const files = (state) => FILES[kind].filter((f) => f.state === state);
 /** Runs one file's parser and names the file when it stops. */
-const parsed = (f, parse) => {
+const parsed = (name, parse) => {
   try {
     return parse();
   } catch (e) {
-    throw new Error(`${f.file}: ${e.message}`);
+    throw new Error(`${name}: ${e.message}`);
   }
 };
+/** How each state's files are read: one at a time, or all together where one explains another. */
+const TOGETHER = { pensions: ["CA"], tax: [] };
 const PARSE = {
   tax: {
     NY: (f) => parseNyTax(sheets(f)),
@@ -286,7 +303,7 @@ const PARSE = {
   },
   pensions: {
     PA: (f) => parsePaPensions([...sheets(f).values()][0], f.year),
-    CA: (f) => parseCaPensions(csv(f)),
+    CA: (all) => parseCaPensions(all.map((f) => ({ kind: f.place, rows: csv(f) }))),
     CT: (f) => parseCtPensions(csv(f)),
   },
 };
@@ -312,9 +329,12 @@ if (mode === "build") {
   const held = { files: {}, latest: {}, governments: {} };
   const joins = [["state", "kind", "name", "county", "government_id", "reason"]];
   for (const state of new Set(FILES[kind].map((f) => f.state))) {
-    const rows = files(state).flatMap((f) => {
-      const read = parsed(f, () => PARSE[kind][state](f));
-      if (!read.length) fail(`${f.file}: no rows read; the file changed`);
+    const together = TOGETHER[kind].includes(state);
+    const sets = together ? [files(state)] : files(state).map((f) => [f]);
+    const rows = sets.flatMap((set) => {
+      const name = set.map((f) => f.file).join(", ");
+      const read = parsed(name, () => PARSE[kind][state](together ? set : set[0]));
+      if (!read.length) fail(`${name}: no rows read; the file changed`);
       return read;
     });
     const { governments, report } = entries(state, rows, matcher);

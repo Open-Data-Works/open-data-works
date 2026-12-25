@@ -201,6 +201,19 @@ const STATE_OLD_ASKS = (["time-weighted", "dollar-weighted"] as const).map(
     },
   }),
 );
+/** California gives only the difference. The page says which way round in words, the reader with a sign. */
+const caDifference = (label: string, when: string): NumberAsk => ({
+  value: label,
+  question: `Net pension liability minus net pension asset over the governmental, enterprise and internal service funds${when}, whole dollars; negative when the assets are larger`,
+  kind: "number",
+  shown: (c) => {
+    const m = /^(\$[\d,]+)(?: more (promised|set aside))?$/.exec(exactDetail(label)(c) ?? "");
+    return m ? `${m[2] === "set aside" ? "-" : ""}${m[1]}` : undefined;
+  },
+});
+const CA_NOW = [caDifference("Difference", "")];
+/** A year of the state's older file, on the card under "Earlier years". */
+const CA_OLD = [caDifference("2018", ", for the budget year ending in 2018")];
 /** A plan's line without its share of the total or its percent sign. */
 const invested = (label: string, question: string): NumberAsk => ({
   value: label,
@@ -774,7 +787,7 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
   },
   pensions: {
     frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') state,
-        json_extract(j.value, '$[1]') plans
+        json_extract(j.value, '$[1]') plans, json_extract(j.value, '$[2]') has_2018
       FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
     frameInput: ({ pensions }) =>
       JSON.stringify(
@@ -783,7 +796,8 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
           Object.keys(pensions?.governments ?? {}).flatMap((id) => {
             const facts = pensions && pensionFacts(pensions, id);
             const now = facts?.years[0];
-            return facts && now ? [[id, [facts.state, now.plans.length]]] : [];
+            const old = facts?.years.slice(1).some((y) => y.year === 2018) ? 1 : 0;
+            return facts && now ? [[id, [facts.state, now.plans.length, old]]] : [];
           }),
         ),
       ),
@@ -793,28 +807,32 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       { id: "PA, several plans", when: "state = 'PA' AND plans > 1", n: 22, asks: PENSION_ASKS },
       { id: "CT", when: "state = 'CT'", n: 20, asks: PENSION_ASKS },
       {
-        id: "CA",
-        when: "state = 'CA'",
-        n: 22,
-        asks: [
-          {
-            value: "Difference",
-            question:
-              "Net pension liability minus net pension asset over the governmental, enterprise and internal service funds, whole dollars; negative when the assets are larger",
-            kind: "number",
-            // The page says which way round in words; the reader answers with a sign.
-            shown: (c) => {
-              const m = /^(\$[\d,]+)(?: more (promised|set aside))?$/.exec(
-                exactDetail("Difference")(c) ?? "",
-              );
-              return m ? `${m[2] === "set aside" ? "-" : ""}${m[1]}` : undefined;
-            },
-          },
-        ],
+        id: "CA, city",
+        when: "state = 'CA' AND gov_type <> 'county'",
+        n: 20,
+        asks: CA_NOW,
+      },
+      {
+        id: "CA, county",
+        when: "state = 'CA' AND gov_type = 'county'",
+        n: 20,
+        asks: CA_NOW,
+      },
+      {
+        id: "CA, city, 2018",
+        when: "state = 'CA' AND gov_type <> 'county' AND has_2018 = 1",
+        n: 20,
+        asks: CA_OLD,
+      },
+      {
+        id: "CA, county, 2018",
+        when: "state = 'CA' AND gov_type = 'county' AND has_2018 = 1",
+        n: 20,
+        asks: CA_OLD,
       },
     ],
     rules: [
-      "Use the state's own file: Pennsylvania Auditor General Table 1 of the report year, California's Net Pension Liability by city, Connecticut's municipal pension plans. Add up every plan of this government in that year, whatever its size.",
+      "Use the state's own file: Pennsylvania Auditor General Table 1 of the report year, California's Net Pension Asset and Liability of cities or of counties for those years, Connecticut's municipal pension plans. Add up every plan of this government in that year, whatever its size.",
       "Leave out separate bodies such as authorities, regional police and councils of governments, even when they carry the government's name.",
       "Two places can share a name in one state. Use the kind and the county the question gives.",
     ],
