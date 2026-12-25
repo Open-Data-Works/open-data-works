@@ -59,6 +59,7 @@ import {
   isPensionState,
   pensionFacts,
   type PensionPlan,
+  type PensionState,
   type PensionYear,
 } from "./pensions.js";
 import { TAX_STATES, isTaxState, taxFacts, type TaxPoint, type TaxState } from "./property-tax.js";
@@ -2151,7 +2152,7 @@ const propertyTax: NumberDataset = {
 export const NO_PENSION_LINE =
   "Not matched. We found no local pension figures for this government in the state's file. Its workers may still have a pension, for example in a plan the state runs.";
 
-/** None of the three files has a county government in it. */
+/** California has files for counties; Pennsylvania's and Connecticut's have cities and towns only. */
 export const COUNTY_PENSION_LINE =
   "The state file we use does not cover counties. This county may have a pension plan of its own.";
 
@@ -2194,7 +2195,8 @@ const pensions: NumberDataset = {
     const held = isPensionState(code) ? file.files[code] : undefined;
     if (!isPensionState(code) || !held)
       return empty("State pension files", null, `We hold no pension file for ${stateName(code)}.`);
-    const st = PENSION_STATES[code];
+    const st: PensionState = PENSION_STATES[code];
+    const page_url = (place.gov_type === "county" && st.county_page_url) || st.page_url;
     const date = fetchedDay(held);
     const facts = pensionFacts(file, place.id);
     if (!facts)
@@ -2281,8 +2283,8 @@ const pensions: NumberDataset = {
         basis: "reported",
         headline: sentence(shortUsd),
         period,
-        source: { label: st.publisher, url: st.page_url },
-        citation: `${place.name}: ${sentence(usd)} (${period.charAt(0).toLowerCase()}${period.slice(1)}). Source: ${st.publisher}, ${st.page_url}`,
+        source: { label: st.publisher, url: page_url },
+        citation: `${place.name}: ${sentence(usd)} (${period.charAt(0).toLowerCase()}${period.slice(1)}). Source: ${st.publisher}, ${page_url}`,
         details: [
           ...(both
             ? [

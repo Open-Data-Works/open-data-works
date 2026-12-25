@@ -18,6 +18,16 @@ describe("pensions.json", () => {
     }
   });
 
+  it("has California's counties, and its years back to 2017", () => {
+    const years = Object.values(file.governments).flatMap(([state, ...ys]) =>
+      state === "CA" ? [ys.map((y) => y[0])] : [],
+    );
+    expect(years.length).toBeGreaterThan(520);
+    expect(years.filter((y) => y.at(-1) === 2017).length).toBeGreaterThan(480);
+    expect(years.every((y) => new Set(y).size === y.length)).toBe(true);
+    expect(file.files.CA).toHaveLength(4);
+  });
+
   it("names the file and the day behind every state", () => {
     expect(Object.keys(file.files).sort()).toEqual(Object.keys(PENSION_STATES).sort());
     for (const f of Object.values(file.files).flat()) {
