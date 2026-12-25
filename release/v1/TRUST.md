@@ -44,6 +44,11 @@ interval. Each row shows its bar (95%; 97% for websites); a result needs at leas
 | Meetings | Meetings read from governments' own pages, extractor page-v16, 23 states, document gate (a read agenda or minutes fits the row on its exact date) | Meeting date and every published link right | 287 / 292 | 98.3% | 96.1–99.3 | 8 | 95% | passes (lower bound at or above the bar) | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v16-300-2026-12-05.json) |
 | Meetings | Platform meetings, CivicClerk: the body (board) name field (odw-meetings body) | Body (board or committee) name | 43 / 49 | 87.8% | 75.8–94.3 | 1 | 95% | **below the bar** | [2026-12-03](../../docs/benchmarks/meetings-vendor-body-civicclerk-2026-12-03.json) |
 | Meetings | Platform meetings, eScribe: the body (board) name field (odw-meetings body) | Body (board or committee) name | 34 / 37 | 91.9% | 78.7–97.2 | 13 | 95% | **below the bar** | [2026-12-03](../../docs/benchmarks/meetings-vendor-body-escribe-2026-12-03.json) |
+| Town page numbers | Electric utility card on the town pages | Right place and right numbers: utility or none, customers, sales in dollars and the average home bill | 200 / 200 | 100.0% | 98.1–100 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/town-numbers-electric-2026-12-25.json) |
+| Town page numbers | HUD community grants card on the town pages | Right place and right numbers: grantee or none, CDBG, HOME, the total of all programs, and whether HOME is for a group | 200 / 200 | 100.0% | 98.1–100 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/town-numbers-hud-2026-12-25.json) |
+| Town page numbers | Public libraries card on the town pages | Right place and right numbers: library or none, visits, items lent, spending and the end of the reporting year | 200 / 200 | 100.0% | 98.1–100 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/town-numbers-libraries-2026-12-25.json) |
+| Town page numbers | Public transit card on the town pages | Right place and right numbers: agency or none, trips and operating cost of 2025, and trips of 2023 | 198 / 200 | 99.0% | 96.4–99.7 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/town-numbers-transit-2026-12-25.json) |
+| Town page numbers | Voters and turnout card on the town pages | Right place and right numbers: the file's row or none, registered voters and people who voted | 199 / 200 | 99.5% | 97.2–99.9 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/town-numbers-turnout-2026-12-25.json) |
 | Roll-call votes | Roll-call votes, CivicClerk, re-check on 2026-12-14 data | Member and vote value | 51 / 52 | 98.1% | 89.9–99.7 | 18 | 95% | too few judged (< 60) | [2026-12-14](../../docs/benchmarks/votes-civicclerk-recheck-2026-12-14.json) |
 | Roll-call votes | Roll-call votes, Legistar, re-check on 2026-12-14 data (53 direct + 16 inherited judged) | Member, vote value, whose roll call | 69 / 69 | 100.0% | 94.7–100 | 1 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/votes-legistar-recheck-2026-12-14.json) |
 
@@ -568,6 +573,41 @@ Every v1 dataset has at least one check above.
 - Source of these numbers: confirmed_none.summary of directory-v1-2026-12-05.json and docs/benchmarks/none-check-2026-12-07.md ([none-check-combined-2026-12-07.json](../../docs/benchmarks/none-check-combined-2026-12-07.json))
 - Superseded by: directory-confirmed-none-recheck-2026-12-14.json (re-check on 2026-12-14 data, fresh seed 20261214)
 - Notes: Pooled from two frames: the first drew from all confirmed_none rows on 2026-12-05, the second from the 1,540 rows confirmed 2026-12-05 or later. The one error is in the first sample.
+
+### Town page numbers: Electric utility card on the town pages
+
+- Sample `federal-live-20261225-electric`: 200 rows drawn, 200 judged, 200 correct (2026-12-25).
+- Method: Seeded draw of 150 governments with a card and 50 without one that share a name with one that has it. The live API answer of each was compared with EIA's form 861 files for 2025, read by two readers on different models, blind to the page and to each other. A government is correct only when both readers' place and every value equal the page's.
+- Source of these numbers: docs/audits/federal-cards-live-2026-12-25/README.md ([town-numbers-electric-2026-12-25.json](../../docs/benchmarks/town-numbers-electric-2026-12-25.json))
+- Notes: The readers were AI models. Their answers led to the same verdict on 200 of 200. This checks the page against the federal file, not whether the file is right, and the readers got our written matching rules.
+
+### Town page numbers: HUD community grants card on the town pages
+
+- Sample `federal-live-20261225-hud`: 200 rows drawn, 200 judged, 200 correct (2026-12-25).
+- Method: Seeded draw of 150 governments with a card and 50 without one that share a name with one that has it. The live API answer of each was compared with HUD's FY 2026 list of formula allocations, read by two readers on different models, blind to the page and to each other. A government is correct only when both readers' place and every value equal the page's.
+- Source of these numbers: docs/audits/federal-cards-live-2026-12-25/README.md ([town-numbers-hud-2026-12-25.json](../../docs/benchmarks/town-numbers-hud-2026-12-25.json))
+- Notes: The readers were AI models. Their answers led to the same verdict on 200 of 200. This checks the page against the federal file, not whether the file is right, and the readers got our written matching rules. A program without a line on the page was counted as 0.
+
+### Town page numbers: Public libraries card on the town pages
+
+- Sample `federal-live-20261225-libraries`: 200 rows drawn, 200 judged, 200 correct (2026-12-25).
+- Method: Seeded draw of 150 governments with a card and 50 without one that share a name with one that has it. The live API answer of each was compared with the Public Libraries Survey file for fiscal year 2024, read by two readers on different models, blind to the page and to each other. A government is correct only when both readers' place and every value equal the page's.
+- Source of these numbers: docs/audits/federal-cards-live-2026-12-25/README.md ([town-numbers-libraries-2026-12-25.json](../../docs/benchmarks/town-numbers-libraries-2026-12-25.json))
+- Notes: The readers were AI models. Their answers led to the same verdict on 200 of 200. This checks the page against the federal file, not whether the file is right, and the readers got our written matching rules.
+
+### Town page numbers: Public transit card on the town pages
+
+- Sample `federal-live-20261225-transit`: 200 rows drawn, 200 judged, 198 correct (2026-12-25).
+- Method: Seeded draw of 150 governments with a card and 50 without one that share a name with one that has it. The live API answer of each was compared with FTA's National Transit Database files, report year 2025, read by two readers on different models, blind to the page and to each other. A government is correct only when both readers' place and every value equal the page's.
+- Source of these numbers: docs/audits/federal-cards-live-2026-12-25/README.md ([town-numbers-transit-2026-12-25.json](../../docs/benchmarks/town-numbers-transit-2026-12-25.json))
+- Notes: The readers were AI models. Two agencies were not placed from the federal files alone: neither reader could say whose Pike Area Transit System is, and one of the two did not take a county's service under another name as the county's. The governments' own websites present both services as theirs, so with that evidence it would be 200 of 200. That second look was made by the session that built the card. Their answers led to the same verdict on 199 of 200. This checks the page against the federal file, not whether the file is right, and the readers got our written matching rules.
+
+### Town page numbers: Voters and turnout card on the town pages
+
+- Sample `federal-live-20261225-turnout`: 200 rows drawn, 200 judged, 199 correct (2026-12-25).
+- Method: Seeded draw of 150 governments with a card and 50 without one that share a name with one that has it. The live API answer of each was compared with the 2024 Election Administration and Voting Survey, version 2, read by two readers on different models, blind to the page and to each other. A government is correct only when both readers' place and every value equal the page's.
+- Source of these numbers: docs/audits/federal-cards-live-2026-12-25/README.md ([town-numbers-turnout-2026-12-25.json](../../docs/benchmarks/town-numbers-turnout-2026-12-25.json))
+- Notes: The readers were AI models. The miss is a count the page holds back on purpose and says so: the file's voters are fewer than in the same town's 2022 midterm. It is counted as a miss because the page does not show what the file says. Their answers led to the same verdict on 200 of 200. This checks the page against the federal file, not whether the file is right, and the readers got our written matching rules.
 
 ### Roll-call votes: Roll-call votes, CivicClerk (superseded)
 
