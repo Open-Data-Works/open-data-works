@@ -1365,7 +1365,11 @@ stay due. When the look-up fails it asks no site.
    Round Rock's second-reading adoption stays). CivicClerk sections are its `isSection` rows, except numbered ones with nothing under
    them in an agenda without real sections (Parker CO's advisory boards): those are its items. A
    CivicClerk row with nothing under it and a motion of its own is an item, never a heading
-   (Hilton Head's "8. Adjournment"; 423 such rows with 2,614 votes had been superseded). A
+   (Hilton Head's "8. Adjournment"; 423 such rows with 2,614 votes had been superseded). So is a row
+   with a vote and no number at all (Gulfport's "Agenda Order"), an empty section row with a file number or a
+   published file, and an empty section-named eScribe row with files (Beaumont CA's "CITY TREASURER REPORT"):
+   all three vanished before 2026-12-25. A section's name beside a file
+   number other rows carry too stays a heading. A
    CivicClerk row that groups numbered or filed rows and decides nothing (no motion, result, published file or description; an ALL CAPS name or ≤ 4 words with no digit) is a heading (St. Lucie Co's department rows "11.A PUBLIC WORKS"; Grove City's "C.1 City of Grove City"). So is a longer name that can only head a list ("Consider the following ...:", "Consent Items (9.B.1 - 9.B.14)", "Report from the ... Committee"), and a section name on a closed list ("Minutes", "Bills & Claims", "Other - Consent") over rows with a file number and no outline number: those rows were dropped as its labels before 2026-12-24 and are its items. Read blind on fresh meetings: 41 of 41 such headings right; when unsure the row stays an item (31 of 79 kept rows read as headings), and a heading with nothing under it always stays, or its text would vanish. Where the nearest section name would leave an outer one nowhere in the meeting, the section reads both ("Liquor Licenses: 1. Renewals", `withOuterHeadings`; chief's ruling 2026-12-24). A row named only like a file label ("Exhibit", "Attachments", "Staff Report"), with no rows under it and no motion, is not an item (Limestone Co's "5.a Exhibit"). A list
    pasted into a CivicClerk name is not part of the title (Winnebago). A child whose own outline
    number already carries its parent's is not prefixed again (Bethel's "4.1" under "4.", not

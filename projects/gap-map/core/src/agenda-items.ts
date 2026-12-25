@@ -768,6 +768,8 @@ function sectionsByNumber<T extends { itemNumber: string | null; matterId: strin
     orderOf?: (r: T) => number | null;
     /** Read word-numbered rows as headings (Legistar). */
     wordHeads?: boolean;
+    /** Rows with files of their own (eScribe): never taken for an empty section heading. */
+    filed?: (r: T) => boolean;
   } = {},
 ): {
   headers: Set<T>;
@@ -843,6 +845,7 @@ function sectionsByNumber<T extends { itemNumber: string | null; matterId: strin
         !r.matterId &&
         !/[.-]/.test(stem) &&
         !decided(r) &&
+        !opts.filed?.(r) &&
         looksLikeEmptySection(title)
       ) {
         headers.add(r);
@@ -2603,6 +2606,17 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
       );
     });
   const sectioned = hasSections(data.items);
+  // Some templates print one file number on many rows (Warren Co VA: 2026-536 on ten), headings
+  // included: beside a section's name it says nothing about the row.
+  const fileUses = new Map<string, number>();
+  const countFiles = (list: unknown[]): void => {
+    for (const x of list.map(obj)) {
+      const no = str(x.agendaObjectItemNumber, 100);
+      if (no) fileUses.set(no, (fileUses.get(no) ?? 0) + 1);
+      if (Array.isArray(x.childItems)) countFiles(x.childItems);
+    }
+  };
+  countFiles(data.items);
   // A consent motion recorded on a section ("Approve Consent Agenda Items 4A through 4J") decides
   // every item under it that has no motion of its own: they inherit its result and named votes. Of
   // several, or of one that leaves items out, each item takes only those on it (consent-motions.ts).
@@ -2672,8 +2686,9 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
       // as Legistar's decided rows. A section over items keeps heading them: its consent motion is
       // theirs (inherited below), and "Close the public hearing" decides none of them.
       const ownMotions = motionsOf(x);
+      const childless = kids.every((k) => obj(k).isDeleted === true);
       const decided =
-        kids.length === 0 &&
+        childless &&
         (ownMotions.length > 0 || (typeof x.passFail === "number" && x.passFail !== 0));
       const id = typeof x.id === "number" ? String(x.id) : null;
       const leaveOut = (reason: DropReason) => {
@@ -2694,16 +2709,19 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
       }
       // Under an item (not a section), a row with no outline number is a document label or note
       // ("Applicant Comments" under Huerfano Co's 4.a), not an agenda item.
-      if ((isSection && !decided) || !id || !name || (!fileNo && !own) || (underItem && !own)) {
-        leaveOut(
-          isSection && !decided
-            ? "heading"
-            : !name
-              ? "no_name"
-              : underItem && !own
-                ? "note"
-                : "no_number",
-        );
+      // A row that records a decision stays with no number too, there and at the top ("Agenda Order",
+      // Gulfport MS, 6 to 1): its vote is public record. So does a top-level or section row with
+      // nothing under it that carries a published file or, in a section row, a file number ("XIV.
+      // Executive Session ...", filed 2026-566): the clerk filed it as business, where a bare "PUBLIC
+      // COMMENTS" is a heading with nothing under it. A section's name beside a file number that other
+      // rows carry too ("New Business") stays a heading.
+      const ownFileNo =
+        fileNo !== null && ((fileUses.get(fileNo) ?? 0) < 2 || !looksLikeEmptySection(name));
+      const filed = childless && (ownFileNo || civicClerkHasFiles(x));
+      const heads = isSection && !decided && !filed;
+      const unnumberedRow = !decided && ((!fileNo && !own && !filed) || (underItem && !own));
+      if (heads || !id || !name || unnumberedRow) {
+        leaveOut(heads ? "heading" : !name ? "no_name" : underItem && !own ? "note" : "no_number");
       } else if (!decided && kids.length === 0 && civicClerkFileLabel(x, name, ownStem)) {
         // A section's file, filed as a row of its own (Limestone Co TX: "5.a Exhibit" under "5.
         // Citizen's Comments"; audit docs/audits/agenda-items-2026-12.md).
@@ -3487,14 +3505,18 @@ function escribeSections<
     itemNumber: string | null;
     matterId: null;
     title: string | null;
+    attachments: readonly unknown[];
     level: number | null;
   },
 >(
   rows: R[],
 ): { headers: Set<R>; sectionOf: (r: R) => string | null; numberOf: (r: R) => string | null } {
+  // A row with files of its own is business, whatever its name (Beaumont CA's "N. CITY TREASURER
+  // REPORT" with three fund reports): never an empty heading.
+  const filed = (r: R): boolean => r.attachments.length > 0;
   const levels = rows.map((r) => r.level);
   if (rows.length === 0 || levels.some((l) => l === null)) {
-    const byNumber = sectionsByNumber(rows, (r) => r.title ?? "");
+    const byNumber = sectionsByNumber(rows, (r) => r.title ?? "", undefined, { filed });
     return { ...byNumber, numberOf: (r) => r.itemNumber };
   }
   const headers = new Set<R>();
@@ -3509,7 +3531,7 @@ function escribeSections<
   });
   // Every row at one level says nothing about structure: the numbers decide ("6." over "6.1").
   if (headers.size === 0) {
-    const byNumber = sectionsByNumber(rows, (r) => r.title ?? "");
+    const byNumber = sectionsByNumber(rows, (r) => r.title ?? "", undefined, { filed });
     return { ...byNumber, numberOf: (r) => r.itemNumber };
   }
   {
@@ -3518,6 +3540,7 @@ function escribeSections<
       if (
         r.level === top &&
         !headers.has(r) &&
+        !filed(r) &&
         isItemNumber(r.itemNumber) &&
         looksLikeEmptySection(r.title)
       ) {
@@ -4778,7 +4801,8 @@ export interface AgendaBackfillResult {
  * `action: ...`); a Legistar item "passed" by a motion to hold, table or refer it
  * (isDeferralAction) loses that result; a top-level, matter-less row of a meeting sectioned by
  * its numbers (a live row with a nested number, "2.1", has a section), on eScribe only, whose
- * title is a section's name or an ALL-CAPS heading (looksLikeEmptySection) is marked superseded
+ * title is a section's name or an ALL-CAPS heading (looksLikeEmptySection) and which has no file
+ * is marked superseded
  * (`empty_heading`, evidence: the row's own snapshot). Legistar headings come from a re-read
  * through the parser. Rows are never deleted. Pages by agenda_items.id.
  */
@@ -4792,6 +4816,7 @@ export async function backfillAgendaItems(
     .prepare(
       `SELECT i.id, i.platform, i.item_number, i.matter_id, i.matter_file, i.title, i.outcome,
               i.action, i.snapshot_id,
+              EXISTS (SELECT 1 FROM agenda_item_attachments a WHERE a.agenda_item_id = i.id) filed,
               EXISTS (SELECT 1 FROM agenda_items x WHERE x.meeting_id = i.meeting_id
                         AND x.section IS NOT NULL AND x.superseded_at IS NULL
                         AND (rtrim(x.item_number, '.)') LIKE '%.%'
@@ -4811,6 +4836,7 @@ export async function backfillAgendaItems(
       outcome: string | null;
       action: string | null;
       snapshot_id: number;
+      filed: number;
       sectioned: number;
     }>();
   const at = now.toISOString();
@@ -4834,6 +4860,8 @@ export async function backfillAgendaItems(
       r.outcome === null &&
       r.action === null &&
       r.sectioned === 1 &&
+      // The parser keeps a row with files of its own (escribeSections): so does this.
+      r.filed === 0 &&
       looksLikeEmptySection(r.title)
     ) {
       headings++;
