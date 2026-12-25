@@ -22,7 +22,7 @@ import { createHash, type Hash } from "node:crypto";
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { ByteWriter, ParquetWriter, schemaFromColumnData } from "hyparquet-writer";
 import { withPublishDecisions } from "./meetings-links.js";
-import { listPageExtractions } from "./meetings-page.js";
+import { listPageExtractionsByGovernment } from "./meetings-page.js";
 import { nameScreenStatus } from "./name-screen-run.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
 import {
@@ -64,7 +64,6 @@ import {
   type ReleaseRow,
 } from "./release-export.js";
 import {
-  USPS_CODES,
   V1_DIRECTORY,
   V1_PAGE_MAX,
   V1_TABLES,
@@ -155,7 +154,7 @@ const sourceOf = (name: string): TableSource => {
   return s;
 };
 
-type Cursor = { after: number } | { after: string } | { state: string; after: number };
+type Cursor = { after: number } | { after: string } | { gov: string; after: number };
 
 interface Page {
   rows: Row[];
@@ -189,25 +188,21 @@ export const defaultReads: NightlyReads = {
       };
     }
     if (table.name === "meeting_pages") {
-      const c = cursor && "state" in cursor ? cursor : { state: USPS_CODES[0], after: 0 };
-      const items = await listPageExtractions(db, {
-        state: c.state,
-        afterId: c.after,
-        limit: EXTRACTIONS_PAGE,
-      });
+      // A cursor of the state-by-state order (before 2026-12-26) cannot be read on from.
+      if (cursor && !("gov" in cursor)) throw new NightlyError("meeting_pages: an older cursor");
+      const { gov, after } = cursor ?? { gov: "", after: 0 };
+      const { items, more } = await listPageExtractionsByGovernment(
+        db,
+        { gov, id: after },
+        EXTRACTIONS_PAGE,
+      );
       const decided = await withPublishDecisions(db, items);
-      const rows = shapeMeetingPageRows(decided, c.state);
+      const rows = shapeMeetingPageRows(decided, `after ${gov}`);
       refuseOwnPageMasks(items, rows);
-      const last = items.at(-1)?.id;
-      const more = items.length === EXTRACTIONS_PAGE;
-      if (more && !(last !== undefined && last > c.after))
-        throw new NightlyError(`${c.state}: page cursor did not advance`);
-      const at = USPS_CODES.indexOf(c.state as (typeof USPS_CODES)[number]);
-      const next: Cursor | null = more
-        ? { state: c.state, after: last! }
-        : at + 1 < USPS_CODES.length
-          ? { state: USPS_CODES[at + 1]!, after: 0 }
-          : null;
+      const last = items.at(-1);
+      const next = more && last ? { gov: last.government_id, after: last.id } : null;
+      if (next && !(next.gov > gov || (next.gov === gov && next.after > after)))
+        throw new NightlyError(`meeting_pages after ${gov}: page cursor did not advance`);
       return { rows, next };
     }
     const name: string = table.name;

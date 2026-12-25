@@ -1123,8 +1123,8 @@ export interface MeetingPageItem {
  * The public page-meeting rows of one page of extractions, with the gate's kept links and label.
  * Under `document_not_opened` nothing but the page's own text vouches for a date, so a file the page
  * lists under several dates vouches for none of them, and a repeat of a row adds nothing. Both are
- * judged within the page handed in (500 rows, a government's rows side by side): a pair split
- * between two pages is missed. A caller that hands in only some of a government's rows gives the
+ * judged within the page handed in (500 rows): a pair split between two pages is missed. The nightly
+ * job's pages hold whole governments, except of one with more than 500 rows. A caller that hands in only some of a government's rows gives the
  * rest as `listed`. A row with a link that may not be exported (a sign-in, email address or token in it) is left out.
  */
 export function shapeMeetingPageRows(
