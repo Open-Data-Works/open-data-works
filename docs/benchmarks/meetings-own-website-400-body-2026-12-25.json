@@ -1,0 +1,514 @@
+{
+  "kind": "accuracy",
+  "dataset": "meetings",
+  "scope": "Meetings read from governments' own websites, published file of 2026-12-25: body",
+  "measure": "The board we name is the board that met",
+  "sample": "own-website-400-2026-12-25 seed 20261225, body",
+  "checked_on": "2026-12-25",
+  "drawn": 119,
+  "judged": 95,
+  "correct": 92,
+  "bar": 0.95,
+  "point": 0.9684,
+  "wilson95": [91.1, 98.9],
+  "verdicts": {
+    "correct": 92,
+    "wrong": 3,
+    "unreadable": 1
+  },
+  "errors_by_cause": {
+    "heading_of_another_board": 2,
+    "committee_named_council": 1
+  },
+  "design": {
+    "seed": "(extraction_id * 7919 + 20261225) % 100003",
+    "allocation": "the first 400 rows in seeded order with 400 different governments"
+  },
+  "method": "Rows of the public file odw-meeting-pages.csv of 2026-12-25 (355,049 meetings, 6,415 governments), drawn in seeded order, at most one a government; rows earlier checks judged and one row on Legistar left out. The linked agenda and minutes were fetched for the check (honest User-Agent, robots.txt, one request a site at a time; no site that had refused us). Two readers on different models, blind to each other and to our reasons, judged each published value against the start of the documents. Only rows with a board name (27% of the file). Wrong and unclear both count against; a document that could not be read is not judged.",
+  "source": "docs/audits/own-website-meetings-check-2026-12-25/README.md",
+  "rows": [
+    {
+      "extraction_id": 3216303,
+      "state": "TN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3316306,
+      "state": "GA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3516312,
+      "state": "WI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3563630,
+      "state": "SD",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3410942,
+      "state": "MN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3610948,
+      "state": "NE",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3352890,
+      "state": "IN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3452893,
+      "state": "OH",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3552896,
+      "state": "ID",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3242153,
+      "state": "NY",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3342156,
+      "state": "IL",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3542162,
+      "state": "NH",
+      "verdict": "wrong",
+      "cause": "heading_of_another_board"
+    },
+    {
+      "extraction_id": 3531428,
+      "state": "NM",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3631431,
+      "state": "KS",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3678749,
+      "state": "GA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3426058,
+      "state": "NC",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3373373,
+      "state": "MI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3673382,
+      "state": "IA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3320688,
+      "state": "GA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3468009,
+      "state": "OR",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3315321,
+      "state": "GA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3415324,
+      "state": "MN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3715333,
+      "state": "NY",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3509960,
+      "state": "WI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3609963,
+      "state": "NE",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3504593,
+      "state": "WA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3704599,
+      "state": "MN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3351905,
+      "state": "IN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3341171,
+      "state": "IL",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3741183,
+      "state": "WI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3235801,
+      "state": "NY",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3583128,
+      "state": "LA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3330437,
+      "state": "IL",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3219700,
+      "state": "TN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3567027,
+      "state": "SD",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3508975,
+      "state": "WI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3556293,
+      "state": "ID",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3703614,
+      "state": "MN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3398238,
+      "state": "MI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3498241,
+      "state": "VA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3392871,
+      "state": "MI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3334819,
+      "state": "IL",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3434822,
+      "state": "NJ",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3634828,
+      "state": "MO",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3529458,
+      "state": "NV",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3224082,
+      "state": "NY",
+      "verdict": "wrong",
+      "cause": "heading_of_another_board"
+    },
+    {
+      "extraction_id": 3724097,
+      "state": "OH",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3271400,
+      "state": "PA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3371403,
+      "state": "MI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3571409,
+      "state": "ND",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3266033,
+      "state": "PA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3666045,
+      "state": "IA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3313351,
+      "state": "FL",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3413354,
+      "state": "MN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3660678,
+      "state": "IA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3607993,
+      "state": "VT",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3455305,
+      "state": "OH",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3655311,
+      "state": "IA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3249932,
+      "state": "PA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3591892,
+      "state": "KY",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3286516,
+      "state": "PA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3686528,
+      "state": "IL",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3333834,
+      "state": "IL",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3228464,
+      "state": "NY",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3628476,
+      "state": "KS",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3665060,
+      "state": "IA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3701644,
+      "state": "MN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3696277,
+      "state": "MI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3385534,
+      "state": "MI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3332849,
+      "state": "IL",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3532855,
+      "state": "NM",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3227479,
+      "state": "NY",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3527488,
+      "state": "WI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3727494,
+      "state": "PA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3522121,
+      "state": "WI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3722127,
+      "state": "OH",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3564072,
+      "state": "SD",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3306014,
+      "state": "CA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3606023,
+      "state": "VT",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3253329,
+      "state": "PA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3647974,
+      "state": "IA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3489919,
+      "state": "TX",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3689925,
+      "state": "MA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3337231,
+      "state": "IL",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3631873,
+      "state": "KS",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3379182,
+      "state": "MI",
+      "verdict": "unreadable"
+    },
+    {
+      "extraction_id": 3526503,
+      "state": "WI",
+      "verdict": "wrong",
+      "cause": "committee_named_council"
+    },
+    {
+      "extraction_id": 3373815,
+      "state": "MI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3521136,
+      "state": "WI",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3663090,
+      "state": "IA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3310396,
+      "state": "FL",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3610405,
+      "state": "NE",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3357714,
+      "state": "IN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3705041,
+      "state": "MN",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3252344,
+      "state": "PA",
+      "verdict": "correct"
+    },
+    {
+      "extraction_id": 3299662,
+      "state": "AL",
+      "verdict": "correct"
+    }
+  ]
+}
