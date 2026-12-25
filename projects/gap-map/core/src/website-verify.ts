@@ -57,6 +57,7 @@ import {
   NOT_ASKED,
   REFUSED_WORKER,
   closedTo,
+  hostSql,
   loadSiteAnswers,
   refusedReasonsSql,
   type SiteAnswers,
@@ -2121,6 +2122,46 @@ async function heldWithdrawals(
   return new Set(judged.slice(left).map((r) => r.candidate.id));
 }
 
+/**
+ * A scheduled check never moves a website onto a host whose root is already another government's
+ * website: an old address can forward to a township of the same name in another county, whose page
+ * names no county, and this government would take the other's website and links. Turned down here
+ * (`peer_government_site:<id>`) and held for a person by writeResults: a joint site is moved to by
+ * the check a person asks for by candidate id. First-time checks keep applyPeerSiteGuard's rules.
+ */
+async function turnDownPeerMoves(
+  db: D1Database,
+  results: readonly CheckResult[],
+  govs: ReadonlyMap<string, GovernmentRow>,
+): Promise<CheckResult[]> {
+  const movedTo = (r: CheckResult): string | null => {
+    const gov = govs.get(r.candidate.government_id);
+    if (r.assessment.verdict !== "accepted" || r.page.notAsked || r.page.robots) return null;
+    if (gov?.website_candidate_id !== r.candidate.id) return null;
+    const to = websiteUrlFor(r.page, { url: r.candidate.url, gov });
+    return movedHosts(gov.website_url, to)?.to ?? null;
+  };
+  const hosts = new Set(results.map(movedTo).filter((h) => h !== null));
+  if (hosts.size === 0) return [...results];
+  const { results: owners } = await db
+    .prepare(
+      `SELECT government_id AS id, website_url AS url, ${hostSql("website_url")} AS host
+       FROM government_websites
+       WHERE status = 'found' AND ${hostSql("website_url")} IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(JSON.stringify([...hosts]))
+    .all<{ id: string; url: string; host: string }>();
+  return results.map((r) => {
+    const to = movedTo(r);
+    const peer = owners.find(
+      (o) => o.host === to && o.id !== r.candidate.government_id && atSiteRoot(o.url),
+    );
+    if (!peer) return r;
+    const reasons = [`${PEER_GOVERNMENT_SITE}${peer.id}`, ...r.assessment.reasons];
+    return { ...r, assessment: { ...r.assessment, verdict: "rejected", score: 0, reasons } };
+  });
+}
+
 /** One ledger row; the subject is the day, so a day's count is an index seek. */
 function withdrawalRow(
   db: D1Database,
@@ -2437,13 +2478,15 @@ function condemnedBy(
 /** Records each result: the candidate's verdict, the government's website, siblings, the log. */
 async function writeResults(
   db: D1Database,
-  results: readonly CheckResult[],
+  checked: readonly CheckResult[],
   govs: ReadonlyMap<string, GovernmentRow>,
   doneIso: string,
   summary: VerifySummary,
   /** False when a person asked for these checks by id: they decide, so no cap (heldWithdrawals). */
   capped = true,
 ): Promise<void> {
+  const results = capped ? await turnDownPeerMoves(db, checked, govs) : checked;
+  const peerMoves = new Set(results.filter((r, i) => r !== checked[i]));
   const stmts: D1PreparedStatement[] = [];
   // Indexes of the governments updates whose effect we count from the batch results.
   const foundAt: number[] = [];
@@ -2470,7 +2513,9 @@ async function writeResults(
     if (!withdrawsWebsite(a) || deferred.has(c.id)) return false;
     return checkMethod(c.reasons) === r.via; // else kept below
   });
-  const held = capped ? await heldWithdrawals(db, withdrawing, doneIso) : new Set<number>();
+  const byRule = withdrawing.filter((r) => !peerMoves.has(r));
+  const held = capped ? await heldWithdrawals(db, byRule, doneIso) : new Set<number>();
+  for (const r of withdrawing) if (peerMoves.has(r)) held.add(r.candidate.id);
   for (const { candidate: c } of withdrawing)
     if (!held.has(c.id)) losing.set(c.government_id, c.id);
   const condemned = condemnedBy(results, losing);
@@ -2546,8 +2591,8 @@ async function writeResults(
     const verifiedVia = checkMethod(c.reasons);
     const retryLater = deferred.has(c.id);
     if (held.has(c.id)) {
-      // Past the day's cap: the website and its accepted verdict stay as they were, marked
-      // HELD_BY_CAP. The next check that decides it writes its own reasons over the mark; one that
+      // Past the day's cap, or a move onto another government's website (turnDownPeerMoves): the
+      // website and its accepted verdict stay as they were, marked HELD_BY_CAP. The next check that decides it writes its own reasons over the mark; one that
       // decides nothing (`kept`, or a page it could not read) leaves it, so the hold stays on the
       // list (14-websites-held).
       summary.held++;

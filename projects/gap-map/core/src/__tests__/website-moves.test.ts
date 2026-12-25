@@ -23,6 +23,7 @@ import {
 } from "../website-moves.js";
 import { forwardedHosts, isVendorHost, movedHosts, sameAgendaPdfSql } from "../website-move-log.js";
 import {
+  HELD_BY_CAP,
   WITHDRAWALS_PER_DAY,
   WITHDRAWAL_FLOW,
   verifyWebsiteCandidates,
@@ -274,6 +275,59 @@ describe("reacting to a forwarded page", () => {
     expect((await recheck(t)).verify).toMatchObject({ held: 1, websitesWithdrawn: 0 });
     expect(t.site()).toMatchObject({ website_url: `${OLD}/`, status: "found" });
     expect(await check(t)).toMatchObject({ held: 0, websitesWithdrawn: 1 });
+  });
+});
+
+describe("a website that forwards onto another government's website", () => {
+  /** g2, a town of the same name in another county, has had NEW as its website all along. */
+  const shared = async (theirs = `${NEW}/`) => {
+    const t = await town(MOVED_WEB, 2);
+    t.sqlite
+      .exec(`UPDATE governments SET county_name = CASE id WHEN 'g1' THEN 'ADAMS' ELSE 'BROWN' END;
+      UPDATE government_websites SET website_url = '${theirs}' WHERE government_id = 'g2'`);
+    t.location(1, `${OLD}/minutes`);
+    t.forwarded();
+    const g1 = () =>
+      t.rows(`SELECT w.website_url, w.status, c.verdict, c.verified_at, c.reasons
+              FROM government_websites w JOIN website_candidates c ON c.id = w.candidate_id
+              WHERE w.government_id = 'g1'`)[0]!;
+    return { ...t, g1 };
+  };
+
+  it("is left as it was, on the list a person settles, and nothing is carried over", async () => {
+    const t = await shared();
+    expect((await recheck(t)).verify).toMatchObject({ held: 1, websitesWithdrawn: 0 });
+    expect(t.g1()).toMatchObject({
+      website_url: `${OLD}/`,
+      status: "found",
+      verdict: "accepted",
+      verified_at: "2026-10-08T00:00:00Z",
+    });
+    expect(String(t.g1()["reasons"])).toContain(HELD_BY_CAP);
+    expect(
+      t.rows(`SELECT status, failure_reason FROM flow_runs WHERE flow = '${WITHDRAWAL_FLOW}'`),
+    ).toEqual([{ status: "held", failure_reason: "peer_government_site:g2" }]);
+    expect(t.statuses("website_moved")).toEqual([]);
+    expect(await followMoves(t.db, { limit: 20 })).toMatchObject({ followed: 0, proposed: 0 });
+    // Not asked again within the month.
+    const asked = t.asked.length;
+    await recheck(t);
+    expect(t.asked).toHaveLength(asked);
+  });
+
+  it("moves when a person checks it by id: a joint site", async () => {
+    const t = await shared();
+    await recheck(t);
+    expect(await check(t)).toMatchObject({ held: 0 });
+    expect(t.g1()).toMatchObject({ website_url: `${NEW}/`, status: "found" });
+    expect(String(t.g1()["reasons"])).not.toContain(HELD_BY_CAP);
+    expect(t.statuses("website_moved")).toEqual(["moved"]);
+  });
+
+  it("moves when the other government only has a page there", async () => {
+    const t = await shared(`${NEW}/villages/other`);
+    expect((await recheck(t)).verify).toMatchObject({ held: 0 });
+    expect(t.g1()).toMatchObject({ website_url: `${NEW}/` });
   });
 });
 
