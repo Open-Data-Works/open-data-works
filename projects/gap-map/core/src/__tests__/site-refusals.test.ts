@@ -623,6 +623,97 @@ describe("the ways a refusal could get lost", () => {
     expect(asked).toEqual([]);
   });
 
+  it("a refusal by the www twin, or by the page a homepage only points on to", async () => {
+    const site = async (answer: (url: string) => Response) => {
+      const t = await town();
+      t.sqlite.exec(`DELETE FROM government_websites;
+        UPDATE website_candidates SET url = 'https://coeymans.example/', verdict = 'pending', verified_at = NULL, reasons = NULL`);
+      const { asked, opts } = asking(answer);
+      await verifyWebsiteCandidates(t.db, bucket, { limit: 5, candidateIds: [10], ...opts });
+      const noted = t.sqlite
+        .prepare(
+          `SELECT subject_id AS host, json_extract(detail, '$.http_status') AS http
+          FROM flow_runs WHERE flow = 'site_refusal' AND status = 'refused'`,
+        )
+        .all()
+        .map((r) => ({ ...r }));
+      return { t, asked, noted };
+    };
+    const twin = await site((u) => {
+      if (!u.includes("//www.")) throw new Error("connection refused");
+      return new Response("Denied", { status: 403 });
+    });
+    expect(twin.asked).toContain("https://www.coeymans.example/");
+    expect(twin.noted).toEqual([{ host: "coeymans.example", http: 403 }]);
+    expect(await externalQueue(twin.t.db, 0, 10, new Date(+NOW + 60 * DAY))).toEqual([]);
+    // What the listed address said is still that it did not connect.
+    const row = twin.t.sqlite.prepare("SELECT verdict FROM website_candidates").get();
+    expect(row).toMatchObject({ verdict: "unreachable" });
+
+    const moved = `<title>Moved</title><meta http-equiv="refresh" content="0;url=https://new.example/">`;
+    const html = { headers: { "content-type": "text/html" } };
+    const hop = await site((u) =>
+      u.includes("new.example")
+        ? new Response("Denied", { status: 403 })
+        : new Response(moved, html),
+    );
+    expect(hop.noted).toEqual([{ host: "new.example", http: 403 }]);
+  });
+
+  it("a challenge served for a homepage with a 202: no answer that lifts the refusal", async () => {
+    const t = await town();
+    await noteSiteAnswer(t.db, { url: SITE, reader: "worker", refused: true, at: ago(31) });
+    const waf = `<script>window.gokuProps = {"key":"x"};</script>`;
+    const { asked, opts } = asking(
+      () => new Response(waf, { status: 202, headers: { "content-type": "text/html" } }),
+    );
+    await verifyWebsiteCandidates(t.db, bucket, { limit: 5, candidateIds: [10], ...opts });
+    expect(asked).toContain(SITE);
+    expect((await loadSiteAnswers(t.db, ["1"])).standing(SITE, "worker")).toBe(NOW.toISOString());
+  });
+
+  it("the old site's, when a crawl reads the site that the website moved to", async () => {
+    const t = await town();
+    await noteSiteAnswer(t.db, { url: SITE, reader: "outside", refused: true, at: ago(14) });
+    const standing = async () => (await loadSiteAnswers(t.db, ["1"])).standing(SITE, "outside");
+    t.sqlite
+      .exec(`INSERT INTO essential_crawls (government_id, website_candidate_id, site_access, crawled_at)
+        VALUES ('1', 10, 'ok', '${ago(9)}');
+      UPDATE website_candidates SET final_url = 'https://www.coeymans.gov.example/'`);
+    expect(await standing()).toBe(ago(14));
+    // A crawl of its own host does lift it.
+    t.sqlite.exec("UPDATE website_candidates SET final_url = 'https://coeymans.example/home'");
+    expect(await standing()).toBeNull();
+  });
+
+  it("a meeting loader's, by any wall, for the reader that names no government", async () => {
+    const portal = "https://sample.iqm2.example/Citizens/Calendar.aspx";
+    for (const reason of ["wall_403", "wall_200", "wall_202", "wall_503"]) {
+      const t = await town();
+      t.sqlite.exec(`INSERT INTO meeting_sources (id, government_id, website_candidate_id, platform,
+          tenant, portal_url, status, last_fetched_at, last_outcome, created_at)
+        VALUES (7, '1', 10, 'iqm2', 'sample', '${portal}', 'failing', '${ago(1)}', 'fetch_failed', '2026-10-01')`);
+      t.sqlite
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, failure_reason, detail, ran_at)
+           VALUES ('meetings_load', 'meeting_source:7', 'fetch_failed', ?, ?, ?)`,
+        )
+        .all(reason, JSON.stringify({ url: portal }), ago(1));
+      const named = async () => (await loadSiteAnswers(t.db, ["1"])).refusing("outside", NOW);
+      const all = async () =>
+        (await loadSiteAnswers(t.db, [], { meetingLoads: true })).refusing("worker", NOW);
+      expect([await named(), await all()], reason).toEqual([
+        ["sample.iqm2.example"],
+        ["sample.iqm2.example"],
+      ]);
+      // Another client on that host was read since.
+      t.sqlite.exec(`INSERT INTO meeting_sources (id, government_id, website_candidate_id, platform,
+          tenant, portal_url, status, last_fetched_at, last_outcome, created_at)
+        VALUES (8, '1', 10, 'iqm2', 'other', 'https://sample.iqm2.example/b', 'active', '${ago(0)}', 'loaded', '2026-10-01')`);
+      expect(await all(), reason).toEqual([]);
+    }
+  });
+
   it("a crawl refused where its homepage redirects", async () => {
     const t = await town();
     const landed = { siteAccess: "blocked_waf" as const, refusedUrl: "https://new.example/" };

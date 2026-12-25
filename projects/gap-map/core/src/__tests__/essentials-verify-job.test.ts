@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RENDER_HELD_STATUS, verifyEssentialsBatch } from "../essentials-verify-job.js";
-import { isWall, robotsAnswer } from "../bot-wall.js";
+import { isSiteRefusal, isWall, robotsAnswer } from "../bot-wall.js";
 import { USER_AGENT } from "../polite-get.js";
 import { verifyQueue } from "../essentials-verify.js";
 import { readStoredLocation } from "../stored-pages.js";
@@ -280,6 +280,29 @@ describe("verifyEssentialsBatch", () => {
     ).toEqual({
       n: 0,
     });
+  });
+
+  it("writes a refusal down also when the tick got no answer elsewhere: it is not asked again", async () => {
+    const hosts = Array.from({ length: 12 }, (_, i) => `h${i}.gov`);
+    const { db, sqlite, ids } = await seed(hosts);
+    const replies: Record<string, Reply> = {};
+    for (const h of hosts) replies[`https://${h}/agendas`] = "throw";
+    replies["https://h0.gov/agendas"] = { status: 403 };
+    replies["https://h1.gov/agendas"] = { body: "<title>Just a moment...</title>" };
+    const { bucket, puts } = mockBucket();
+    const tick = async () => {
+      const { fetchImpl, calls } = fakeFetch(replies);
+      const out = await verifyEssentialsBatch(db, bucket, { limit: 12, fetchImpl, ...noWait });
+      return { out, asked: calls.map((c) => new URL(c.url).hostname) };
+    };
+    const first = await tick();
+    expect(first.out).toMatchObject({ outage: true, checked: 0 });
+    expect(ids.every((id) => verdict(sqlite, id) === "pending")).toBe(true);
+    expect(puts).toEqual([expect.stringMatching(/^site-refusals\/h1\.gov\//)]);
+    const { asked } = await tick();
+    expect(asked).toContain("h2.gov");
+    expect(asked).not.toContain("h0.gov");
+    expect(asked).not.toContain("h1.gov");
   });
 
   it("leaves a budget page that needs a browser pending, logged render_held, and queues it last", async () => {
@@ -603,6 +626,31 @@ describe("polite fetch helpers", () => {
     expect(
       isWall({ status: 200, body: `<p>${"x".repeat(20_000)}</p><div class="captcha"></div>` }),
     ).toBe(false);
+  });
+
+  it("knows AWS WAF's 202 and Imperva's 200 challenge, not the scripts ordinary pages carry", () => {
+    const aws = `<!DOCTYPE html><title></title><script>window.awsWafCookieDomainList = []; window.gokuProps = {"key":"x"};</script>`;
+    const imperva = "<title>Pardon Our Interruption</title><p>As you were browsing</p>";
+    for (const p of [
+      { status: 202, body: aws },
+      { status: 200, body: imperva },
+      { status: 404, body: imperva },
+    ])
+      expect(isWall(p), p.body).toBe(true);
+    expect(isSiteRefusal({ status: 202, contentType: "text/html", body: aws })).toBe(true);
+    const page = { status: 202, finalUrl: "", contentType: "text/html", body: aws };
+    expect(robotsAnswer(page)).toBe("wall");
+    const town = "<title>Town of Union</title><p>Agendas and minutes</p>";
+    for (const own of [
+      `<script>window.awsWafCookieDomainList = ["union.gov"];</script>`,
+      `<script src="https://a.token.awswaf.com/a/challenge.js" defer></script>`,
+      `<script>ssConf("cu", "validate.perfdrive.com, ssc");</script>`,
+      `<script>a.src='/cdn-cgi/challenge-platform/h/b/scripts/jsd/main.js'</script>`,
+      "<p>Pardon our interruption of water service</p>",
+    ])
+      expect(isWall({ status: 200, body: town + own }), own).toBe(false);
+    const large = `${town}<p>${"x".repeat(10_000)}</p>gokuProps`;
+    expect(isWall({ status: 200, body: large })).toBe(false);
   });
 
   it("answers robots.txt: file, wall or none", () => {
