@@ -8,6 +8,7 @@ import {
   PAGE_EXTRACT_OUTCOMES,
   PAGE_EXTRACTOR_VERSION,
   datesIn,
+  spacedDatesIn,
   extractPageMeetings,
   extractStateMeetingPages,
   governmentPageExtractions,
@@ -970,7 +971,7 @@ describe("vocabularies", () => {
   it("are the ones the table and flow use", () => {
     expect(PAGE_DATE_SOURCES).toEqual(["link_text", "file_name", "heading"]);
     expect(PAGE_EXTRACT_OUTCOMES).toEqual(["extracted", "no_meetings", "no_evidence"]);
-    expect(PAGE_EXTRACTOR_VERSION).toBe("page-v18");
+    expect(PAGE_EXTRACTOR_VERSION).toBe("page-v19");
   });
 });
 
@@ -2755,5 +2756,56 @@ describe("page-v17: an 'Agenda Meeting' link under a minutes heading", () => {
       "2025-10-07": [true, false],
       "2025-10-21": [true, false],
     });
+  });
+});
+
+describe("page-v19: a link's own date in a file name's spelling", () => {
+  it("reads hyphenated month names and spaced numbers", () => {
+    expect(spacedDatesIn("January-14-2025 Meeting Minutes")).toEqual(["2025-01-14"]);
+    expect(spacedDatesIn("March - 05 - 2025 - Board Meeting - Agenda")).toEqual(["2025-03-05"]);
+    expect(spacedDatesIn("agenda_september_19_2016.pdf")).toEqual(["2016-09-19"]);
+    expect(spacedDatesIn("CC Agenda 11 22 2022 (Links)")).toEqual(["2022-11-22"]);
+    expect(spacedDatesIn("CC Agenda 2 23 2021 Part 3 of 3")).toEqual(["2021-02-23"]);
+    expect(spacedDatesIn("Part 5 11 22 2022")).toEqual(["2022-11-22"]);
+  });
+
+  it("reads no date from two-digit years, impossible days, amounts or posting words", () => {
+    for (const t of [
+      "09 19 23 Agenda",
+      "Agenda 13 45 2022",
+      "Lots $4 12 2021",
+      "Agenda Posted-June-13-2022",
+      "Agenda revised 11 3 2026",
+      "",
+    ])
+      expect(spacedDatesIn(t), t).toEqual([]);
+  });
+
+  it("takes the title's date over a posting day in the file name (Port Clinton OH)", () => {
+    const r = extract(
+      "<ul><li><a href='/January-14-2025-Council-Minutes-011525-5.pdf'>January-14-2025 Meeting Minutes</a></li></ul>",
+    );
+    expect(r.meetings.map((m) => m.meetingDate)).toEqual(["2025-01-14"]);
+  });
+
+  it("takes the title's date over a posting day beside the link (Guadalupe CA)", () => {
+    const r = extract(
+      "<table><tr><td>February 19, 2021</td><td><a href='/document/cc-agenda-2-23-2021/'>CC Agenda 2 23 2021</a></td></tr></table>",
+    );
+    expect(r.meetings.map((m) => m.meetingDate)).toEqual(["2021-02-23"]);
+  });
+
+  it("gives no row when the file names another day only (the site's own typing error)", () => {
+    const r = extract(
+      "<ul><li><a href='/documents/6_8_2026_REG_AGENDA.pdf'>6 8 2025 REG AGENDA</a></li></ul>",
+    );
+    expect(r.meetings).toEqual([]);
+  });
+
+  it("leaves a title with an ordinary date as it was", () => {
+    const r = extract(
+      "<ul><li><a href='/docs/a.pdf'>Minutes 10/1/2026 (file 10 15 2026)</a></li></ul>",
+    );
+    expect(r.meetings.map((m) => m.meetingDate)).toEqual(["2026-10-01"]);
   });
 });

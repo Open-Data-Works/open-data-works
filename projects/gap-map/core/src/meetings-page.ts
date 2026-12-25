@@ -27,7 +27,7 @@ import {
 } from "./meetings.js";
 
 /** `page_meeting_extractions.extractor_version` this code writes. Bump it when the rules change. */
-export const PAGE_EXTRACTOR_VERSION = "page-v18";
+export const PAGE_EXTRACTOR_VERSION = "page-v19";
 /** `page_meeting_extractions.date_source`, most to least direct. */
 export const PAGE_DATE_SOURCES = ["link_text", "file_name", "heading"] as const;
 export type PageDateSource = (typeof PAGE_DATE_SOURCES)[number];
@@ -297,6 +297,26 @@ export function withoutPostedDates(text: string, revisions = false): string {
     });
   }
   return out;
+}
+
+/** "11 22 2022": month, day and a four-digit year set apart by spaces (page-v19). */
+const MDY_SPACED_RE = /(?<![\d./#$-])(\d{1,2}) (\d{1,2}) (20\d{2})(?!\d)/g;
+
+/**
+ * page-v19: the dates a link's text names in a file name's spelling, read only when datesIn finds
+ * none in it: "January-14-2025 Meeting Minutes" (Port Clinton OH, whose files also carry the day
+ * they were posted) and "CC Agenda 11 22 2022" (Guadalupe CA, posting days beside the links).
+ * Before, the posting day dated the meeting. A date after a posting or revision word is not read.
+ */
+export function spacedDatesIn(text: string): string[] {
+  const t = withoutPostedDates(text.slice(0, MAX_DATE_SCAN).replace(/[-_]+/g, " "), true);
+  const found = new Set(monthNameDates(t));
+  for (const m of t.matchAll(MDY_SPACED_RE)) {
+    if (REVISED_BEFORE_RE.test(t.slice(Math.max(0, m.index - POSTED_LOOKBACK), m.index))) continue;
+    const d = ymd(Number(m[3]), Number(m[1]), Number(m[2]));
+    if (d) found.add(d);
+  }
+  return [...found];
 }
 
 /** A year in a file name; "1900hrs" is a time (page-v13). */
@@ -1296,6 +1316,7 @@ export function extractPageMeetings(
       // amended 04.24.23", Hiram GA's April 25 agenda): the file name or row is read first, and
       // the revision date only when nothing else dates the link (the last source).
       ["link_text", datesIn(withoutPostedDates(said, true))],
+      ["link_text", spacedDatesIn(said)],
       ["file_name", file ? datesIn(file, true) : []],
       [
         "heading",
@@ -1309,7 +1330,7 @@ export function extractPageMeetings(
       ["heading", cardMetaDates(at, close, rowStart, url.toString())],
       ["link_text", datesIn(withoutPostedDates(said))],
     ];
-    const CARD_SOURCE = 3;
+    const CARD_SOURCE = 4;
     let fromCard = false;
     for (const [i, [source, dates]] of sources.entries()) {
       const ok = dates.filter(sane);
