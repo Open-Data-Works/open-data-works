@@ -835,7 +835,7 @@ document text; local-government copyright varies by state.
      for the marker. Any other run that holds it is waited for: `meetings-load.mjs`, or a run that
      starts the agenda load itself (`agenda-reread.mjs`, `meetings-discover.mjs`) and gives the
      marker its own name. For the first check of a new batch of links (tens of thousands) use
-     `meetings-link-rounds.mjs --urls FILE --work DIR` (when another run has the marker for hours: `--fetch-only`, then `--record-only` in a gap), which keeps all of this: rounds of 2,000 (about ten minutes),
+     `meetings-link-rounds.mjs --urls FILE --work DIR` (when another run has the marker for hours: `--fetch-only`, then `--record-only` in a gap; DIR/requests-<day>.jsonl proves what was asked, and a run stopped anywhere loses no answer: start it again), which keeps all of this: rounds of 2,000 (about ten minutes),
      at most 60 a site, one link of each site first; 10 s between requests to one site, 200 requests a
      minute in all (every link sweep), and 2 s between requests to one server however many sites it holds
      (`scripts/lib/server-pace.mjs`: without that, on 2026-12-23, 118 towns' shared server and
