@@ -28,6 +28,8 @@ government, at the meeting it reports.
 | `item_ids`, `matter_key`                      | Agenda item ids in the public files; the key that groups one matter's rows                                                                                 |
 | `evidence`                                    | `document`, `record` or `partial` (`evidence_levels` in the meta file)                                                                                     |
 | `label`                                       | `agenda_not_matched`: the meeting system lists the item, but it was not matched to the printed agenda. The page must say so                                |
+| `label_from`                                  | Where the record names the kind: `title`, `heading` (of the agenda section) or `motion`. On rows of topics with a rules module                             |
+| `label_words`                                 | The heading or motion the kind was read from. Only beside `label_from` `heading` or `motion`; never in a topic with `titles: published_only`               |
 | `status`, `hold_reason`                       | Show only `shown` rows. `held` rows are kept with the reason                                                                                               |
 | `added_on`                                    | The run that added the row                                                                                                                                 |
 

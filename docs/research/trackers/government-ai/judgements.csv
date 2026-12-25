@@ -316,17 +316,17 @@ item_id,title_key,hash,decision,category,by,reason
 1270725,8e3979b8b82d6a84,d2cf2b25efcb,keep,policy,rule,
 1272228,093308d578c2b1d7,0560e7d9eed3,keep,policy,rule,
 1272586,995d2a546cbda177,146807ea4476,keep,not_named,rule,
-1272587,a475e201e38cdfe4,05b6dca638a3,keep,not_named,rule,
+1272587,a475e201e38cdfe4,05b6dca638a3,keep,purchase,rule,
 1276271,fbf99e10032f34c5,8227a477294a,keep,not_named,rule,
 1276311,546235a8d32c521d,618fa0e2989e,keep,discussion,rule,
 1295308,25034ad64fd98c2f,bf9d28f79bf7,keep,policy,rule,
-1296738,4906003109a1dbfb,4465dafcbe62,keep,not_named,rule,
+1296738,4906003109a1dbfb,4465dafcbe62,keep,discussion,rule,
 1307985,cd24e8f7c750079a,db418ab9d3b2,keep,policy,rule,
 1310124,c33a7dcb3a0de85d,89e7d9608e9e,keep,not_named,rule,
 1310125,d9e9d66d9b2b0ef6,932d0bd9fda9,keep,discussion,rule,
 1312465,4b480d372a45a72d,ec1e5961f7ee,keep,policy,rule,
 1318931,96ecb13aef61bf6d,ffdaba748498,keep,policy,rule,
-1321087,f9eec1c3645d5b0e,d8b7ff98af4f,keep,not_named,rule,
+1321087,f9eec1c3645d5b0e,d8b7ff98af4f,drop,,rule,not on the topic
 1321408,857d58d4fe329c3d,8eba6f3d544d,keep,discussion,rule,
 1321491,5cd4b3a65dc20fb2,3aff8b46458a,keep,discussion,rule,
 1321493,3ac8505b8db83e1c,87458d042a6b,keep,discussion,rule,
@@ -335,18 +335,18 @@ item_id,title_key,hash,decision,category,by,reason
 1325496,6864cb1318ecdef9,6b012bb97e91,keep,policy,rule,
 1326881,91553a5b0b8af2b7,92a2c61f87ad,keep,not_named,rule,
 1327719,24ffde87ae8b0246,9184e51d5686,keep,not_named,rule,
-1330146,bd641a97cc6025bd,fbb27c6c1a66,keep,discussion,rule,
+1330146,bd641a97cc6025bd,fbb27c6c1a66,keep,not_named,hand,"kind, read in full"
 1333218,8857c124515d8687,bbb78eacb80e,keep,discussion,rule,
 1334387,b729485b41f80080,1a33406e99c7,keep,policy,rule,
-1334806,fbeb43063c291353,23a27af10ae2,keep,discussion,rule,
+1334806,fbeb43063c291353,23a27af10ae2,drop,,rule,not on the topic
 1335196,f57353e4cb873349,5b1299b4324c,keep,not_named,rule,
 1335960,08e74c4f208b56b9,64bdec0636ec,keep,policy,rule,
 1336158,e833289eafec7e07,fba515ca921f,keep,discussion,rule,
 1338035,0497d0b88d3dc69b,5b23dd827d4b,keep,policy,rule,
-1338385,748488931d9af0ce,bf5d3d5b511d,keep,discussion,rule,
+1338385,748488931d9af0ce,bf5d3d5b511d,drop,,rule,not on the topic
 1338398,d81961d165c0bf7e,36e52c96d316,keep,policy,rule,
 1345770,573e73be9ef8f4a1,c553ca02fe3c,keep,discussion,rule,
-1346021,9a31b8736ac8b13c,ee2a842ef73f,keep,discussion,rule,
+1346021,9a31b8736ac8b13c,ee2a842ef73f,drop,,rule,not on the topic
 1346142,d9e9d66d9b2b0ef6,932d0bd9fda9,keep,discussion,rule,
 1445974,6dd7e1b21cba53b0,535fb90472ac,keep,purchase,rule,
 1446041,49ae0c909b3f707e,451f16fddee0,keep,policy,rule,
@@ -368,14 +368,14 @@ item_id,title_key,hash,decision,category,by,reason
 1500425,71e1dba85a7179b8,f06ba8b6f92b,keep,discussion,rule,
 1501951,6cb7472e75083882,cee646d876df,keep,policy,rule,
 1502040,0b79139208d260c6,57ed554ed009,keep,policy,rule,
-1508570,574df4d9b43ed1ce,c1b087216257,keep,purchase,rule,
-1508649,78fe7363256e2396,1be8d6f8031c,keep,purchase,rule,
-1508726,11449d2c292f8171,5a6d58892b24,keep,discussion,rule,
-1508775,447c27f5c08895a9,fe02e03f2053,keep,not_named,rule,
-1508776,447c27f5c08895a9,fe02e03f2053,keep,not_named,rule,
-1508777,6e37cffe88e12d6b,52e071a97f12,keep,not_named,rule,
-1508778,a6605e0df3e6997e,929da7103c6a,keep,not_named,rule,
-1508868,d135d7093c3148b7,b79306f8d65b,keep,purchase,rule,
+1508570,574df4d9b43ed1ce,c1b087216257,drop,,rule,not on the topic
+1508649,78fe7363256e2396,1be8d6f8031c,drop,,rule,not on the topic
+1508726,11449d2c292f8171,5a6d58892b24,drop,,rule,not on the topic
+1508775,447c27f5c08895a9,fe02e03f2053,drop,,rule,not on the topic
+1508776,447c27f5c08895a9,fe02e03f2053,drop,,rule,not on the topic
+1508777,6e37cffe88e12d6b,52e071a97f12,drop,,rule,not on the topic
+1508778,a6605e0df3e6997e,929da7103c6a,drop,,rule,not on the topic
+1508868,d135d7093c3148b7,b79306f8d65b,drop,,rule,not on the topic
 1522181,cc30879f92364d23,f327bcd9fea7,keep,policy,rule,
 1522279,fb450ff4ae185d5c,37c6f2130fda,keep,policy,rule,
 1537132,1de9dd5d7a5cf840,78c02a178707,keep,policy,rule,

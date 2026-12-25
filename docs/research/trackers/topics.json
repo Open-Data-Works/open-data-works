@@ -2783,6 +2783,14 @@
           "outcome": "passed",
           "outcome_text": "a) Adopted the required findings for approval of the Ordinance Amendments, Case Nos. 25ORD-00006, 25ORD-00007, ...",
           "outcome_basis": "platform"
+        },
+        "hz-1219": {
+          "on": "2026-08-25",
+          "quote": "Resolution 26-G-50 to initiate consideration of a Zoning Ordinance Text Amendment ZOTA #26-08 to amend Chapter 78 (ZONING), Article X (Parking), Section 78-100.2 (Minimum off-street parking and loading standards) and Section 78-100.8 (Parking alternatives) ..."
+        },
+        "hz-1197": {
+          "on": "2026-06-01",
+          "quote": "... amending Section 15 \"Old Town Zoning District\" ... \"Schedule of Uses\" and Table 15.4.2, \"Use Criteria,\" ... and Appendix 2, \"Definitions\" by adding a definition for \"HUD-Code Manufactured Home\" ..."
         }
       },
       "withheld_names": [
@@ -2847,7 +2855,8 @@
         "Tom Bass",
         "Ryan White",
         "D’Angelo P.C.",
-        "Tina Rose Produce"
+        "Tina Rose Produce",
+        "Russell Resources"
       ],
       "read_outcomes": {
         "nb-0207": {
@@ -2929,6 +2938,37 @@
         "nb-1310": {
           "on": "2026-05-14",
           "quote": "... discretionary exemption from the competitive bid requirements and that the County Judge execute an agreement with Empresarios Latinos Foundation in the amount of $43,500 for mural ..."
+        },
+        "nb-1622": {
+          "on": "2026-03-04",
+          "outcome": null,
+          "outcome_text": "no result recorded for this item; it was on the consent agenda",
+          "outcome_basis": null
+        },
+        "nb-1628": {
+          "on": "2026-07-08",
+          "outcome": "passed",
+          "outcome_text": "approved as amended; vote 10 to 0",
+          "outcome_basis": "platform"
+        },
+        "nb-1623": {
+          "on": "2026-11-16",
+          "quote": "... to authorize Groton Utilities Management to issue a purchase order to Russell Resources, Incorporated ... for the purchase of One OverWatch Pump System for the Jupiter Point Pump Station as a sole source purchase, to be paid from Wastewater Non-bonded Capital ..."
+        },
+        "nb-1643": {
+          "on": "2026-04-14",
+          "amount_usd": null,
+          "amounts": [],
+          "quote": "... AUTHORIZING THE EXPENDITURE OF FUNDS FOR MONTHLY SERVER MONITORING AND SUPPORT SERVICES ... THAT EXCEED AN ANNUAL VENDOR TOTAL AMOUNT OF FIFTY THOUSAND DOLLARS ($50,000.00) ... PROCEEDING WITHOUT COMPETITIVE BIDDING ..."
+        },
+        "nb-1647": {
+          "on": "2026-09-14",
+          "amount_usd": null,
+          "amounts": []
+        },
+        "nb-1270": {
+          "on": "2026-01-29",
+          "quote": "... a discretionary exemption from the competitive bid requirements and that the County Judge execute an agreement with Shelbi Nicole Designs, LLC in the amount of $59,820 for murals at Kowis Street Water Facility ..."
         }
       },
       "withheld_names": [
@@ -3047,6 +3087,18 @@
         "es-0174": {
           "on": "2026-05-26",
           "category": "not_named"
+        },
+        "es-0350": {
+          "on": "2026-10-05",
+          "outcome": "passed",
+          "outcome_text": "passed 6 to 0 at second reading",
+          "outcome_basis": "platform"
+        },
+        "es-0395": {
+          "on": "2026-08-25",
+          "outcome": "other",
+          "outcome_text": "approved sending the ordinance back to the planning commission",
+          "outcome_basis": "platform"
         }
       },
       "withheld_names": [
@@ -3152,6 +3204,12 @@
         "im-0126": {
           "on": "2026-02-09",
           "category": "position"
+        },
+        "im-0274": {
+          "on": "2026-02-11",
+          "outcome": "other",
+          "outcome_text": "motion to support adopting the separation ordinance carried (a vote of a body that advises)",
+          "outcome_basis": "platform"
         }
       }
     },

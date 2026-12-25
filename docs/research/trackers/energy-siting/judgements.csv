@@ -382,25 +382,25 @@ item_id,title_key,hash,decision,category,by,reason
 1132817,4966d46528f39aec,d52b76957c9c,keep,moratorium,rule,
 1198146,72ee2fb5f6a93627,17475691ff81,keep,discussion,rule,
 1266481,0e315e8f6590524c,89329613a30f,keep,rules,rule,
-1269848,601c1ef4b4e4ffaa,d8c761e3d5b4,keep,project,rule,
-1273291,c50b6a558d65cad5,084435f773f3,keep,not_named,rule,
-1273325,c50b6a558d65cad5,084435f773f3,keep,not_named,rule,
+1269848,601c1ef4b4e4ffaa,d8c761e3d5b4,keep,not_named,hand,"kind, read in full"
+1273291,c50b6a558d65cad5,084435f773f3,drop,,rule,not on the topic
+1273325,c50b6a558d65cad5,084435f773f3,drop,,rule,not on the topic
 1273491,573f2c2054eaa982,82d1bc4aa56e,keep,project,rule,
 1273492,db84d3b1d338297a,fb1e633de2e7,keep,project,rule,
-1274586,83533475cd0f57e7,1b64059b2ab6,keep,project,rule,
+1274586,83533475cd0f57e7,1b64059b2ab6,drop,,rule,not on the topic
 1274740,c09d9cdfc2558584,f7a298423472,keep,rules,rule,
 1274867,b562d8cbb037ac06,4ca99bb4544e,keep,project,rule,
-1276248,3e7692575835a989,364b7d952d79,keep,not_named,rule,
-1277015,4ea2bfaaa84ece66,b32e38d0cd87,keep,discussion,rule,
+1276248,3e7692575835a989,364b7d952d79,drop,,rule,not on the topic
+1277015,4ea2bfaaa84ece66,b32e38d0cd87,drop,,rule,not on the topic
 1277174,5455863c519ce48f,73adb051eb83,keep,rules,rule,
-1277210,212aa67b8c4f11d2,b32e38d0cd87,keep,discussion,rule,
+1277210,212aa67b8c4f11d2,b32e38d0cd87,drop,,rule,not on the topic
 1277404,e3dae1645757eada,a4a6392e65de,keep,project,rule,
 1277711,411cee3ca0d7f827,3176190756ae,keep,project,rule,
-1277901,8793260823364be9,0ad01ec680e2,keep,project,rule,
+1277901,8793260823364be9,0ad01ec680e2,drop,,rule,not on the topic
 1278237,20f46d325fa83c88,6422af9fe5f2,keep,rules,rule,
 1287858,217a896823d5245a,8bceecdffba5,keep,project,rule,
 1288319,cb5b21845e132e07,0645962d79cf,keep,moratorium,rule,
-1288334,e5c6f1684eaef077,f39944384f67,keep,project,rule,
+1288334,e5c6f1684eaef077,f39944384f67,keep,not_named,hand,"kind, read in full"
 1289134,57993d1b599d84c0,1b12e2b58a1e,keep,rules,rule,
 1289190,57993d1b599d84c0,1b12e2b58a1e,keep,rules,rule,
 1291909,95b14dc2c84bea43,a8c6aba1845c,keep,project,rule,
@@ -414,7 +414,7 @@ item_id,title_key,hash,decision,category,by,reason
 1298525,dedb7083ba761a70,ebbf9b036911,keep,rules,rule,
 1299365,62127288372b9eb8,b59776402a2c,keep,discussion,rule,
 1300039,c34f700806e842e9,3478ec4e8e1c,keep,not_named,rule,
-1301318,bb438ef3525b8923,52193304181e,keep,position,rule,
+1301318,bb438ef3525b8923,52193304181e,keep,project,rule,
 1301714,4c93a51c319b933f,ef104861e07e,keep,project,rule,
 1306354,20f46d325fa83c88,6422af9fe5f2,keep,rules,rule,
 1309547,57993d1b599d84c0,1b12e2b58a1e,keep,rules,rule,
@@ -422,26 +422,26 @@ item_id,title_key,hash,decision,category,by,reason
 1309652,e902311a457fe1d9,d8bda43a07ff,keep,project,rule,
 1309653,08c9976d8cab3e1e,6a7520899030,keep,project,rule,
 1309860,6d84dacbce130fd3,633532627ec1,keep,project,rule,
-1309871,95d8b869c4a1406c,3056b8023df3,keep,project,rule,
+1309871,95d8b869c4a1406c,3056b8023df3,keep,not_named,hand,"kind, read in full"
 1312699,ca3b1d5a016ed8aa,34efd40a0d04,keep,project,rule,
 1315083,f7f019b376226aa4,d69d3017cdc3,keep,not_named,rule,
 1318841,c2120a85ff9c8ada,a6dbe4676c20,keep,project,rule,
 1320849,0f15ebc9f0d69b62,a929081bf6b5,keep,rules,rule,
 1322678,08c9976d8cab3e1e,6a7520899030,keep,project,rule,
 1324137,7244e9d28700d229,21da0f1ecd6a,keep,rules,rule,
-1325968,b5be79159ca1106a,7c7cbf037e14,keep,project,rule,
+1325968,b5be79159ca1106a,7c7cbf037e14,drop,,rule,not on the topic
 1326511,1a21ace7257018e0,fbebd044d0e1,keep,discussion,rule,
-1330803,4ea2bfaaa84ece66,b32e38d0cd87,keep,discussion,rule,
+1330803,4ea2bfaaa84ece66,b32e38d0cd87,drop,,rule,not on the topic
 1333414,c19c7021aeabe8b4,e52b50326253,keep,moratorium,rule,
 1335179,f2ad3c73668b78a2,672fe543f3e3,keep,project,rule,
 1335524,a6c9d561205968f3,4abc57acaaf8,keep,rules,rule,
 1339201,878829b4d9c126a4,d685c1fc828a,keep,project,rule,
 1340170,38c6b0f1ebe78ddd,f4c16eaf8cb7,keep,project,rule,
 1340377,e9462d3c8a4a6b51,edd49ac1ddc3,keep,not_named,rule,
-1342603,212aa67b8c4f11d2,b32e38d0cd87,keep,discussion,rule,
+1342603,212aa67b8c4f11d2,b32e38d0cd87,drop,,rule,not on the topic
 1345783,6d84dacbce130fd3,633532627ec1,keep,project,rule,
-1345792,91b9ef68ed5cd061,b7fceccf27c8,keep,project,rule,
-1345794,95d8b869c4a1406c,3056b8023df3,keep,project,rule,
+1345792,91b9ef68ed5cd061,b7fceccf27c8,drop,,rule,not on the topic
+1345794,95d8b869c4a1406c,3056b8023df3,keep,not_named,hand,"kind, read in full"
 1347102,18e822e0624506e8,51ed5f3616a2,keep,project,rule,
 1347103,9a9ed131297c20fb,56eec834e384,keep,project,rule,
 1347580,334578bee0f6de67,9bab340996bd,keep,project,rule,
@@ -450,10 +450,10 @@ item_id,title_key,hash,decision,category,by,reason
 1349096,1d55c627fa884ef7,71cabc612867,keep,moratorium,rule,
 1349097,0f7175dda844dd25,fc2f1382050f,keep,rules,rule,
 1351030,06bbaa279b198a64,20cb94fcba76,keep,discussion,rule,
-1444423,0dab3765acc9cb8d,453ec6d1eb3d,keep,not_named,rule,
-1444522,89aaf3c53bad6145,b3e47540e6e7,keep,project,rule,
+1444423,0dab3765acc9cb8d,453ec6d1eb3d,keep,project,hand,"kind, read in full"
+1444522,89aaf3c53bad6145,b3e47540e6e7,keep,not_named,hand,"kind, read in full"
 1444652,8645634571256e61,58431e3e9fff,keep,project,rule,
-1446086,fdbb86ddd1baad4e,2792d354f069,keep,project,rule,
+1446086,fdbb86ddd1baad4e,2792d354f069,drop,,rule,not on the topic
 1447223,d8a295a81ddd766d,b941ead98c07,keep,rules,rule,
 1447444,862d14775b708e79,9961e3c177d8,keep,rules,rule,
 1447528,222732cb7d40562e,28bd3308522d,keep,rules,rule,
@@ -469,8 +469,8 @@ item_id,title_key,hash,decision,category,by,reason
 1460637,d412cbd35b4bf5cb,1c6c05cdfea5,keep,rules,rule,
 1462853,831a428fc833182d,cebddc1be01e,keep,rules,rule,
 1463010,9822bf8d1dec66a2,17791d7a9eb5,keep,rules,rule,
-1463356,17eafa6f0decfb63,cebbfdb37b90,keep,position,rule,
-1463527,1e66afa104759041,5a97995674e3,keep,position,rule,
+1463356,17eafa6f0decfb63,cebbfdb37b90,keep,rules,rule,
+1463527,1e66afa104759041,5a97995674e3,keep,rules,rule,
 1463749,f5072f86f9e47769,044e76fc097f,keep,rules,rule,
 1465381,72dc8492b0049e49,85e659680cc3,keep,moratorium,rule,
 1465383,ffdce658ee1ca850,64589dd9ad8f,keep,rules,rule,
@@ -503,20 +503,20 @@ item_id,title_key,hash,decision,category,by,reason
 1486915,1fc429c48c02e16a,895656bc2e10,keep,project,rule,
 1487421,a52bed0e1509cc9d,b341d0fdd09c,keep,project,rule,
 1488331,a52bed0e1509cc9d,d9ac587f00c3,keep,project,rule,
-1490195,427a8498c8a6958b,f96063c508f6,keep,position,rule,
+1490195,427a8498c8a6958b,f96063c508f6,keep,project,rule,
 1490449,a987a50915fa6a73,773627f901e1,keep,project,rule,
 1490527,cb52a1c3dc7cb99b,9a67b22a0993,keep,project,rule,
-1494363,780f108689a25f8c,f37cad7630f6,keep,project,rule,
+1494363,780f108689a25f8c,f37cad7630f6,drop,,rule,not on the topic
 1497733,e9b28f76fff8d335,c50bf6614b26,keep,project,rule,
 1498187,824e553c250f48bc,5ca586a00acb,keep,rules,rule,
 1498197,824e553c250f48bc,5ca586a00acb,keep,rules,rule,
 1502973,22a16448941577de,426b19e94775,keep,project,rule,
-1503256,338b14ec354d4200,bd70bf1564ef,keep,discussion,rule,
+1503256,338b14ec354d4200,bd70bf1564ef,drop,,rule,not on the topic
 1506867,013f26aee331b086,ab9a877ae782,keep,project,rule,
 1507760,db817ba0ef05c00b,50dd6818bb38,keep,moratorium,rule,
 1507961,839e026611fcf344,266a3f48128d,keep,moratorium,rule,
-1511802,e54840d4223d0b71,f2395f035756,keep,position,rule,
-1512010,7c95f5e3bbc74ee6,6ad65cb4f0ab,keep,not_named,rule,
+1511802,e54840d4223d0b71,f2395f035756,keep,discussion,rule,
+1512010,7c95f5e3bbc74ee6,6ad65cb4f0ab,drop,,hand,solar on the city's own properties
 1513732,f686e269e1b2a405,17bcab059b75,keep,rules,rule,
 1513961,3db4ce6a1ab26dca,3ad07ef96bc2,keep,rules,rule,
 1514267,3db4ce6a1ab26dca,3ad07ef96bc2,keep,rules,rule,
@@ -526,12 +526,12 @@ item_id,title_key,hash,decision,category,by,reason
 1516098,f1e6b52b0f592b5f,69f133cc3789,keep,rules,rule,
 1516281,eef7867e93e4da88,3d8f4b0b5eb2,keep,rules,rule,
 1517915,7fd2e1c88f30e06c,0ffc4d1a8432,keep,rules,rule,
-1523402,347aa4f9c3a21d96,19429fcbd5a2,keep,project,rule,
+1523402,347aa4f9c3a21d96,19429fcbd5a2,drop,,rule,not on the topic
 1531014,082bb132700ebfdc,d4e18b2af23b,keep,rules,rule,
 1541256,ac551b7bcecc6807,fb91bebb8860,keep,moratorium,rule,
 1541445,df14edd8d73fc77c,b5618d08e86f,keep,project,rule,
 1541507,df14edd8d73fc77c,b5618d08e86f,keep,project,rule,
 1541582,df14edd8d73fc77c,b5618d08e86f,keep,project,rule,
-1541682,95af15a6f2a54141,5bb7e5d7857d,keep,project,rule,
+1541682,95af15a6f2a54141,5bb7e5d7857d,keep,position,hand,"kind, read in full"
 1541708,df14edd8d73fc77c,b5618d08e86f,keep,project,rule,
 1543643,6aa7b99977d1d431,5b31713100ec,keep,moratorium,rule,

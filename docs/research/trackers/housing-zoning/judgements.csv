@@ -1223,11 +1223,11 @@ item_id,title_key,hash,decision,category,by,reason
 1285377,e719643bb8df8e04,7079b525ab2f,keep,middle_housing,rule,
 1286032,5b48c798f36427fe,5ee1db5db51f,keep,code_rewrite,rule,
 1286302,321339df1a657e1c,44715f8086ee,keep,residential_rules,rule,
-1286883,87fb02e9423d202f,83d766e31d0b,keep,accessory_units,rule,
+1286883,87fb02e9423d202f,83d766e31d0b,drop,,rule,not on the topic
 1290361,b4b2a2bea83fc95f,fd03ffc1f6a3,keep,housing_plan,rule,
 1290508,417079bee555c9be,1f604df4d5b4,keep,housing_plan,rule,
 1291201,6977dff3ccc46ce5,0a23da2cbb42,keep,short_term_rentals,rule,
-1291304,b3913d6f1c2951a1,2f5d49d1eda2,keep,residential_rules,rule,
+1291304,b3913d6f1c2951a1,2f5d49d1eda2,drop,,rule,not on the topic
 1291574,f1ec3aa3e907221c,490ad438487c,keep,accessory_units,rule,
 1293611,fb072e3da2aebe1d,30c9957f773e,keep,housing_plan,rule,
 1293907,c93b61da3cb2f759,c89e864c9c2a,keep,housing_plan,rule,
@@ -1274,7 +1274,7 @@ item_id,title_key,hash,decision,category,by,reason
 1330458,7c7e5812eede8ce5,dab11f24ab4e,keep,code_rewrite,rule,
 1330969,e4f03c26ab15b815,5b87efd05b34,keep,residential_rules,rule,
 1331049,5d7af71746f791ca,2e422613d1dd,keep,accessory_units,rule,
-1336558,59177a1e4923f846,4c98ac81b1f2,keep,residential_rules,rule,
+1336558,59177a1e4923f846,4c98ac81b1f2,drop,,hand,names no home
 1336779,eb1a52df11510cb3,0ba21e829763,keep,short_term_rentals,rule,
 1337596,7ddf140d61b60dd6,7c809775fe47,keep,housing_plan,rule,
 1338086,a42da4a04dbe8c2b,f119c0fd99b3,keep,housing_plan,rule,
@@ -1334,7 +1334,7 @@ item_id,title_key,hash,decision,category,by,reason
 1479066,34d27158f0328bc2,aaaff78f895c,keep,code_rewrite,rule,
 1479275,13425b13646302a5,61548bea2b40,keep,code_rewrite,rule,
 1479424,25ddecf77e09f1ce,a0e9c92c9b2c,keep,code_rewrite,rule,
-1480479,d27863ba699c4d30,ba0e05112718,keep,residential_rules,rule,
+1480479,d27863ba699c4d30,ba0e05112718,keep,code_rewrite,hand,"kind, read in full"
 1482059,a1a16b494180473c,1ab2ae0d8fdb,keep,parking,rule,
 1482233,a1a16b494180473c,a2b49d8ab699,keep,parking,rule,
 1482339,97956981e4df6437,80cb2bc293f0,keep,parking,rule,
@@ -1347,23 +1347,23 @@ item_id,title_key,hash,decision,category,by,reason
 1485917,001929086a1fe444,62a725703f30,keep,housing_plan,rule,
 1485934,37bf1a5569dc2521,bf3d22d4fca5,keep,housing_plan,rule,
 1486005,62b59aa1c2a94b1d,b84bcc675996,keep,housing_plan,rule,
-1486110,f0c54c34d1a54958,9417e9536ccc,keep,parking,rule,
-1486190,4f00e01b889dc2db,3d3f3222c106,keep,parking,rule,
-1486386,262f39909333c4cd,70ab9ba9b3d8,keep,parking,rule,
+1486110,f0c54c34d1a54958,9417e9536ccc,drop,,rule,not on the topic
+1486190,4f00e01b889dc2db,3d3f3222c106,drop,,rule,not on the topic
+1486386,262f39909333c4cd,70ab9ba9b3d8,drop,,rule,not on the topic
 1488495,2df29bd7ba595d90,934aff0222a5,keep,short_term_other,rule,
 1488560,8e9783843ab5124c,65485436db24,keep,affordable_rules,rule,
 1489482,bc9a34e2d38285b6,94155e2ac81f,keep,housing_plan,rule,
 1489800,3a30271e91526835,754c7be7866a,keep,affordable_rules,rule,
 1490891,eaed7b88bd5babad,a83e9e41841f,keep,residential_rules,rule,
-1490895,b485814259a11712,4deb85208985,keep,residential_rules,rule,
+1490895,b485814259a11712,4deb85208985,drop,,rule,not on the topic
 1490967,8184d18019526fa3,fd88618f02a0,keep,residential_rules,rule,
 1491113,b21e8a0a3f6863fb,224a17a4d51c,keep,residential_rules,rule,
 1491221,a238f9928be0c2cf,06866f508511,keep,residential_rules,rule,
 1491377,d8719d7ff3733e98,93123e4a17ac,keep,residential_rules,rule,
-1493905,381d10ea06624547,69a440357096,keep,accessory_units,rule,
+1493905,381d10ea06624547,69a440357096,keep,affordable_rules,hand,"kind, read in full"
 1494187,7b4c172a77de7043,889096f01464,keep,short_term_other,rule,
 1494466,9b763b5155ed6400,ed13df9c1b6a,keep,code_rewrite,rule,
-1494919,eaddd8edeb1eff2a,b957cc43539e,keep,accessory_units,rule,
+1494919,eaddd8edeb1eff2a,b957cc43539e,drop,,hand,the title does not say which housing rule
 1496974,f3842ad67acdc246,b660e4d2fef8,keep,short_term_rentals,rule,
 1498457,4cc322025f3a2110,143e65043268,keep,short_term_rentals,rule,
 1498691,90101566315966c7,1564b9a5d3e9,keep,middle_housing,rule,
@@ -1371,8 +1371,8 @@ item_id,title_key,hash,decision,category,by,reason
 1499020,90101566315966c7,1564b9a5d3e9,keep,middle_housing,rule,
 1499021,1558449a36f4c257,991e9fa3b52a,keep,affordable_rules,rule,
 1499488,37806de219eb2af7,638a95ff99b0,keep,short_term_rentals,rule,
-1501451,05861830364320ab,bc8893f16e85,keep,residential_rules,rule,
-1501501,bff946c66e6d4e0d,b30e568bc602,keep,residential_rules,rule,
+1501451,05861830364320ab,bc8893f16e85,drop,,rule,not on the topic
+1501501,bff946c66e6d4e0d,b30e568bc602,drop,,rule,not on the topic
 1502021,64a1ee3dfee3dae1,9367c9786f45,keep,short_term_other,rule,
 1502089,85cee13096d314c1,806ad932104f,keep,short_term_rentals,rule,
 1502102,541ea1ab20ed3d40,be141b5dba4b,keep,short_term_rentals,rule,
@@ -1398,7 +1398,7 @@ item_id,title_key,hash,decision,category,by,reason
 1503041,c113f3b7c3b828cd,4605dac02a48,keep,short_term_rentals,rule,
 1503499,467aca5d1be84003,6283c44b7023,keep,residential_rules,rule,
 1503647,55ee7ad0ec812ae0,19a6d0341c71,keep,residential_rules,rule,
-1504635,f038f0572c5af91c,fc93580d7508,keep,middle_housing,rule,
+1504635,f038f0572c5af91c,fc93580d7508,drop,,rule,not on the topic
 1505787,ef6d60a301672a99,fe3509802f72,keep,short_term_rentals,rule,
 1505826,8bbe3cdd0a048c99,b6868f4fb774,keep,short_term_rentals,rule,
 1505828,481c90b1be6f8507,110419b24ec2,keep,residential_rules,rule,
@@ -1437,7 +1437,7 @@ item_id,title_key,hash,decision,category,by,reason
 1509049,d6c01cbd4c4f9be7,9096fa5a4d71,keep,housing_plan,rule,
 1509069,111043ef58d37d97,ab120a2f8d2f,keep,housing_plan,rule,
 1509538,e75c8998e9f86ecd,01388173bb7d,keep,parking,rule,
-1511437,e9452e6e6adeee4a,1c99782813c0,keep,residential_rules,rule,
+1511437,e9452e6e6adeee4a,1c99782813c0,drop,,rule,not on the topic
 1511671,12257a6365f97933,6c204d94ad08,keep,short_term_rentals,rule,
 1511918,d350dba8575aee33,75dbbdd38141,keep,residential_rules,rule,
 1512005,8e6e15c1d3f6ddce,a87e812c53b1,keep,short_term_rentals,rule,
@@ -1446,7 +1446,7 @@ item_id,title_key,hash,decision,category,by,reason
 1512193,53454074b32aebb0,ad640b526034,keep,code_rewrite,rule,
 1512794,16f0709c3c35884e,579effa6327c,keep,code_rewrite,rule,
 1513199,afcd76dd179a9a27,d73a903a68ad,keep,accessory_units,rule,
-1513339,4e2c7da4df1001a8,13ff9b421136,keep,short_term_rentals,rule,
+1513339,4e2c7da4df1001a8,13ff9b421136,drop,,hand,a newspaper article in the reading file
 1514713,9795c525e2446277,78c9653d740d,keep,code_rewrite,rule,
 1516569,4614d2e1de166514,3af89db5c8da,keep,accessory_units,rule,
 1516580,a182592b6b209f6f,ade36a772cb8,keep,residential_rules,rule,
@@ -1454,14 +1454,14 @@ item_id,title_key,hash,decision,category,by,reason
 1519613,a7f7603582b15cd6,5699fc5d026c,keep,code_rewrite,rule,
 1520593,903bdfd9f7438912,ff04f5e37551,keep,short_term_rentals,rule,
 1520742,903bdfd9f7438912,4fb354e75b27,keep,short_term_rentals,rule,
-1520912,7663a5189a541cb6,f94756af64bc,keep,residential_rules,rule,
-1520921,7dd269988a3b3ff5,2de2c2e72359,keep,residential_rules,rule,
+1520912,7663a5189a541cb6,f94756af64bc,drop,,rule,not on the topic
+1520921,7dd269988a3b3ff5,2de2c2e72359,drop,,rule,not on the topic
 1521020,f328efe913a1cb18,2898d988f9e6,keep,code_rewrite,rule,
 1522316,172ad6c7ffd0ada0,2d45280af297,keep,accessory_units,rule,
 1522761,35e595311c3f26bc,4670b796b163,keep,short_term_rentals,rule,
-1524054,8a0ecb961185f2a9,3768daa902bb,keep,residential_rules,rule,
-1524341,6bfa3343ebf1a372,77a9c2adc5cb,keep,residential_rules,rule,
-1524446,da87474b76fd2375,5a58e2fd56b4,keep,residential_rules,rule,
+1524054,8a0ecb961185f2a9,3768daa902bb,drop,,rule,not on the topic
+1524341,6bfa3343ebf1a372,77a9c2adc5cb,drop,,rule,not on the topic
+1524446,da87474b76fd2375,5a58e2fd56b4,drop,,rule,not on the topic
 1526801,82d2409bd1037a3e,3d2450dba370,keep,affordable_rules,rule,
 1526804,d8a46ea1367b1815,3b3b4c793c9f,keep,affordable_rules,rule,
 1526899,82d2409bd1037a3e,3d2450dba370,keep,affordable_rules,rule,
@@ -1493,4 +1493,4 @@ item_id,title_key,hash,decision,category,by,reason
 1542922,0bb8f10e52123f71,671822c5b049,keep,code_rewrite,rule,
 1543330,1ef4819bec794591,c13eb118a9fb,keep,code_rewrite,rule,
 1543392,0bb8f10e52123f71,671822c5b049,keep,code_rewrite,rule,
-1543663,013b4a790c3884d7,293ae00cc2de,keep,middle_housing,rule,
+1543663,013b4a790c3884d7,293ae00cc2de,drop,,rule,not on the topic

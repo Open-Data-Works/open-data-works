@@ -3,13 +3,19 @@
 // guess. `trackers.mjs build` stops on one in a topic with a rules module; `trackers.mjs labels`
 // lists them for any topic. A floor: a word can stand there and mean something else, so the
 // readers of a check still get the rule in words.
-import { NAMED as AI } from "./topic-candidates/government-ai.mjs";
+import ai, { NAMED as AI } from "./topic-candidates/government-ai.mjs";
 import * as energy from "./topic-candidates/energy-siting.mjs";
 import * as housing from "./topic-candidates/housing-rules.mjs";
-import { NAMED as IMMIGRATION } from "./topic-candidates/immigration-enforcement.mjs";
+import immigration, { NAMED as IMMIGRATION } from "./topic-candidates/immigration-enforcement.mjs";
 import * as bids from "./topic-candidates/no-bid.mjs";
 import * as claims from "./topic-candidates/settlements.mjs";
-import { withoutCompanies } from "./topic-candidates/steps.mjs";
+import { kindFromRecord, withoutCompanies } from "./topic-candidates/steps.mjs";
+
+const RECORD_KINDS = {
+  "government-ai": ai.record_kinds,
+  "energy-siting": energy.default.record_kinds,
+  "immigration-enforcement": immigration.record_kinds,
+};
 
 /** The label itself says that nothing is named, or stands on the vote and not on the title. */
 const CLAIMS_NOTHING = null;
@@ -156,6 +162,9 @@ export const LABEL_WORDS = {
 
 /** Labels a person read against the record though no listed word stands there, with the words that do. */
 export const READ_LABELS = {
+  "hz-1215": "names an in-lieu fee, paid instead of building affordable homes",
+  "hz-1115": "a change to a contract for work on the land use code",
+  "es-0413": "more time for a named battery project's application, with its case numbers",
   "im-0067": "asks to apply for a federal program's money",
   "se-0107": "a prime contractor's claim over the construction of a road",
 };
@@ -168,6 +177,14 @@ export function labelProblems(topic, row, titles) {
   const words = LABEL_WORDS[topic];
   if (!words) throw new Error(`${topic}: no label words (topic-labels.mjs)`);
   if (READ_LABELS[row.id]) return [];
+  // A kind read from the heading or the motion must stand in those words, kept with the row.
+  if (["heading", "motion"].includes(row.label_from)) {
+    const { label_from: from, label_words: w } = row;
+    const named = kindFromRecord(RECORD_KINDS[topic], { heading: from === "heading" ? w : "", motion: from === "motion" ? w : "" }); // prettier-ignore
+    return named?.kind === row.category
+      ? []
+      : [`kind "${row.category}" is not named in the ${from}`];
+  }
   const text = titles.join(" \n ");
   const said = words.text ? words.text(text) : text;
   const problem = (list, value, what) => {

@@ -30,6 +30,12 @@ describe("every label is named in the record", () => {
   it("lets a label pass that itself says nothing is named", () => {
     expect(problems("government-ai", { category: "not_named" }, "AI")).toEqual([]);
   });
+  it("asks the heading or the motion for a kind that was read there", () => {
+    const row = { category: "position", label_from: "heading", label_words: "RESOLUTIONS" };
+    expect(problems("immigration-enforcement", row, "Immigration enforcement")).toEqual([]);
+    expect(problems("immigration-enforcement", { ...row, label_words: "OLD BUSINESS" }, "Resolution on ICE")).toHaveLength(1); // prettier-ignore
+    expect(problems("immigration-enforcement", { ...row, label_from: "title" }, "Immigration enforcement")).toHaveLength(1); // prettier-ignore
+  });
   it("throws on a topic, kind or technology it has no words for", () => {
     expect(() => problems("other", { category: "policy" }, "AI")).toThrow(/no label words/);
     expect(() => problems("government-ai", { category: "new_kind" }, "AI")).toThrow(/new_kind/);

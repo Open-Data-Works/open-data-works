@@ -40,33 +40,33 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 319,
-    "matters": 319,
-    "governments": 181,
+    "rows": 307,
+    "matters": 307,
+    "governments": 176,
     "states": 39,
-    "population": 34102816,
+    "population": 34008448,
     "held_rows": 3,
     "first_date": "2026-01-05",
     "last_date": "2026-12-17",
     "by_category": {
       "policy": 117,
-      "purchase": 82,
-      "discussion": 76,
-      "not_named": 39,
+      "purchase": 80,
+      "discussion": 77,
+      "not_named": 28,
       "board": 5
     },
     "by_state": {
-      "CA": 70,
+      "CA": 62,
       "TX": 38,
       "WI": 35,
       "IL": 26,
-      "MA": 23,
+      "MA": 21,
       "FL": 15,
       "CO": 13,
       "AL": 8,
       "MI": 8,
       "MN": 8,
-      "CT": 7,
+      "CT": 5,
       "GA": 5,
       "ME": 5,
       "WA": 5,
@@ -97,13 +97,13 @@
       "WY": 1
     },
     "by_outcome": {
-      "none_recorded": 208,
-      "passed": 74,
-      "other": 36,
+      "none_recorded": 198,
+      "passed": 73,
+      "other": 35,
       "failed": 1
     },
     "by_evidence": {
-      "record": 319
+      "record": 307
     },
     "with_amount": 44
   },
@@ -125,6 +125,7 @@
     "Current",
     "Roadmap",
     "Intelligence",
+    "Purchasing Dept",
     "Comm. Dev. Mgr",
     "Government Relations Associate"
   ]

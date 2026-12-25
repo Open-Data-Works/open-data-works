@@ -39,28 +39,28 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 1817,
-    "matters": 1817,
-    "governments": 206,
+    "rows": 1815,
+    "matters": 1815,
+    "governments": 205,
     "states": 33,
-    "population": 46004008,
+    "population": 45905391,
     "held_rows": 4,
     "first_date": "2026-01-05",
     "last_date": "2026-12-21",
     "by_category": {
       "sole_source": 951,
-      "waiver": 797,
-      "non_competitive": 54,
+      "waiver": 796,
+      "non_competitive": 53,
       "rules": 15
     },
     "by_state": {
       "TX": 241,
       "CA": 232,
-      "FL": 214,
+      "FL": 213,
       "IL": 210,
       "WI": 186,
       "OH": 131,
-      "NY": 122,
+      "NY": 121,
       "NC": 58,
       "CT": 55,
       "MI": 52,
@@ -90,14 +90,14 @@
     },
     "by_outcome": {
       "passed": 1042,
-      "none_recorded": 610,
-      "other": 162,
+      "none_recorded": 609,
+      "other": 161,
       "failed": 3
     },
     "by_evidence": {
-      "record": 1817
+      "record": 1815
     },
-    "with_amount": 863
+    "with_amount": 861
   },
   "accuracy": null,
   "missed": null,
@@ -132,6 +132,7 @@
     "Tom Bass",
     "Ryan White",
     "D’Angelo P.C.",
-    "Tina Rose Produce"
+    "Tina Rose Produce",
+    "Russell Resources"
   ]
 }

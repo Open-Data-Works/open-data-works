@@ -10,6 +10,37 @@ export const COMMON_LIMITS = [
 
 /** What a cell says when the record does not name the kind of item: a label is never a guess. */
 export const NOT_NAMED = "Kind of item not named in the record";
+/** A heading that says what is done with the items under it. "Reports of committees" does not. */
+const TALK_HEADING =
+  /^\W*(\w{1,3}[.)] *)?((general|[\w&'’ ]{0,40}) ?discussion( items?)?|presentations?( and reports?)?|reports?( received)?|[\w'’ ]{2,30} reports?|information(al)? items?|updates?)\W*$/i;
+const RESOLUTION_HEADING = /^\W*((new|old|unfinished) business\W+)?resolutions?\W*$/i;
+const RESOLUTION_MOTION = /\b(adopt|approve|pass)\w* (the )?resolution\b/i;
+const TALK_MOTION =
+  /\b(receiv|accept)\w*( and fil\w+)? (the |an? )?(\w+ ){0,2}(report|presentation|update)\b/i;
+/**
+ * The kind of an item whose title names none, from the heading it stands under or the recorded
+ * motion: both are in the record. Never from another item. `rules` is a topic's `record_kinds`:
+ * the kind each of these words names there. Returns {kind, from, words} or null.
+ */
+export function kindFromRecord(rules, { heading, motion, passed }) {
+  if (!rules) return null;
+  const [h, m] = [oneLine(heading), oneLine(motion)];
+  const hit = (kind, from, words) => (kind ? { kind, from, words } : null);
+  if (RESOLUTION_MOTION.test(m) && rules.resolution) return hit(rules.resolution, "motion", m);
+  for (const [re, kind] of rules.motion ?? []) if (re.test(m)) return hit(kind, "motion", m);
+  if (RESOLUTION_HEADING.test(h) && rules.resolution) return hit(rules.resolution, "heading", h);
+  // An item that was voted on under "Discussion" was more than a talk.
+  if (passed) return null;
+  if (TALK_MOTION.test(m)) return hit(rules.talk, "motion", m);
+  return TALK_HEADING.test(h) && !/committee/i.test(h) ? hit(rules.talk, "heading", h) : null;
+}
+
+/** Named only as a topic for a later meeting. */
+export const LATER_MEETING =
+  "no result recorded for this item; it was listed as a topic for a later meeting";
+export const isForLater = (heading) =>
+  /^\W*(\w{1,3}[.)] *)?(items? for )?future (council |board |commission )?(agendas?|meetings?|agenda items?|meeting (items?|topics?)|items|topics|business)\b/i.test(oneLine(heading)); // prettier-ignore
+
 const COMPANY =
   /((([A-Z0-9][\w&.'’/-]*|of|and|the) ){0,7}[A-Z][\w&.'’-]+,? (\d+, )?)(LLC|L\.L\.C\b\.?|Inc\b\.?|LP\b|L\.P\.|Corp\b\.?|Company\b|Ltd\b)/g;
 /** The title without company names: "Sample Solar, LLC" does not say that a project is solar. */

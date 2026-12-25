@@ -14,7 +14,7 @@ export const TECH = [
   ["Transmission line", LINE],
 ];
 const OWN_USE =
-  /setbacks? (from|relative to) electric\w* transmission|transmission lines? setback|solar ready code|power distribution easement|remov(al|e|ing) (of )?(the )?wind|abandonment of|\bminutes\b|MOSS 300|battery emergency storage|bridge replacement|assignment of easements|economic development (incentive|agreements?\b)|technical support|geotechnical|energy service agreement|closed session to|storage agreement\.|agreements$|lease, contract|solar projects update|water supply land|trail realign|on-site solar|storm ?water control|drainage facility|farm subdivision|municipal\/|afforestation|residential code|utility easement an existing|PV project|solar (isle|road|valley|shelter|consultant|united|status|incentives|initiative|narrative|draft|webinar)|bigbelly|community solar pro|interconnection|energy services contract|energy efficiency|leaseback|joint occupancy|recreation center|treatment plant|metra|housing authority|reserve policy|budget and appropri|funding resolution|(city|town|county|school|municipal)( hall)? solar|solar array|panels?\b|on town property|aces up|solarapp|portable solar|plug-in|botanic|art\b|transmission line (breakers|discussion|communication)|building code|energy code|energy conserv|\bair pollution|letter of intent|memorandum of understanding|water transmission|water main|sewer|force main|gas transmission|transmission (repair|fluid|rebuild)|vehicle|street ?light|lights?\b|lighting|bus shelter|roof(top)?\b|carport|canop(y|ies)|speed|signs?\b|irrigation|compactor|eclipse|power purchase|purchase (of|order)|\bPPA\b|net metering|subscription|rebate|group purchas|solarize|grow solar|grant\b|loan|bonds?\b|maintenance|monitoring|repairs?\b|remove hail|installation (of|at|on)|install\b|municipal building|city buildings?|public buildings?|school|library|airport hangar|fire station|police|college|webpage|website|proclam|fuel (factor|recon)|rider\b|rate (case|change|increase)|tariff|bid (no|#)|invitation to bid|task order|change order|consulting|professional services|engineering services|appoint|training|new year|historic|certificate of appropriateness|residence|residential (solar|rooftop)|homeowner|surplus|capital improvement|fleet|feasibility|dues|carbon|energy trade|cost recovery|pest|calendar|collateral|SolSmart|permit fees?|customer|consent to assignment|accumulation of debris|transmission service|circuit breaker|security gate|solar observatory|\bDWSRF\b|lake .{0,40}transmission|new telecommunications towers|participate in community solar|multi-site solar|donation|new revenue from|delinquent|waiver of penalt|construction contract|initiative updates|\/ ?APN \d/i;
+  /\bWWTP\b|wastewater|building solar|signage|\bmural\b|(cost|power) adjustment|\brelay\b|energy fund\b|pay request|water tower|setbacks? (from|relative to) electric\w* transmission|transmission lines? setback|solar ready code|power distribution easement|remov(al|e|ing) (of )?(the )?wind|abandonment of|\bminutes\b|MOSS 300|battery emergency storage|bridge replacement|assignment of easements|economic development (incentive|agreements?\b)|technical support|geotechnical|energy service agreement|closed session to|storage agreement\.|agreements$|lease, contract|solar projects update|water supply land|trail realign|on-site solar|storm ?water control|drainage facility|farm subdivision|municipal\/|afforestation|residential code|utility easement an existing|PV project|solar (isle|road|valley|shelter|consultant|united|status|incentives|initiative|narrative|draft|webinar)|bigbelly|community solar pro|interconnection|energy services contract|energy efficiency|leaseback|joint occupancy|recreation center|treatment plant|metra|housing authority|reserve policy|budget and appropri|funding resolution|(city|town|county|school|municipal)( hall)? solar|solar array|panels?\b|on town property|aces up|solarapp|portable solar|plug-in|botanic|art\b|transmission line (breakers|discussion|communication)|building code|energy code|energy conserv|\bair pollution|letter of intent|memorandum of understanding|water transmission|water main|sewer|force main|gas transmission|transmission (repair|fluid|rebuild)|vehicle|street ?light|lights?\b|lighting|bus shelter|roof(top)?\b|carport|canop(y|ies)|speed|signs?\b|irrigation|compactor|eclipse|power purchase|purchase (of|order)|\bPPA\b|net metering|subscription|rebate|group purchas|solarize|grow solar|grant\b|loan|bonds?\b|maintenance|monitoring|repairs?\b|remove hail|installation (of|at|on)|install\b|municipal building|city buildings?|public buildings?|school|library|airport hangar|fire station|police|college|webpage|website|proclam|fuel (factor|recon)|rider\b|rate (case|change|increase)|tariff|bid (no|#)|invitation to bid|task order|change order|consulting|professional services|engineering services|appoint|training|new year|historic|certificate of appropriateness|residence|residential (solar|rooftop)|homeowner|surplus|capital improvement|fleet|feasibility|dues|carbon|energy trade|cost recovery|pest|calendar|collateral|SolSmart|permit fees?|customer|consent to assignment|accumulation of debris|transmission service|circuit breaker|security gate|solar observatory|\bDWSRF\b|lake .{0,40}transmission|new telecommunications towers|participate in community solar|multi-site solar|donation|new revenue from|delinquent|waiver of penalt|construction contract|initiative updates|\/ ?APN \d/i;
 // A use permit for a power facility lists fences, lights and signs too; those words do not make it
 // a government's own equipment.
 const PERMITTED = /(?=.*\b((special |conditional )?use permits?|1041 permit|planning permit)\b)(?=.*\b(solar (photovoltaic |electric |energy )?(generat\w+|facilit\w+|project|farm|field)|generation \(solar|(BESS|battery energy storage)|wind (farm|energy)|\d+ ?kV))/i; // prettier-ignore
@@ -29,6 +29,8 @@ const POSITION =
 const PROJECT =
   /\b(LLC|L\.L\.C|project|farms?|facilit(y|ies)|site plan|special use|conditional use|permit|application|host agreement|road use|agreement|easement|decommission\w*|\d+ ?-?kV|\d+ ?MW|line|substation|SUP|CUP|PILOT)\b/i;
 
+/** What the government itself signs or writes into its own code is no position on somebody else's. */
+const ITS_OWN = /zoning text amendment|to enter into|engagement letter|\b(temporary|utility) easement|with (the )?support of (the )?(mayor|council)/i; // prettier-ignore
 /** "Sample Battery Energy Storage System 12 Main Ave": a project under its own name. */
 const SITE =
   /^(\d+ )?(?!(solar|battery|wind|energy|the|new|proposed|commercial|discuss\w*|local|review|update)\b)[a-z]+( [a-z]+)? (solar|battery|wind|BESS)\b/i;
@@ -37,7 +39,7 @@ const SITE =
 export const NAMED = {
   rules: /zoning|siting|ordinance|\bORD-\d|\bcode\b|regulat|\brules?\b|by-?law|local law|standards|text amendment|land use element|\bpolicy\b/i,
   position: /oppos|support|letter|position|comment|\burg(e|ing)\b|interven|lobby|complaint/i,
-  discussion: /discuss|presentation|\breports?\b|\bupdates?\b|overview|work ?(shop|session)/i,
+  discussion: /discuss|presentation|\breports?\b|\bupdates?\b|overview|work ?(shop|session)|^review of/i,
 }; // prettier-ignore
 /** A talk about a project, with nothing in the title for the meeting to decide on it. */
 const TALK = /discussion (of|regarding|about)|\bpresentation\b|\bupdate\b/i;
@@ -75,9 +77,11 @@ export default {
     'For some projects the only sign of the technology is the company\'s name, such as "Sample Solar LLC". We then say that the technology is not named in the record.',
     "A vote on a road use or easement agreement is not approval of the project itself.",
   ],
-  // An assessment appeal is about a tax value, not a site.
-  skip_body: /assessment appeals/i,
+  // An assessment appeal is about a tax value, not a site; a school body talks of its own panels.
+  skip_body:
+    /assessment appeals|\bschool (committee|board|building)|board of education|^education$/i,
   near: /\b(substation|renewable|megawatt|\bMW\b|energy (facilit|project|system)|utility[- ]scale|generation facilit)/i,
+  record_kinds: { talk: "discussion", motion: [[/\blocal law\b|\bzoning\b/i, "rules"]] },
   classify(name) {
     // Battery storage is "BESS"; "Bess" is a name, unless a project follows it.
     const title = name.replace(
@@ -105,7 +109,10 @@ export default {
       ? "moratorium"
       : permitted
         ? "project"
-        : POSITION.test(title) && !PETITION.test(title) && !/\bLLC\b/.test(title)
+        : POSITION.test(title) &&
+            !ITS_OWN.test(title) &&
+            !PETITION.test(title) &&
+            !/\bLLC\b/.test(title)
           ? "position"
           : RULES.test(title) && !/\b(LLC|L\.L\.C|special use|conditional use|site plan)\b/i.test(title) // prettier-ignore
             ? "rules"

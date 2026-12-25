@@ -550,7 +550,7 @@ item_id,title_key,hash,decision,category,by,reason
 1124116,,,drop,,hand,off_topic
 1313126,,,keep,not_said,rule,
 1321040,,,keep,not_said,rule,
-1351199,,,keep,property,rule,
+1351199,,,drop,,hand,off_topic
 1451332,,,keep,injury,rule,
 1451441,,,keep,not_said,rule,
 1452754,,,keep,injury,rule,
@@ -600,7 +600,7 @@ item_id,title_key,hash,decision,category,by,reason
 1461948,,,keep,not_said,rule,
 1462025,,,keep,not_said,rule,
 1468875,,,keep,not_said,rule,
-1472116,,,keep,not_said,rule,
+1472116,,,drop,,rule,not on the topic
 1472424,,,keep,not_said,rule,
 1472666,,,keep,not_said,rule,
 1474826,,,keep,not_said,rule,
@@ -609,25 +609,25 @@ item_id,title_key,hash,decision,category,by,reason
 1474948,,,keep,not_said,rule,
 1475655,,,keep,not_said,rule,
 1475780,,,keep,not_said,rule,
-1476812,,,keep,not_said,rule,
-1477714,,,keep,not_said,rule,
+1476812,,,drop,,rule,not on the topic
+1477714,,,drop,,rule,not on the topic
 1479641,,,keep,property,rule,
 1479642,,,keep,not_said,rule,
-1482813,,,keep,not_said,rule,
-1483047,,,keep,property,rule,
-1483201,,,keep,property,rule,
-1483202,,,keep,property,rule,
+1482813,,,keep,vehicle,rule,
+1483047,,,drop,,rule,not on the topic
+1483201,,,drop,,rule,not on the topic
+1483202,,,drop,,rule,not on the topic
 1483224,,,keep,not_said,rule,
-1484343,,,keep,not_said,rule,
-1484423,,,keep,not_said,rule,
+1484343,,,drop,,rule,not on the topic
+1484423,,,drop,,rule,not on the topic
 1486807,,,keep,not_said,rule,
 1490922,,,keep,not_said,rule,
-1492092,,,keep,not_said,rule,
+1492092,,,drop,,rule,not on the topic
 1492186,,,keep,not_said,rule,
 1496605,,,keep,injury,rule,
 1498035,,,keep,not_said,rule,
-1498290,,,keep,property,rule,
+1498290,,,drop,,rule,not on the topic
 1499620,,,keep,not_said,rule,
-1521423,,,keep,not_said,rule,
+1521423,,,drop,,hand,off_topic
 1523633,,,keep,not_said,rule,
-1527126,,,keep,not_said,rule,
+1527126,,,drop,,hand,off_topic

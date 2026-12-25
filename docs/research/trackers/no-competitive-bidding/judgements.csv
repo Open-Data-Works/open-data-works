@@ -2360,7 +2360,7 @@ item_id,title_key,hash,decision,category,by,reason
 1262581,40f7d6945c65e665,d6c1952cf922,keep,waiver,rule,
 1299815,dc8b77a77a0942b2,09c714f3568a,keep,sole_source,rule,
 1319880,2be5cd6414d62a96,1be6b747f902,keep,waiver,rule,
-1320095,33f9a29c82e56599,0617dc7134d0,keep,non_competitive,rule,
+1320095,33f9a29c82e56599,0617dc7134d0,drop,,rule,not on the topic
 1327518,837df56339a73a87,e36d73661d99,keep,waiver,rule,
 1344248,7a4a691b74d844e4,3e045169dd86,keep,waiver,rule,
 1348012,729a3ac1a94a1a37,513095fe86e7,keep,waiver,rule,
@@ -2468,7 +2468,7 @@ item_id,title_key,hash,decision,category,by,reason
 1489310,461eaeea393b5396,fb93259b359b,keep,sole_source,rule,
 1489559,fc7eb2178435eedf,5af707ba191e,keep,sole_source,rule,
 1489679,f8ebf83d27549214,47a17ef1b92e,keep,sole_source,rule,
-1490216,fc8a1c5b59dfc6be,5ab186d8fe78,keep,waiver,rule,
+1490216,fc8a1c5b59dfc6be,5ab186d8fe78,drop,,hand,"the title waives a purchasing policy section, not bidding"
 1490367,2a6a3504e058011d,8b148cffcabe,keep,sole_source,rule,
 1493878,cec5c18282601fbe,0f1a639d0383,keep,waiver,rule,
 1494130,947ee232f0841216,b160c8a94c99,keep,waiver,rule,

@@ -57,6 +57,20 @@ asked again, even under a new item id. When the same call comes up three times, 
 except those a reader called by hand: change those in `judgements.csv`. A kept item whose outcome
 changed is asked again.
 
+## A government new to a topic
+
+Every row from a government that is new to the topic gets a full reading, by two readers who do not see
+each other's answers: title, kind, outcome, amounts, quote and masks. Never the rules alone. On
+2026-12-25 the rules had passed their check, and yet 102 of 765 new rows were wrong: they had only met
+the wording of the places they were written on. Turn each cause into a rule with a test, run it over all
+earlier rows, and have two readers confirm every earlier row it changes.
+
+A label may also come from the heading over the item or the recorded motion: `label_from` says which and
+`label_words` keeps the words. Never from another item or from general knowledge.
+
+`probe` looks only at the `near` words. To learn what the rules miss, also read a seeded 300 items that
+hold a broad word of the topic and that the rules left out.
+
 ## The hand check
 
 1. Finish every correction and look for the known error causes in **all** rows first, then `$T sample --topic ... --seed <new seed>`: 60 shown rows, none

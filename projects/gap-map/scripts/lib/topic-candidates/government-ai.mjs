@@ -7,7 +7,7 @@ const LETTERS =
   /(?<![\w./&-])A\.?I\.?(?![\w/&]|\.?[A-Z]\.)(?!,? (Inc|LLC|Engineers|Consulting|Corp|Zampa|ZAMPA)\b)/;
 const TOOL_FIRMS = /\b(Clearview|Tranquility|Madison|Citibot|ComplyAI|Polimorphic)\b[^.;]{0,20}(AI|Artificial Intelligence|Chatbot)|\bCopilot\b/; // prettier-ignore
 const OFF_TOPIC =
-  /AI (smart )?glasses|\bminutes\b|construction LLC|impediments|\(b\)\(AI\)|AI PW\b|listing images|planning regulations|AI regulation|task force peer|collection development|tree board|data roadmap|AI dashboard|supervisory training|data cent|\bAI center|workforce development|existing zoning:|Global AI\b|hyperscale|appoint|proclam|recogni(tion|z\w+) of (authors?|students?)|scams?|fraud|workforce trends|exposure|students?|schools?|teens?|youth|university|mural|robots?\b|small business|elder|environmental harms|call to order|placer|act \(s\.|civil rights act|legislation|intellectual property|public comment|submitting comments|\bto appear\b|dignity|house presentation|career|heritage|tour of|highlight program|national moment|AI-generated design|art guidelines|training opportunit/i;
+  /AI (smart )?glasses|\bminutes\b|construction LLC|impediments|\(b\)\(AI\)|AI PW\b|listing images|planning regulations|AI regulation|task force peer|collection development|tree board|data roadmap|AI dashboard|supervisory training|data cent|\bAI center|workforce development|existing zoning:|Global AI\b|hyperscale|appoint|proclam|recogni(tion|z\w+) of (authors?|students?)|scams?|fraud|workforce trends|exposure|business workshop|community education|panel discussion|classroom|chromebook|students?|schools?|teens?|youth|university|mural|robots?\b|small business|elder|environmental harms|call to order|placer|act \(s\.|civil rights act|legislation|intellectual property|public comment|submitting comments|\bto appear\b|dignity|house presentation|career|heritage|tour of|highlight program|national moment|AI-generated design|art guidelines|training opportunit/i;
 const POLICY =
   /\b(polic(y|ies)|guidelines?|governance|code of ethics|framework|handbook|inventory|standards?|ordinance|bill|regulations?|strategy|prohibit\w*|restrict\w*|resolution (adopt|establish)\w*|responsible use|acceptable use)\b/i;
 const BUY =
@@ -16,8 +16,8 @@ const BUY =
 /** The words each kind's label stands on: without them the title does not name the kind. */
 export const NAMED = {
   policy: /polic(y|ies)|strateg|\brules?\b|ordinance|\bbill\b|guideline|governance|framework|code of ethics|regulat|prohibit|\bSOG\b/i,
-  purchase: /agreement|contract|purchas|procure|subscription|\bpilot|\bgrant(s|ed)?\b|\bbid\b|renewal|licen[sc]|memorandum of understanding/i,
-  discussion: /(?<!\bas )discuss|\bpresent(ation|ed|ing)?\b|\breports?\b|training|\bcourse\b|\bupdates?\b|overview|workshop|(?<!requiring board )\breview\b/i,
+  purchase: /agreement|contract|purchas|procure|subscription|\bpilot|\bgrant(s|ed)?\b|\bbid\b|renewal|licen[sc]|memorandum of understanding|annual fee|proposal approval/i,
+  discussion: /(?<!\bas )discuss|\bpresent(ation|ed|ing)?\b|\breports?\b|training|\bPD session|professional development|\bcourse\b|\bupdates?\b|overview|workshop|(?<!requiring board )\breview\b/i,
 }; // prettier-ignore
 
 export const KINDS = {
@@ -51,7 +51,12 @@ export default {
   near: /\b(software|automation|automated|analytics|smart (city|camera)|license plate|algorithm|digital (platform|assistant)|transcription)\b/i,
   // Youth programs are out, and so is what a youth council talks about.
   skip_body: /\byouth\b/i,
-  classify(title) {
+  record_kinds: { talk: "discussion" },
+  classify(name) {
+    // Some agendas end every title with "(AI)", an "action item"; that alone names no technology.
+    const title = name.replace(/\s*\(AI\)\W*$/, (tag) =>
+      /intelligence\W*$/i.test(name.slice(0, -tag.length)) ? tag : "",
+    );
     // "Policy" and "ordinance" must be the words themselves: "Police" is not "polic...".
     if (OFF_TOPIC.test(title)) return null;
     // Clearview AI by name alone does not say what is bought.

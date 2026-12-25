@@ -9,7 +9,7 @@ export const EXEMPT =
 export const WITHOUT =
   /\bnon-?competitive(ly)?\b|\bwithout (the )?(\w+ )?(competitive|formal|public) (bid|bidding|solicitation|advertis\w+)|\bwithout (bid|bidding)\b/i;
 const NOT_THIS =
-  /\bsingle source,? inc\b|^\W*notice of purchasing policy exceptions|\bminutes\b|^waiver of bid request ?- ?(highway|airport|land and water|clerk of courts|sheriff)$|^approval to waive procurement process$|using competitively bid|correct the exemption type|upcoming invitations? for bids|bid bond|waiv\w+ [^.;]{0,60}(irregularit|informalit|technicalit|minor|defect)|calling for bids|call for bids|reject\w* (all )?bids|\badd [^.;]{0,60}bid waiver list|non-?competitive [^.;]{0,90}\bgrant\b|non-?competitive (flex pool|rates?)\b|non-?competitive (grant|fund|allocation|application|award of grant)|grants? [^.;]{0,40}non-?competitive|proclam|personnel rule|opioid|tax credit|LIHTC/i;
+  /\bexempt and labor class|\bcivil service\b.*non-?competitive|\bsingle source,? inc\b|^\W*notice of purchasing policy exceptions|\bminutes\b|^waiver of bid request ?- ?(highway|airport|land and water|clerk of courts|sheriff)$|^approval to waive procurement process$|using competitively bid|correct the exemption type|upcoming invitations? for bids|bid bond|waiv\w+ [^.;]{0,60}(irregularit|informalit|technicalit|minor|defect)|calling for bids|call for bids|reject\w* (all )?bids|\badd [^.;]{0,60}bid waiver list|non-?competitive [^.;]{0,90}\bgrant\b|non-?competitive (flex pool|rates?)\b|non-?competitive (grant|fund|allocation|application|award of grant)|grants? [^.;]{0,40}non-?competitive|proclam|personnel rule|opioid|tax credit|LIHTC/i;
 const RULES =
   /\b(amend\w*|revis\w+|updat\w+|adopt\w*) [^.;]{0,80}(purchasing|procurement) (code|polic\w+|ordinance|manual|procedures?)|report (of|on) (all )?(sole|emergency)|informing [^.;]{0,60} of waivers granted|overview of requested|quarterly|annual (list|report)|list of/i;
 
@@ -20,6 +20,7 @@ const RULES =
 const NOT_ITS_OWN = [
   /\bpurchases (which )?(do(es)? not exceed|under|over|above) \$[\d,.]*\d/gi,
   /\bthreshold of [\w ]{0,40}\(?\$[\d,.]*\d/gi,
+  /\b(in excess of|exceed(s|ing)?( an)? annual vendor total amount of( [a-z]+){1,8}) ?\(?\$[\d,.]*\d/gi,
   /\bfrom \$[\d,.]*\d to \$[\d,.]*\d/gi,
   /\bappropriate \$[\d,.]*\d from\b/gi,
 ];

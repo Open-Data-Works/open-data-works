@@ -301,18 +301,18 @@ item_id,title_key,hash,decision,category,by,reason
 1125711,aa60ff50732a1645,b30f6a5a93bc,keep,limits,rule,
 1132533,ec33c9d86775b843,82323ac9c66e,keep,limits,rule,
 1197974,b56eb7df0eb78164,3cf9891b6da4,keep,position,rule,
-1274460,aaf8a0122fed6ce2,6d8badfb925c,keep,not_named,rule,
-1295128,3b99c8ba333bd729,a0d6d39cf710,keep,not_named,rule,
+1274460,aaf8a0122fed6ce2,6d8badfb925c,drop,,rule,not on the topic
+1295128,3b99c8ba333bd729,a0d6d39cf710,drop,,rule,not on the topic
 1303152,fd47c24eed9f98ab,687843af5a2a,keep,not_named,rule,
 1303850,bbe2a4fd3e72dcc5,687843af5a2a,keep,not_named,rule,
 1304129,9e231cf4278e70c0,687843af5a2a,keep,not_named,rule,
 1304460,501f2ce0cd3750f4,687843af5a2a,keep,not_named,rule,
 1305041,53c8f06de51c22c3,eeb93ad352ab,keep,not_named,rule,
-1308608,aaf8a0122fed6ce2,6d8badfb925c,keep,not_named,rule,
-1321203,73bae9cefd48f52d,f299479ba67f,keep,not_named,rule,
+1308608,aaf8a0122fed6ce2,6d8badfb925c,drop,,rule,not on the topic
+1321203,73bae9cefd48f52d,f299479ba67f,drop,,rule,not on the topic
 1332926,bac9e8f2bf0dea27,d6beeea43a12,keep,not_named,rule,
 1339396,592e3fd53c83dc37,80639cb1bb02,keep,limits,rule,
-1343586,aaf8a0122fed6ce2,6d8badfb925c,keep,not_named,rule,
+1343586,aaf8a0122fed6ce2,6d8badfb925c,drop,,rule,not on the topic
 1443795,16db7ec65b41f1e0,aa40f32c16d8,keep,limits,rule,
 1452325,8c8efd453469dcd1,e7425ad355a4,keep,grant,rule,
 1458227,94253ff00814e2e2,2e9f07e769f4,keep,not_named,rule,
@@ -338,11 +338,11 @@ item_id,title_key,hash,decision,category,by,reason
 1482393,eefa899a3a9872dd,73ad6bd9f7dc,keep,not_named,rule,
 1482960,d9894af9c6d4030c,5628daf91eb8,keep,position,rule,
 1494837,df0fbcc57f6e25b3,b9bf4ce6e738,keep,position,rule,
-1497453,653006e7d00311f2,20895990e8fc,keep,not_named,rule,
+1497453,653006e7d00311f2,20895990e8fc,keep,position,rule,
 1504227,be0421d71a944db2,7197f13ab482,keep,discussion,rule,
 1504248,c2ae57f068e0d713,016fc4dfd462,keep,not_named,rule,
 1504689,0bc7168b79db43a3,3b9335cf53f3,keep,agreement,rule,
-1504806,2060f83d93d5a545,3aec85bb729e,keep,position,rule,
+1504806,2060f83d93d5a545,3aec85bb729e,drop,,rule,not on the topic
 1504937,686ea2d5cf0183ad,7e6180829262,keep,discussion,rule,
 1505978,235326a445cfbd20,3c9671762fc0,keep,discussion,rule,
 1512425,52b85d1a1a50570c,480dde5ac563,keep,not_named,rule,

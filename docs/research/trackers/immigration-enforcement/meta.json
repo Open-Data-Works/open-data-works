@@ -42,27 +42,27 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 259,
-    "matters": 259,
-    "governments": 107,
+    "rows": 255,
+    "matters": 255,
+    "governments": 106,
     "states": 26,
-    "population": 26966591,
+    "population": 26956239,
     "held_rows": 5,
     "first_date": "2026-01-05",
     "last_date": "2026-12-18",
     "by_category": {
       "limits": 70,
-      "position": 44,
-      "discussion": 41,
-      "not_named": 39,
+      "discussion": 50,
+      "position": 48,
       "grant": 29,
       "agreement": 27,
+      "not_named": 22,
       "report": 9
     },
     "by_state": {
       "CA": 57,
-      "TX": 48,
-      "MA": 41,
+      "TX": 47,
+      "MA": 38,
       "MN": 29,
       "FL": 9,
       "MI": 8,
@@ -88,13 +88,13 @@
       "OK": 1
     },
     "by_outcome": {
-      "none_recorded": 148,
+      "none_recorded": 143,
       "passed": 69,
-      "other": 41,
+      "other": 42,
       "failed": 1
     },
     "by_evidence": {
-      "record": 259
+      "record": 255
     },
     "with_amount": 13
   },

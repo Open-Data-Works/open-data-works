@@ -2,9 +2,11 @@
 // detection, quote checks, grouping and the published files. No network and no file access except
 // readCsv's stream, so every rule is tested on small inputs.
 import { createHash } from "node:crypto";
+import { LATER_MEETING, isForLater, kindFromRecord } from "./topic-candidates/steps.mjs";
 
 export const ROWS_FORMAT = "odw-tracker-rows/1";
 export const META_FORMAT = "odw-tracker-meta/1";
+
 export const NAME_MASK = "[name withheld]";
 /** Every mask core's repoText writes: beside a private name also a contact, a home address, a plate. */
 const MASKS = /\[(?:name|contact|address|plate) withheld\]/;
@@ -598,11 +600,12 @@ function sideBySide(parts, stored, byWords) {
   if (!found) return null;
   const share = (words, masks) => {
     if (masks === 1) return [words.join(" ")];
-    const known = (list) => list.filter((w) => byWords.has(w?.replace(/\.$/, ""))).length;
+    const known = (list) => list.filter((w) => byWords.has(w?.replace(/\.$/, "")) || NOT_A_PERSON.test(w?.replace(/\.$/, ""))).length; // prettier-ignore
     let best = Array(masks).fill(undefined);
     for (let n = 1; n <= words.length - masks + 1; n++) {
       const list = [words.slice(0, n).join(" "), ...share(words.slice(n), masks - 1)];
-      if (known(list) > known(best)) best = list;
+      // Of equal splits the last: it puts the most words with the name and shows the fewest.
+      if (known(list) > 0 && known(list) >= known(best)) best = list;
     }
     return best;
   };
@@ -611,18 +614,32 @@ function sideBySide(parts, stored, byWords) {
   for (let n = 1, k = 0; n < parts.length; n++)
     if (inRun(n)) run++;
     else {
-      const words = found[k++].split(" ");
+      // A title that ends "..., Works Dept.)." leaves stray full stops behind the last name.
+      const words = (run > 1 ? found[k++].replace(/[. ]+$/, "") : found[k++]).split(" ");
       out.push(...share(words, run));
       run = 1;
     }
   return out;
 }
 
+const STATES = "al|ak|az|ar|ca|co|ct|de|fl|ga|hi|ia|id|il|in|ks|ky|la|ma|md|me|mi|mn|mo|ms|mt|nc|nd|ne|nh|nj|nm|nv|ny|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|va|vt|wa|wi|wv|wy"; // prettier-ignore
+/** Hidden words (as wordsOf writes them) that are no person: a department, a state, a company, an agenda's own letter. */
+const NOT_A_PERSON = new RegExp(
+  `^(${STATES})$|^((public|human|community|economic|parks|code|water|fire|police|city|county|town) )?[a-z]+ dept$|^[a-z0-9]\\. (briefing|discussion|presentation|update|report|approval|review|hearing|consideration)$| (electronics|tractor|equipment|machinery|motors|supply|systems|technologies|industries|construction|engineering|solutions|pv|solar|(pv |solar )?ll[cv]|inc|corp|ltd)$`,
+);
+/** Those words as the title writes them, or undefined when they may be a person. */
+const plainWords = (words, title) => {
+  if (!title || !NOT_A_PERSON.test(words)) return undefined;
+  const each = words.split(" ").map((w) => w.replace(/[.$]/g, "\\$&"));
+  return new RegExp(`(?<![\\p{L}\\p{N}])${each.join("[^\\p{L}\\p{N}$.]+")}(?![\\p{L}\\p{N}])`, "iu").exec(title)?.[0]; // prettier-ignore
+};
+
 /**
  * Puts back phrases the name screen hid although they are not names. `known` lists phrases a
- * person approved (topics.json "not_names"). Returns the text and the phrases still hidden.
+ * person approved (topics.json "not_names"); `title` is the unmasked title, where it is known.
+ * Returns the text and the phrases still hidden.
  */
-export function unmask(text, stored, known) {
+export function unmask(text, stored, known, title = null) {
   const parts = String(text).split(NAME_MASK);
   if (parts.length === 1) return { text, hidden: [] };
   const byWords = new Map(known.map((k) => [wordsOf(k).replace(/\.$/, ""), k]));
@@ -632,6 +649,8 @@ export function unmask(text, stored, known) {
   const phraseAt = (n) => {
     const words = found?.[n]?.replace(/\.$/, "");
     if (words === undefined) return undefined;
+    const plain = plainWords(words.replace(/[. ]+$/, ""), title);
+    if (plain) return plain;
     for (const [w, k] of byWords) {
       if (words === w) return k;
       if (n === 0 && wordsOf(parts[0]) === "" && words.endsWith(` ${w}`)) return k;
@@ -688,7 +707,7 @@ const NOT_SETTLED =
   /\b(tabled?|off table|postpone\w*|defer\w*|withdr\w+|held|hold|continued?|re-?refer\w*|referred|removed?|pulled|discharged|recommend\w*|for filing|do pass|informational|no action|discussed(?! and motion)|first reading|(call|calling|schedule|set|initiate)\b.{0,30}\bpublic hearing|not support|item ["“'])|^(to )?amend\b/i;
 /** A motion to turn the matter down: when that motion failed, nothing was turned down. */
 const TO_TURN_DOWN = /\b(den(y|ied|ial)|reject(ed)?|disapprov\w*)\b/i;
-const FIRST_READING = /\bfirst reading\b/i;
+const FIRST_READING = /\b(first|1st) reading\b/i;
 const LATER_READING = /\b(second|third|final) (and final )?reading|adoption\b/i;
 const SECOND_READING = /\bsecond reading\b/i;
 const LAST_READING = /\b(third|final) reading\b/i;
@@ -894,6 +913,8 @@ const ROW_KEYS = [
  */
 export const TITLES_PUBLISHED_ONLY = "published_only";
 const TITLE_KEYS = ["title_item_id"];
+/** Not on every row: see docs/research/trackers/README.md. */
+const OPTIONAL_KEYS = ["label", "label_from", "label_words"];
 const rowKeys = (topic) =>
   topic.titles === TITLES_PUBLISHED_ONLY ? [...ROW_KEYS, ...TITLE_KEYS] : ROW_KEYS;
 
@@ -901,7 +922,7 @@ const rowKeys = (topic) =>
  * The words a published_only row may give for what happened. The record's own can name a claimant
  * ("motion to approve the settlement with ..."), so any other word gives way to a plain sentence.
  */
-const PLAIN = new Set("a action additional advises agenda amended an and approval approve approved as at be bill body by call committee consent council decision denial denied deny direction discussed discussion enacted failed final first for from hearing if introduction is it item items its made meeting motion motions no not of off on or other ordinance passage passed passes planning postponed presented reading recommendation recommended record recorded recommends referred report required resolution result results roll s second sent session settlement staff step submitted substitute tabled taken that the this to unanimous unanimously unanimous vote was were with withdrawn work adopt adopted adoption authority authorize authorized accept accepted emergency acted follows continued carried received different had day does say next".split(" ")); // prettier-ignore
+const PLAIN = new Set("a action additional advises agenda amended an and approval approve approved as at be bill body by call committee consent council decision denial denied deny direction discussed discussion enacted failed final first for from hearing if introduction is it item items its made meeting motion motions no not of off on or other ordinance passage passed passes planning postponed presented reading recommendation recommended record recorded recommends referred report required resolution result results roll s second sent session settlement staff step submitted substitute tabled taken that the this to unanimous unanimously unanimous vote was were with withdrawn work adopt adopted adoption authority authorize authorized accept accepted emergency acted follows continued carried received different had day does say next listed topic later".split(" ")); // prettier-ignore
 const isPlain = (s) => (s.toLowerCase().match(/[^\W\d_]+/gu) ?? []).every((w) => PLAIN.has(w)) && /^[\x20-\x7e]*$/.test(s); // prettier-ignore
 export function plainOutcome({ outcome, outcome_text: said }) {
   if (said === null || isPlain(said)) return said;
@@ -943,7 +964,12 @@ export function rowProblems(row, topic) {
   const need = (ok, what) => ok || p.push(what);
   const keys = rowKeys(topic);
   for (const k of keys) need(k in row, `no ${k}`);
-  for (const k of Object.keys(row)) need(keys.includes(k) || k === "label", `unknown field ${k}`);
+  for (const k of Object.keys(row))
+    need(keys.includes(k) || OPTIONAL_KEYS.includes(k), `unknown field ${k}`);
+  const beside = ["heading", "motion"].includes(row.label_from);
+  need(row.label_from === undefined || row.label_from === "title" || beside, "a label_from that is not title, heading or motion"); // prettier-ignore
+  need(beside === Boolean(row.label_words), "label_words without a heading or motion, or the other way round"); // prettier-ignore
+  need(!(row.label_words && topic?.titles === TITLES_PUBLISHED_ONLY), "words of the record in a published_only topic"); // prettier-ignore
   need([undefined, AGENDA_NOT_MATCHED].includes(row.label), `label ${row.label}`);
   need(row.topic === topic.id, "topic");
   need(/^\d{4}-\d{2}-\d{2}$/.test(row.date), "date");
@@ -997,7 +1023,7 @@ export function rowsFile(topic, asOf, rows, lastId) {
     seen.add(r.id);
     if (p.length) throw new Error(`${r.id}: ${p.join(", ")}`);
   }
-  const line = (r) => JSON.stringify(Object.fromEntries([...rowKeys(topic), ...(r.label ? ["label"] : [])].map((k) => [k, r[k]]))); // prettier-ignore
+  const line = (r) => JSON.stringify(Object.fromEntries([...rowKeys(topic), ...OPTIONAL_KEYS.filter((k) => r[k])].map((k) => [k, r[k]]))); // prettier-ignore
   const head = { format: ROWS_FORMAT, topic: topic.id, as_of: asOf, last_id: lastId };
   return `${JSON.stringify(head).slice(0, -1)},"rows":[\n${rows.map(line).join(",\n")}\n]}\n`;
 }
@@ -1617,7 +1643,11 @@ export function buildRows(topic, options) {
     const vote = item.platform === "civicclerk" ? decidingVote(stored(item)?.votes, raw.title) : null; // prettier-ignore
     const tally = item.platform === "civicclerk" && !vote ? unmarkedVote(stored(item)?.votes, raw.title, raw.action) : null; // prettier-ignore
     const i = vote ? { ...item, action: vote.name, outcome: vote.result } : { ...item, tally };
-    i[RAW] = { title: raw.title, action: vote ? vote.name : (raw.action ?? "") };
+    i[RAW] = {
+      title: raw.title,
+      action: vote ? vote.name : (raw.action ?? ""),
+      motion: raw.action ?? "",
+    };
     // The words of the motion, where the portal's action name says less or something else.
     const same = (x) => x.name === wordsOf(raw.title);
     const read = topic.read_motion?.({ title: raw.title, action: i[RAW].action, outcome: i.outcome, body: item.meeting.body, tally: i.tally, motions: (stored(item)?.motions ?? []).filter(same), notes: (stored(item)?.notes ?? []).filter(same) }); // prettier-ignore
@@ -1689,8 +1719,9 @@ export function buildRows(topic, options) {
     const s = stored(m);
     const raw = m[RAW];
     // From the item's own title: the same words can stand before another name on that agenda.
-    const ownText = raw.title.search(MASKS) < 0 ? wordsOf(raw.title) : (s?.text ?? "");
-    const shown = unmask(oneLine(m.title), ownText, notNames);
+    const whole = raw.title.search(MASKS) < 0;
+    const ownText = whole ? wordsOf(raw.title) : (s?.text ?? "");
+    const shown = unmask(oneLine(m.title), ownText, notNames, whole ? oneLine(raw.title) : null);
     for (const h of shown.hidden) hidden.push({ item_id: Number(m.item_id), hidden: h });
     // An email address is cut from the quote like any other words, marked "...".
     const said = maskPeople(withholdNames(shown.text, withheld)).replace(/\S+@\S+\.\w+/g, CUT);
@@ -1773,7 +1804,10 @@ export function buildRows(topic, options) {
     const counted = m.tally && !mixed && !denial && !lost ? `; vote ${m.tally}` : "";
     const judged = judgements.get(Number(m.item_id)).category;
     // A kind that says the matter was decided needs a recorded result; else the open kind is shown.
-    const category = outcome === "passed" ? judged : (topic.undecided?.[judged] ?? judged);
+    const heading = under ?? m.section;
+    // A title that names no kind can stand under a heading, or have a motion, that does.
+    const other = judged === "not_named" ? kindFromRecord(topic.record_kinds, { heading: mask(oneLine(heading)), motion: mask(oneLine(m[RAW].motion)), passed: outcome === "passed" }) : null; // prettier-ignore
+    const category = other?.kind ?? (outcome === "passed" ? judged : (topic.undecided?.[judged] ?? judged)); // prettier-ignore
     const label = topic.categories[category];
     const facts = { ...call?.detail, ...facetsOf(topic.facets, topic.facets_ignore ? said.replace(new RegExp(topic.facets_ignore, "gi"), " ") : said) }; // prettier-ignore
     const amounts = topic.classify ? wholeAmounts(...[quote, said].map(topic.own_amounts ?? String)) : dollarAmounts(ownFundText(quote, topic.own_fund)); // prettier-ignore
@@ -1791,9 +1825,11 @@ export function buildRows(topic, options) {
       platform: m.platform,
       category,
       title: withTechnology(facts.technology, label),
+      // Where the record names the label. The words too, when it is not the title.
+      ...(topic.classify ? { label_from: other?.from ?? "title", ...(other ? { label_words: withholdNames(other.words, withheld) } : {}) } : {}), // prettier-ignore
       detail: { ...Object.fromEntries(Object.entries(olds[0]?.detail ?? {}).filter(([d]) => ["recipient", "settlement_share", "jobs", ...(manyTerms(said) ? [] : ["term"])].includes(d))), ...facts }, // prettier-ignore
       outcome,
-      outcome_text: consent && !consent.approved ? ON_CONSENT : (focusQuote(unvoted ? "" : action, [], 120) + note + counted).replace(topic.classify ? /^; / : /$^/, "") || null, // prettier-ignore
+      outcome_text: topic.classify && !outcome && !action && isForLater(heading) ? LATER_MEETING : consent && !consent.approved ? ON_CONSENT : (focusQuote(unvoted ? "" : action, [], 120) + note + counted).replace(topic.classify ? /^; / : /$^/, "") || null, // prettier-ignore
       outcome_basis: outcome ? "platform" : null,
       amount_usd: amounts.length ? Math.max(...amounts) : null,
       amounts,
@@ -1880,7 +1916,7 @@ export function buildRows(topic, options) {
   }
   // Every text of every row, also of rows and details carried over from an earlier file.
   // The mask again: rows read by hand or carried over did not pass it above. Approved phrases stay.
-  const clean = (v) => (typeof v === "string" ? withholdNames(unmask(mask(v), wordsOf(v), notNames).text, withheld) : v); // prettier-ignore
+  const clean = (v) => (typeof v === "string" ? withholdNames(unmask(mask(v), wordsOf(v), notNames, v).text, withheld) : v); // prettier-ignore
   for (const r of rows) {
     for (const k of ["quote", "outcome_text"]) r[k] = clean(r[k]);
     r.body = maskBody(withholdNames(r.body ?? "", withheld)) || r.body;

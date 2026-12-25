@@ -21,8 +21,9 @@ const NOT_THIS = [
   /\b(full )?compensation for (the )?(goods|services|products)|\bprovide settlement and full\b|\bto provide full compensation\b|\baddendum to\b.{0,80}\bsettlement agreement\b|settlement of said contract|\bfinal payment\b.{0,60}\bcontract\b|\baccepting the work of\b|\boutstanding (fees|invoices)\b|\bsettlement of professional services\b|\bservices (agreement|contract) with\b|\bsupplemental agreement\b/i,
   // Money coming in, and debts to the government.
   /\baccepting funds\b|\bwill recover\b|\breimbursement claim\b|\bacceptance of (property damage settlement|settlement of \$)|\bclaim by [\w ]{2,30}county against\b|\bdamages? (caused )?to (a|the county['’]s) (water main|wastewater)|\bsettlement (proceeds|funds?|revenues?)\b|\baffirmative claims\b|\bpayment to the (city|county|town) of\b|\b(accept\w*|receiv\w*|deposit\w*)\b.{0,60}\b(payments?|proceeds|check|settlement from|funds)\b|\binsurance (companies )?settlement\b|\bpayable to the (county|city)\b|\bcode (enforcement|cases?)\b|\bliens?\b|\bsubmit a claim\b/i,
+  /\baccept the sum of\b|\b(city|county|town) of [\w ]{2,30}['’]s claim for\b|\bdamaged (a|the) [\w ]{2,30} owned by the (city|county|town)\b/i,
   // Lists, rules, budget moves and reports about settlements.
-  /\b(approv\w+ (of )?(the )?|meeting )minutes\b|\bminutes (of|from|for)\b|\breports? (of|on|regarding)\b.{0,40}\bsettle|\binformational report\b|\bsummary of contracts\b|\ball settlements\b|\bsettlement authority\b|\btown attorney to (initiate|settle)\b|\bclaims fund special\b|\bprospective litigation settlement|\bprocess and procedure\b|\b(request )?transfer from\b|\b(quarterly|monthly|annual) .{0,30}\bsettle|\bno fiscal impact\b|\bsettlement (program|conference)\b|\bcollective bargaining\b|\b(wage|labor) (settlement|relations)|\bunion\b|\belection results\b|\brationale for prior statements\b/i,
+  /\b(approv\w+ (of )?(the )?|meeting )minutes\b|\bminutes (of|from|for)\b|\breports? (of|on|regarding)\b.{0,40}\bsettle|\binformational report\b|\bsummary of contracts\b|\ball settlements\b|\bsettlement authority\b|\btown attorney to (initiate|settle)\b|\bclaims fund special\b|\bprospective litigation settlement|\bprocess and procedure\b|\bpolicy on settlement\b|\bpublic service commission docket\b|\bretention of (outside|special) counsel\b|\bindigent medical\b|(\| Amount: .*){2}|\b(request )?transfer from\b|\b(quarterly|monthly|annual) .{0,30}\bsettle|\bno fiscal impact\b|\bsettlement (program|conference)\b|\bcollective bargaining\b|\b(wage|labor) (settlement|relations)|\bunion\b|\belection results\b|\brationale for prior statements\b/i,
 ];
 /** An offer, or a refusal, pays nothing. */
 const ONLY_AN_OFFER =
@@ -50,7 +51,7 @@ export function governmentSues(title) {
 export const POLICE =
   /\b(police (department|officers?|chief)|sheriff(['’]?s)?\b(?! sale)|jail|detention (center|facility|officer)|department of (safety|corrections)|correction(s|al)? officers?|inmate|excessive force|false arrest|wrongful (arrest|conviction|imprisonment))\b/i;
 export const VEHICLE =
-  /\b(vehicle (accident|collided)|city[- ]driven vehicle|motor vehicle|city (vehicle|truck|bus)|auto(mobile)? (accident|liability|bodily)|car accident|collision|traffic accident|personal injury protection|PIP claim)\b/i;
+  /\b(vehicle (accident|collided)|city[- ]driven vehicle|motor vehicle|city (vehicle|truck|bus)|auto(mobile)? (accident|incident|liability|bodily)|car accident|collision|traffic accident|personal injury protection|PIP claim)\b/i;
 export const INJURY =
   /\b(bodily injur\w*|personal injur\w*|wrongful death|slip(ped)? and f[ae]ll|trip(ped)? and f[ae]ll|fall down)\b/i;
 export const PROPERTY =

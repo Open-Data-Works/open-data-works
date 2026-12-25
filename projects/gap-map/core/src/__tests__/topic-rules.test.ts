@@ -560,3 +560,72 @@ describe("what reading every row found", () => {
     expect(rows.map((r: any) => r.quote).sort()).toEqual(titles);
   });
 });
+
+describe("causes found in governments new to a topic (2026-12-25)", () => {
+  const M = "[name withheld]";
+  const kind = (id: string, title: string) => TOPICS.get(id).classify(title)?.kind ?? null;
+  const raw = (title: string, masked: string): string =>
+    t.unmask(masked, t.wordsOf(title), [], title).text;
+
+  it("shows a department, a state, a company and an agenda letter", () => {
+    expect(raw("Bids from Q.R.S. Electronics and Services", `Bids from ${M} and Services`)).toContain("Q.R.S. Electronics"); // prettier-ignore
+    expect(raw("Route 5, Sampleton, NY Applicant: Sampleton PV, LLV for a permit", `Route 5, Sampleton, ${M} Applicant: ${M} for a permit`)).toBe("Route 5, Sampleton, NY Applicant: Sampleton PV, LLV for a permit"); // prettier-ignore
+    expect(raw("B. Briefing and notice of hearing", `${M} and notice of hearing`)).toBe("B. Briefing and notice of hearing"); // prettier-ignore
+  });
+  it("never shows the person who stands beside a department", () => {
+    for (const dept of ["Purchasing Dept", "Public Works Dept"]) {
+      const title = `Approve order (submitted by Gerald Voss, ${dept}.).`;
+      const shown = raw(title, `Approve order (submitted by ${M}, ${M}.).`);
+      expect(shown).toContain("Dept.).");
+      expect(shown).not.toMatch(/Gerald|Voss/);
+    }
+    expect(raw("Sent by Gerald Voss Purchasing Dept today", `Sent by ${M} today`)).toBe(`Sent by ${M} today`); // prettier-ignore
+    expect(raw("Sent by Gerald Voss today", `Sent by ${M} today`)).toBe(`Sent by ${M} today`);
+  });
+
+  it.each([
+    ["government-ai", "Oath of Office for a Police Officer (AI)", null],
+    ["government-ai", "AI Business Workshop", null],
+    ["government-ai", "Policy on the use of Artificial Intelligence (AI)", "policy"],
+    ["immigration-enforcement", "ICE BREAKER", null],
+    ["immigration-enforcement", "Reaffirming the City's stance on immigration enforcement", "position"], // prettier-ignore
+    ["energy-siting", "Pay request #3 for the water tower and transmission line", null],
+    ["energy-siting", "Award of contract for WWTP solar project", null],
+    ["energy-siting", "Presentation and public comment on a zoning text amendment for battery energy storage systems", "rules"], // prettier-ignore
+    ["housing-zoning", "Zoning ordinance text amendment on commercial vehicles, residential parking requirements", null], // prettier-ignore
+    ["housing-zoning", "Development code amendment: manufactured home and recreational vehicle regulations", "residential_rules"], // prettier-ignore
+    ["housing-zoning", "Zoning code amendment on housing of fowl in residential districts", null],
+    ["no-competitive-bidding", "Appointments to the Competitive, Non-Competitive, Exempt and Labor Class", null], // prettier-ignore
+    ["settlements", "Accept the sum of $50 in settlement of the City of Example's claim for damages", null], // prettier-ignore
+    ["settlements", "Settlement of all claims arising out of an auto incident", "vehicle"],
+  ])("%s: %s", (id, title, want) => {
+    expect(kind(id, title)).toBe(want);
+  });
+
+  it("takes a kind from the heading or the motion, and keeps the words", () => {
+    const topic = { ...TOPICS.get("immigration-enforcement"), step_of: stepBeyond, advises };
+    const title = "Immigration enforcement activity in Example City";
+    const under = (section: string, over = {}) =>
+      build(topic, [item({ title, section, action: null, outcome: null, ...over })])[0];
+    expect(under("NEW BUSINESS – RESOLUTIONS")).toMatchObject({ category: "position", label_from: "heading", label_words: "NEW BUSINESS – RESOLUTIONS" }); // prettier-ignore
+    expect(under("Discussion")).toMatchObject({ category: "discussion", label_from: "heading" });
+    expect(under("Old Business", { action: "Approve Resolution 26-3", outcome: "passed" })).toMatchObject({ category: "position", label_from: "motion" }); // prettier-ignore
+    // A committee's report holds real items, and an item voted on was more than a talk.
+    for (const s of ["Committee Reports", "Motions, orders and resolutions", "Old Business"])
+      expect(under(s)).toMatchObject({ category: "not_named", label_from: "title" });
+    expect(under("Discussion", { action: "Approved", outcome: "passed" }).category).toBe("not_named"); // prettier-ignore
+  });
+  it("says when an item was only listed for a later meeting", () => {
+    const row = build(ai(), [item({ section: "FUTURE AGENDA ITEMS - 9:30 PM", action: null, outcome: null })])[0]; // prettier-ignore
+    expect(row).toMatchObject({ outcome: null });
+    expect(row.outcome_text).toMatch(/later meeting/);
+  });
+  it("a 1st reading is a first reading, and a fine or a floor is no amount", () => {
+    const topic = { ...TOPICS.get("housing-zoning"), step_of: stepBeyond, advises };
+    const title = "Ordinance amending the zoning code on accessory dwelling units, with a fine not to exceed Two Thousand Dollars ($2,000.00) (1st Reading)"; // prettier-ignore
+    expect(build(topic, [item({ title })])[0]).toMatchObject({ outcome: "other", amounts: [] });
+    const bids = TOPICS.get("no-competitive-bidding");
+    expect(bids.own_amounts("waiving bids, expenditure of funds in excess of $50,000.00")).not.toContain("50,000"); // prettier-ignore
+    expect(bids.own_amounts("sole source, not to exceed $7,000")).toContain("7,000");
+  });
+});
