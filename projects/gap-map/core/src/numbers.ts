@@ -2411,7 +2411,7 @@ function californiaPart(
       : null,
     ...facts.plans.flatMap((p) => [
       p.no_income.length
-        ? `${p.name}: the state's files list no investment income for ${yearRuns(p.no_income)}, though a return is given. That return may not come from money the plan holds. The plan can say what it covers.`
+        ? `${p.name}: the ${place.gov_type === "county" ? "county" : "city"} reported this return for a plan with no investment income in the state's files (${yearRuns(p.no_income)}).`
         : null,
       p.far_apart.length
         ? `${p.name}: the 1-year returns for ${yearRuns(p.far_apart)} are more than 5 points apart. The way of counting can explain that, or a figure filed under another year. We show them as the plan reported them.`
@@ -2457,7 +2457,9 @@ function californiaPart(
     ),
   );
   const lead = californiaLead(facts);
-  const sentence = lead && `${oneYear(lead.now)[0]} return on pension investments`;
+  const sentence =
+    lead &&
+    `${oneYear(lead.now)[0]} return ${lead.no_income.includes(lead.now[0]) ? "reported for a pension plan with no investment income" : "on pension investments"}`;
   const period = lead && `Budget year ending in ${lead.now[0]}`;
   const alone: Read | null =
     !sentence || !period

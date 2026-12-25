@@ -360,18 +360,16 @@ export const oneYear = (y: CaliforniaYear): string[] => [
   ...(y[7] === null ? [] : [`${pct(y[7])} money-weighted after investment costs`]),
 ];
 /**
- * The plan whose return heads the card where the Census survey has nothing. Never a 0%, and never a
- * return for a year without investment income: El Cerrito files 1% every year for a plan that holds
- * nothing.
+ * The plan whose return heads the card where the Census survey has nothing. Never a 0%. One with
+ * investment income comes first; without one the return is shown as filed, and the card says so (El
+ * Cerrito files 1% every year for a plan with no investment income).
  */
-export const californiaLead = (facts: CaliforniaFacts): CaliforniaFacts["plans"][number] | null =>
-  facts.plans.find(
-    (p) =>
-      !p.other &&
-      oneYear(p.now).length > 0 &&
-      p.now.slice(1, 8).some(Boolean) &&
-      !p.no_income.includes(p.now[0]),
-  ) ?? null;
+export const californiaLead = (facts: CaliforniaFacts): CaliforniaFacts["plans"][number] | null => {
+  const able = facts.plans.filter(
+    (p) => !p.other && oneYear(p.now).length > 0 && p.now.slice(1, 8).some(Boolean),
+  );
+  return able.find((p) => !p.no_income.includes(p.now[0])) ?? able[0] ?? null;
+};
 
 /** "2024, 2018 to 2022" from years, newest first. */
 export function yearRuns(years: readonly number[]): string {

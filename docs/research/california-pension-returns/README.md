@@ -25,8 +25,8 @@ that serves those files refused us, so we stopped there.
 
 ## Result
 
-**40 governments have these figures on the card:** 39 beside the federal survey's, and Emeryville on its own, because the survey has no reported
-total for it. They have 49 of the 53 plans with a figure since 2020; 58 have any figure since 2003.
+**42 governments have these figures on the card:** 39 beside the federal survey's, and three on their own, because the survey has no reported total
+for them (Alameda, El Cerrito and Emeryville). They have 51 of the 53 plans with a figure since 2020; 58 have any figure since 2003.
 
 | Since 2020, plans that give            | Plans |
 | -------------------------------------- | ----: |
@@ -37,8 +37,7 @@ total for it. They have 49 of the 53 plans with a figure since 2020; 58 have any
 | investment costs                       |    42 |
 | administration costs                   |    41 |
 
-Four governments have a plan with a figure since 2020 but no card, because the federal survey has no reported total for them either: Berkeley (every
-return is 0), Ripon (costs only), and Alameda and El Cerrito (a return of 1% with no investment income, see below).
+Not on a card: Berkeley (every return since 2020 is 0) and Ripon (costs only). The federal survey has no reported total for them either.
 
 ## Rules
 
@@ -51,8 +50,8 @@ return is 0), Ripon (costs only), and Alameda and El Cerrito (a return of 1% wit
   separate body.
 - **Zeros:** in the older returns file 276 of the 1,312 one-year returns of all plans are 0, too many to be real, so a 0 there counts as a blank. From 2017
   on a 0 is shown, with a note that it can mean none was reported. A cost of 0 counts as a blank in every year.
-- **A return without investment income is noted** and never heads a card. El Cerrito files 1% for every year since 2018 for a plan that holds nothing, and
-  Alameda, Richmond and Santa Barbara have such years. Eureka has them too, with returns that look real, so the note only says what the files list.
+- **A return without investment income is shown as filed,** and the card says that the city reported it for a plan with no investment income in the state's
+  files. El Cerrito files 1% for every year since 2018; Alameda, Richmond, Santa Barbara and Eureka have such years too.
 - **Returns that do not fit together are noted:** when two 1-year returns of the same plan and year are more than 5 points apart. Irvine's safety plan
   shows -14.4% and 10.44% for 2024; the first is what it gave for 2023 after costs.
 - **Signs:** the state files investment costs as negative additions. The one amount with the other sign (San Diego's savings plan, 2017) is not a cost

@@ -26,9 +26,9 @@ without saying clearly that this holds for the state's files only. The rules are
 
 ## Changed after the check
 
-An independent review recomputed every value and found no difference, but found cards that could mislead. So Alameda and El Cerrito, which file a 1% return
-without any investment income, no longer have a card from these files, and returns that do not fit together carry a note. The other 143 sampled values
-are shown exactly as they were read; the two of these cities ("Not reported") are no longer on a card. The sample was not drawn again.
+An independent review recomputed every value and found no difference, but found cards that could mislead. So a return for a plan without any investment
+income (Alameda and El Cerrito file 1%) now says so, and returns that do not fit together carry a note. All 145 sampled values are shown exactly as
+they were read.
 
 ## What it does not show
 

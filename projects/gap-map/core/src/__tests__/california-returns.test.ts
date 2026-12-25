@@ -194,11 +194,21 @@ describe("on the card", () => {
     expect(californiaFacts(later, "2")).toBeNull();
   });
 
-  it("never heads a card with a return for a year without investment income, and notes it", () => {
+  it("shows a return for a plan without investment income as filed, and says so", () => {
     const b = bundle([year(2024, { 1: 1 }), year(2023, { 1: 1 }), year(2022, { 1: 1 })]);
-    b.governments["1"]!.plans[0]!.no_income = [2024, 2023, 2022];
-    expect(read(b, false).card).toBeNull();
-    expect(read(b).card!.cautions.join(" ")).toContain("no investment income for 2022 to 2024");
+    const plan = b.governments["1"]!.plans[0]!;
+    plan.no_income = [2024, 2023, 2022];
+    const { card } = read(b, false);
+    expect(card!.headline).toBe(
+      "1% time-weighted return reported for a pension plan with no investment income",
+    );
+    expect(card!.cautions.join(" ")).toContain(
+      "the county reported this return for a plan with no investment income in the state's files (2022 to 2024).",
+    );
+    expect(read(b).card!.cautions.join(" ")).toContain("with no investment income");
+    // A plan that has investment income heads the card before it.
+    b.governments["1"]!.plans.push({ name: "Elm", other: 0, years: [year(2024, { 1: 7 })] });
+    expect(read(b, false).card!.headline).toBe("7% time-weighted return on pension investments");
   });
 
   it("notes 1-year returns that are far apart", () => {
