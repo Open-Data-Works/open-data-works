@@ -202,7 +202,11 @@ try {
     }
     throw err;
   }
-  await putJson("latest.json", { date: buildDate, built_at: builtAt });
+  await putJson("latest.json", {
+    date: buildDate,
+    built_at: builtAt,
+    finished_at: new Date().toISOString(),
+  });
   await putJson("state.json", { fingerprint, checked_at: builtAt });
   const dates = [...new Set([...index.dates, buildDate])].sort();
   const prune = nightlyDatesToPrune(dates);

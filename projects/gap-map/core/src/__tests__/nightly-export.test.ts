@@ -3,11 +3,13 @@ import {
   FINGERPRINT_MAX_REST_MS,
   FINGERPRINT_OVERLOAD_RETRIES,
   FINGERPRINT_OVERLOAD_WAIT_MS,
+  NIGHTLY_ALONE_PACKS,
   NIGHTLY_FILE_NAMES,
   NIGHTLY_FINGERPRINT_SOURCES,
   NIGHTLY_PACKS,
   NIGHTLY_FORMATS,
   NightlyError,
+  REMOVAL_KEYS,
   buildNightlyManifest,
   changedPacks,
   isNightlyDate,
@@ -20,10 +22,7 @@ import {
   type NightlyFileInfo,
   type NightlyFingerprint,
 } from "../nightly-fingerprint.js";
-import { MEETINGS_DOC_TEXT_FLOW } from "../meetings-doc-text.js";
-import { MEETINGS_LINK_CHECK_FLOW } from "../meetings-links.js";
 import { packZip } from "../nightly-pack.js";
-import { OUTCOME_READING_VERSION } from "../agenda-outcome.js";
 import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "../census-finance.js";
 import { V1_DIRECTORY, V1_TABLES, v1ExportPage } from "../release-v1.js";
 import { REFUSED_WORKER } from "../site-refusals.js";
@@ -74,14 +73,10 @@ describe("nightly packs and file names", () => {
     for (const p of NIGHTLY_PACKS)
       expect(NIGHTLY_FINGERPRINT_SOURCES[p.id].length).toBeGreaterThan(0);
   });
-  it("notices a new outcome-reading rule, which changes no row", () => {
-    const rule = NIGHTLY_FINGERPRINT_SOURCES.meetings.find((s) => s.key === "outcome_reading_rule");
-    expect(rule?.sql).toContain(`'${OUTCOME_READING_VERSION}' AS latest`);
-  });
-  it("notices a new link or document check, which decide the page meetings published", () => {
-    const sql = NIGHTLY_FINGERPRINT_SOURCES.meetings.map((s) => s.sql).join("\n");
-    for (const flow of [MEETINGS_LINK_CHECK_FLOW, MEETINGS_DOC_TEXT_FLOW])
-      expect(sql).toContain(`flow = '${flow}'`);
+  it("the meetings pack has every check of names removed on request, for the packs that fail", () => {
+    const keys = NIGHTLY_FINGERPRINT_SOURCES.meetings.map((s) => s.key);
+    expect(keys).toEqual(expect.arrayContaining([...REMOVAL_KEYS]));
+    expect(NIGHTLY_ALONE_PACKS).not.toContain("meetings");
   });
   it("accepts real dates only", () => {
     expect(isNightlyDate("2026-12-14")).toBe(true);
@@ -171,8 +166,16 @@ describe("fingerprint reads the real schema", () => {
     seedGovernments(sqlite, [{ id: "1", name: "City of One", state: "TX", status: "found" }]);
     const f = await nightlyFingerprint(db);
     expect(f.directory["governments"]?.rows).toBe(1);
-    expect(f.meetings["meetings"]).toEqual({ rows: 0, latest: null });
+    expect(f.officials["officials"]).toEqual({ rows: 0, latest: null });
     expect(f.finance["src_census_finance"]?.rows).toBe(0);
+  });
+  it("meetings and links are built every night, and their tables are not counted", async () => {
+    const { db } = await migratedD1();
+    const before = await nightlyFingerprint(db);
+    await new Promise((done) => setTimeout(done, 5));
+    const after = await nightlyFingerprint(db);
+    expect(changedPacks(before, after)).toEqual(["meetings", "links"]);
+    expect(Object.keys(after.links)).toEqual(["every_night", "takedowns"]);
   });
   it("a mark on a website's check rebuilds the directory files", async () => {
     const { db, sqlite } = await migratedD1();
@@ -184,7 +187,7 @@ describe("fingerprint reads the real schema", () => {
     const before = await nightlyFingerprint(db);
     const mark = JSON.stringify(["name_match", REFUSED_WORKER]);
     sqlite.exec(`UPDATE website_candidates SET reasons = '${mark}'`);
-    expect(changedPacks(before, await nightlyFingerprint(db))).toEqual(["directory"]);
+    expect(changedPacks(before, await nightlyFingerprint(db))).toContain("directory");
   });
   it("taking an official's name down rebuilds the officials and meetings files", async () => {
     const { db, sqlite } = await migratedD1();
@@ -193,7 +196,10 @@ describe("fingerprint reads the real schema", () => {
       updated_at) VALUES ('1', 'Sample Member', 'sample member', 'observed', 'x', 'x')`);
     const before = await nightlyFingerprint(db);
     sqlite.exec("UPDATE officials SET status = 'retired'");
-    expect(changedPacks(before, await nightlyFingerprint(db))).toEqual(["meetings", "officials"]);
+    const after = await nightlyFingerprint(db);
+    expect(changedPacks(before, after)).toContain("officials");
+    expect(before.meetings["officials_retired"]?.rows).toBe(0);
+    expect(after.meetings["officials_retired"]?.rows).toBe(1);
   });
 });
 

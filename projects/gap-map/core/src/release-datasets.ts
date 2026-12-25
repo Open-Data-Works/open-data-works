@@ -170,7 +170,11 @@ export const V1_WATER: V1Table = {
     ],
     ["population_served", undefined, "integer"],
     ["service_connections", undefined, "integer"],
-    "source_water",
+    [
+      "source_water",
+      "EPA's GW_SW_CODE: GW ground water, SW surface water. It does not say whether the system " +
+        "buys its water from another one",
+    ],
     ["is_wholesaler", "1 = sells water to other systems", "integer"],
     "counties_served",
     "cities_served",
@@ -184,7 +188,8 @@ export const V1_WATER: V1Table = {
     ["lead_exceedances_5y", undefined, "integer"],
     "match_method",
     "match_reason",
-  ]),
+    // Without the migration's comment on source_water: it lists the values of another EPA field.
+  ]).map((c) => (c.name === "source_water" ? { ...c, storedAs: "TEXT" } : c)),
 };
 
 const OPIOID_STATES = OPIOID_SOURCE_IDS.map((id) => OPIOID_SOURCES[id])
