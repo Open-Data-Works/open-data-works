@@ -868,7 +868,7 @@ const grants: NumberDataset = {
       "Matched by name. Grants to a department or agency listed under another name may be missing. Housing authorities, school districts, utilities and other separate bodies are not included.";
     const cuts =
       top.length && top.reduce((sum, p) => sum + p.dollars, 0) > dollars
-        ? "The largest programs add up to more than the total, because grants in other programs were cut."
+        ? "The largest programs add up to more than the total, because other programs came out below zero."
         : null;
     const asState =
       place.state === "DC"
@@ -1401,7 +1401,7 @@ const libraries: NumberDataset = {
     const period =
       facts.start && facts.end ? `${periodText(facts.start)} to ${periodText(facts.end)}` : "";
     const [central, branches, bookmobiles] = facts.outlets ?? [null, null, null];
-    // Some libraries that hold thousands of books report 0 lent: more likely no answer than none.
+    // A 0 is reported data by the survey's guide, but some libraries with thousands of books report 0 lent.
     const zero = [
       visits,
       lent,
@@ -1437,7 +1437,9 @@ const libraries: NumberDataset = {
       served !== null
         ? `Its service area holds ${plural(served, "person", "people")}, by the survey. That can differ from who lives in ${placeWord(place)}, so do not divide these numbers by its population.`
         : `${many ? "Their service areas" : "Its service area"} can differ from this place, so do not divide these numbers by its population.`,
-      zero ? "A 0 is what the file says. It can also mean the library gave no answer." : null,
+      zero
+        ? "A 0 is what the file says. The survey counts it as an answer, not as a blank. We have not checked it."
+        : null,
       Object.values(n).some((a) => a === "missing" || a === "estimated")
         ? "Where the library gave no number, the survey's authors may fill in their own estimate. We do not show those."
         : null,
@@ -1540,7 +1542,7 @@ const electric: NumberDataset = {
       bill === null ? null : `an average home bill of ${money(bill)} a month`,
     ].filter((x) => x !== null);
     const cautions = [
-      "The survey lists it as a municipal utility and does not name the government. We matched the two by name and by the counties served, and a few by hand. A board of its own may run it.",
+      "The survey lists it as a municipal utility, but has no field for the government behind it. We matched the two by name and by the counties served, and a few by hand. A board of its own may run it.",
       "It can serve people outside this place, and other companies can serve people inside it. Do not divide these numbers by the population.",
       f.power_only
         ? "Some or all of its customers buy only the power here. Another company delivers it and bills for that, so what they paid here is not their whole bill, and we give no average price for all customers."
@@ -1700,10 +1702,10 @@ const transit: NumberDataset = {
         ? `Trips changed a lot from ${last.year}. The service may have changed, or how it is counted and reported.`
         : null,
       f.questionable.length > 0
-        ? `The Federal Transit Administration marks these numbers as questionable: ${words(f.questionable)}.`
+        ? `The Federal Transit Administration marks these numbers, or a part of them, as questionable: ${words(f.questionable)}.`
         : null,
       f.waived.length > 0
-        ? `The Federal Transit Administration marks these numbers as waived: ${words(f.waived)}. Its file does not say what was waived.`
+        ? `The Federal Transit Administration marks these numbers, or a part of them, as waived: ${words(f.waived)}. Its file does not say what was waived.`
         : null,
       [f.trips, f.cost, f.fares, f.hours, ...f.before.map((y) => y.trips)].includes(null)
         ? "No clear number means that the agency reported none, or that the federal agency's two files do not agree. Do not read it as zero."
@@ -1894,6 +1896,10 @@ const turnout: NumberDataset = {
     const compare = "States keep voter lists differently. Do not compare this with another state.";
     const cautions = [
       why,
+      // Only carried when one count is more than CROWDED_TIMES the other (buildTurnout), so say why.
+      facts.voted2020 !== null
+        ? "The surveys of 2020 and 2024 give quite different counts of voters here, so both are shown. The change may be real, the counts may cover different places, or one may not be right."
+        : null,
       counted ? `The file says: "${counted}".` : null,
       facts.note ? `The election office wrote in the file: "${facts.note}"` : null,
       scope,
