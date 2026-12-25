@@ -386,6 +386,15 @@ describe("a robots.txt kept on a site that refused us", () => {
     expect(seen).toEqual(["https://town.gov/robots.txt"]);
   });
 
+  it("is not asked by one who waited for its turn while it refused another", async () => {
+    const { fetchFn, seen } = vendor({ status: 403 });
+    const getter = new PoliteGetter(fetchFn, {
+      sleep: () => new Promise((r) => setTimeout(r, 20)),
+    });
+    await Promise.all(["town", "village"].map((t) => getter.get(`https://${t}.gov/agendas`, ask)));
+    expect(seen.filter((u) => u.includes("cms.vendor.com"))).toHaveLength(1);
+  });
+
   const vendor = (answer: Answer) =>
     web({
       "https://town.gov/robots.txt": { to: "https://cms.vendor.com/town/robots.txt" },
