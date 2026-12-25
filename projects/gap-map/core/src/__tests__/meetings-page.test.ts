@@ -13,6 +13,8 @@ import {
   governmentPageExtractions,
   listPageExtractions,
   listPageExtractionsByGovernment,
+  publicPageVersions,
+  storePageRows,
   parsePageExtract,
 } from "../meetings-page.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -2755,5 +2757,129 @@ describe("page-v17: an 'Agenda Meeting' link under a minutes heading", () => {
       "2025-10-07": [true, false],
       "2025-10-21": [true, false],
     });
+  });
+});
+
+describe("a version change never empties the public rows", () => {
+  const NEXT = ["page-v19", "page-v18"];
+
+  /** Government 1 has two meetings pages (101, 102), government 2 one (201), all read by page-v18. */
+  async function seeded() {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [
+      { id: "1", name: "Ames", state: "IL", status: "found" },
+      { id: "2", name: "Boone", state: "IL", status: "found" },
+    ]);
+    sqlite.exec(`
+      INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+        VALUES (10, '1', 'https://a.gov/', 'manual', 'x', 'accepted'),
+               (20, '2', 'https://b.gov/', 'manual', 'x', 'accepted');
+      UPDATE government_websites SET candidate_id = 10 WHERE government_id = '1';
+      UPDATE government_websites SET candidate_id = 20 WHERE government_id = '2';
+      INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+                                       host_kind, method, verdict, found_at)
+        VALUES (101, '1', 10, 'meetings', 'https://a.gov/m', 'own_site', 'manual', 'confirmed', 'x'),
+               (102, '1', 10, 'meetings', 'https://a.gov/n', 'own_site', 'manual', 'confirmed', 'x'),
+               (201, '2', 20, 'meetings', 'https://b.gov/m', 'own_site', 'manual', 'confirmed', 'x');
+      INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
+        VALUES (7, 'e', 'x', 'k7', 's', 1, 'x'), (8, 'e', 'x', 'k8', 's', 1, 'x');`);
+    const add = (id: number, gov: string, loc: number, snapshot: number, version: string) =>
+      sqlite.exec(`INSERT INTO page_meeting_extractions (id, government_id, essential_location_id,
+          page_url, snapshot_id, extractor_version, meeting_date, date_source, created_at)
+        VALUES (${id}, '${gov}', ${loc}, 'x', ${snapshot}, '${version}', '2026-11-0${id % 9 || 9}',
+                'link_text', 'x')`);
+    add(1, "1", 101, 7, "page-v17"); // replaced long ago: never public again
+    add(2, "1", 101, 8, "page-v18");
+    add(3, "1", 102, 8, "page-v18");
+    add(4, "2", 201, 7, "page-v18"); // an older copy
+    add(5, "2", 201, 8, "page-v18");
+    const seen = async (versions?: string[]) => {
+      const file = await listPageExtractionsByGovernment(db, { gov: "", id: 0 }, 50, versions);
+      const place = [
+        ...(await governmentPageExtractions(db, "1", "2027-01-01", 50, versions)),
+        ...(await governmentPageExtractions(db, "2", "2027-01-01", 50, versions)),
+      ];
+      const ids = file.items.map((r) => r.id).sort((a, b) => a - b);
+      expect(place.map((r) => r.id).sort((a, b) => a - b)).toEqual(ids);
+      return ids;
+    };
+    return { db, sqlite, add, seen };
+  }
+
+  it("shows the old rows until each page's new reading is stored", async () => {
+    const { add, seen } = await seeded();
+    expect(await seen()).toEqual([2, 3, 5]);
+    expect(await seen(NEXT)).toEqual([2, 3, 5]); // the change is live, nothing read yet
+    add(6, "1", 101, 8, "page-v19");
+    expect(await seen(NEXT)).toEqual([3, 5, 6]); // that page only; no old row beside a new one
+    add(7, "1", 102, 8, "page-v19");
+    add(8, "2", 201, 7, "page-v19"); // read from an older copy: still the newer version
+    expect(await seen(NEXT)).toEqual([6, 7, 8]);
+  });
+
+  it("a page left at page-v18 stays public through a second change", async () => {
+    const { add, seen } = await seeded();
+    add(6, "1", 101, 8, "page-v19");
+    expect(await seen(["page-v20", ...NEXT])).toEqual([3, 5, 6]);
+  });
+
+  it("rows older than page-v18 never come back", async () => {
+    const { sqlite, seen } = await seeded();
+    sqlite.exec("DELETE FROM page_meeting_extractions WHERE id = 2");
+    expect(await seen(NEXT)).toEqual([3, 5]);
+  });
+
+  it("one version can still be listed alone, and nothing else gets into the SQL", async () => {
+    const { db } = await seeded();
+    const ids = async (version: string) =>
+      (await listPageExtractions(db, { state: "IL", version })).map((r) => r.id);
+    expect(await ids("page-v17")).toEqual([1]);
+    expect(await ids("page-v18' OR 1=1 --")).toEqual([]);
+  });
+
+  it("the list always reaches down to page-v18, whatever the current version", () => {
+    expect(publicPageVersions("page-v18")).toEqual(["page-v18"]);
+    expect(publicPageVersions("page-v20")).toEqual(["page-v20", ...NEXT]);
+    expect(publicPageVersions()[0]).toBe(PAGE_EXTRACTOR_VERSION);
+    expect(publicPageVersions().at(-1)).toBe("page-v18");
+    expect(() => publicPageVersions("page-19")).toThrow();
+  });
+
+  it("finds each page's version by index, without reading its rows", async () => {
+    const { db, sqlite } = await seeded();
+    let sql = "";
+    const spy = { ...db, prepare: (q: string) => ((sql ||= q), db.prepare(q)) } as typeof db;
+    await listPageExtractionsByGovernment(spy, { gov: "", id: 0 }, 50, NEXT).catch(() => null);
+    const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${sql.replace(/\?\d/g, "1")}`).all() as {
+      detail: string;
+    }[];
+    expect(plan.map((p) => p.detail).join("\n")).toMatch(
+      /SEARCH n USING COVERING INDEX idx_page_meeting_extractions_key \(essential_location_id=\? AND extractor_version=\?\)/,
+    );
+  });
+
+  it("stores a page's first reading in one transaction, however long", async () => {
+    const batches: number[] = [];
+    const statement = { bind: () => statement, all: async () => ({ results: [] }) };
+    const db = {
+      prepare: () => statement,
+      batch: async (s: unknown[]) => (batches.push(s.length), s.map(() => ({ meta: {} }))),
+    } as unknown as D1Database;
+    const row = {
+      meetingDate: "2026-11-01",
+      body: null,
+      title: "x",
+      agendaUrl: "https://a.gov/a.pdf",
+      minutesUrl: null,
+      videoUrl: null,
+    };
+    await storePageRows(
+      db,
+      { id: 1, government_id: "1", url: "https://a.gov/m" },
+      7,
+      Array.from({ length: 1000 }, () => row) as never,
+      "x",
+    );
+    expect(batches).toHaveLength(1);
   });
 });

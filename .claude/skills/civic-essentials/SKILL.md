@@ -1003,11 +1003,13 @@ projects/gap-map/scripts/meetings-extract.mjs --state CO [--dry-run] [--out FILE
      page-v18: the kind heading is looked for past up to 40 headings naming no kind (month and
      year headings), not the usual 8: Lawrence's 2025 links sit 12+ month headings below its
      "Meeting Minutes" title, and page-v17 still published the checked 2025-09-02 row.
-     **A version bump empties the live gate until a full re-extract.** The reader
-     (`/admin/meetings/extractions`, the export, the link sweep, the doc-text reader) defaults to
-     the deployed `PAGE_EXTRACTOR_VERSION`, so after a bump deploys no state has rows until it is
-     re-extracted. Plan the re-extract of all states (`meetings-extract.mjs --state XX`, stored
-     pages only, no document reads) with every bump, and confirm the live counts after it.
+     **A version bump keeps the older rows public, page by page.** Every reader (the export, the
+     place page, `/admin/meetings/extractions`) shows a page's newest stored reading, back to
+     page-v18 (`publicPageVersions`); a page's new reading replaces its older rows in one
+     transaction. Still plan the re-extract of all states (`meetings-extract.mjs --state XX`,
+     stored pages only) with every bump: until it has run, old rows show the old rules. A page the
+     new version finds nothing on keeps its older rows; list those after the run. Pages read one
+     step below (`meetings-subpages.mjs`) change version only at their next such read.
      Rows are listed only while their page's location rests on the government's current website
      (the extractor's own rule), so an audit that withdraws a website withholds its rows.
    - **Weekly link recheck (published rows):** a check older than 30 days withholds its row, so
