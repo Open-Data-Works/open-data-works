@@ -10,6 +10,7 @@
  * returns rows claimed more than STALE_CLAIM_MS ago to `pending`.
  * @module
  */
+import { isSiteRefusal } from "./bot-wall.js";
 import { WEBSITE_VERIFY_FLOW } from "./flow-names.js";
 import { MOVED_FLOW, movedHosts } from "./website-move-log.js";
 import { HOSTED_PAGE_REF, PROBE_SOURCE } from "./address-probe.js";
@@ -628,6 +629,17 @@ export function acceptOnSource(source: string, a: Assessment): Assessment {
   };
 }
 
+/** The refusals met at an address whose page is not kept: written down all the same. */
+const refusalsMet = (p: FetchedPage): Pick<FetchedPage, "refusedNow" | "refusedToo"> => ({
+  ...(p.refusedNow ? { refusedNow: p.refusedNow } : {}),
+  ...(p.refusedToo ? { refusedToo: p.refusedToo } : {}),
+  ...(!p.notAsked &&
+  p.status !== null &&
+  isSiteRefusal({ status: p.status, contentType: p.contentType, body: p.body ?? "" })
+    ? { refusedToo: { url: p.finalUrl, status: p.status } }
+    : {}),
+});
+
 /**
  * Fetches a candidate: the listed URL, up to two alternates after a failure (alternateUrls), one
  * client redirect. At most five subrequests (page, DNS check, alternates, redirect hop), and one
@@ -660,6 +672,7 @@ export async function fetchCandidate(
       page = i > 0 && !unresolved ? { ...second, twinFor: page } : second;
       break;
     }
+    page = { ...page, ...refusalsMet(second) };
   }
   if (page.status !== null && page.status < 400 && page.body) {
     const target = clientRedirectTarget(page.body, page.finalUrl);
@@ -669,6 +682,7 @@ export async function fetchCandidate(
       if (hop.robots || hop.outOfTime || hop.notAsked) return hop;
       if (hop.status !== null && hop.status < 400)
         page = page.twinFor ? { ...hop, twinFor: page.twinFor } : hop;
+      else page = { ...page, ...refusalsMet(hop) };
     }
     page = await markSoft404(getter, page);
   }
@@ -1309,6 +1323,7 @@ async function check(
   ) {
     const again = await fetchCandidate(getter, url);
     if (bareHost(cleanLandingUrl(again.finalUrl)) === bareHost(candidate.final_url)) page = again;
+    else page = { ...page, ...refusalsMet(again) };
   }
   page = robotsDown(current, page);
   return assessAndStore(candidate, gov, url, page, bucket, at, "worker", getter);
@@ -2491,6 +2506,13 @@ async function writeResults(
     if (page.refusedNow)
       await noteSiteAnswer(db, {
         url: page.refusedNow,
+        reader: "worker",
+        refused: true,
+        at: doneIso,
+      });
+    if (page.refusedToo)
+      await noteSiteAnswer(db, {
+        ...page.refusedToo,
         reader: "worker",
         refused: true,
         at: doneIso,

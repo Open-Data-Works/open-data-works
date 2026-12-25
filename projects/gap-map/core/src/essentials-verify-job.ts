@@ -34,7 +34,14 @@ import {
   verifyQueue,
 } from "./essentials-verify.js";
 import type { VerifyQueueItem, VerifyReport } from "./essentials-verify.js";
-import { closedTo, loadSiteAnswers, noteSiteAnswer, type SiteRefusal } from "./site-refusals.js";
+import {
+  closedTo,
+  isRefusalStatus,
+  keepRefusalPage,
+  loadSiteAnswers,
+  noteSiteAnswer,
+  type SiteRefusal,
+} from "./site-refusals.js";
 import type { VendorCategory } from "./vendors.js";
 
 /** `notAsked`: the site behind it refused one of our readers before; the status is that answer's. */
@@ -450,6 +457,15 @@ export async function verifyEssentialsBatch(
     (summary.noAnswer - summary.robotsUnreachable) / asked > OUTAGE_SHARE
   ) {
     summary.outage = true;
+    // A refusal is the site's own answer all the same: the next tick must not ask it again.
+    for (const r of reports) {
+      if (r.access !== "blocked_waf" || r.notAsked) continue;
+      const met = { url: r.finalUrl, status: r.wallRobotsStatus ?? r.status, at: r.fetchedAt };
+      const wallKey = isRefusalStatus(met.status)
+        ? null
+        : await keepRefusalPage(bucket, { ...met, body: r.wallBody ?? "" }).catch(() => null);
+      await noteSiteAnswer(db, { ...met, reader: "worker", refused: true, wallKey });
+    }
     return summary;
   }
   // Pages of a site that refused us: the same answer, without asking again.

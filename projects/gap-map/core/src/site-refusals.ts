@@ -496,6 +496,13 @@ export const hostSql = (url: string): string => {
   return `CASE WHEN ${host} LIKE 'www.%' THEN substr(${host}, 5) ELSE ${host} END`;
 };
 
+/**
+ * SQL: a crawl `e` counts for its candidate's own host. One of a website that has moved read the new
+ * host, whose answer lifts no refusal of the old one; recordCrawls notes that by the host it read.
+ */
+const CRAWL_OF_ITS_HOST_SQL = `(e.site_access = 'blocked_waf' OR c.final_url IS NULL
+  OR ${hostSql("c.final_url")} = ${hostSql("c.url")})`;
+
 /** What a host said to a reader, by the log: the first time it answered it, or a refusal. */
 export interface SiteNote {
   reader: SiteReader;
@@ -542,7 +549,7 @@ export async function unnotedRefusingHosts(db: D1Database): Promise<UnnotedHost[
       `SELECT ${hostSql("c.url")} AS host, 1 AS outside, e.site_access = 'blocked_waf' AS refused,
               MIN(e.crawled_at) AS since, MAX(e.crawled_at) AS at
        FROM essential_crawls e JOIN website_candidates c ON c.id = e.website_candidate_id
-       WHERE e.site_access IN ('ok', 'blocked_waf')
+       WHERE e.site_access IN ('ok', 'blocked_waf') AND ${CRAWL_OF_ITS_HOST_SQL}
        GROUP BY 1, 3`,
     )),
     ...(await rows(
@@ -653,12 +660,14 @@ export const MAX_REFUSING_GOVERNMENTS = 1_000;
 /**
  * What the sites of these governments last answered. `everywhere` adds the refusals on record for
  * any government's website, for a host several share (a county's site with its towns' pages): one
- * scan of the candidates, so not for the cron. `into`: more governments for answers already loaded.
+ * scan of the candidates, so not for the cron. `meetingLoads` adds what the meeting loaders were
+ * refused, for any government, by sources not loaded since: one scan of the sources, and the log of
+ * the failing ones by its index. `into`: more governments for answers already loaded.
  */
 export async function loadSiteAnswers(
   db: D1Database,
   governmentIds: readonly string[],
-  opts: { everywhere?: boolean; into?: SiteAnswers } = {},
+  opts: { everywhere?: boolean; meetingLoads?: boolean; into?: SiteAnswers } = {},
 ): Promise<SiteAnswers> {
   const answers = opts.into ?? new SiteAnswers();
   const ids = [...new Set(governmentIds)];
@@ -708,6 +717,7 @@ export async function loadSiteAnswers(
            FROM essential_crawls e JOIN website_candidates c ON c.id = e.website_candidate_id
            -- partial says nothing: a wall came down halfway (noted by host), or a server error.
            WHERE e.government_id ${among} AND e.site_access IN ('ok', 'blocked_waf')
+             AND ${CRAWL_OF_ITS_HOST_SQL}
            GROUP BY 1, 4`,
         )
         .bind(chunk),
@@ -728,7 +738,7 @@ export async function loadSiteAnswers(
                   1 AS refused, MIN(f.ran_at) AS since, MAX(f.ran_at) AS at
            FROM meeting_sources m CROSS JOIN flow_runs f -- m first: by its id, not the whole log
              ON f.flow = 'meetings_load' AND f.subject_id = 'meeting_source:' || m.id
-           WHERE m.government_id ${among} AND f.failure_reason LIKE 'wall_4%'
+           WHERE m.government_id ${among} AND f.failure_reason LIKE 'wall_%'
              AND json_extract(f.detail, '$.url') IS NOT NULL
            GROUP BY 1
            UNION ALL
@@ -755,6 +765,28 @@ export async function loadSiteAnswers(
         .prepare(
           `SELECT url, landed, outside, 1 AS refused, at AS since, at FROM (${REFUSED_WEBSITES_SQL})
            WHERE at IS NOT NULL`,
+        )
+        .bind(),
+    );
+  if (opts.meetingLoads)
+    statements.push(
+      db
+        .prepare(
+          `WITH met AS (
+             SELECT json_extract(f.detail, '$.url') AS url, f.ran_at AS at,
+                    ${hostSql("json_extract(f.detail, '$.url')")} AS host
+             FROM meeting_sources m CROSS JOIN flow_runs f -- m first, as above
+               ON f.flow = 'meetings_load' AND f.subject_id = 'meeting_source:' || m.id
+             WHERE m.last_outcome = 'fetch_failed' AND f.failure_reason LIKE 'wall_%'
+               AND json_extract(f.detail, '$.url') IS NOT NULL),
+           -- Another client of the same host may have been read since.
+           loaded AS (
+             SELECT ${hostSql("m.portal_url")} AS host, MAX(m.last_fetched_at) AS at
+             FROM meeting_sources m WHERE m.last_outcome <> 'fetch_failed' GROUP BY 1)
+           SELECT met.url AS url, NULL AS landed, 1 AS outside, 1 AS refused,
+                  MIN(met.at) AS since, MAX(met.at) AS at
+           FROM met LEFT JOIN loaded ON loaded.host = met.host
+           WHERE met.at > COALESCE(loaded.at, '') GROUP BY 1`,
         )
         .bind(),
     );
