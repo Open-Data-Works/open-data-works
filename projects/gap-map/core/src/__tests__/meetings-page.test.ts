@@ -11,6 +11,8 @@ import {
   extractPageMeetings,
   extractStateMeetingPages,
   governmentPageExtractions,
+  listPageExtractions,
+  listPageExtractionsByGovernment,
   parsePageExtract,
 } from "../meetings-page.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -1328,7 +1330,6 @@ describe("migration 0022 keeps every existing row", () => {
 describe("listPageExtractions", () => {
   it("lists a state's rows of each location's latest copy, in id order", async () => {
     const { migratedD1: m, seedGovernments: seed } = await import("./sqlite-d1.js");
-    const { listPageExtractions } = await import("../meetings-page.js");
     const { db, sqlite } = await m();
     seed(sqlite, [
       { id: "1", name: "A", state: "CO", status: "found" },
@@ -1363,7 +1364,6 @@ describe("listPageExtractions", () => {
     // site; once an audit withdrew that website (or another candidate became the website), the
     // rows are withheld, as the extractor itself would no longer read the page.
     const { migratedD1: m, seedGovernments: seed } = await import("./sqlite-d1.js");
-    const { listPageExtractions } = await import("../meetings-page.js");
     const { db, sqlite } = await m();
     seed(sqlite, [
       { id: "1", name: "A", state: "IL", status: "found" },
@@ -1395,6 +1395,59 @@ describe("listPageExtractions", () => {
                (2, '2', 201, 'https://city.gov/m', 7, '${PAGE_EXTRACTOR_VERSION}', '2026-11-01', 'link_text', 'x'),
                (3, '3', 301, 'https://old.gov/m', 7, '${PAGE_EXTRACTOR_VERSION}', '2026-11-01', 'link_text', 'x');`);
     expect((await listPageExtractions(db, { state: "IL" })).map((r) => r.id)).toEqual([1]);
+    const all = await listPageExtractionsByGovernment(db, { gov: "", id: 0 }, 10);
+    expect(all).toMatchObject({ items: [{ id: 1 }], more: false });
+  });
+
+  it("by government: the same rows, whole governments a page, and none twice", async () => {
+    const { db, sqlite } = await migratedD1();
+    // Text order is 1, 10, 2, 3. Government 2 has more rows than a page.
+    const rows = { "1": 1, "10": 2, "2": 7, "3": 2 };
+    seedGovernments(
+      sqlite,
+      Object.keys(rows).map((id) => ({ id, name: `G${id}`, state: "CO", status: "found" })),
+    );
+    sqlite.exec(`INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
+      VALUES (7, 'e', 'x', 'k7', 's', 1, 'x'), (8, 'e', 'x', 'k8', 's', 1, 'x')`);
+    let n = 0;
+    // Row by row across governments, so ids and governments are not in the same order.
+    for (let k = 0; k < 7; k++)
+      for (const [g, count] of Object.entries(rows)) {
+        if (k === 0)
+          sqlite.exec(`
+            INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+              VALUES (${g}, '${g}', 'https://g${g}.gov/', 'manual', 'x', 'accepted');
+            UPDATE government_websites SET candidate_id = ${g} WHERE government_id = '${g}';
+            INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+                                             host_kind, method, verdict, found_at)
+              VALUES (${g}, '${g}', ${g}, 'meetings', 'x', 'own_site', 'manual', 'confirmed', 'x')`);
+        if (k < count)
+          for (const snapshot of [7, 8]) // the older copy's rows stay out
+            sqlite.exec(`INSERT INTO page_meeting_extractions (id, government_id,
+                essential_location_id, page_url, snapshot_id, extractor_version, meeting_date,
+                date_source, created_at)
+              VALUES (${++n}, '${g}', ${g}, 'x', ${snapshot}, '${PAGE_EXTRACTOR_VERSION}',
+                      '2026-11-0${7 - k}', 'link_text', 'x')`);
+      }
+    const pages: string[][] = [];
+    const ids: number[] = [];
+    let after = { gov: "", id: 0 };
+    for (let more = true; more; ) {
+      const page = await listPageExtractionsByGovernment(db, after, 4);
+      pages.push(page.items.map((r) => r.government_id));
+      ids.push(...page.items.map((r) => r.id));
+      const last = page.items.at(-1);
+      if (last) after = { gov: last.government_id, id: last.id };
+      more = page.more;
+    }
+    expect(pages).toEqual([
+      ["1", "10", "10"],
+      ["2", "2", "2", "2"],
+      ["2", "2", "2"],
+      ["3", "3"],
+    ]);
+    const byState = (await listPageExtractions(db, { state: "CO" })).map((r) => r.id);
+    expect([...ids].sort((a, b) => a - b)).toEqual(byState);
   });
 });
 

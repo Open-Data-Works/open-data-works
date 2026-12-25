@@ -1964,6 +1964,44 @@ export async function listPageExtractions(
 }
 
 /**
+ * The same rows for the whole country, one government after another (page with `after` = the last
+ * row). It walks the index on government_id and sorts within one government only: listPageExtractions
+ * sorts all rows of its state again for every page. A page ends with a whole government, so a
+ * government's rows are judged together; one with more rows than `limit` still spans pages.
+ * `more` is false on the last page.
+ */
+export async function listPageExtractionsByGovernment(
+  db: D1Database,
+  after: { gov: string; id: number },
+  limit: number,
+): Promise<{ items: PageExtractionRow[]; more: boolean }> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.government_id, p.essential_location_id, p.page_url, p.snapshot_id,
+              p.extractor_version, p.meeting_date, p.body, p.title, p.agenda_url, p.minutes_url,
+              p.video_url, p.date_source, p.confidence
+       FROM page_meeting_extractions p INDEXED BY idx_page_meeting_extractions_gov
+       CROSS JOIN essential_locations el ON el.id = p.essential_location_id
+       CROSS JOIN government_websites gw
+         ON gw.government_id = el.government_id AND gw.status = 'found'
+        AND gw.candidate_id = el.website_candidate_id
+       WHERE p.government_id >= ?1 AND (p.government_id, p.id) > (?1, ?2)
+         AND p.extractor_version = ?3
+         AND p.snapshot_id = (SELECT MAX(q.snapshot_id) FROM page_meeting_extractions q
+                              WHERE q.essential_location_id = p.essential_location_id
+                                AND q.extractor_version = p.extractor_version)
+       ORDER BY p.government_id, p.id
+       LIMIT ?4`,
+    )
+    .bind(after.gov, after.id, PAGE_EXTRACTOR_VERSION, limit)
+    .all<StoredPageRow>();
+  const more = results.length === limit;
+  const cut = results.at(-1)?.government_id;
+  const whole = more ? results.filter((r) => r.government_id !== cut) : results;
+  return { items: await withSiteTakedowns(db, whole.length > 0 ? whole : results), more };
+}
+
+/**
  * One government's current rows, newest meeting first, up to `until` (YYYY-MM-DD): the rows
  * listPageExtractions gives for it, by the index on (government_id, meeting_date).
  */

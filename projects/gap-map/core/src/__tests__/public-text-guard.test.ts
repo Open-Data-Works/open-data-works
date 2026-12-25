@@ -85,6 +85,10 @@ const TEXT_SITES: Record<string, Site> = {
     internal:
       'shown through page-meeting-names.ts: as published, or screened in the "names" setting',
   },
+  "core/src/meetings-page.ts#listPageExtractionsByGovernment": {
+    raw: { body: 1, title: 1 },
+    internal: "the same rows for the nightly files, shown the same way",
+  },
   "core/src/meetings-stale.ts#governingStaleAggregateSql": {
     raw: { body: 3, title: 1 },
     internal: COUNTS,
