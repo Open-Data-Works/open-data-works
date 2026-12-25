@@ -10,6 +10,7 @@ import type { ElectricBundle } from "./city-electric.js";
 import type { TransitBundle } from "./city-transit.js";
 import type { HudBundle } from "./hud-allocations.js";
 import type { LibraryBundle } from "./libraries.js";
+import type { CaliforniaReturnsBundle } from "./california-returns.js";
 import type { CensusPensionBundle } from "./census-pensions.js";
 import type { PensionBundle } from "./pensions.js";
 import type { PropertyTaxBundle } from "./property-tax.js";
@@ -30,6 +31,8 @@ export interface BundledFiles {
   property_tax?: PropertyTaxBundle;
   pensions?: PensionBundle;
   census_pensions?: CensusPensionBundle;
+  /** California's own plans, on the same card as the survey. */
+  california_returns?: CaliforniaReturnsBundle;
   /** A line on the Federal grants card, not a card of its own. */
   hud?: HudBundle;
   /** Read from R2 (stored-files.ts): absent until its file is stored, and then nothing is shown. */
@@ -246,7 +249,8 @@ export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   public_transit: "From a federal database of transit agencies, not the agency's own reports.",
   property_tax: "From the state's file of local property taxes, not the government's own budget.",
   pensions: "From the state's file of local pensions, not the plans' own reports.",
-  pension_investments: "From a federal survey of pension plans, not the plans' own reports.",
+  pension_investments:
+    "From a federal survey of pension plans, and in California also the state's files, not the plans' own reports.",
 };
 
 interface Rows<T> {

@@ -55,6 +55,17 @@ import {
   type InvestmentYear,
 } from "./census-pensions.js";
 import {
+  CALIFORNIA_ODD_RETURN,
+  CALIFORNIA_RETURNS,
+  CALIFORNIA_RETURNS_NEWER,
+  californiaFacts,
+  californiaLead,
+  oneYear,
+  returnKinds,
+  yearRuns,
+  type CaliforniaReturnsBundle,
+} from "./california-returns.js";
+import {
   PENSION_STATES,
   isPensionState,
   pensionFacts,
@@ -2333,6 +2344,142 @@ function ofTotal(part: number, [, total, cash, long]: InvestmentYear): string {
   return ` (${shareText((100 * part) / total)})`;
 }
 
+// California's own files on the same card: other figures for the same plans, under their own headings.
+
+const BOTH_SOURCES =
+  "The Census survey and the California State Controller can have different figures for the same plan and year. We show both and say which is which.";
+const NO_STATE_FIGURES = {
+  time_weighted_1y_pct: null,
+  time_weighted_3y_pct: null,
+  time_weighted_5y_pct: null,
+  dollar_weighted_1y_pct: null,
+  dollar_weighted_3y_pct: null,
+  dollar_weighted_5y_pct: null,
+  net_return_1y_pct: null,
+  administration_costs_usd: null,
+} as Record<string, number | null>;
+
+function californiaPart(
+  place: NumberPlace,
+  file: CaliforniaReturnsBundle | undefined,
+): { alone: Read | null; details: NumberDetail[]; cautions: string[]; rows: Row[] } | null {
+  const facts = file && californiaFacts(file, place.id);
+  if (!facts) return null;
+  const src = CALIFORNIA_RETURNS;
+  const given = (texts: string[]): string => texts.join(", ") || "Not reported";
+  const cost = (n: number | null): string => (n === null ? "Not reported" : usd(n));
+  const details = facts.plans.flatMap(({ name, other, now, earlier }): NumberDetail[] => [
+    {
+      label: `${name}${other ? ", a separate body" : ""} (State Controller, budget year ending in ${now[0]})`,
+      value: null,
+      heading: true,
+    },
+    { label: "Return over 1 year", value: given(oneYear(now)) },
+    { label: "Return over 3 years, a year", value: given(returnKinds(now, 3)) },
+    { label: "Return over 5 years, a year", value: given(returnKinds(now, 5)) },
+    { label: "Investment costs", value: cost(now[8]) },
+    { label: "Administration costs", value: cost(now[9]) },
+    ...(earlier.length
+      ? [
+          {
+            label: `${name}: return over 1 year, earlier years`,
+            value: null,
+            heading: true as const,
+          },
+          // A year in between that the plan gave no return for is said, not skipped.
+          ...Array.from({ length: now[0] - earlier.at(-1)![0] }, (_, i) => {
+            const year = now[0] - 1 - i;
+            const y = earlier.find((e) => e[0] === year);
+            return { label: String(year), value: given(y ? oneYear(y) : []) };
+          }),
+        ]
+      : []),
+  ]);
+  const years = facts.plans.flatMap((p) => [p.now, ...p.earlier]);
+  const rates = years.flatMap((y) => y.slice(1, 8));
+  const cautions = [
+    rates.some((r) => r !== null && Math.abs(r) > CALIFORNIA_ODD_RETURN)
+      ? "One of the returns in the state's files looks unusual. We show it as the plan reported it. The plan can say what it covers."
+      : null,
+    ...facts.plans.flatMap((p) => [
+      p.no_income.length
+        ? `${p.name}: the state's files list no investment income for ${yearRuns(p.no_income)}, though a return is given. That return may not come from money the plan holds. The plan can say what it covers.`
+        : null,
+      p.far_apart.length
+        ? `${p.name}: the 1-year returns for ${yearRuns(p.far_apart)} are more than 5 points apart. The way of counting can explain that, or a figure filed under another year. We show them as the plan reported them.`
+        : null,
+    ]),
+    rates.some((r) => r === 0)
+      ? "A return of 0% in the state's files can mean that none was reported."
+      : null,
+    "A return over 3 or 5 years is meant to be the average for one year.",
+    "A time-weighted return leaves out the effect of money paid in or taken out. A dollar-weighted return, also called money-weighted, includes it. The two can differ a lot, so compare a return only with one of the same kind.",
+    "The state's files cover plans that a city, a county or another local body runs itself. Many cities in California use a plan the state runs.",
+    "Administration costs are the costs of running the plan, apart from investment costs.",
+    "By type of investment, such as stocks or bonds: not in the files we could read.",
+    `The state's figures are from ${src.page_url}; investment costs from ${src.investment_costs_url}; administration costs from ${src.administration_url}.${
+      years.some((y) => y[0] < CALIFORNIA_RETURNS_NEWER)
+        ? ` Returns before ${CALIFORNIA_RETURNS_NEWER} are from an older file, ${src.older_page_url}.`
+        : ""
+    }`,
+  ].filter((x): x is string => x !== null);
+  const rows = (file.governments[place.id]?.plans ?? []).flatMap((p) =>
+    p.years.map(
+      ([y, t1, t3, t5, d1, d3, d5, net, investing, administration]): Row => ({
+        source: src.publisher,
+        year: y,
+        plan: p.name,
+        part_of_total: "no",
+        investments_usd: null,
+        cash_usd: null,
+        long_term_usd: null,
+        return_pct: null,
+        investment_costs_usd: investing,
+        assumed_return_pct: null,
+        left_out: null,
+        time_weighted_1y_pct: t1,
+        time_weighted_3y_pct: t3,
+        time_weighted_5y_pct: t5,
+        dollar_weighted_1y_pct: d1,
+        dollar_weighted_3y_pct: d3,
+        dollar_weighted_5y_pct: d5,
+        net_return_1y_pct: net,
+        administration_costs_usd: administration,
+      }),
+    ),
+  );
+  const lead = californiaLead(facts);
+  const sentence = lead && `${oneYear(lead.now)[0]} return on pension investments`;
+  const period = lead && `Budget year ending in ${lead.now[0]}`;
+  const alone: Read | null =
+    !sentence || !period
+      ? null
+      : {
+          section: section(
+            "pension_investments",
+            "Pension investments",
+            src.publisher,
+            fetchedDay(file.files),
+            rows,
+            "",
+            { note: cautions.join(" ") },
+          ),
+          card: {
+            basis: "reported",
+            headline: sentence,
+            period,
+            source: { label: src.publisher, url: src.page_url },
+            citation: `${place.name}: ${sentence} (${period}). Source: ${src.publisher}, ${src.page_url}`,
+            details,
+            cautions: [
+              "The Census survey of pension plans has no reported total that we can tie to this government, so we do not show how much is invested.",
+              ...cautions,
+            ],
+          },
+        };
+  return { alone, details, cautions, rows };
+}
+
 const pensionInvestments: NumberDataset = {
   id: "pension_investments",
   section: "pension_investments",
@@ -2342,6 +2489,7 @@ const pensionInvestments: NumberDataset = {
     const title = "Pension investments";
     const src = CENSUS_PENSIONS;
     const file = files.census_pensions;
+    const state = californiaPart(place, files.california_returns);
     const date = file ? fetchedDay(file.files) : null;
     const empty = (why: string): Read => ({
       section: section("pension_investments", title, src.publisher, date, [], why),
@@ -2351,8 +2499,11 @@ const pensionInvestments: NumberDataset = {
     const facts = investmentFacts(file, place.id);
     const lead = facts?.bodies.find((b) => b.year[1] !== null);
     if (!facts || (!facts.now && !lead))
-      return empty(
-        "Not matched. The survey has no reported total that we can tie to this government. Its workers may still have a pension, for example in a plan the state runs.",
+      return (
+        state?.alone ??
+        empty(
+          "Not matched. The survey has no reported total that we can tie to this government. Its workers may still have a pension, for example in a plan the state runs.",
+        )
       );
     const { now, own, bodies, others, later } = facts;
     const year = now?.year ?? lead!.year[0];
@@ -2427,6 +2578,7 @@ const pensionInvestments: NumberDataset = {
         : null,
       "Investment costs may leave out fees that are taken inside a fund.",
       "Many local workers are in a plan the state runs. Such plans are not counted here.",
+      ...(state ? [BOTH_SOURCES, ...state.cautions] : []),
     ].filter((x): x is string => x !== null);
     const planLines = (name: string, y: InvestmentYear | null): NumberDetail[] => [
       { label: name, value: null, heading: true as const },
@@ -2448,20 +2600,26 @@ const pensionInvestments: NumberDataset = {
         title,
         src.publisher,
         date,
-        (file.governments[place.id]?.plans ?? []).flatMap((p) =>
-          p.years.map(([y, investments_usd, cash, long, ret, costs, assumed, left_out]) => ({
-            year: y,
-            plan: p.name,
-            part_of_total: p.other ? "no" : "yes",
-            investments_usd,
-            cash_usd: cash,
-            long_term_usd: long,
-            return_pct: ret,
-            investment_costs_usd: costs,
-            assumed_return_pct: assumed,
-            left_out: left_out ? "yes" : null,
-          })),
-        ),
+        (file.governments[place.id]?.plans ?? [])
+          .flatMap((p) =>
+            p.years.map(
+              ([y, investments_usd, cash, long, ret, costs, assumed, left_out]): Row => ({
+                source: "Census survey",
+                year: y,
+                plan: p.name,
+                part_of_total: p.other ? "no" : "yes",
+                investments_usd,
+                cash_usd: cash,
+                long_term_usd: long,
+                return_pct: ret,
+                investment_costs_usd: costs,
+                assumed_return_pct: assumed,
+                left_out: left_out ? "yes" : null,
+                ...NO_STATE_FIGURES,
+              }),
+            ),
+          )
+          .concat(state?.rows ?? []),
         "",
         { note: cautions.join(" ") },
       ),
@@ -2494,6 +2652,7 @@ const pensionInvestments: NumberDataset = {
                 })),
               ]
             : []),
+          ...(state?.details ?? []),
         ],
         cautions,
       },
