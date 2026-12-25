@@ -26,6 +26,13 @@ describe("pensions.json", () => {
     expect(years.filter((y) => y.at(-1) === 2017).length).toBeGreaterThan(480);
     expect(years.every((y) => new Set(y).size === y.length)).toBe(true);
     expect(file.files.CA).toHaveLength(4);
+    // A year whose governmental funds are blank is kept without a total, so it is not shown.
+    const total = (id: string, year: number) =>
+      (file.governments[id]!.slice(1) as [number, [string, null, null, number | null][]][])
+        .find(([y]) => y === year)?.[1]
+        .some((p) => p[3] === null);
+    for (const year of [2017, 2018, 2019, 2020]) expect(total("161142", year)).toBe(true); // Fowler
+    for (const year of [2021, 2022, 2023]) expect(total("161101", year)).toBe(true); // Kings County
   });
 
   it("names the file and the day behind every state", () => {

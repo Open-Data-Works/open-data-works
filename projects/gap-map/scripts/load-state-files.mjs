@@ -277,13 +277,15 @@ function writeRows(f, joins, matcher) {
 
 const files = (state) => FILES[kind].filter((f) => f.state === state);
 /** Runs one file's parser and names the file when it stops. */
-const parsed = (f, parse) => {
+const parsed = (name, parse) => {
   try {
     return parse();
   } catch (e) {
-    throw new Error(`${f.file}: ${e.message}`);
+    throw new Error(`${name}: ${e.message}`);
   }
 };
+/** How each state's files are read: one at a time, or all together where one explains another. */
+const TOGETHER = { pensions: ["CA"], tax: [] };
 const PARSE = {
   tax: {
     NY: (f) => parseNyTax(sheets(f)),
@@ -301,7 +303,7 @@ const PARSE = {
   },
   pensions: {
     PA: (f) => parsePaPensions([...sheets(f).values()][0], f.year),
-    CA: (f) => parseCaPensions(csv(f), f.place),
+    CA: (all) => parseCaPensions(all.map((f) => ({ kind: f.place, rows: csv(f) }))),
     CT: (f) => parseCtPensions(csv(f)),
   },
 };
@@ -327,9 +329,12 @@ if (mode === "build") {
   const held = { files: {}, latest: {}, governments: {} };
   const joins = [["state", "kind", "name", "county", "government_id", "reason"]];
   for (const state of new Set(FILES[kind].map((f) => f.state))) {
-    const rows = files(state).flatMap((f) => {
-      const read = parsed(f, () => PARSE[kind][state](f));
-      if (!read.length) fail(`${f.file}: no rows read; the file changed`);
+    const together = TOGETHER[kind].includes(state);
+    const sets = together ? [files(state)] : files(state).map((f) => [f]);
+    const rows = sets.flatMap((set) => {
+      const name = set.map((f) => f.file).join(", ");
+      const read = parsed(name, () => PARSE[kind][state](together ? set : set[0]));
+      if (!read.length) fail(`${name}: no rows read; the file changed`);
       return read;
     });
     const { governments, report } = entries(state, rows, matcher);

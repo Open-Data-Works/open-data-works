@@ -2203,7 +2203,7 @@ const pensions: NumberDataset = {
       return empty(
         st.publisher,
         date,
-        place.gov_type === "county" ? COUNTY_PENSION_LINE : NO_PENSION_LINE,
+        place.gov_type === "county" && !st.county_page_url ? COUNTY_PENSION_LINE : NO_PENSION_LINE,
       );
     const [newest, ...earlier] = facts.years;
     if (!newest)
@@ -2260,6 +2260,9 @@ const pensions: NumberDataset = {
       "The amount promised is an estimate. It depends on how long people live, future pay and what the money earns.",
       st.covers,
       ...st.notes,
+      st.older && facts.years.some((y) => y.year < st.older!.before)
+        ? `The years before ${st.older.before} are from an older file of the state: ${place.gov_type === "county" ? st.older.county_page_url : st.older.page_url}`
+        : null,
     ].filter((x): x is string => x !== null);
     return {
       section: section(
