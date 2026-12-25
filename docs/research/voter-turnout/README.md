@@ -83,8 +83,8 @@ card says it does not fit and links to the survey.
   warn against shares of registered voters. The card says this beside the number.
 - **How one state compares with another.** States differ on who counts as inactive or registered. Thirteen
   states' notes are shown on their cards (`TURNOUT_STATE_NOTES`).
-- **Why a count changed.** Where the voters shown differ from the 2020 file by a quarter or more, the 2020
-  count stands beside them. Lawrence County, Missouri: 23,178, against 17,993 in 2020.
+- **Why a count changed.** Where one of the counts of 2020 and 2024 is more than 1.25 times the other, both are
+  shown, and the note says that the change may be real or a count may be off. Lawrence County, Missouri: 23,178, against 17,993 in 2020.
 - **The official result.** Election offices fill in the survey months later.
 
 ## Run it again

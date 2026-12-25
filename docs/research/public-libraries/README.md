@@ -41,7 +41,8 @@ also serves the country around it stays.
    are "Not reported" here, never 0.
 2. **Visits a library estimated itself** (1,307 of them, from typical weeks) say "About".
 3. **A reported 0 is shown, but not as the headline when there is another number.** Nine libraries report
-   0 items lent though they hold thousands of books, so it is more likely no answer.
+   0 items lent though they hold thousands of books. The survey's guide counts a 0 as an answer, so the card
+   says that, and that we have not checked it.
 4. **Fort Worth (TX) and Bartley (NE)** are marked "temporarily closed" with no numbers. The card quotes
    the mark and says we have not checked it.
 5. **No number per resident and no ranking.** The people served can differ from the government's own.

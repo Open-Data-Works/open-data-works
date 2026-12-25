@@ -573,7 +573,9 @@ describe("federal grants", () => {
 
   it("explains programs that add up to more than the total, and the District", () => {
     const { card } = read(files([58_691, 2, [["20.106", 700_000]]]));
-    expect(card!.cautions.join(" ")).toMatch(/more than the total, because .* were cut/);
+    expect(card!.cautions.join(" ")).toMatch(
+      /more than the total, because other programs came out below zero/,
+    );
     const even = read(files([700_000, 1, [["20.106", 700_000]]])).card!;
     expect(even.cautions.join(" ")).not.toMatch(/more than the total|District/);
     const dc = read(files([9, 1, []]), { ...city, state: "DC" }).card!;
@@ -755,11 +757,11 @@ describe("voters and turnout", () => {
   it("puts the 2020 count beside one that differs much from it, and says that it does", () => {
     const { card, section } = read(file(FULL, { voted_2020: { "1": 17993 } }));
     expect(of(card!, "People who voted on Nov 3, 2020")).toBe("17,993");
-    expect(card!.cautions[0]).toMatch(/survey of 2020 .* far from this one/);
+    expect(card!.cautions[0]).toMatch(/surveys of 2020 and 2024 give quite different counts/);
     expect(section.note).toContain(card!.cautions[0]);
     const usual = read(file(FULL)).card!;
     expect(of(usual, "People who voted on Nov 3, 2020")).toBeUndefined();
-    expect(usual.cautions.join(" ")).not.toContain("2020");
+    expect(usual.cautions.join(" ")).not.toContain("surveys of 2020");
   });
 
   it("says where a row covers more or less than the government", () => {
@@ -888,7 +890,9 @@ describe("public transit", () => {
     expect(said({ 4: ["fares", "hours", "trips 2023"] })).toContain(
       "questionable: fares, hours of service, trips in 2023.",
     );
-    expect(said({ 5: ["cost"] })).toContain("marks these numbers as waived: cost.");
+    expect(said({ 5: ["cost"] })).toContain(
+      "marks these numbers, or a part of them, as waived: cost.",
+    );
     expect(said({ 6: 11 })).toContain("in the federal database 11 times. We added the reports up");
   });
 
@@ -1051,7 +1055,7 @@ describe("public libraries", () => {
     expect(card.headline).toBe("$412,000 to run the library");
     expect(card.details[3]!.value).toBe("0");
     expect(card.citation).not.toContain("0 physical items");
-    expect(card.cautions.join(" ")).toContain("can also mean the library gave no answer");
+    expect(card.cautions.join(" ")).toContain("counts it as an answer, not as a blank");
     const none = [...FULL] as StoredLibrary;
     none[3] = null;
     expect(read([none]).section.rows[0]).toMatchObject({ main_libraries: null, branches: null });
