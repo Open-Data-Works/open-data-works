@@ -2776,8 +2776,6 @@ describe("page-v19: a link's own date in a file name's spelling", () => {
       "Lots $4 12 2021",
       "Agenda Posted-June-13-2022",
       "Agenda revised 11 3 2026",
-      "Final Agenda December 11-15 2023",
-      "Agenda Nov 3-4 2023",
       "Agenda Nov 3 4 2023",
       "03 - March 2024 Minutes",
       "Agenda Packet Part 2 - March 2024",
@@ -2791,9 +2789,26 @@ describe("page-v19: a link's own date in a file name's spelling", () => {
     expect(spacedDatesIn("15-September-2026 Board Agenda")).toEqual(["2026-09-15"]);
   });
 
+  it("gives a span of days its first day, in the link or the file name", () => {
+    expect(spacedDatesIn("Final Agenda December 11-15 2023")).toEqual(["2023-12-11"]);
+    expect(spacedDatesIn("Sept 12-16, 2022 Commissioner Minutes")).toEqual(["2022-09-12"]);
+    expect(spacedDatesIn("Agenda December 15-11 2023")).toEqual([]);
+    for (const [href, said, day] of [
+      ["/Version-4-Agenda-July-8-12-2024.pdf", "Version 4 Agenda", "2024-07-08"],
+      ["/Sept-12-16-2022-Minutes.pdf", "Sept 12-16, 2022 Minutes", "2022-09-12"],
+    ]) {
+      const r = extract(`<ul><li><a href='${href}'>${said}</a></li></ul>`);
+      expect(
+        r.meetings.map((m) => m.meetingDate),
+        href,
+      ).toEqual([day]);
+    }
+  });
+
   it("a span of days in a file name is no month-day-year", () => {
     expect(datesIn("Final-Agenda-December-11-15-2023", true)).toEqual([]);
     expect(datesIn("December-12-11-2023-minutes", true)).toEqual(["2023-12-11"]);
+    expect(datesIn("Final-Minutes-and-Notice-of-Dec.-4-21-25", true)).toEqual(["2025-04-21"]);
     const r = extract(
       "<table><tr><td>December 11, 2023</td><td><a href='/Final-Agenda-December-11-15-2023.pdf'>Final Agenda December 11-15 2023</a></td></tr></table>",
     );
