@@ -57,6 +57,8 @@ describe("an outcome our loader read from the action's words", () => {
 it("a pass counted from the votes, and an unclear flag, are said to be so", () => {
   expect(outcomeSource("passed", "passFail=-1")).toBe("vote");
   expect(outcomeSource("other", "passFail=-1")).toBe("platform");
+  expect(outcomeSource("failed", "passFail=0")).toBe("vote");
+  expect(outcomeSentence("failed", "Approve", "vote")).toMatch(/more members voted against it/);
   expect(outcomeSentence("passed", "approve", "vote")).toMatch(
     /^The platform's own result is unclear/,
   );

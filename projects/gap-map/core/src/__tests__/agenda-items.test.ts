@@ -2606,7 +2606,7 @@ describe("parseCivicClerkAgenda", () => {
     ]);
   });
 
-  it("drops un-numbered rows under an item: document labels, not agenda items (Huerfano Co)", () => {
+  it("lists a filed row under an item with no number, under that item (Huerfano Co)", () => {
     const tree = {
       items: [
         {
@@ -2647,9 +2647,10 @@ describe("parseCivicClerkAgenda", () => {
       ],
     };
     const p = parseCivicClerkAgenda(JSON.stringify(tree));
-    expect(p.items.map((i) => [i.vendorItemId, i.itemNumber])).toEqual([
-      ["2", "4.a"],
-      ["4", null],
+    expect(p.items.map((i) => [i.vendorItemId, i.itemNumber, i.section])).toEqual([
+      ["2", "4.a", "Old Business"],
+      ["3", null, "LU-26-000154 CUP - GroAway LLC"],
+      ["4", null, "Old Business"],
     ]);
   });
 
@@ -2745,7 +2746,7 @@ describe("parseCivicClerkAgenda", () => {
     expect(p.items.find((i) => i.vendorItemId === "8")!.votes).toHaveLength(1);
   });
 
-  it("keeps a list pasted into an item's name out of its title (Winnebago Co WI)", () => {
+  it("keeps the whole name, a list pasted into it included (Winnebago Co WI)", () => {
     const tree = {
       items: [
         {
@@ -2753,7 +2754,7 @@ describe("parseCivicClerkAgenda", () => {
           agendaObjectItemNumber: "2026-1",
           agendaObjectItemOutlineNumber: "F.1",
           agendaObjectItemName:
-            'Human Resources Update - Mark Habeck, Director of H.R.<ul data-pasted="true"><li>Electronic Applications</li><li>New Hire Report</li></ul>',
+            'Human Resources Update - Director of H.R.<ul data-pasted="true"><li>Electronic Applications</li><li>New Hire Report</li></ul>',
           isSection: 0,
           childItems: [],
         },
@@ -2769,8 +2770,75 @@ describe("parseCivicClerkAgenda", () => {
     };
     const p = parseCivicClerkAgenda(JSON.stringify(tree));
     expect(p.items.map((i) => i.title)).toEqual([
-      "Human Resources Update - Mark Habeck, Director of H.R.",
+      "Human Resources Update - Director of H.R. Electronic Applications New Hire Report", // pr-gate: allow (no name in it)
       "Only a list",
+    ]);
+  });
+
+  const names = (items: unknown[]) =>
+    parseCivicClerkAgenda(JSON.stringify({ items })).items.map((i) => [i.title, i.itemNumber]);
+
+  it("lists every named row of an agenda that numbers and files nothing, with no number", () => {
+    const row = (id: number, name: string, more = {}) => ({
+      id,
+      agendaObjectItemName: name,
+      ...more,
+    });
+    const agenda = [
+      row(1, "Call to Order", { isSection: 1 }),
+      row(2, "Reports", { isSection: 1, childItems: [row(3, "Clinic waiting times")] }),
+      row(4, ""),
+      row(5, "Withdrawn", { isDeleted: true }),
+      row(6, "See Uploaded Agenda"),
+    ];
+    expect(names(agenda)).toEqual([
+      ["Call to Order", null],
+      ["Clinic waiting times", null],
+    ]);
+    // One numbered item, and the unnumbered rows are headings and notes as before.
+    expect(names([...agenda, row(7, "Paving", { agendaObjectItemOutlineNumber: "1." })])).toEqual([
+      ["Paving", "1"],
+    ]);
+  });
+
+  it("lists an exhibit filed under an item, named only as a file, when it has the file", () => {
+    const exhibit = (id: number, files: unknown[]) => ({
+      id,
+      agendaObjectItemName: "Exhibit A",
+      attachmentsList: files,
+    });
+    const kids = [exhibit(2, [{ id: 9, fileName: "map.pdf" }]), exhibit(3, [])];
+    const item = {
+      id: 1,
+      agendaObjectItemNumber: "2026-1",
+      agendaObjectItemOutlineNumber: "1.",
+      agendaObjectItemName: "Ordinance on the harbor lease",
+      childItems: kids,
+    };
+    const p = parseCivicClerkAgenda(JSON.stringify({ items: [item] }));
+    expect(p.items.map((i) => i.vendorItemId)).toEqual(["1", "2"]);
+    expect(p.items[1]).toMatchObject({ itemNumber: null, section: item.agendaObjectItemName });
+    expect(p.items[1]!.attachments).toHaveLength(1);
+  });
+
+  it("puts a consent heading's vote on the heading when its words do not name its items", () => {
+    const section = (motionName: string) => ({
+      id: 1,
+      isSection: 1,
+      agendaObjectItemOutlineNumber: "4.",
+      agendaObjectItemName: "Consent Agenda",
+      minutesItemVotes: [{ motionName, passFail: 1, yesVotes: ["A. Member"] }], // pr-gate: allow (invented name)
+      childItems: [{ id: 2, agendaObjectItemOutlineNumber: "a.", agendaObjectItemName: "Bills" }],
+    });
+    const read = (motion: string) =>
+      parseCivicClerkAgenda(JSON.stringify({ items: [section(motion)] })).items;
+    expect(read("Approve").map((i) => [i.itemNumber, i.outcome, i.votes.length])).toEqual([
+      ["4", "passed", 1],
+      ["4.a", null, 0],
+    ]);
+    // A motion the items take is theirs, and is not shown twice.
+    expect(read("Approve the consent agenda").map((i) => [i.itemNumber, i.outcome])).toEqual([
+      ["4.a", "passed"],
     ]);
   });
 
@@ -2842,7 +2910,7 @@ describe("parseCivicClerkAgenda", () => {
             agendaObjectItemName: "Resolution authorizing payment of bills",
             minutesItemVotes: [vote],
           },
-          { id: 22, agendaObjectItemNumber: "2026-407", agendaObjectItemName: "Bill list" },
+          { id: 22, agendaObjectItemName: "Bill list" },
         ],
       },
     ]);
@@ -2868,6 +2936,7 @@ describe("parseCivicClerkAgenda", () => {
       row(6, "Agenda Order", "", { minutesItemVotes: [vote], childItems: gone }),
     ]);
     expect(p.items.map((i) => i.vendorItemId)).toEqual(["11", "4", "5", "6"]);
+    expect(p.items[3]!.votes).toHaveLength(3);
     for (const id of ["2", "3"]) expect(p.unlisted!.get(id)).toBe("heading");
   });
 
@@ -2917,7 +2986,7 @@ describe("parseCivicClerkAgenda", () => {
     for (const id of ["4", "5", "6"]) expect(p.unlisted!.get(id)).toBe("heading");
   });
 
-  it("does not pass other section motions down to the items", () => {
+  it("lists another section motion on its heading, never on the items under it", () => {
     const tree = {
       items: [
         {
@@ -2942,7 +3011,16 @@ describe("parseCivicClerkAgenda", () => {
         },
       ],
     };
-    const [hearing] = parseCivicClerkAgenda(JSON.stringify(tree)).items;
+    const [heading, hearing] = parseCivicClerkAgenda(JSON.stringify(tree)).items;
+    expect(heading).toMatchObject({
+      itemNumber: "5",
+      title: "PUBLIC HEARINGS",
+      section: null,
+      action: "Close the public hearing",
+      outcome: "passed",
+      votes: [{ personName: "A. Member", vote: "yes" }], // pr-gate: allow (invented name)
+    });
+    expect(hearing!.section).toBe("PUBLIC HEARINGS");
     expect(hearing).toMatchObject({ itemNumber: "5.A", outcome: null, action: null, votes: [] });
     // In an agenda with sections, a section with nothing under it is a heading whatever its case
     // (Lenoir NC: "IV. Requests and Petitions of Citizens").
@@ -2956,6 +3034,7 @@ describe("parseCivicClerkAgenda", () => {
       childItems: [],
     });
     expect(parseCivicClerkAgenda(JSON.stringify(tree)).items.map((i) => i.vendorItemId)).toEqual([
+      "1",
       "2",
     ]);
   });
@@ -3023,6 +3102,13 @@ describe("parseCivicClerkAgenda: passFail -1 (stored shapes, 2026-12)", () => {
     }
   });
 
+  it("reads a motion with no flag and more no than yes votes as failed", () => {
+    const votes = { motionName: "Approve", passFail: 0, yesVotes: ["A"], noVotes: ["B", "C"] };
+    expect(read(votes)).toMatchObject({ outcome: "failed", outcomeRaw: "passFail=0" });
+    expect(read({ ...votes, noVotes: ["B"] }).outcome).toBeNull();
+    expect(read({ ...votes, yesVotes: [], noVotes: [] }).outcome).toBeNull();
+  });
+
   it("counts only named votes", () => {
     expect(read({ motionName: "approve", yesVotes: ["", null, "  "] }).outcome).toBe("other");
   });
@@ -3053,6 +3139,44 @@ describe("parseCivicClerkAgenda: passFail -1 (stored shapes, 2026-12)", () => {
 });
 
 describe("parseEscribeAgenda", () => {
+  it("keeps the files of a heading over rows, and of a row with no number, on their own row", () => {
+    const row = (id: number, level: number, n: string, title: string, file: number | null) =>
+      `<div class='AgendaItem AgendaItem${id} '><h${level} class='TitleHeader'>` +
+      `<div class='AgendaItemCounter'>${n}</div><div class='AgendaItemTitle'>${title}</div></h${level}>` +
+      (file ? `<a href='filestream.ashx?DocumentId=${file}'>File ${file}</a>` : "") +
+      "</div>";
+    const p = parseEscribeAgenda(
+      row(1, 2, "8.", "CONSENT AGENDA", 91) +
+        row(2, 3, "8.a", "Paving contract", null) +
+        row(3, 3, "", "Minutes of the last meeting", 92) +
+        row(4, 3, "", "A note with no file", null),
+      "pub-example",
+    );
+    expect(p.items.map((i) => [i.itemNumber, i.section, i.attachments.length])).toEqual([
+      ["8.", null, 1],
+      ["8.a", "CONSENT AGENDA", 0],
+      [null, "CONSENT AGENDA", 1],
+    ]);
+  });
+
+  it("names the outer heading a subheading would hide (CONSENT CALENDAR over Bids)", () => {
+    const row = (id: number, h: number, n: string, title: string) =>
+      `<div class="AgendaItemContainer"><div class="AgendaItem AgendaItem${id}"><h${h} class="x" id="AgendaItemAgendaItem${id}TitleHeader"><div class="AgendaItemCounter">${n}</div><div class="AgendaItemTitle"><a>${title}</a></div></h${h}></div></div>`;
+    const html =
+      row(1, 2, "7.", "CONSENT CALENDAR") +
+      row(2, 3, "7.a", "Bids") +
+      row(3, 4, "7.a.1", "Award a paving bid") +
+      row(4, 3, "7.b", "CONSENT CALENDAR - TRAFFIC") +
+      row(5, 4, "7.b.1", "Stop sign on Elm Street") +
+      row(6, 2, "8.", "NEW BUSINESS") +
+      row(7, 3, "8.a", "Sewer rates");
+    expect(parseEscribeAgenda(html, "pub-x").items.map((i) => [i.itemNumber, i.section])).toEqual([
+      ["7.a.1", "CONSENT CALENDAR: Bids"],
+      ["7.b.1", "CONSENT CALENDAR - TRAFFIC"],
+      ["8.a", "NEW BUSINESS"],
+    ]);
+  });
+
   it("does not give the last item the selected-item panel's list of every item's files (Teton Co WY)", () => {
     const item = (id: number, n: string, title: string, doc: number | null) =>
       `<div class='AgendaItemContainer'><div class='AgendaItem AgendaItem${id}'><h2 id='AgendaItemAgendaItem${id}TitleHeader'><div class='AgendaItemCounter'>${n}</div><div class='AgendaItemTitle'><a>${title}</a></div></h2>` +
@@ -3084,7 +3208,10 @@ describe("parseEscribeAgenda", () => {
   it("keeps numbered items under their sections with deduplicated file links", () => {
     const p = parseEscribeAgenda(HOLLISTER, "pub-hollister");
     expect(p.recognized).toBe(true);
-    expect(p.items.map((i) => i.itemNumber)).toEqual(["4.1", "6.1", "6.2", "6.3", "6.4", "6.5"]);
+    // "6. CONSENT ITEMS" has a file of its own, kept on the heading it was published on.
+    const numbers = ["4.1", "6.", "6.1", "6.2", "6.3", "6.4", "6.5"];
+    expect(p.items.map((i) => i.itemNumber)).toEqual(numbers);
+    expect(byNumber(p, "6.")!.attachments.length).toBeGreaterThan(0);
     const warrants = byNumber(p, "6.2")!;
     expect(warrants.section).toBe("CONSENT ITEMS");
     expect(warrants.title).toBe("WARRANT REGISTER OCTOBER 05, 2026");
@@ -3594,7 +3721,7 @@ describe("recordAgendaResponse", () => {
         HOLLISTER,
       ),
     );
-    expect(es).toMatchObject({ outcome: "loaded", items: 6 });
+    expect(es).toMatchObject({ outcome: "loaded", items: 7 });
     expect(b.puts.at(-1)).toMatch(/\.html$/);
     const urls = sqlite
       .prepare(
@@ -5784,7 +5911,10 @@ describe("agenda-items audit 2026-12 (parser fixes)", () => {
   it("reads CivicClerk department rows over numbered items as headings (St. Lucie Co, snapshot 36679)", () => {
     const p = civicclerk("civicclerk-stlucie-meeting.json");
     expect(p.items.map((i) => [i.vendorItemId, i.itemNumber, i.section])).toEqual([
+      // Headings with a vote of their own that no row under them takes.
+      ["104223", "9", null],
       ["109943", "9.A", "APPROVAL OF MINUTES"],
+      ["104227", "10", null],
       ["109892", "10.A.1", "CONSENT AGENDA: WARRANTS"],
       ["109895", "10.C.1", "CONSENT AGENDA: AIRPORT"],
       ["109912", "11.A.1", "PUBLIC HEARINGS: PLANNING & DEVELOPMENT SERVICES"],
@@ -5886,8 +6016,9 @@ describe("agenda-items audit 2026-12 (parser fixes)", () => {
     expect(p.items.map((i) => [i.vendorItemId, i.itemNumber])).toEqual([
       ["7263", "6.a"],
       ["7237", "6.b"],
-      // "10." is a section with a motion of its own: a section, as before. Its row "a. Metro
-      // Elevator Contract" is not named like a label and stays.
+      // "10." is a section with a motion of its own, listed for it. Its row "a. Metro Elevator
+      // Contract" is not named like a label and stays.
+      ["7369", "10"],
       ["7373", "10.a"],
       ["7247", "25"],
     ]);
@@ -5897,7 +6028,7 @@ describe("agenda-items audit 2026-12 (parser fixes)", () => {
 
 // Review of the audit fixes: four cases the first pass got wrong.
 describe("agenda-items audit 2026-12 (review fixes)", () => {
-  it("keeps a CivicClerk item over un-numbered label rows an item (Huerfano-style)", () => {
+  it("keeps a CivicClerk item over filed rows with no number an item, and lists them (Huerfano-style)", () => {
     const label = (id: number, name: string) => ({
       id,
       agendaObjectItemNumber: `2026-11${id}`,
@@ -5928,7 +6059,11 @@ describe("agenda-items audit 2026-12 (review fixes)", () => {
       ],
     };
     const p = parseCivicClerkAgenda(JSON.stringify(tree));
-    expect(p.items.map((i) => [i.vendorItemId, i.itemNumber])).toEqual([["2", "4.a"]]);
+    expect(p.items.map((i) => [i.vendorItemId, i.itemNumber])).toEqual([
+      ["2", "4.a"],
+      ["3", null],
+      ["4", null],
+    ]);
   });
 
   it("keeps a CivicClerk 'Staff Report' with a description of its own an item", () => {
@@ -8230,7 +8365,7 @@ describe("CivicClerk headings over rows of business", () => {
     ["Budget", "Exhibit"],
     ["Resolutions", "Please see the packet for the full text"],
   ])("keeps %j an item over an unnumbered note", (name, note) => {
-    expect(titles([{ name, n: "a.", kids: [{ name: note }] }])).toEqual([name]);
+    expect(titles([{ name, n: "a.", kids: [{ name: note, file: null }] }])).toEqual([name]);
   });
 
   it("keeps a heading with nothing under it, so its text is never lost", () => {

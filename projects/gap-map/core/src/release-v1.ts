@@ -309,7 +309,8 @@ const OUTCOME_FROM_NOTE =
   "where `outcome` comes from. `platform`: the result the platform records. `action`: the platform " +
   "gives no result, and we read the words of `action`, so it says what was done with the item and is " +
   "no motion's result (`failed` beside \"Denied\" means denied). `vote`: CivicClerk's own flag is " +
-  "unclear, and we read a motion to approve with more yes than no votes as `passed`. Empty when " +
+  "unclear, and we read a motion to approve with more yes than no votes as `passed`; or it is blank, " +
+  "and we read a motion with more no than yes votes as `failed`. Empty when " +
   "`outcome` is";
 
 /** Each value of agenda-outcome.ts OUTCOME_READINGS; a test checks none is missing. */

@@ -3,13 +3,13 @@
 // (tasks/odw-agenda-legistar-sections, tasks/odw-vendor-fixes-from-audit; civic-essentials skill,
 // "Agenda items"). Pages through POST /admin/agenda-items/reshape, which re-parses each meeting's
 // latest stored items answer from R2 with today's parser: no request to the platform, same
-// snapshot. --platform legistar (the default) or civicclerk. Only meetings whose answer is
+// snapshot. --platform legistar (the default), civicclerk or escribe. Only meetings whose answer is
 // final (read 14+ days after the meeting) are re-shaped; later ones are left to the loader's
 // --pending re-read. Legistar roll calls are not touched (CivicClerk votes come in the same answer);
 // rows the answer no longer lists are marked superseded, never deleted.
 //
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-reshape.mjs
-//       [--apply] [--platform legistar|civicclerk] [--after-id 0] [--limit 25] [--max-pages N] [--max-minutes 110]
+//       [--apply] [--platform legistar|civicclerk|escribe] [--after-id 0] [--limit 25] [--max-pages N] [--max-minutes 110]
 //       [--samples FILE] [--keep-dropped] [--kept-ids FILE] [--gate FILE] [--seed 20261222]
 //       [--ids FILE] [--resume PARTIAL_GATE] [--pause-ms 2000]
 //

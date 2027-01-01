@@ -9,7 +9,7 @@ import { isDeferralAction } from "./agenda-items.js";
  *
  * Not every stored outcome is the platform's (`outcomeSource`). With no motion result, the loader reads
  * one from the action's own words ("Denied" is stored as `failed`), or takes a CivicClerk motion to
- * approve with more yes than no votes as `passed`. No reader may call these the platform's result,
+ * approve with more yes than no votes as `passed`, and one with more no than yes votes as `failed`. No reader may call these the platform's result,
  * or read the first kind as a motion's.
  *
  * - `against`: the motion was to deny, disallow or reject the item (or to recommend that);
@@ -69,13 +69,17 @@ export type OutcomeSource = (typeof OUTCOME_SOURCES)[number];
 /** The source, from `outcome_raw` as the loader writes it (agenda-items.ts). */
 export function outcomeSource(outcome: string | null, raw: string | null): OutcomeSource {
   if (raw?.startsWith("action:")) return "action";
-  // CivicClerk's flag is 1 for a pass; a negative one is unclear.
-  return outcome === "passed" && raw?.startsWith("passFail=-") ? "vote" : "platform";
+  // CivicClerk's flag is 1 for a pass; a negative one is unclear, and 0 is also its blank.
+  return (outcome === "passed" && raw?.startsWith("passFail=-")) ||
+    (outcome === "failed" && raw === "passFail=0")
+    ? "vote"
+    : "platform";
 }
 /** The same in SQL, null with no outcome. */
 export const outcomeSourceSql = (alias: string): string =>
   `CASE WHEN ${alias}.outcome IS NULL THEN NULL WHEN ${alias}.outcome_raw LIKE 'action:%' THEN 'action'
     WHEN ${alias}.outcome = 'passed' AND ${alias}.outcome_raw LIKE 'passFail=-%' THEN 'vote'
+    WHEN ${alias}.outcome = 'failed' AND ${alias}.outcome_raw = 'passFail=0' THEN 'vote'
     ELSE 'platform' END`;
 
 /** Words before the act itself: "Motion to", "Move to", "recommended for", "Committee recommends". */
@@ -155,6 +159,8 @@ export function outcomeSentence(
   const did = outcome === "passed" || outcome === "failed" ? outcome : null;
   if (did && from === "action")
     return `The platform gives no motion result. We read the recorded action as “${did}”`;
+  if (did === "failed" && from === "vote")
+    return "The platform gives no clear result. We read the motion as failed: more members voted against it than for it";
   if (did && from === "vote")
     return "The platform's own result is unclear. We read the motion as passed: it was to approve, with more yes than no votes";
   // `other` is our word: the platform's flag is neither pass nor fail.

@@ -427,7 +427,7 @@ describe("a direct POST", () => {
     expect((await store(readGate())).status).toBe(422);
     expect((await store(judge("wrong"))).status).toBe(422);
     expect((await store(null)).status).toBe(422);
-    expect((await store(judge("right"), { platform: "escribe" })).status).toBe(400);
+    expect((await store(judge("right"), { platform: "agendacenter" })).status).toBe(400);
     expect((await post("/admin/agenda-items/reshape/gate", {}, "Bearer x")).status).toBe(401);
     expect([...objects.keys()]).toEqual(["answer"]);
     const { gate_id } = await (await store(judge("right"))).json<{ gate_id: string }>();

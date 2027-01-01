@@ -615,8 +615,9 @@ describe("POST /admin/agenda-items/reshape", () => {
     expect((await post({ limit: 0 }).res).status).toBe(400);
     expect((await post({ limit: 1.5 }).res).status).toBe(400);
     expect((await post({ dry_run: "no" }).res).status).toBe(400);
-    // eScribe items come from rendered pages: not re-shaped here.
-    expect((await post({ platform: "escribe" }).res).status).toBe(400);
+    expect((await post({ platform: "escribe" }).res).status).toBe(200);
+    // AgendaCenter items are read from PDFs by another route: not re-shaped here.
+    expect((await post({ platform: "agendacenter" }).res).status).toBe(400);
     expect((await post({ platform: 1 }).res).status).toBe(400);
   });
 

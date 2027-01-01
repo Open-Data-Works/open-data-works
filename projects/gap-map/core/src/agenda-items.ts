@@ -2577,8 +2577,16 @@ function httpsUrl(v: unknown): string | null {
 export function parseCivicClerkAgenda(text: string): ParsedAgenda {
   const data = obj(parseJson(text));
   if (!Array.isArray(data.items)) throw new AgendaParseError("CivicClerk meeting must have items");
+  const parsed = civicClerkAgenda(data.items, false);
+  // An agenda that numbers and files nothing (San Francisco's Health Commission committees) lists no
+  // item by the rules above: there every named row with nothing under it is one, with no number.
+  return parsed.items.length > 0 ? parsed : civicClerkAgenda(data.items, true);
+}
+
+function civicClerkAgenda(rows: unknown[], bare: boolean): ParsedAgenda {
   const items: ParsedAgendaItem[] = [];
   const headings = new Map<ParsedAgendaItem, Heading | null>();
+  const votedHeads = new Set<ParsedAgendaItem>();
   const notItems: string[] = [];
   const unlisted = new Map<string, DropReason>();
   let dropped = 0;
@@ -2605,7 +2613,7 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
         (((x.isSection === 1 || x.isSection === true) && holdsItems(kids)) || hasSections(kids))
       );
     });
-  const sectioned = hasSections(data.items);
+  const sectioned = hasSections(rows);
   // Some templates print one file number on many rows (Warren Co VA: 2026-536 on ten), headings
   // included: beside a section's name it says nothing about the row.
   const fileUses = new Map<string, number>();
@@ -2616,7 +2624,7 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
       if (Array.isArray(x.childItems)) countFiles(x.childItems);
     }
   };
-  countFiles(data.items);
+  countFiles(rows);
   // A consent motion recorded on a section ("Approve Consent Agenda Items 4A through 4J") decides
   // every item under it that has no motion of its own: they inherit its result and named votes. Of
   // several, or of one that leaves items out, each item takes only those on it (consent-motions.ts).
@@ -2677,7 +2685,7 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
       const own = str(x.agendaObjectItemOutlineNumber, 24);
       const ownStem = own ? numberStem(own) : null;
       const number = ownStem ? civicClerkNumber(outline, ownStem) : null;
-      const itemLike = kids.length === 0 && own !== null && !sectioned;
+      const itemLike = kids.length === 0 && (bare || (own !== null && !sectioned));
       const isSection =
         ((x.isSection === 1 || x.isSection === true) && !itemLike) ||
         (kids.length > 0 && (!fileNo || civicClerkGroupRow(x, kids)));
@@ -2719,10 +2727,19 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
         fileNo !== null && ((fileUses.get(fileNo) ?? 0) < 2 || !looksLikeEmptySection(name));
       const filed = childless && (ownFileNo || civicClerkHasFiles(x));
       const heads = isSection && !decided && !filed;
-      const unnumberedRow = !decided && ((!fileNo && !own && !filed) || (underItem && !own));
+      // A row the platform files under an item, with a file number or files of its own: a resolution
+      // (Asbury Park NJ) or an exhibit (Fishers IN), listed under that item with no number.
+      const nested = underItem && !own && (fileNo !== null || civicClerkHasFiles(x));
+      const unnumberedRow =
+        !decided && !bare && ((!fileNo && !own && !filed) || (underItem && !own && !nested));
       if (heads || !id || !name || unnumberedRow) {
         leaveOut(heads ? "heading" : !name ? "no_name" : underItem && !own ? "note" : "no_number");
-      } else if (!decided && kids.length === 0 && civicClerkFileLabel(x, name, ownStem)) {
+      } else if (
+        !decided &&
+        !(nested && civicClerkHasFiles(x)) &&
+        kids.length === 0 &&
+        civicClerkFileLabel(x, name, ownStem)
+      ) {
         // A section's file, filed as a row of its own (Limestone Co TX: "5.a Exhibit" under "5.
         // Citizen's Comments"; audit docs/audits/agenda-items-2026-12.md).
         leaveOut("file_label");
@@ -2745,7 +2762,7 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
           kids.length === 0 && ownStem !== null && number !== null
             ? civicClerkLetteredLines(x.agendaObjectItemName, ownStem, siblingStems)
             : null;
-        const title = split?.title ?? name;
+        const title = split?.title ?? civicClerkFullName(x.agendaObjectItemName) ?? name;
         const item = civicClerkItem(
           x,
           id,
@@ -2793,6 +2810,7 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
         }
       }
       if (kids.length > 0) {
+        const at = items.length;
         const mine = consentMotions(x);
         // Rows nested under an item sit under that item as the agenda prints them (Amarillo's
         // "4.1" under "4. Discussion Items", not the outer "Call to Order").
@@ -2800,13 +2818,34 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
           mine.length > 0
             ? inheritFrom(mine, number, numbersUnder(kids, number), decidedUnder(kids))
             : inherited;
-        walk(kids, name ? { name, id, outer: heading } : heading, number, from, !isSection);
+        const given = new Set<unknown>();
+        const giving: Inherited = (n) => {
+          const ms = from(n);
+          for (const m of ms) given.add(m);
+          return ms;
+        };
+        walk(kids, name ? { name, id, outer: heading } : heading, number, giving, !isSection);
+        // A heading's own vote that no row under it took ("Approve" on a consent agenda, "Close the
+        // public hearing") is listed on the heading itself, as published. It says nothing of the
+        // rows under it: they name the heading as their section and get no result from it.
+        const left = ownMotions.filter((m) => !given.has(m) && civicClerkSaysVote(m));
+        const flagged = ownMotions.length === 0 && typeof x.passFail === "number" && !!x.passFail;
+        if (isSection && !decided && id && name && (left.length > 0 || flagged)) {
+          if (items.length >= MAX_AGENDA_ITEMS) continue;
+          const row = left.length === ownMotions.length ? x : { ...x, passFail: 0 };
+          const title = civicClerkFullName(x.agendaObjectItemName) ?? name;
+          const head = civicClerkItem(row, id, title, fileNo, number, section, left);
+          items.splice(at, 0, head);
+          headings.set(head, heading);
+          votedHeads.add(head);
+          if (unlisted.delete(id)) dropped--;
+        }
       }
     }
   };
-  walk(data.items, null, null, () => [], false);
+  walk(rows, null, null, () => [], false);
   return {
-    items: inAgendaOrder(withOuterHeadings(items, headings)),
+    items: inAgendaOrder(withOuterHeadings(items, headings, votedHeads)),
     dropped,
     recognized: true,
     notItems,
@@ -2829,14 +2868,17 @@ interface Heading {
 function withOuterHeadings(
   items: ParsedAgendaItem[],
   headings: ReadonlyMap<ParsedAgendaItem, Heading | null>,
+  /** Headings listed for a vote or files of their own: still named over the rows under them. */
+  heads: ReadonlySet<ParsedAgendaItem>,
 ): ParsedAgendaItem[] {
-  const ids = new Set(items.map((i) => i.vendorItemId));
+  const rows = items.filter((i) => !heads.has(i));
+  const ids = new Set(rows.map((i) => i.vendorItemId));
   const fold = (s: string) =>
     s
       .toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, " ")
       .trim();
-  const shown = new Set(items.flatMap((i) => [fold(i.title), fold(i.section ?? "")]));
+  const shown = new Set(rows.flatMap((i) => [fold(i.title), fold(i.section ?? "")]));
   return items.map((item) => {
     let section = item.section;
     const added = new Set<string>();
@@ -2844,6 +2886,8 @@ function withOuterHeadings(
       const name = h.name.slice(0, MAX_TEXT);
       const key = fold(name);
       if ((h.id !== null && ids.has(h.id)) || shown.has(key) || added.has(key)) continue;
+      // "CONSENT AGENDA - TRAFFIC" under "CONSENT AGENDA" names it already.
+      if (fold(section).startsWith(`${key} `)) continue;
       added.add(key);
       section = `${name.replace(/[\s:]+$/, "")}: ${section}`;
     }
@@ -3114,7 +3158,7 @@ function civicClerkNumber(outline: string | null, own: string): string {
 }
 
 /**
- * A CivicClerk row's name as its title: the text before a list pasted into it (Winnebago Co WI:
+ * A CivicClerk row's name as a heading: the text before a list pasted into it (Winnebago Co WI:
  * "Human Resources Update - Mark Habeck, Director of H.R.<ul><li>Electronic Applications</li>
  * ..." is "Human Resources Update - Mark Habeck, Director of H.R."). A name that is only a list
  * keeps its text.
@@ -3126,6 +3170,22 @@ function civicClerkName(v: unknown): string | null {
   // A name that is only a token stays as stored: the cross-check cannot find it, so its meeting
   // is held, never a row silently dropped.
   return name === null ? null : stripPlatformTokens(name) || name;
+}
+
+/** The whole of a CivicClerk row's name, a list pasted into it included: an item's title. */
+function civicClerkFullName(v: unknown): string | null {
+  const name = plainText(v);
+  return name === null ? null : stripPlatformTokens(name) || name;
+}
+
+/** Whether a motion records anything: words, a result or a named vote. */
+function civicClerkSaysVote(m: unknown): boolean {
+  const x = obj(m);
+  return (
+    str(x.motionName) !== null ||
+    (typeof x.passFail === "number" && x.passFail !== 0) ||
+    CIVICCLERK_VOTE_LISTS.some(([key]) => Array.isArray(x[key]) && x[key].length > 0)
+  );
 }
 
 /**
@@ -3348,8 +3408,17 @@ function civicClerkItem(
     pf < 0 &&
     motionApproves(lastMotion) &&
     tally("yesVotes") > tally("noVotes");
+  // Flag 0 is also the platform's blank, so a defeat is read from the vote alone: more members
+  // against than for ("Approve", 2 to 3). A tie, or no vote recorded, gives no result.
+  const failedByVote = pf === 0 && tally("noVotes") > tally("yesVotes");
   const outcome: AgendaItemOutcome | null =
-    pf === 1 || approvedByVote ? "passed" : typeof pf === "number" && pf !== 0 ? "other" : null;
+    pf === 1 || approvedByVote
+      ? "passed"
+      : failedByVote
+        ? "failed"
+        : typeof pf === "number" && pf !== 0
+          ? "other"
+          : null;
   const attachments: ParsedAgendaAttachment[] = [];
   const seen = new Set<string>();
   for (const a of Array.isArray(x.attachmentsList) ? x.attachmentsList : []) {
@@ -3463,20 +3532,30 @@ export function parseEscribeAgenda(html: string, tenant: string): ParsedAgenda {
       level: Number(ESCRIBE_LEVEL_RE.exec(chunk)?.[1] ?? NaN) || null,
     });
   });
-  const { headers, sectionOf, numberOf } = escribeSections(rows);
+  const { headers, sectionOf, numberOf, parentOf } = escribeSections(rows);
   const items: ParsedAgendaItem[] = [];
+  const headings = new Map<ParsedAgendaItem, Heading | null>();
+  const heads = new Set<ParsedAgendaItem>();
+  const headingOf = (r: Row): Heading | null => {
+    const up = parentOf(r);
+    if (!up) return null;
+    return up.title ? { name: up.title, id: up.id, outer: headingOf(up) } : headingOf(up);
+  };
   let dropped = 0;
   const seenIds = new Set<string>();
   rows.forEach((r, i) => {
-    if (!r.title || headers.has(r) || !isItemNumber(r.itemNumber) || seenIds.has(r.id)) {
+    // A heading over rows, or a row with no number, keeps the files published on it: listed itself.
+    const files = r.attachments.length > 0;
+    const heading = headers.has(r);
+    if (!r.title || (!files && (heading || !isItemNumber(r.itemNumber))) || seenIds.has(r.id)) {
       dropped++;
       return;
     }
     if (items.length >= MAX_AGENDA_ITEMS) return;
     seenIds.add(r.id);
-    items.push({
+    const item: ParsedAgendaItem = {
       vendorItemId: r.id,
-      itemNumber: numberOf(r),
+      itemNumber: isItemNumber(r.itemNumber) ? numberOf(r) : null,
       sequence: i + 1,
       section: sectionOf(r),
       title: r.title,
@@ -3489,9 +3568,12 @@ export function parseEscribeAgenda(html: string, tenant: string): ParsedAgenda {
       outcomeRaw: null,
       votes: [],
       attachments: r.attachments,
-    });
+    };
+    items.push(item);
+    headings.set(item, headingOf(r));
+    if (heading) heads.add(item);
   });
-  return { items, dropped, recognized: true };
+  return { items: withOuterHeadings(items, headings, heads), dropped, recognized: true };
 }
 
 /**
@@ -3510,14 +3592,20 @@ function escribeSections<
   },
 >(
   rows: R[],
-): { headers: Set<R>; sectionOf: (r: R) => string | null; numberOf: (r: R) => string | null } {
+): {
+  headers: Set<R>;
+  sectionOf: (r: R) => string | null;
+  numberOf: (r: R) => string | null;
+  /** The heading row a row sits under, when the page's heading levels say. */
+  parentOf: (r: R) => R | null;
+} {
   // A row with files of its own is business, whatever its name (Beaumont CA's "N. CITY TREASURER
   // REPORT" with three fund reports): never an empty heading.
   const filed = (r: R): boolean => r.attachments.length > 0;
   const levels = rows.map((r) => r.level);
   if (rows.length === 0 || levels.some((l) => l === null)) {
     const byNumber = sectionsByNumber(rows, (r) => r.title ?? "", undefined, { filed });
-    return { ...byNumber, numberOf: (r) => r.itemNumber };
+    return { ...byNumber, numberOf: (r) => r.itemNumber, parentOf: () => null };
   }
   const headers = new Set<R>();
   const parent = new Map<R, R>();
@@ -3532,7 +3620,7 @@ function escribeSections<
   // Every row at one level says nothing about structure: the numbers decide ("6." over "6.1").
   if (headers.size === 0) {
     const byNumber = sectionsByNumber(rows, (r) => r.title ?? "", undefined, { filed });
-    return { ...byNumber, numberOf: (r) => r.itemNumber };
+    return { ...byNumber, numberOf: (r) => r.itemNumber, parentOf: () => null };
   }
   {
     const top = Math.min(...levels.map((l) => l!));
@@ -3561,6 +3649,7 @@ function escribeSections<
   return {
     headers,
     sectionOf: (r) => parent.get(r)?.title?.slice(0, MAX_TEXT) ?? null,
+    parentOf: (r) => parent.get(r) ?? null,
     numberOf,
   };
 }
@@ -5493,7 +5582,7 @@ export interface ReshapeResult {
  * AgendaCenter is not one: its stored answer is the loader's reading, not the PDF, so a PDF
  * parser fix reaches stored rows by running the loader again.
  */
-export const RESHAPE_PLATFORMS = ["legistar", "civicclerk"] as const;
+export const RESHAPE_PLATFORMS = ["legistar", "civicclerk", "escribe"] as const;
 export type ReshapePlatform = (typeof RESHAPE_PLATFORMS)[number];
 
 export function isReshapePlatform(value: unknown): value is ReshapePlatform {
