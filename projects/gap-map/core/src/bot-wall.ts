@@ -11,7 +11,7 @@
  * And a firewall's 200 "This page can't be displayed" with an incident ID.
  */
 const CHALLENGE_RE =
-  /<title>\s*(access denied|just a moment|one moment, please|attention required|request rejected|you are being redirected|your access to this site has been limited|verifying your browser)|errors\.edgesuite\.net|_incapsula_resource|cf-chl-|sgcaptcha|app\.ddosnull\.com|sucuri_cloudproxy_js|document\.cookie\s*=\s*["']humans_\d+=/i;
+  /<title>\s*(access denied|just a moment|one moment, please|attention required|request rejected|you are being redirected|your access to this site has been limited|verifying your browser|checking your browser|pardon our interruption|access to this page has been denied|vercel security checkpoint|ddos-guard)|errors\.edgesuite\.net|_incapsula_resource|cf-chl-|sgcaptcha|app\.ddosnull\.com|sucuri_cloudproxy_js|document\.cookie\s*=\s*["']humans_\d+=/i;
 /**
  * The bare word "captcha" is a wall only on a page too small to be a site: a challenge page is a
  * few KB. On a real home it is a form's spam guard: Revize's `form_captcha` config, a reCAPTCHA
@@ -21,6 +21,12 @@ const CHALLENGE_RE =
  * of Accela's clients (2026-12-24). A challenge also shows its captcha.
  */
 const SMALL_CHALLENGE_RE = /captcha/i;
+/**
+ * Marks of a challenge's own script (AWS WAF's 202, Akamai, Cloudflare), looked for on a small page
+ * only. Left out, for ordinary pages carry them too: awsWafCookieDomainList, perfdrive.com and
+ * /cdn-cgi/challenge-platform/ (challengePage knows them).
+ */
+const SMALL_MARK_RE = /\bgokuprops\b|\bbm-verify\b|sec-if-cpt|_cf_chl_opt/i;
 /** An empty script element, then what it loads: in two steps, so a hostile page costs no time. */
 const EMPTY_SCRIPT_RE = /<script\b[^<>]*>\s*<\/script>/gi;
 const RECAPTCHA_SRC_RE =
@@ -37,6 +43,11 @@ const challenge = (body: string): string | null => {
   return (CHALLENGE_RE.exec(start) ?? FIREWALL_PAGE_RE.exec(start))?.[0] ?? null;
 };
 
+/** What names a page a challenge by itself: not the bare word "captcha". */
+export const challengeMark = (body: string): string | null =>
+  challenge(body) ??
+  (body.length < SMALL_PAGE_CHARS ? (SMALL_MARK_RE.exec(body)?.[0] ?? null) : null);
+
 export interface FetchedPage {
   status: number;
   finalUrl: string;
@@ -47,8 +58,9 @@ export interface FetchedPage {
 /** What makes an answer a wall: its status, or the words of the page that say so. Null: no wall. */
 export function wallMarker(p: Pick<FetchedPage, "status" | "body">): string | null {
   if ([401, 403, 429, 451].includes(p.status)) return `status ${p.status}`;
-  if (p.body.length >= SMALL_PAGE_CHARS) return challenge(p.body);
-  return challenge(p.body) ?? SMALL_CHALLENGE_RE.exec(withoutRecaptchaLoader(p.body))?.[0] ?? null;
+  const mark = challengeMark(p.body);
+  if (mark !== null || p.body.length >= SMALL_PAGE_CHARS) return mark;
+  return SMALL_CHALLENGE_RE.exec(withoutRecaptchaLoader(p.body))?.[0] ?? null;
 }
 
 /**
