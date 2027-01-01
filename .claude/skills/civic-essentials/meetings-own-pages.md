@@ -105,6 +105,15 @@ projects/gap-map/scripts/meetings-extract.mjs --state CO [--dry-run] [--out FILE
   page-v18: the kind heading is looked for past up to 40 headings naming no kind (month and
   year headings), not the usual 8: Lawrence's 2025 links sit 12+ month headings below its
   "Meeting Minutes" title, and page-v17 still published the checked 2025-09-02 row.
+  page-v19, a title's date in a file name's spelling (the 400-row check of 2026-12-25):
+  "January-14-2025 Meeting Minutes" and "CC Agenda 11 22 2022" date their link when no ordinary
+  date does, before the file name (Port Clinton OH adds the posting day to it) or a posting day
+  beside the link (Guadalupe CA). A span of days ("Sept-12-16-2022-Commissioner-Minutes") is
+  dated by its first day, no longer December 16. Two-digit years and a list number before a
+  month ("03 - March 2024") are not read. Where such a title and the file name give different
+  days, the row keeps the date it had without the title: two blind readers dated 63 such
+  documents, and the title was right for 41, the file name for 17, neither for 5. In the public
+  file of 2027-01-01, 274 rows are concerned: 260 change day, 14 keep theirs, none drops out.
   **A version bump keeps the older rows public, page by page.** Every reader (the export, the
   place page, `/admin/meetings/extractions`) shows a page's newest stored reading, back to
   page-v18 (`publicPageVersions`); a page's new reading replaces its older rows in one
