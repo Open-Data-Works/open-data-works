@@ -4,6 +4,7 @@
 import { maskPermits, recordKeysTakenDown, storedFileReader, storedFileState } from "@gap-map/core";
 import type {
   BridgeBundle,
+  CaliforniaReturnsBundle,
   CensusPensionBundle,
   BundledFiles,
   FileCache,
@@ -52,6 +53,7 @@ let transit: Promise<TransitBundle> | null = null; // scripts/load-transit.mjs
 let property_tax: Promise<PropertyTaxBundle> | null = null; // scripts/load-state-files.mjs
 let pensions: Promise<PensionBundle> | null = null; // the same script
 let census_pensions: Promise<CensusPensionBundle> | null = null; // scripts/load-census-pensions.mjs
+let california_returns: Promise<CaliforniaReturnsBundle> | null = null; // load-california-returns.mjs
 let hud: Promise<HudBundle> | null = null; // scripts/load-hud.mjs
 const wastewater = storedFileReader(wastewaterPin, (reason, error) =>
   log.warn("stored file not shown", {
@@ -118,6 +120,9 @@ export async function bundledFiles(env: Pick<Env, "SOURCES" | "GAPMAP_DB">): Pro
   census_pensions ??= import("./data/census-pensions.json").then(
     (m) => m.default as unknown as CensusPensionBundle,
   );
+  california_returns ??= import("./data/california-returns.json").then(
+    (m) => m.default as unknown as CaliforniaReturnsBundle,
+  );
   const plants = await publicPlants(env);
   return {
     bridges: await bridges,
@@ -130,6 +135,7 @@ export async function bundledFiles(env: Pick<Env, "SOURCES" | "GAPMAP_DB">): Pro
     property_tax: await property_tax,
     pensions: await pensions,
     census_pensions: await census_pensions,
+    california_returns: await california_returns,
     ...(plants ? { wastewater: plants } : {}),
   };
 }

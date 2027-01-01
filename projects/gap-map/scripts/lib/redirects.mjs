@@ -60,6 +60,8 @@ export async function askRobots(origin, raw, turn, refuses = () => false) {
   let url = `${origin}/robots.txt`;
   for (let hop = 0; ; hop++) {
     await turn(url);
+    // It may have refused another site's file while this one waited.
+    if (hop > 0 && refuses(url)) return { leftAlone: url };
     const r = await raw(url);
     if (!r) return r;
     if (!r.redirect || hop === MAX_ROBOTS_REDIRECTS) return { ...r, at: url };

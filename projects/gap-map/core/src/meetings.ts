@@ -2093,6 +2093,92 @@ async function formerTenants(db: D1Database, source: SourceRecord): Promise<stri
   return results.map((r) => r.tenant).filter((t) => t !== source.tenant);
 }
 
+/** How far a site may have moved a meeting's date for its two rows to be flagged as one meeting. */
+const MAYBE_TWICE_MS = 60 * 86_400_000;
+
+/** The number a listing gives a meeting, without the host meetingsAfterMove may have added. */
+export const listedEventId = (vendorEventId: string): string =>
+  vendorEventId.replace(/^(\d+)@.*$/, "$1");
+
+/**
+ * The meetings an AgendaCenter lists after it moved (`former` addresses), each under the id its row
+ * has. A site that numbers its agendas anew gives an old meeting's number to another one: when the
+ * dates differ and the stored row was never listed at the present address, the listed meeting gets
+ * `<number>@<host>` instead, on this load and every later one, so the old row keeps its meeting,
+ * documents and items. A site that kept its numbers lists the same dates, and nothing changes. (A
+ * meeting whose date the site changed between our last load and the move becomes a second row: the
+ * listing does not tell the two apart. `maybeTwice` names the ones that look like it, once, when the
+ * second row is added.)
+ */
+async function meetingsAfterMove(
+  db: D1Database,
+  source: SourceRecord,
+  former: readonly string[],
+  meetings: ParsedMeeting[],
+): Promise<{ meetings: ParsedMeeting[]; renumbered: number; maybeTwice: string[] }> {
+  if (former.length === 0) return { meetings, renumbered: 0, maybeTwice: [] };
+  const keysOf = (id: string) => [
+    id,
+    ...[source.tenant, ...former].map((t) => `${id}@${bareHost(t)}`),
+  ];
+  interface Stored {
+    vendor_event_id: string;
+    body: string | null;
+    title: string | null;
+    meeting_date: string;
+    agenda_url: string | null;
+    minutes_url: string | null;
+  }
+  const { results } = await db
+    .prepare(
+      `SELECT vendor_event_id, body, title, meeting_date, agenda_url, minutes_url FROM meetings
+       WHERE meeting_source_id = ? AND vendor_event_id IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(source.id, JSON.stringify(meetings.flatMap((m) => keysOf(m.vendorEventId))))
+    .all<Stored>();
+  const stored = new Map(results.map((r) => [r.vendor_event_id, r]));
+  // The load may have corrected the date a link gives (checkMeetingDate), so both count.
+  const datesOf = (date: string, ...urls: (string | null)[]) => [
+    date,
+    ...urls.flatMap((u) => {
+      const d = /\/_(\d{2})(\d{2})(\d{4})-\d+/.exec(u ?? "");
+      return d ? [`${d[3]}-${d[1]}-${d[2]}`] : [];
+    }),
+  ];
+  let renumbered = 0;
+  const maybeTwice: string[] = [];
+  const out = meetings.map((m) => {
+    const [plain, own] = keysOf(m.vendorEventId) as [string, string];
+    const dates = datesOf(m.meetingDate, m.agendaUrl, m.minutesUrl);
+    const listedBefore = (key: string) => {
+      const r = stored.get(key);
+      return (
+        r && datesOf(r.meeting_date, r.agenda_url, r.minutes_url).some((d) => dates.includes(d))
+      );
+    };
+    const old = stored.get(plain);
+    const here =
+      old && bareHost(old.agenda_url ?? old.minutes_url ?? "") === bareHost(source.tenant);
+    const key = stored.has(own)
+      ? own
+      : (keysOf(plain).find(listedBefore) ?? (!old || here ? plain : own));
+    if (key === plain) return m;
+    renumbered++;
+    // New beside an old one with its number, board, title and nearly its date: the same, perhaps.
+    if (
+      old &&
+      key === own &&
+      !stored.has(own) &&
+      old.body === m.body &&
+      old.title === m.title &&
+      Math.abs(Date.parse(old.meeting_date) - Date.parse(m.meetingDate)) <= MAYBE_TWICE_MS
+    )
+      maybeTwice.push(`source ${source.id}: ${old.meeting_date} and ${m.meetingDate}`);
+    return { ...m, vendorEventId: key };
+  });
+  return { meetings: out, renumbered, maybeTwice };
+}
+
 /**
  * Turns meetings locations (layer 2) into meeting sources: every CONFIRMED location on the website
  * layer 1 currently stands behind, whose URL is a supported platform. AgendaCenter must be on the
@@ -2388,6 +2474,10 @@ export interface MeetingLoadResult {
   listedIds: string[];
   /** meeting_documents rows added or changed by this response. */
   documents: number;
+  /** Listed meetings whose number another stored meeting has (meetingsAfterMove). */
+  renumbered?: number;
+  /** Of those, new rows that look like the old meeting with its date changed. */
+  maybeTwice?: string[];
   /**
    * The api's clock when it took this response: every meeting it listed has
    * meeting_details.last_seen_at at or after it. The loader passes its first page's value to
@@ -2518,7 +2608,14 @@ export async function recordMeetingSnapshot(
     };
   }
 
-  const dates = checkMeetingDates(parsed.meetings, now);
+  // Before anything goes by the ids: a placeholder's stored copy is removed by its id too.
+  const former = await formerTenants(db, src);
+  const {
+    meetings: listed,
+    renumbered,
+    maybeTwice,
+  } = await meetingsAfterMove(db, src, former, parsed.meetings);
+  const dates = checkMeetingDates(listed, now);
   const meetings = dates.meetings;
   const ids = meetings.map((m) => m.vendorEventId);
   const existing = new Set<string>();
@@ -2591,7 +2688,6 @@ export async function recordMeetingSnapshot(
     });
   }
 
-  const former = await formerTenants(db, src);
   const documents = await writeMeetingDepth(db, src, former, meetings, snap.snapshotId, at);
   const placeholdersRemoved = await removeStoredPlaceholders(db, src.id, dates.placeholderIds);
   const placeholdersWithdrawn = await withdrawStoredPlaceholders(
@@ -2614,6 +2710,8 @@ export async function recordMeetingSnapshot(
       updated,
       documents,
       skipped: parsed.skipped,
+      ...(renumbered > 0 ? { renumbered } : {}),
+      ...(maybeTwice.length > 0 ? { maybeTwice } : {}),
       ...(dates.examples.length > 0
         ? { dateFlags: dates.counts, dateFlagged: dates.examples }
         : {}),
@@ -2640,8 +2738,10 @@ export async function recordMeetingSnapshot(
     nextRefused: parsed.nextRefused === true,
     dateFlags: dates.counts,
     placeholders: dates.placeholders,
-    listedIds: [...new Set(parsed.meetings.map((m) => m.vendorEventId))],
+    listedIds: [...new Set(listed.map((m) => m.vendorEventId))],
     documents,
+    ...(renumbered > 0 ? { renumbered } : {}),
+    ...(maybeTwice.length > 0 ? { maybeTwice } : {}),
     loadedAt: at,
   };
 }
@@ -3750,7 +3850,9 @@ export async function reshapeMeetings(
   const at = now.toISOString();
   const writes: D1PreparedStatement[] = [];
   for (const r of rows) {
-    const parsed = r.r2_key ? (await listing(r.r2_key, r.tenant))?.get(r.vendor_event_id) : null;
+    const parsed = r.r2_key
+      ? (await listing(r.r2_key, r.tenant))?.get(listedEventId(r.vendor_event_id))
+      : null;
     if (!parsed) {
       out.unreadable++;
       continue;

@@ -15,6 +15,7 @@ import type { BundledFiles, Cell, Row } from "./profile-section.js";
 import { displayName } from "./public-site.js";
 import { ELECTRIC_KEYS, electricFacts } from "./city-electric.js";
 import { TRANSIT_KEYS, transitFacts } from "./city-transit.js";
+import { californiaFacts, californiaLead } from "./california-returns.js";
 import { INVESTMENT_ITEMS, NET_POSITION, investmentFacts } from "./census-pensions.js";
 import { pensionFacts } from "./pensions.js";
 import { TAX_STATES, taxJumped, type TaxState } from "./property-tax.js";
@@ -149,6 +150,70 @@ const PENSION_ASKS = [
   num("Promised", "Total pension liability over every plan of this government, whole dollars"),
   num("Set aside", "Plan assets over every plan of this government, whole dollars"),
 ];
+/** The state's own figures on the card of a Californian plan: a rate, or an amount, under its heading. */
+const stateFigure = (label: string, question: string, kind = ""): NumberAsk => ({
+  value: `State: ${label}${kind && `, ${kind}`}`,
+  question: `${question}, or "not reported"`,
+  kind: "number",
+  shown: (c) => {
+    const from = c.details.findIndex((d) => d.heading && d.label.includes("(State Controller"));
+    const text = c.details.slice(from + 1).find((d) => d.label === label)?.value ?? undefined;
+    if (!kind || text === undefined) return text;
+    const part = text.split(", ").find((t) => t.endsWith(kind));
+    return part ? part.replace(`% ${kind}`, "") : "Not reported";
+  },
+});
+const STATE_ASKS = (["time", "dollar"] as const)
+  .flatMap((kind) =>
+    [1, 3, 5].map((n) =>
+      stateFigure(
+        n === 1 ? "Return over 1 year" : `Return over ${n} years, a year`,
+        `California file: ${n}-year ${kind}-weighted rate of return of its plan, percent`,
+        `${kind}-weighted`,
+      ),
+    ),
+  )
+  .concat(
+    stateFigure(
+      "Return over 1 year",
+      "California file: annual money-weighted rate of return net of investment expense, percent",
+      "money-weighted after investment costs",
+    ),
+    stateFigure("Investment costs", "California file: investment expense of its plan, dollars"),
+    stateFigure(
+      "Administration costs",
+      "California file: administrative expenses of its plan, dollars",
+    ),
+  );
+/** Its return in an older year, from the state's file for 2003 to 2016. */
+const STATE_OLD_ASKS = (["time-weighted", "dollar-weighted"] as const).map(
+  (kind): NumberAsk => ({
+    value: `State: 2012, ${kind}`,
+    question: `California file: 1-year ${kind} rate of return of its plan for the budget year ending in 2012, percent (in the older file a 0 is a blank), or "not reported"`,
+    kind: "number",
+    shown: (c) => {
+      const from = c.details.findIndex((d) =>
+        d.label.endsWith("return over 1 year, earlier years"),
+      );
+      const text = c.details.slice(from + 1).find((d) => d.label === "2012")?.value;
+      const part = text?.split(", ").find((t) => t.endsWith(kind));
+      return text == null ? undefined : part ? part.replace(`% ${kind}`, "") : "Not reported";
+    },
+  }),
+);
+/** California gives only the difference. The page says which way round in words, the reader with a sign. */
+const caDifference = (label: string, when: string): NumberAsk => ({
+  value: label,
+  question: `Net pension liability minus net pension asset over the governmental, enterprise and internal service funds${when}, whole dollars; negative when the assets are larger`,
+  kind: "number",
+  shown: (c) => {
+    const m = /^(\$[\d,]+)(?: more (promised|set aside))?$/.exec(exactDetail(label)(c) ?? "");
+    return m ? `${m[2] === "set aside" ? "-" : ""}${m[1]}` : undefined;
+  },
+});
+const CA_NOW = [caDifference("Difference", "")];
+/** A year of the state's older file, on the card under "Earlier years". */
+const CA_OLD = [caDifference("2018", ", for the budget year ending in 2018")];
 /** A plan's line without its share of the total or its percent sign. */
 const invested = (label: string, question: string): NumberAsk => ({
   value: label,
@@ -722,7 +787,7 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
   },
   pensions: {
     frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') state,
-        json_extract(j.value, '$[1]') plans
+        json_extract(j.value, '$[1]') plans, json_extract(j.value, '$[2]') has_2018
       FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
     frameInput: ({ pensions }) =>
       JSON.stringify(
@@ -731,7 +796,8 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
           Object.keys(pensions?.governments ?? {}).flatMap((id) => {
             const facts = pensions && pensionFacts(pensions, id);
             const now = facts?.years[0];
-            return facts && now ? [[id, [facts.state, now.plans.length]]] : [];
+            const old = facts?.years.slice(1).some((y) => y.year === 2018) ? 1 : 0;
+            return facts && now ? [[id, [facts.state, now.plans.length, old]]] : [];
           }),
         ),
       ),
@@ -741,47 +807,69 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       { id: "PA, several plans", when: "state = 'PA' AND plans > 1", n: 22, asks: PENSION_ASKS },
       { id: "CT", when: "state = 'CT'", n: 20, asks: PENSION_ASKS },
       {
-        id: "CA",
-        when: "state = 'CA'",
-        n: 22,
-        asks: [
-          {
-            value: "Difference",
-            question:
-              "Net pension liability minus net pension asset over the governmental, enterprise and internal service funds, whole dollars; negative when the assets are larger",
-            kind: "number",
-            // The page says which way round in words; the reader answers with a sign.
-            shown: (c) => {
-              const m = /^(\$[\d,]+)(?: more (promised|set aside))?$/.exec(
-                exactDetail("Difference")(c) ?? "",
-              );
-              return m ? `${m[2] === "set aside" ? "-" : ""}${m[1]}` : undefined;
-            },
-          },
-        ],
+        id: "CA, city",
+        when: "state = 'CA' AND gov_type <> 'county'",
+        n: 20,
+        asks: CA_NOW,
+      },
+      {
+        id: "CA, county",
+        when: "state = 'CA' AND gov_type = 'county'",
+        n: 20,
+        asks: CA_NOW,
+      },
+      {
+        id: "CA, city, 2018",
+        when: "state = 'CA' AND gov_type <> 'county' AND has_2018 = 1",
+        n: 20,
+        asks: CA_OLD,
+      },
+      {
+        id: "CA, county, 2018",
+        when: "state = 'CA' AND gov_type = 'county' AND has_2018 = 1",
+        n: 20,
+        asks: CA_OLD,
       },
     ],
     rules: [
-      "Use the state's own file: Pennsylvania Auditor General Table 1 of the report year, California's Net Pension Liability by city, Connecticut's municipal pension plans. Add up every plan of this government in that year, whatever its size.",
+      "Use the state's own file: Pennsylvania Auditor General Table 1 of the report year, California's Net Pension Asset and Liability of cities or of counties for those years, Connecticut's municipal pension plans. Add up every plan of this government in that year, whatever its size.",
       "Leave out separate bodies such as authorities, regional police and councils of governments, even when they carry the government's name.",
       "Two places can share a name in one state. Use the kind and the county the question gives.",
     ],
   },
   pension_investments: {
     frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') plans,
-        json_extract(j.value, '$[1]') missing, json_extract(j.value, '$[2]') bodies
+        json_extract(j.value, '$[1]') missing, json_extract(j.value, '$[2]') bodies,
+        json_extract(j.value, '$[3]') state_plans, json_extract(j.value, '$[4]') has_2012
       FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
-    frameInput: ({ census_pensions: file }) =>
-      JSON.stringify(
+    frameInput: ({ census_pensions: file, california_returns }) => {
+      const state = Object.keys(california_returns?.governments ?? {});
+      const ids = new Set([...Object.keys(file?.governments ?? {}), ...state]);
+      return JSON.stringify(
         Object.fromEntries(
-          Object.keys(file?.governments ?? {}).flatMap((id) => {
-            const f = file && investmentFacts(file, id);
-            if (!f) return [];
-            const missing = f.own.some((p) => !p.year || p.year.includes(null)) ? 1 : 0;
-            return [[id, [f.now ? f.own.length : 0, missing, f.bodies.length]]];
+          [...ids].flatMap((id) => {
+            const f = file ? investmentFacts(file, id) : null;
+            const ca = california_returns ? californiaFacts(california_returns, id) : null;
+            const alone = ca && californiaLead(ca);
+            if (!f && !alone) return [];
+            const missing = f?.own.some((p) => !p.year || p.year.includes(null)) ? 1 : 0;
+            const old = ca?.plans[0]?.earlier.some((y) => y[0] <= 2012) ? 1 : 0;
+            return [
+              [
+                id,
+                [
+                  f?.now ? f.own.length : 0,
+                  missing,
+                  f?.bodies.length ?? 0,
+                  ca?.plans.length ?? 0,
+                  old,
+                ],
+              ],
+            ];
           }),
         ),
-      ),
+      );
+    },
     context: [],
     strata: [
       { id: "one plan, all given", when: "plans = 1 AND missing = 0", n: 24, asks: PLAN_ASKS },
@@ -813,8 +901,16 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
           },
         ],
       },
+      { id: "California, state's files", when: "state_plans = 1", n: 36, asks: STATE_ASKS },
+      {
+        id: "California, 2012",
+        when: "state_plans = 1 AND has_2012 = 1",
+        n: 30,
+        asks: STATE_OLD_ASKS,
+      },
     ],
     rules: [
+      "A question that begins with 'California file' is about the State Controller's files only (ca-returns*.csv, ca-additions.csv, ca-deductions.csv), all others about the Census files only. Take the plan that this city or county runs. For these questions only: the year, unless the question gives one, is the newest with any return for that plan; a blank, NULL or a cost of 0 is not reported.",
       "Use the Census Bureau's unit files of the Annual Survey of Public Pensions, one row for each plan and item: Year|Name|Plan id|State|Type|Item|Value|Edit flag|Source flag|Weight. Type 1 is a county, 2 a city or village, 3 a town or township. For 2020 use the workbook, because the text file repeats 2019.",
       "Whose a plan is: the plan lists give its number (first column, last six digits are the plan id) and the government's id: state 2 digits, type 1, county 3, government 3, then the plan's own digits.",
       `Items: ${PLAN_CODES}. Check each code and flag in the layout document.`,

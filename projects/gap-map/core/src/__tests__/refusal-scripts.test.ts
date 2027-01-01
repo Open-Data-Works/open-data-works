@@ -274,6 +274,45 @@ describe("a site refuses a script halfway", { timeout: 30_000 }, () => {
     expect(refused).toEqual([]);
   });
 
+  // Sites whose robots.txt is kept by a vendor that refuses us.
+  const own = (c: string) => `https://${c}.example/robots.txt`;
+  const kept = (c: string) => `https://vendor.example/${c}/robots.txt`;
+  const keptByVendor = {
+    ...{ [own("a")]: kept("a"), [own("b")]: kept("b") },
+    ...{ [kept("a")]: 403, [kept("b")]: 403 },
+  };
+
+  it.each(["1", "3"])(
+    "meetings-link-sweep: a vendor that refused a client's robots.txt is asked no more (%s at a time)",
+    async (n) => {
+      const urls = join(TREE, "vendor.json");
+      writeFileSync(urls, JSON.stringify(["a", "b", "c"].map((c) => `https://${c}.example/m`)));
+      await run("meetings-link-sweep.mjs", ["--urls", urls, "--concurrency", n], {
+        ...keptByVendor,
+        [own("c")]: "https://cms2.revize.com/c/robots.txt", // lib/shared-hosts.mjs NOT_ASKED
+      });
+      expect(
+        asked()
+          .filter((a) => !a.includes("vendor"))
+          .sort(),
+      ).toEqual(["a", "b", "c"].map(own));
+      expect(asked().filter((a) => a.includes("vendor"))).toHaveLength(1);
+      expect(refused).toHaveLength(1);
+    },
+  );
+
+  it("officials-roster-pages: nor here, and the towns' pages are not asked without their rules", async () => {
+    const candidates = join(TREE, "candidates.json");
+    const officials = join(TREE, "officials.json");
+    const page = (c: string, gid: string) => ({ gid, url: `https://${c}.example/council` });
+    writeFileSync(candidates, JSON.stringify([page("a", "1"), page("b", "2")]));
+    writeFileSync(officials, "[]");
+    const args = ["--probe", candidates, "--officials", officials, "--out", join(TREE, "r.json")];
+    await run("officials-roster-pages.mjs", args, keptByVendor);
+    expect(asked()).toEqual([own("a"), kept("a"), own("b")]);
+    expect(refused).toEqual([kept("a")]);
+  });
+
   it("meetings-link-sweep: asks no site on a server where nearly all refused us", async () => {
     const urls = join(TREE, "server.json");
     writeFileSync(urls, JSON.stringify(["https://69.16.237.9/m", "https://a.example/m"]));

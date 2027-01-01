@@ -33,6 +33,7 @@ continued.
 | [`property-tax`](property-tax/README.md)                                   | pilot    | Property tax and rate per government, from five states' own files                                    |
 | [`pensions`](pensions/README.md)                                           | pilot    | Local pensions per government, from three states' own files                                          |
 | [`census-pensions`](census-pensions/README.md)                             | pilot    | How local pension money is invested, from a federal survey: reported values only                     |
+| [`california-pension-returns`](california-pension-returns/README.md)       | pilot    | What California's city and county pension plans earned and cost, from the state's files              |
 | [`public-libraries`](public-libraries/README.md)                           | pilot    | Library visits, lending and spending per government, from the federal survey                         |
 | [`city-electric`](city-electric/README.md)                                 | pilot    | City-owned electric utilities: customers, home bills, time without power, from EIA                   |
 | [`city-transit`](city-transit/README.md)                                   | pilot    | City and county transit agencies: trips, cost, fares, hours, from the Federal Transit Administration |

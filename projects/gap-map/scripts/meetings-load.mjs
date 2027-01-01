@@ -83,7 +83,15 @@ import { agendaCenterPace } from "./lib/agendacenter-pace.mjs";
 import { shareServers } from "./lib/shared-servers.mjs";
 import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import { refusingSites } from "./lib/refusing-sites.mjs";
-import { allowed, isWall, parseRobots, sleep, MIN_DELAY_MS, USER_AGENT } from "./lib/polite.mjs";
+import {
+  allowed,
+  isWall,
+  keeperRefused,
+  parseRobots,
+  sleep,
+  MIN_DELAY_MS,
+  USER_AGENT,
+} from "./lib/polite.mjs";
 import {
   maxPlatformDelayMs,
   vendorPace,
@@ -290,6 +298,8 @@ async function robotsFor(origin, platform) {
     if (!r) return null; // not cached: the next source on this host asks again
     if (r.leftAlone) return r;
     lastHitByHost.set(paceKey(origin), Date.now());
+    // The vendor that keeps this town's file refused us, not the town.
+    if (platform === "agendacenter" && keeperRefused(origin, r.at, r)) return { leftAlone: r.at };
     const refused = robotsRefusal(platform, r, origin);
     if (refused) return refused;
     if (r.status >= 500) {
@@ -376,6 +386,8 @@ const totals = {
   complete: 0,
   // AgendaCenter sources not asked: their site refused another of our readers.
   closedSites: 0,
+  // AgendaCenter sites that moved: meetings that may now show twice (core meetingsAfterMove).
+  maybeTwice: [],
   errors: 0,
 };
 const addDateFlags = (counts) => {
@@ -433,6 +445,7 @@ async function deliver(source, url, result) {
     addDateFlags(out.dateFlags);
     totals.placeholders += out.placeholders ?? 0;
     totals.documents += out.documents ?? 0;
+    totals.maybeTwice.push(...(out.maybeTwice ?? []));
     return {
       nextUrl: out.nextUrl ?? null,
       loaded: out.outcome === "loaded",

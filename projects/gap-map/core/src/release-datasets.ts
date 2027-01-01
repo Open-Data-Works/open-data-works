@@ -110,12 +110,20 @@ export const V1_PERMITS: V1Table = {
   gate:
     `${NEWEST} Do not add \`geo_level\` county rows to place rows: a county row counts every ` +
     "permit in the county, its places included. A place row with `fips_place` 99990 is the " +
-    "county's unincorporated area.",
+    "county's unincorporated area, the part outside any city or town. Its `government_id` is the " +
+    "county's government, and so is that of a place row with neither a place nor a town code. " +
+    "Some rows are empty although a government exists: a county whose government is " +
+    "merged with a city (Columbus, Georgia) or is an independent city, and a place whose code " +
+    "differs between Census's permits file and its list of governments (Credit River, Minnesota).",
   omitted: "Permits for anything but new homes, which the survey does not count.",
   unique: ["snapshot_id", "fips_state", "bps_id"],
   columns: columnsOf("src_census_bps", [
     ["bps_id", "place rows: Census's 6-digit permit office id. County rows: the county FIPS code"],
-    GOVERNMENT,
+    [
+      "government_id",
+      "the directory's government; for a county's area outside any city or town, the county; empty " +
+        "when we could not match the row to exactly one",
+    ],
     SNAPSHOT,
     "period",
     ["geo_level", "`place` or `county`"],
@@ -155,7 +163,10 @@ export const V1_WATER: V1Table = {
     "five years and the newest lead result, worked out from EPA's Safe Drinking Water Act files.",
   gate:
     `${NEWEST} Privately owned systems are in the file and never matched to a government. A matched system has the government's name, sits in a county it serves and fits ` +
-    "its population; that is strong evidence, not proof, that the government owns it.",
+    "its population; that is strong evidence, not proof, that the government owns it. EPA does not " +
+    "name the owner. An empty `government_id` does not say that no city, county or township owns " +
+    "the system. In our check of 100 unlinked systems with a local or public-private owner, 33 " +
+    "belonged to one, often under another name, such as a town's numbered water district.",
   omitted: "Contact people, who are never stored, and the single violations and samples.",
   unique: ["snapshot_id", "pwsid"],
   columns: columnsOf("src_epa_water_systems", [
@@ -181,7 +192,13 @@ export const V1_WATER: V1Table = {
     ["violations_5y", undefined, "integer"],
     ["health_violations_5y", undefined, "integer"],
     ["open_health_violations", undefined, "integer"],
-    ["lead_copper_violations_5y", undefined, "integer"],
+    [
+      "lead_copper_violations_5y",
+      "Leaves out the Lead and Copper Rule Revisions (EPA rule 351, from October 2024): 12,643 " +
+        "violations at 7,973 systems in EPA's file of 2026Q3, beside the 18,191 counted here. " +
+        "`violations_5y` counts both",
+      "integer",
+    ],
     "last_health_violation",
     ["lead_90th_mg_l", `EPA's action level is ${LEAD_ACTION_LEVEL_MG_L}`, "number"],
     "lead_90th_date",

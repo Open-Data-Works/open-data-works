@@ -486,7 +486,8 @@ describe("GET /admin/meetings/extractions", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ items: [] });
-    expect(e.sql[0]!.binds).toEqual(["CO", PAGE_EXTRACTOR_VERSION, 12, 500]);
+    expect(e.sql[0]!.binds).toEqual(["CO", 12, 500]);
+    expect(e.sql[0]!.text).toContain(`'${PAGE_EXTRACTOR_VERSION}'`);
     for (const q of ["state=x", "state=CO&after_id=-1", "state=CO&version=DROP%20TABLE"]) {
       const bad = await app.request(`/admin/meetings/extractions?${q}`, { headers: AUTH }, e.env);
       expect(bad.status, q).toBe(400);
