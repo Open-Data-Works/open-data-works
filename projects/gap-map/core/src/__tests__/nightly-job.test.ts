@@ -1160,6 +1160,48 @@ describe("failure and retry safety", { timeout: 30_000 }, () => {
     expect(objects.size).toBe(0);
   });
 
+  it("waits out the daily backup without giving up a pack or the run", async () => {
+    // More minutes than any number of tries, met by meetings and by a pack that may fail alone.
+    for (const blocked of ["agenda_items", "meeting_documents"]) {
+      const { bucket } = memoryBucket();
+      const { reads: base } = scripted(ROWS);
+      let left = MAX_STEP_ATTEMPTS + 2;
+      const reads: NightlyReads = {
+        ...base,
+        page: async (d, table, cursor) => {
+          if (table.name === blocked && left-- > 0)
+            throw new Error("D1_ERROR: Currently processing a long-running export.");
+          return base.page(d, table, cursor);
+        },
+      };
+      let last: NightlyOutcome | null = null;
+      for (let i = 0; i < 60 && last?.status !== "published"; i++) {
+        const now = new Date(T0.getTime() + i * 60_000);
+        last = await runNightlyStep(
+          { db, bucket, now: () => now, reads },
+          { start: i === 0 },
+        ).catch(() => null);
+      }
+      expect(last).toMatchObject({ status: "published" });
+      expect(last).not.toHaveProperty("failed");
+    }
+  });
+
+  it("lists, and in time prunes, a build that went live without reaching the index", async () => {
+    const { bucket, objects } = memoryBucket();
+    const day = (n: number) => new Date(T0.getTime() + n * 86_400_000);
+    const readsOf = (n: number) =>
+      scripted({ ...ROWS, governments: 5 + n }, { fingerprint: async () => fingerprintOf(n + 1) })
+        .reads;
+    await drive(bucket, readsOf(0), day(0));
+    objects.delete("index.json"); // its write never succeeded
+    for (let n = 1; n <= NIGHTLY_KEEP; n++) await drive(bucket, readsOf(n), day(n));
+    const { dates } = JSON.parse(await text(bucket, "index.json")) as { dates: string[] };
+    expect(dates).toHaveLength(NIGHTLY_KEEP);
+    expect(objects.has("2026-12-16/manifest.json")).toBe(false);
+    expect(objects.has("2026-12-17/manifest.json")).toBe(true);
+  });
+
   it("does not abandon a run under a live lease", async () => {
     const { bucket, objects } = memoryBucket();
     const { reads } = scripted(ROWS);
