@@ -46,6 +46,26 @@ describe("SiteRefusals, for our other Workers", () => {
     expect(await refusals.refusing()).toEqual(["a.example", "b.example"]);
   });
 
+  it("names a portal that refused a meeting loader", async () => {
+    const at = new Date(Date.now() - 86_400_000).toISOString();
+    const url = "https://sample.portal.example/Calendar";
+    sqlite.prepare("PRAGMA foreign_keys = OFF").all();
+    sqlite
+      .prepare(
+        `INSERT INTO meeting_sources (id, government_id, website_candidate_id, platform, tenant,
+           portal_url, last_fetched_at, last_outcome, created_at)
+         VALUES (7, '1', 1, 'iqm2', 'sample', ?, ?, 'fetch_failed', ?)`,
+      )
+      .all(url, at, at);
+    sqlite
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, failure_reason, detail, ran_at)
+         VALUES ('meetings_load', 'meeting_source:7', 'fetch_failed', 'wall_403', ?, ?)`,
+      )
+      .all(JSON.stringify({ url }), at);
+    expect(await refusals.refusing()).toEqual(["sample.portal.example"]);
+  });
+
   it("writes a refusal down for every reader, and keeps a page its status does not explain", async () => {
     await refusals.note({ url: "https://www.a.example/x", status: 403 });
     await refusals.note({ url: "https://b.example/x", status: 200, body: "Just a moment" });

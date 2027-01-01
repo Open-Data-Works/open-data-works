@@ -1806,18 +1806,23 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
     title: "Pension investments",
     columns: [
       {
+        name: "source",
+        description:
+          '"Census survey", or "California State Controller" for the figures of plans in California that the state publishes. One plan can have rows from both.',
+      },
+      {
         name: "year",
         description:
-          "The survey year. It covers the plan's budget year that ended between July of the year before and June of this one.",
+          "The survey year. It covers the plan's budget year that ended between July of the year before and June of this one. In the State Controller's rows, the year in which the budget year ended.",
       },
       {
         name: "plan",
-        description: "The plan's name as the survey writes it.",
+        description: "The plan's name as the source writes it.",
       },
       {
         name: "part_of_total",
         description:
-          '"yes" for the government\'s own plan. "no" for a plan of a hospital, utility, school board or similar body, which the card keeps out of the total.',
+          '"yes" for the government\'s own plan. "no" for a plan of a hospital, utility, school board or similar body, which the card keeps out of the total. "no" in the State Controller\'s rows, which have no total.',
       },
       {
         name: "investments_usd",
@@ -1850,6 +1855,22 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         name: "left_out",
         description:
           '"yes" where the survey has a total that its other figures for the plan contradict, so we leave it and its parts out.',
+      },
+      ...(["time", "dollar"] as const).flatMap((kind) =>
+        [1, 3, 5].map((n) => ({
+          name: `${kind}_weighted_${n}y_pct`,
+          description: `California only: ${kind}-weighted return ${n === 1 ? "for the year" : `over ${n} years, the average for one year`}, percent.`,
+        })),
+      ),
+      {
+        name: "net_return_1y_pct",
+        description:
+          "California only, from 2017: money-weighted return for the year after investment costs, percent.",
+      },
+      {
+        name: "administration_costs_usd",
+        description:
+          "California only: what it cost to run the plan, apart from investing, dollars.",
       },
     ],
   },

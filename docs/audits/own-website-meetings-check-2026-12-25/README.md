@@ -30,18 +30,25 @@ Body covers only rows with a board name, 27% of the file.
 
 ## What was wrong, by cause
 
-| Cause                                                       | Values | In the whole file                                                      |
-| ----------------------------------------------------------- | -----: | ---------------------------------------------------------------------- |
-| Link opens a page with the file one click away              |      6 | about 15,400 rows (717 governments) link such a page on their own site |
-| Website's own label gives another day than the document     |      4 | cannot be seen without opening the document                            |
-| Link opens another meeting's document                       |      3 | same                                                                   |
-| Dead link (404)                                             |      3 | not counted                                                            |
-| Board taken from a heading, the document is another board's |      2 | same as the labels                                                     |
-| Committee's meeting named "City Council"                    |      1 | at most 157 rows (22 governments) of a loose pattern                   |
-| Minutes or synopsis behind the agenda link                  |      2 | at least 41 rows (5 governments), seen in the file name                |
-| Our date is not the one in the link's title                 |      1 | 208 rows (26 governments); 173 of them on two sites: **ours to fix**   |
-| Separate water authority on its borough's site              |      1 | at most 440 rows (50 governments) of a loose pattern                   |
-| Other (packet files, a document without a date)             |      3 | not counted                                                            |
+| Cause                                                       | Values | In the whole file                                                    |
+| ----------------------------------------------------------- | -----: | -------------------------------------------------------------------- |
+| Link opens a page with the file one click away              |      6 | about 4,500 rows, estimated (corrected, see below the table)         |
+| Website's own label gives another day than the document     |      4 | cannot be seen without opening the document                          |
+| Link opens another meeting's document                       |      3 | same                                                                 |
+| Dead link (404)                                             |      3 | not counted                                                          |
+| Board taken from a heading, the document is another board's |      2 | same as the labels                                                   |
+| Committee's meeting named "City Council"                    |      1 | at most 157 rows (22 governments) of a loose pattern                 |
+| Minutes or synopsis behind the agenda link                  |      2 | at least 41 rows (5 governments), seen in the file name              |
+| Our date is not the one in the link's title                 |      1 | 208 rows (26 governments); 173 of them on two sites: **ours to fix** |
+| Separate water authority on its borough's site              |      1 | at most 440 rows (50 governments) of a loose pattern                 |
+| Other (packet files, a document without a date)             |      3 | not counted                                                          |
+
+**Correction (2026-12-25, later the same day):** this table first said about 15,400 rows had the file
+one click away. That is the number of rows (on 717 governments' sites) whose link does not look
+like a file. A trial of 100 of those sites, one row each, found the file one click away on 34. On
+24 the page itself was the document, 16 links opened the file directly, 11 pages held little text and
+15 gave no page. Weighted by each site's rows, the file is one click away for about 29%, or 4,500
+rows. It is a rough estimate from one row per site.
 
 In those 173 rows we published the date in the file name (often the day it was posted or signed) though
 the link's title gives the meeting date. Most of the other 35 are typing errors on the websites

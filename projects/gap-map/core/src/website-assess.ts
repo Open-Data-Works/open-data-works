@@ -11,7 +11,7 @@
  * reviewed and the rules tuned (ops query 08-rejections).
  * @module
  */
-import { FIREWALL_PAGE_RE, withoutRecaptchaLoader } from "./bot-wall.js";
+import { FIREWALL_PAGE_RE, challengeMark, withoutRecaptchaLoader } from "./bot-wall.js";
 import { pageBaseUrl } from "./html.js";
 
 /** Every verdict a website_candidates row can hold. Owned by code, not a CHECK constraint. */
@@ -62,6 +62,8 @@ export interface FetchedPage {
   notAsked?: { at: string; until: string | null };
   /** The other site its robots.txt is kept on, when that refused us just now. */
   refusedNow?: string;
+  /** A refusal met on the way at an address whose page is not this one (fetchCandidate). */
+  refusedToo?: { url: string; status: number };
 }
 
 export interface Assessment {
@@ -2406,6 +2408,7 @@ function judgeHomepage(
   const challenge =
     html.length < CHALLENGE_PAGE_CHARS &&
     (CHALLENGE_RE.test(head) ||
+      challengeMark(html) !== null ||
       FIREWALL_PAGE_RE.test(head) ||
       (html.length < bareMarkLimit && SMALL_CHALLENGE_RE.test(marked)));
   if (blocked || challenge) {
