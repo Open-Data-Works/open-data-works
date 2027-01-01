@@ -261,9 +261,9 @@ const MONTH_BEFORE_RE = new RegExp(`(?<![a-z])(${MONTH})[-_.\\s]{1,3}$`, "i");
  * days ("Final-Agenda-December-11-15-2023.pdf", Mineral County MT's week), not November 15. Asked
  * for four-digit years only: "Notice-of-Dec.-4-21-25" is April 21 (Hudson Falls NY).
  */
-function spanAfterMonth(t: string, at: number, month: number): boolean {
+function spanAfterMonth(t: string, at: number, month: number, day: number): boolean {
   const m = MONTH_BEFORE_RE.exec(t.slice(Math.max(0, at - 14), at));
-  return m !== null && monthOf(m[1]!) !== month;
+  return m !== null && monthOf(m[1]!) !== month && month < day;
 }
 
 /**
@@ -294,7 +294,7 @@ export function datesIn(text: string, compact = false): string[] {
   const inStamp = (i: number) => stampSpans.some(([a, b]) => i >= a && i < b);
   for (const m of t.matchAll(MDY_NUM_RE)) {
     if (ymdSpans.some(([a, b]) => m.index >= a! && m.index < b!)) continue;
-    if (m[4]!.length === 4 && spanAfterMonth(t, m.index, Number(m[1]))) continue;
+    if (m[4]!.length === 4 && spanAfterMonth(t, m.index, Number(m[1]), Number(m[3]))) continue;
     if (inStamp(m.index) || stamped(m.index, m.index + m[0].length)) continue;
     add(ymd(year2(m[4]!), Number(m[1]), Number(m[3])));
   }
@@ -367,8 +367,9 @@ export function withoutPostedDates(text: string, revisions = false): string {
   return out;
 }
 
-/** "11 22 2022": month, day and a four-digit year set apart by spaces (page-v19). */
-const MDY_SPACED_RE = /(?<![\d./#$-])(\d{1,2}) (\d{1,2}) (20\d{2})(?!\d)/g;
+/** "11 22 2022": month, day and a four-digit year set apart by spaces (page-v19), not "Wards 1 2 2024". */
+const MDY_SPACED_RE =
+  /(?<!\b(?:wards?|phases?|districts?|precincts?|zones?|areas?|lots?|units?|items?|sections?) )(?<![\d./#$-])(\d{1,2}) (\d{1,2}) (20\d{2})(?!\d)/gi;
 /** "15-September-2026", tightly joined. "3 - March 2024" is a list number before a month. */
 const DMY_JOINED_RE = new RegExp(`(?<![a-z0-9])(\\d{1,2})([-_])(${MONTH})\\2(\\d{4})(?!\\d)`, "gi");
 
@@ -395,7 +396,7 @@ export function spacedDatesIn(text: string): string[] {
     ymd(Number(m[3]), monthOf(m[1]!), Number(m[2])),
   );
   read(raw, MDY_SPACED_RE, (m) =>
-    spanAfterMonth(raw, m.index ?? 0, Number(m[1]))
+    spanAfterMonth(raw, m.index ?? 0, Number(m[1]), Number(m[2]))
       ? null
       : ymd(Number(m[3]), Number(m[1]), Number(m[2])),
   );
@@ -1394,6 +1395,7 @@ export function extractPageMeetings(
     // Plain page links count only when the link itself says what it is.
     if (!file && !videoHost && kindOf(said) === null) continue;
     documentLinks++;
+    const spaced = spacedDatesIn(said).filter(sane);
     const fileNamesOtherDate = (name: string, day: string): boolean => {
       if (!name) return false;
       const days = fileNameDates(name).filter(sane);
@@ -1407,11 +1409,11 @@ export function extractPageMeetings(
       // amended 04.24.23", Hiram GA's April 25 agenda): the file name or row is read first, and
       // the revision date only when nothing else dates the link (the last source).
       ["link_text", datesIn(withoutPostedDates(said, true))],
-      // A spaced date its file name contradicts is passed over: the row keeps the date it has
-      // without it. Two readers dated 63 such documents and neither side wins by rule.
-      ["link_text", spacedDatesIn(said).filter((d) => !fileNamesOtherDate(file, d))],
+      // A spaced date that is not the only one, or that the file name contradicts, is passed over:
+      // the row keeps the date it has without it. Two readers dated 63 documents whose title and
+      // file name disagree, and neither side wins by rule.
+      ["link_text", spaced.length === 1 && !fileNamesOtherDate(file, spaced[0]!) ? spaced : []],
       ["file_name", file ? datesIn(file, true) : []],
-      ["file_name", spanStartsIn(file)],
       [
         "heading",
         inRow
@@ -1422,9 +1424,11 @@ export function extractPageMeetings(
       // element right under the heading ("<h3><a>September 2024 Board Meeting</a></h3><div>
       // September 3, 2024</div>"), when the title names that month.
       ["heading", cardMetaDates(at, close, rowStart, url.toString())],
+      // After the row's own date: a week's agenda in a dated row is that day's.
+      ["file_name", spanStartsIn(file)],
       ["link_text", datesIn(withoutPostedDates(said))],
     ];
-    const CARD_SOURCE = 5;
+    const CARD_SOURCE = 4;
     let fromCard = false;
     for (const [i, [source, dates]] of sources.entries()) {
       const ok = dates.filter(sane);

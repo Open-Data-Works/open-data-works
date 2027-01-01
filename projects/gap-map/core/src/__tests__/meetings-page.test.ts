@@ -2840,6 +2840,23 @@ describe("page-v19: a link's own date in a file name's spelling", () => {
     ]);
   });
 
+  it("keeps the row's own date where the newly read one is no better", () => {
+    const row = (day: string, href: string, said: string) =>
+      extract(
+        `<table><tr><td>${day}</td><td><a href='${href}'>${said}</a></td></tr></table>`,
+      ).meetings.map((m) => m.meetingDate);
+    expect(row("July 17, 2024", "/Agenda-July-15-17-2024.pdf", "Agenda")).toEqual(["2024-07-17"]);
+    expect(row("June 3, 2024", "/a.pdf", "Minutes July-1-2024-June-30-2025 budget")).toEqual([
+      "2024-06-03",
+    ]);
+    expect(
+      row("February 11, 2025", "/a.pdf", "January-14-2025 minutes, approved February-11-2025"),
+    ).toEqual(["2025-02-11"]);
+    for (const said of ["Agenda Wards 1 2 2024", "Agenda Phase 1 2 2024"])
+      expect(row("March 10, 2024", "/a.pdf", said), said).toEqual(["2024-03-10"]);
+    expect(datesIn("Agenda-for-June-7-1-2024", true)).toEqual(["2024-07-01"]);
+  });
+
   it("leaves a title with an ordinary date as it was", () => {
     const r = extract(
       "<ul><li><a href='/docs/a.pdf'>Minutes 10/1/2026 (file 10 15 2026)</a></li></ul>",
