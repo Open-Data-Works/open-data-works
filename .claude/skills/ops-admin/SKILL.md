@@ -186,6 +186,8 @@ mistake, so fix the rule first. Then settle each: a
 wrong site with `reject.mjs`, a right one by checking it again by id (`POST /admin/websites/verify
 {candidate_ids}`). The Worker never decides a hold whose `method` is `container`: a wrong one still
 goes to `reject.mjs`, a right one needs nothing and stays listed until its next 90-day re-check.
+A website that now forwards to another government's website is held on the same list whatever the cap,
+with the reason `peer_government_site:<id>`: a joint site is right (check it by id, and it moves).
 
 **Promotion.** Whenever a website is withdrawn (a failed re-check, a requeue, an audit reject),
 the government's best remaining accepted candidate takes over at once (`websiteRank`, oldest
