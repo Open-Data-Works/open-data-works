@@ -4,8 +4,11 @@ import { prettyJSON } from "hono/pretty-json";
 import { createLogger } from "@open-data-works/logger";
 import {
   R2TransientError,
+  D1_EXPORTING_KIND,
+  D1_EXPORTING_RETRY_AFTER_S,
   D1_OVERLOADED_KIND,
   D1_OVERLOADED_RETRY_AFTER_S,
+  isD1Exporting,
   isD1Overloaded,
   cleanupSiteEvents,
   processNextExport,
@@ -15,8 +18,12 @@ import {
   verifyEssentialsBatch,
   autoRequeueBatchSize,
   autoRequeueEssentials,
+  isWebsiteMovesTick,
+  runWebsiteMoves,
+  websiteMovesLimit,
   isAutoRequeueTick,
   cronTurns,
+  ensureTakedownMark,
   refreshCoverage,
   tickServers,
   verifyWebsiteCandidates,
@@ -64,6 +71,8 @@ export interface Env {
   NIGHTLY_EXPORT?: string;
   /** Locations per tick the cron sends back from the pre-guard cohorts; unset or 0 is off. */
   ESSENTIALS_AUTO_REQUEUE?: string;
+  /** Governments per hourly run that follows moved websites (website-moves.ts); 0 or unset: off. */
+  WEBSITE_MOVES?: string;
   /**
    * Trust pages (routes/trust.ts): "public" opens /status and /receipts/* to everyone. Unset (the
    * default) or any other value keeps them behind the admin key, so merging publishes nothing.
@@ -158,6 +167,23 @@ app.onError((err, c) => {
     c.header("Retry-After", String(D1_OVERLOADED_RETRY_AFTER_S));
     return c.json(
       { error: "the database is busy; try again shortly", error_kind: D1_OVERLOADED_KIND },
+      503,
+    );
+  }
+  // The daily backup: over in a few minutes, and nothing the caller sent was used.
+  if (isD1Exporting(err)) {
+    log.warn("d1 is being exported", {
+      error: err,
+      error_kind: D1_EXPORTING_KIND,
+      path: c.req.path,
+      method: c.req.method,
+    });
+    c.header("Retry-After", String(D1_EXPORTING_RETRY_AFTER_S));
+    return c.json(
+      {
+        error: "The directory is making its daily backup. Try again in a few minutes.",
+        error_kind: D1_EXPORTING_KIND,
+      },
       503,
     );
   }
@@ -465,12 +491,24 @@ async function coverageTick(controller: ScheduledController, env: Env): Promise<
   }
 }
 
+/** Hourly: the site shows no kept page without the time of the latest takedown. */
+async function takedownMarkTick(controller: ScheduledController, env: Env): Promise<void> {
+  const now = new Date(controller.scheduledTime);
+  if (!env.EXPORTS || now.getUTCMinutes() !== 13) return;
+  try {
+    await ensureTakedownMark(env.EXPORTS, now);
+  } catch (err) {
+    log.error("takedown time not stored", { error: err, error_kind: "takedown_mark" });
+  }
+}
+
 /** Cron: drain the website-candidate backlog one bounded batch per tick. */
 export async function scheduled(
   controller: ScheduledController,
   env: Env,
   ctx: ExecutionContext,
 ): Promise<void> {
+  ctx.waitUntil(takedownMarkTick(controller, env));
   if (isStaleSweepTick(controller.scheduledTime)) {
     const sweep = staleSweep(env.GAPMAP_DB).catch((err: unknown) => {
       log.error("essentials stale sweep failed", { error: err, error_kind: "essentials_stale" });
@@ -503,6 +541,29 @@ export async function scheduled(
   }
   const minute = new Date(controller.scheduledTime).getUTCMinutes();
   await exploreExports(env, minute);
+  const movesLimit = websiteMovesLimit(env);
+  if (movesLimit > 0 && isWebsiteMovesTick(controller.scheduledTime)) {
+    const { serverOf, stats } = tickServers();
+    const { busyServer, runsOn, finish } = await cronTurns(env.GAPMAP_DB);
+    const job = runWebsiteMoves(env.GAPMAP_DB, env.SOURCES, {
+      limit: movesLimit,
+      verify: { serverOf, busyServer, runsOn },
+    })
+      .then((r) => {
+        const { rechecked, postponed, skipped } = r.forwarded;
+        const did =
+          rechecked + postponed + skipped + r.moves.followed + r.moves.skipped + r.sourcesMoved;
+        if (did > 0) log.info("website moves tick", { ...r, count: did });
+        return rechecked + postponed > 0;
+      })
+      .catch((err: unknown) => {
+        log.error("website moves tick failed", { error: err, error_kind: "website_moves" });
+        return true;
+      })
+      .finally(() => finish(stats));
+    ctx.waitUntil(job);
+    if (await job) return; // this minute's requests were the re-checks'
+  }
   const essentialsLimit = essentialsVerifyBatchSize(env);
   if (essentialsLimit > 0 && isEssentialsVerifyTick(controller.scheduledTime)) {
     const { serverOf, stats } = tickServers();

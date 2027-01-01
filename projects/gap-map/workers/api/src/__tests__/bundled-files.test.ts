@@ -61,9 +61,11 @@ describe("bundledFiles", () => {
       "libraries",
       "hud",
       "electric",
+      "transit",
       "property_tax",
       "pensions",
       "census_pensions",
+      "california_returns",
     ]);
     vi.resetModules();
     const other = new TextEncoder().encode(FILE.replace("npdes", "npdez")).buffer as ArrayBuffer;
@@ -74,9 +76,11 @@ describe("bundledFiles", () => {
       "libraries",
       "hud",
       "electric",
+      "transit",
       "property_tax",
       "pensions",
       "census_pensions",
+      "california_returns",
     ]);
   });
 
@@ -98,9 +102,11 @@ describe("bundledFiles", () => {
       "libraries",
       "hud",
       "electric",
+      "transit",
       "property_tax",
       "pensions",
       "census_pensions",
+      "california_returns",
     ]);
   });
 

@@ -64,6 +64,27 @@ describe("admin routes", () => {
     expect((await run({ apply: "yes" })).status).toBe(400);
   });
 
+  it("logs past website moves for named governments only", async () => {
+    const { env: e } = env();
+    const none = { bind: () => none, all: async () => ({ results: [] }), first: async () => null };
+    const run = (body: unknown) =>
+      app.request("/admin/websites/moves", post("", body), {
+        ...e,
+        GAPMAP_DB: { prepare: () => none },
+      });
+    expect(await (await run({ government_ids: ["12"] })).json()).toEqual({
+      logged: 0,
+      moves: [{ governmentId: "12", status: "no_move" }],
+    });
+    for (const bad of [
+      {},
+      { government_ids: [] },
+      { government_ids: [12] },
+      { government_ids: ["x"] },
+    ])
+      expect((await run(bad)).status).toBe(400);
+  });
+
   it("rejects an unknown source name and lists the known ones", async () => {
     const { env: e } = env();
     const res = await app.request("/admin/sources/nope/snapshot", post("", {}), e);
@@ -212,6 +233,45 @@ describe("POST /admin/sources/:source/load", () => {
     expect(await one.json()).toEqual({ id: 7, body: "stored at k7" });
   });
 
+  it("lists .gov addresses beside other websites, and refuses a malformed cursor", async () => {
+    const { env: e } = env(null);
+    const path = "/admin/websites/gov-beside";
+    const ok = await app.request(`${path}?after=100006:7`, { headers: AUTH }, e);
+    expect(await ok.json()).toEqual({ items: [], next_after: null });
+    for (const q of ["?after=7", "?after=x:1", "?limit=0"])
+      expect((await app.request(path + q, { headers: AUTH }, e)).status, q).toBe(400);
+    expect((await app.request(path, {}, e)).status).toBe(401);
+  });
+
+  it("switches to a .gov only for ids it is given, and never by a misspelt flag", async () => {
+    const { env: e } = env(null);
+    const send = async (body: unknown) =>
+      (await app.request("/admin/websites/gov-switches", post("", body), e)).status;
+    for (const body of [
+      {},
+      { candidate_ids: [] },
+      { candidate_ids: ["7"] },
+      { candidate_ids: Array.from({ length: 26 }, (_, i) => i + 1) },
+      { candidate_ids: [7], apply: "false" },
+      { candidate_ids: [7], aply: true },
+      { undo: [7] },
+      { undo: ["7"], apply: false },
+    ])
+      expect(await send(body), JSON.stringify(body)).toBe(400);
+    const res = await app.request(
+      "/admin/websites/gov-switches",
+      post("", { candidate_ids: [7] }),
+      e,
+    );
+    expect(await res.json()).toEqual({
+      applied: false,
+      items: [{ candidate_id: 7, reason: "not_beside" }],
+    });
+    expect((await app.request("/admin/websites/gov-switches", { method: "POST" }, e)).status).toBe(
+      401,
+    );
+  });
+
   it("lists vendor-origin websites and refuses a malformed state", async () => {
     const { env: e } = env();
     const ok = await app.request(
@@ -341,7 +401,7 @@ describe("POST /admin/sources/:source/load", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
       directory: { governments: { rows: 4, latest: "2026-12-01T00:00:00Z" } },
-      meetings: { meetings: { rows: 4 } },
+      meetings: { takedowns: { rows: 4 } },
       finance: { src_census_finance: { rows: 4 } },
     });
     expect(seen.length).toBeGreaterThan(5);

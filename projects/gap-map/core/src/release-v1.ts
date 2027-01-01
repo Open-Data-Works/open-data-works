@@ -21,7 +21,7 @@ import {
   PACKET_MINUTES_KIND,
   outdatedPacketMinutesSql,
 } from "./packet-minutes-kind.js";
-import { quorumNoticeSql } from "./meeting-notices.js";
+import { calendarEntryKind, quorumNoticeSql } from "./meeting-notices.js";
 import {
   CENSUS_FINANCE_CAUTION,
   FINANCE_BLANK_VERSION,
@@ -147,6 +147,11 @@ const OWN_WORDS =
 const RECEIPT =
   "the row's receipt page path on the api (`/receipts/<kind>/<id>`): stored copy, checks";
 
+const CALENDAR_ENTRY_NOTE =
+  "set when the platform's calendar lists something that is not a meeting: `office_closed` (a " +
+  "holiday or closure) or `event` (a ribbon cutting, a parade). Empty for a meeting, and when the " +
+  "name does not say. Never set on a row with an agenda or minutes";
+
 export const V1_MEETINGS: V1Table = {
   name: "meetings",
   file: "odw-meetings",
@@ -156,7 +161,8 @@ export const V1_MEETINGS: V1Table = {
     "the government's current found website, from a meetings location that is still confirmed. " +
     "The platform still lists the meeting (`meeting_details.withdrawn_at` is empty). Cancelled " +
     "meetings stay, flagged by `cancelled` when the platform's listing says so; a cancellation stated " +
-    "only inside the agenda or minutes document is not flagged.",
+    "only inside the agenda or minutes document is not flagged. Closures and events of a platform's " +
+    "calendar stay too, labelled by `entry`.",
   omitted:
     "The platform's internal ids and source/tenant keys, and every column about our own loads.",
   columns: [
@@ -177,6 +183,18 @@ export const V1_MEETINGS: V1Table = {
     s("source_fetched_at", "source_snapshots.fetched_at", "fetched_at of the row's snapshot"),
     s("updated_at", "meetings.updated_at"),
     s("receipt", "meetings.id", RECEIPT),
+    // Last, so a reader that counts columns still finds the older ones.
+    {
+      ...s("entry", "meetings.title", CALENDAR_ENTRY_NOTE),
+      storedAs: "worked out at export from the row's name and links",
+      compute: (raw) =>
+        calendarEntryKind({
+          body: textOrNull(raw["body"]),
+          title: textOrNull(raw["title"]),
+          agenda_url: textOrNull(raw["agenda_url"]),
+          minutes_url: textOrNull(raw["minutes_url"]),
+        }),
+    },
   ],
 };
 
@@ -1105,8 +1123,8 @@ export interface MeetingPageItem {
  * The public page-meeting rows of one page of extractions, with the gate's kept links and label.
  * Under `document_not_opened` nothing but the page's own text vouches for a date, so a file the page
  * lists under several dates vouches for none of them, and a repeat of a row adds nothing. Both are
- * judged within the page handed in (500 rows, a government's rows side by side): a pair split
- * between two pages is missed. A caller that hands in only some of a government's rows gives the
+ * judged within the page handed in (500 rows): a pair split between two pages is missed. The nightly
+ * job's pages hold whole governments, except of one with more than 500 rows. A caller that hands in only some of a government's rows gives the
  * rest as `listed`. A row with a link that may not be exported (a sign-in, email address or token in it) is left out.
  */
 export function shapeMeetingPageRows(
@@ -1508,7 +1526,7 @@ export function renderDataDictionary(schema: Schema): string {
 /** One hand-checked accuracy result (a docs/benchmarks/*.json with `"kind": "accuracy"`). */
 export interface AccuracyBenchmark {
   kind: "accuracy";
-  dataset: "directory" | "meetings" | "agenda_items" | "votes";
+  dataset: "directory" | "meetings" | "agenda_items" | "votes" | "town_numbers";
   scope: string;
   measure: string;
   sample: string;
@@ -1534,7 +1552,8 @@ export function isAccuracyBenchmark(v: unknown): v is AccuracyBenchmark {
   const t = (k: string) => typeof b[k] === "string" && b[k] !== "";
   return (
     b["kind"] === "accuracy" &&
-    ["directory", "meetings", "agenda_items", "votes"].includes(b["dataset"] as string) &&
+    typeof b["dataset"] === "string" &&
+    Object.hasOwn(DATASET_TITLES, b["dataset"]) &&
     ["scope", "measure", "sample", "checked_on", "method", "source"].every(t) &&
     ["drawn", "judged", "correct"].every(n) &&
     (b["correct"] as number) <= (b["judged"] as number) &&
@@ -1640,6 +1659,7 @@ const DATASET_TITLES: Record<AccuracyBenchmark["dataset"], string> = {
   meetings: "Meetings",
   agenda_items: "Agenda items",
   votes: "Roll-call votes",
+  town_numbers: "Town page numbers",
 };
 
 /**
@@ -1857,7 +1877,7 @@ const STORED_TEXT: Partial<
   },
 };
 /** Our masks, and the one retired before "full" existed. A removal on request is not among them. */
-const OWN_MASKS = [
+export const OWN_MASKS: readonly string[] = [
   NAME_MASK,
   CONTACT_MASK,
   PLATE_MASK,

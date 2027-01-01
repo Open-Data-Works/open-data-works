@@ -55,7 +55,10 @@ export async function listStoredPages(
   return { items: results, next_after: results.length === n ? results[n - 1]!.id : null };
 }
 
-/** The stored page of one candidate from listStoredPages; null when there is none. */
+/**
+ * The stored page of one candidate that listStoredPages names or that is accepted (an address beside
+ * the website, gov-beside.ts); null when there is none.
+ */
 export async function readStoredPage(
   db: D1Database,
   bucket: R2Bucket,
@@ -65,7 +68,7 @@ export async function readStoredPage(
     .prepare(
       `SELECT c.evidence_r2_key AS key FROM website_candidates c
        LEFT JOIN government_websites w ON w.government_id = c.government_id
-       WHERE c.id = ? AND ${PAGE_SQL}`,
+       WHERE c.id = ? AND ((${PAGE_SQL}) OR (c.verdict = 'accepted' AND c.evidence_r2_key IS NOT NULL))`,
     )
     .bind(id)
     .first<{ key: string }>();

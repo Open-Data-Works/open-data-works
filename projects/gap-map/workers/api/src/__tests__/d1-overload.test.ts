@@ -30,6 +30,16 @@ describe("D1 overload", () => {
     });
   });
 
+  it("says so while D1 is exported for the backup, on admin and public routes", async () => {
+    const e = env("D1_ERROR: Currently processing a long-running export.");
+    for (const path of ["/admin/meetings/stale", "/v1/search?q=daphne"]) {
+      const res = await app.request(path, { headers: AUTH }, e);
+      expect(res.status, path).toBe(503);
+      expect(res.headers.get("retry-after")).toBe("60");
+      expect(await res.json()).toMatchObject({ error_kind: "db_exporting" });
+    }
+  });
+
   it("still answers any other D1 error with a 500", async () => {
     const res = await app.request(
       "/admin/meetings/stale",

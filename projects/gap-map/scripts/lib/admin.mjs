@@ -14,6 +14,7 @@ import "./proxy-relaunch.mjs";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { waitOutExport } from "./retry.mjs";
 
 /**
  * Per-request bound for the lane-B scripts' api calls (essentials-crawl, essentials-verify), below
@@ -86,11 +87,15 @@ function findSecret(args) {
   return process.env.ADMIN_SECRET?.trim();
 }
 
-/** A JSON call to the api's /admin routes; throws with the response on a non-2xx. */
-export function adminClient(args, { timeoutMs } = {}) {
+/**
+ * A JSON call to the api's /admin routes; throws with the response on a non-2xx. While the database
+ * is exported for its backup it waits (lib/retry.mjs waitOutExport), unless `waitExport` is false:
+ * for a call that must end soon, or may not be repeated by itself (a paid one).
+ */
+export function adminClient(args, { timeoutMs, waitExport = true } = {}) {
   const api = apiBase(args);
   const secret = adminSecret(args);
-  return async function call(method, path, body) {
+  const once = async (method, path, body) => {
     const res = await fetch(`${api}${path}`, {
       method,
       headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
@@ -102,4 +107,8 @@ export function adminClient(args, { timeoutMs } = {}) {
     if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${JSON.stringify(json)}`);
     return json;
   };
+  return (method, path, body) =>
+    waitExport
+      ? waitOutExport(`${method} ${path}`, () => once(method, path, body))
+      : once(method, path, body);
 }

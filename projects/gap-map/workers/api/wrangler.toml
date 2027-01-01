@@ -55,6 +55,10 @@ ESSENTIALS_VERIFY_BATCH = "15"
 # locations (notices, permits, budget) back to pending, so the cron re-judges them under today's
 # guards. "0" pauses it (unset is off too); change the value in a PR, CI deploys it.
 ESSENTIALS_AUTO_REQUEUE = "100"
+# Moved websites (core/src/website-moves.ts), once an hour at :08: that many governments (max 40)
+# whose pages were forwarded to another host get their website re-checked, and as many whose website
+# moved get their links proposed on the new host. "0" pauses it (unset is off too).
+WEBSITE_MOVES = "20"
 # The daily site-analytics report (core/src/site-events.ts, cron 13:00 UTC). REPORT_FROM must be an
 # address on the zone that has Email Routing. REPORT_TO is the destination; like the binding's
 # destination_address below it holds a placeholder in git and CI fills both from the

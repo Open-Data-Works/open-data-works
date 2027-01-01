@@ -2,7 +2,9 @@
 import { parquetReadObjects } from "hyparquet";
 import { parquetWriteBuffer } from "hyparquet-writer";
 import { beforeAll, describe, expect, it } from "vitest";
+import { BPS_UNINCORPORATED_PLACE, bpsJoinKey } from "../census-bps.js";
 import { CENSUS_EMPLOYMENT_DISCLAIMER } from "../census-employment.js";
+import { dataDictionary } from "../data-dictionary.js";
 import { nightlyFingerprint } from "../nightly-fingerprint.js";
 import { V1_DATASETS, V1_JOBS, V1_OPIOID, V1_WATER } from "../release-datasets.js";
 import {
@@ -126,6 +128,24 @@ describe("dataset files", () => {
     expect(loaded.jobs).not.toEqual(matched.jobs);
     expect(loaded.permits).toEqual(before.permits);
   });
+});
+
+it("the dictionary names only the codes source_water can hold", () => {
+  const line = dataDictionary()
+    .split("\n")
+    .find((l) => l.startsWith("| `source_water`"));
+  expect(line).toContain("GW ground water, SW surface water");
+  expect(line).not.toMatch(/GWP|SWP|GUP/);
+});
+
+it("the dictionary says which government an area outside any town is linked to", () => {
+  // The rule of bpsJoinKey: readers of the 2026-12-25 check left these rows empty for want of it.
+  const row = { fips_county: "085", fips_place: BPS_UNINCORPORATED_PLACE, fips_mcd: null };
+  expect(bpsJoinKey("place", row).on).toBe("county");
+  expect(bpsJoinKey("place", { ...row, fips_place: null }).on).toBe("county");
+  const text = dataDictionary();
+  expect(text).toContain("for a county's area outside any city or town, the county");
+  expect(text).toContain("An empty `government_id` does not say that no city");
 });
 
 it("the dictionary carries Census's warnings with its jobs file", () => {

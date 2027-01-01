@@ -39,6 +39,7 @@ export const SECTION_LABELS = {
   voter_turnout: "Voters and turnout",
   public_libraries: "Public libraries",
   electric_utility: "Electric utility",
+  public_transit: "Public transit",
   property_tax: "Property tax",
   pensions: "Local pensions",
   pension_investments: "Pension investments",

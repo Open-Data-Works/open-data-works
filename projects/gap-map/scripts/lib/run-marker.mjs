@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, hasAdmin } from "./admin.mjs";
-import { withRetry } from "./retry.mjs";
+import { withRetry, withoutExportWait } from "./retry.mjs";
 import { RUN_MARKER_REFRESH_MINUTES } from "../../core/dist/index.js";
 
 const ENV = "GAPMAP_RUN_MARKER";
@@ -84,7 +84,7 @@ export async function holdRunMarker(
   process.env[ENV] = runId;
   setInterval(async () => {
     try {
-      const answer = await hold();
+      const answer = await withoutExportWait(hold);
       if (!answer.held) stop("stopped, this run no longer has the marker", answer);
     } catch (err) {
       process.stderr.write(`run marker not refreshed, going on: ${err.message}\n`);

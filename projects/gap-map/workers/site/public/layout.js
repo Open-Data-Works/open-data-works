@@ -34,6 +34,8 @@ export async function api(path) {
     );
     const err = new Error(String(res.status));
     err.status = res.status;
+    // The daily backup: the database answers nobody for a few minutes.
+    err.backup = (await res.json().catch(() => null))?.error_kind === "db_exporting";
     throw err;
   }
   return res.json();

@@ -14,7 +14,7 @@
  */
 import { isVendorOriginHost } from "./cisa-dotgov.js";
 import { recordFlowRun } from "./flow-runs.js";
-import { QUEUE_PAGE, noteSiteAnswer, refusalFilter } from "./site-refusals.js";
+import { QUEUE_PAGE, hostSql, noteSiteAnswer, refusalFilter } from "./site-refusals.js";
 import { compactHtml, extractOutboundLinksWithText, pageBaseUrl } from "./html.js";
 import type { OutboundLink } from "./html.js";
 import { isHomepageEcho, pageFeatures } from "./page-features.js";
@@ -742,6 +742,25 @@ export async function refreshEssentials(
   await db.batch(refreshEssentialsStatements(db, governmentId, candidateId, at));
 }
 
+const pathSql = (url: string) => {
+  const rest = `substr(${url}, instr(${url}, '://') + 3)`;
+  return `lower(rtrim(substr(${rest}, instr(${rest} || '/', '/')), '/'))`;
+};
+/**
+ * SQL (inside refreshEssentialsStatements): 1 for a page on another host while the same path is
+ * confirmed on the website's own host. The website moved and the page moved with it
+ * (website-moves.ts): the new address is the one to show, whatever either was scored.
+ */
+const LEFT_BEHIND_SQL = `EXISTS (
+  SELECT 1 FROM government_websites w JOIN essential_locations t
+    ON t.government_id = w.government_id AND t.website_candidate_id = w.candidate_id
+  WHERE w.government_id = ?1 AND w.candidate_id = ?3 AND t.category = ?2
+    AND t.verdict = 'confirmed' AND t.id <> essential_locations.id
+    AND ${hostSql("t.url")} = ${hostSql("w.website_url")}
+    AND ${hostSql("essential_locations.url")} <> ${hostSql("w.website_url")}
+    AND ${pathSql("t.url")} <> ''
+    AND ${pathSql("t.url")} = ${pathSql("essential_locations.url")})`;
+
 /** refreshEssentials as statements, for a caller that runs them in its own atomic batch. */
 export function refreshEssentialsStatements(
   db: D1Database,
@@ -767,7 +786,8 @@ export function refreshEssentialsStatements(
          LEFT JOIN (SELECT id FROM essential_locations
                     WHERE government_id = ?1 AND website_candidate_id = ?3 AND category = ?2
                       AND verdict = 'confirmed'
-                    ORDER BY CASE WHEN ?2 = 'meetings' AND method = '${RESEARCH_METHOD}'
+                    ORDER BY ${LEFT_BEHIND_SQL},
+                             CASE WHEN ?2 = 'meetings' AND method = '${RESEARCH_METHOD}'
                                    AND host_kind = 'vendor'
                                    AND NOT EXISTS (SELECT 1 FROM essential_locations n
                                      WHERE n.government_id = ?1 AND n.website_candidate_id = ?3

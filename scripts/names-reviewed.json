@@ -799,6 +799,48 @@
         "why": "The electric utility of the city of Clyde, Ohio (EIA utility number 3824)."
       }
     ],
+    "projects/gap-map/workers/api/src/data/city-transit.json": [
+      {
+        "text": "City of Tyler, dba: Tyler Transit",
+        "kind": "transit agency",
+        "why": "The transit agency of the city of Tyler, Texas, named after the place (FTA number 60089)."
+      },
+      {
+        "text": "Harvey County, dba: Harvey Interurban Transportation",
+        "kind": "transit agency",
+        "why": "The transit agency of Harvey County, Kansas, named after the place (FTA number 70238)."
+      },
+      {
+        "text": "City of Russell, dba: The Russell Ride",
+        "kind": "transit agency",
+        "why": "The transit agency of the city of Russell, Kansas, named after the place (FTA number 70241)."
+      },
+      {
+        "text": "Madison County, dba: Madison Transit System",
+        "kind": "transit agency",
+        "why": "The transit agency of Madison County, New York, named after the place (FTA number 20940)."
+      },
+      {
+        "text": "City of Lawrence, dba: Lawrence Transit",
+        "kind": "transit agency",
+        "why": "The transit agency of the city of Lawrence, Kansas, named after the place (FTA number 70048)."
+      },
+      {
+        "text": "Cecil County Government, dba: Cecil Transit",
+        "kind": "transit agency",
+        "why": "The transit agency of Cecil County, Maryland, named after the place (FTA number 30108)."
+      },
+      {
+        "text": "Elbert County, dba: Elbert Transit",
+        "kind": "transit agency",
+        "why": "The transit agency of Elbert County, Georgia, named after the place (FTA number 41021)."
+      },
+      {
+        "text": "City of Shelby, dba: City of Shelby Taxi",
+        "kind": "transit agency",
+        "why": "The transit agency of the city of Shelby, Ohio, named after the place (FTA number 50195)."
+      }
+    ],
     "projects/gap-map/workers/api/src/data/pensions.json": [
       {
         "text": "Town of Warren Pension Plan",

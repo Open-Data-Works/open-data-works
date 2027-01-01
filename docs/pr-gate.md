@@ -54,7 +54,8 @@ such a row every run of capitalised words is a `name` until somebody has read it
 `scripts/export-rule-numbers.mjs` fails when a pack's public files change under rule numbers `main`
 already uses (`export-rules.lock.json`). Two open pull requests can both take the next number, and
 the nightly job compares numbers, so it would keep the old files. Fix: bring `main` in and move the
-pack in `NIGHTLY_EXPORT_RULES` to the next free number.
+pack in `NIGHTLY_EXPORT_RULES` to the next free number. The meetings and links packs have no
+number: they are built every night.
 
 ## A deliberate exception
 
@@ -92,6 +93,7 @@ Some files hold public names the screen takes for private people, and cannot car
 | `libraries.json` (library names, some named after a person)                   | a library                                       |
 | `essentials-verify-pilot.json` (text of government pages)                     | an official, a place, an agency, ordinary words |
 | `city-electric.json` (names of electric utilities)                            | a utility                                       |
+| `city-transit.json` (names of transit agencies, some named after a place)     | a transit agency                                |
 | `pensions.json`, `census-pensions.json` (names of governments' pension plans) | a place                                         |
 
 - A text passes as a whole string only. An entry marked `inside` may stand in a longer string: the

@@ -16,7 +16,10 @@ import type { Env } from "./index.js";
 export class SiteRefusals extends WorkerEntrypoint<Env> {
   /** The sites a reader on Cloudflare's network may not ask now, whichever reader they refused. */
   async refusing(): Promise<string[]> {
-    const answers = await loadSiteAnswers(this.env.GAPMAP_DB, [], { everywhere: true });
+    const answers = await loadSiteAnswers(this.env.GAPMAP_DB, [], {
+      everywhere: true,
+      meetingLoads: true,
+    });
     return answers.refusing("worker", new Date());
   }
 

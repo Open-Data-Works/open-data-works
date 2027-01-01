@@ -6,7 +6,7 @@
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-link-rounds.mjs
 //       --urls FILE --work DIR [--leave-out FILE] [--stop-at ISO] [--beside-agenda-load]
 //       [--asked FILE] [--round 2000] [--per-site 60] [--new-sites 25] [--concurrency 100]
-//       [--max-minutes 80]
+//       [--max-minutes 80] [--fetch-only | --record-only]
 //
 // --urls    a JSON array of links, the most wanted first. Read once, into DIR/state.json; the same
 //           command resumes from there, and a round fetched but not recorded is recorded first.
@@ -15,6 +15,13 @@
 //           of them a round, one link each, until they have answered. Read once, as --urls is.
 // --beside-agenda-load  while agenda-items-load.mjs holds the marker, record without it (the
 //           civic-essentials skill, "Link checks beside a long run"); any other run is waited for.
+//
+// --fetch-only  while another run has the marker for hours: rounds go on and their answers stay in DIR.
+// --record-only  asks no site: records what DIR holds, under the marker, and ends (exit 3 when another
+//           run has it). It may run beside a --fetch-only run of the same DIR.
+//
+// DIR/requests-<day>.jsonl has every request to another server: host, time and status. Each answer is on
+// disk as it comes: a run stopped inside a round has its answers kept, and recorded, by the next.
 //
 // Writes nothing from NIGHT_STOP_UTC to 06:45 UTC, the backup and the nightly export: a run stops
 // there whatever --stop-at says, and none starts. The database overloaded: a pause of 5 minutes, and the third time
@@ -33,6 +40,7 @@ import {
   readFileSync,
   readdirSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -77,6 +85,12 @@ const newSites = number("new-sites", 25);
 const concurrency = number("concurrency", 100);
 const maxMinutes = number("max-minutes", 80);
 const stopAt = option(args, "stop-at", undefined);
+const fetchOnly = args.includes("--fetch-only");
+const recordOnly = args.includes("--record-only");
+if (fetchOnly && recordOnly) {
+  process.stderr.write("give --fetch-only or --record-only, not both\n");
+  process.exit(2);
+}
 if (!work || (!postFile && !urlsFile) || (stopAt && Number.isNaN(Date.parse(stopAt)))) {
   process.stderr.write("give --urls FILE and --work DIR; --stop-at is an ISO time\n");
   process.exit(2);
@@ -183,6 +197,7 @@ const leaveOut = new Set(
 
 /** Records every round fetched and not yet recorded; false when the run has to end. */
 async function record() {
+  if (fetchOnly) return true;
   const rounds = readdirSync(work).filter((f) => /^round-\d+\.json$/.test(f));
   for (const name of rounds.sort()) {
     const file = join(work, name);
@@ -203,6 +218,10 @@ async function record() {
         }
       }
       if (code === 0) break;
+      if (code === EXIT.held && recordOnly) {
+        process.exitCode = EXIT.held;
+        return false;
+      }
       if (code === EXIT.held) {
         await sleep(MARKER_WAIT_MS);
         continue;
@@ -216,8 +235,33 @@ async function record() {
   return true;
 }
 
+/** The answers of a round that was stopped: they become a round, and only its other links are asked again. */
+function keepStoppedRounds() {
+  for (const name of readdirSync(work).filter((f) => /^round-\d+\.json\.part\.jsonl$/.test(f))) {
+    const file = join(work, name.replace(/\.part\.jsonl$/, ""));
+    const answers = readFileSync(join(work, name), "utf8")
+      .split("\n")
+      .slice(0, -1) // what follows the last line break is empty, or a line cut short
+      .map((line) => JSON.parse(line));
+    if (answers.length > 0) {
+      const state = read(stateFile);
+      const have = new Set(answers.map((a) => a.url));
+      const sites = answers.filter((a) => a.reason !== "no_answer").map((a) => siteHostOf(a.url));
+      // The round first: stopped between the two, its links are asked again, and nothing is lost.
+      write(file, answers);
+      write(stateFile, {
+        pending: state.pending.filter((u) => !have.has(u)),
+        asked: [...new Set([...(state.asked ?? []), ...sites])],
+      });
+      log(`kept ${answers.length} answers of a round that was stopped`);
+    }
+    for (const left of [".part.jsonl", ".part"]) rmSync(`${file}${left}`, { force: true });
+  }
+}
+
 const t0 = Date.now();
-let going = await record();
+if (!recordOnly) keepStoppedRounds(); // --record-only may run beside the run whose round this is
+let going = (await record()) && !recordOnly;
 while (going) {
   const state = read(stateFile);
   if (Date.now() > STOP - ROUND_MS || Date.now() - t0 > maxMinutes * 60_000) break;
@@ -248,6 +292,8 @@ while (going) {
       serversFile,
       "--refusals",
       join(work, "refusals.jsonl"),
+      "--requests",
+      join(work, `requests-${new Date().toISOString().slice(0, 10)}.jsonl`),
       "--concurrency",
       String(concurrency),
       "--host-deadline",
@@ -275,4 +321,6 @@ while (going) {
   renameSync(`${file}.part`, file);
   going = (await record()) && !(none && read(`${file}.unreached`).length > 0);
 }
-log(`done; ${read(stateFile).pending.length} links left`);
+log(
+  `done; ${read(stateFile).pending.length} links left${fetchOnly ? "; the answers wait in DIR for --record-only" : ""}`,
+);

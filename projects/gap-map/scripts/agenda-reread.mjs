@@ -14,7 +14,7 @@
 //    stopping a platform that refuses us (core platform-refusal.ts). AgendaCenter is not read.
 // 3. agenda-items-load.mjs --catch-up, for at most CATCH_UP_MAX_MINUTES of what is left of the time:
 //    eScribe and CivicClerk meetings older than the window that no run has asked about, as a
-//    newly listed government brings. Not when step 2 ended badly.
+//    newly listed government brings. Not of a platform that refused us in step 2, nor when that broke.
 // 4. agenda-name-screen.mjs --apply, whatever the load did: a new title is hidden until it is
 //    screened, and the nightly export refuses to publish while one waits.
 //
@@ -145,8 +145,11 @@ const catchUpEnd = Math.min(
   Date.now() + CATCH_UP_MAX_MINUTES * 60_000,
   now.getTime() + maxMinutes * 60_000,
 );
+const loaded = totalsOf(load);
 const catchUp = {};
-for (const p of load.code === 0 ? CATCH_UP_PLATFORMS : []) {
+// One platform's refusal is not the other's; the load exits 1 for any (Legistar's, 2026-12-24).
+for (const p of loaded === null ? [] : CATCH_UP_PLATFORMS) {
+  if (loaded.refusedBy.includes(p)) continue;
   const left = (catchUpEnd - Date.now()) / 60_000;
   if (left <= 0 || (platform !== undefined && platform !== p)) continue;
   const older = await run(
@@ -158,7 +161,7 @@ for (const p of load.code === 0 ? CATCH_UP_PLATFORMS : []) {
     left + REREAD_KILL_MINUTES - REREAD_MAX_MINUTES,
   );
   catchUp[p] = totalsOf(older);
-  // One platform's refusal is not the other's. A busy database, or a run that broke, is.
+  // A busy database, or a run that broke, ends it for both.
   if (catchUp[p] === null || catchUp[p].databaseBusy) break;
 }
 const screened = await run("agenda-name-screen.mjs", ["--apply"], REREAD_SCREEN_MINUTES);
@@ -167,7 +170,7 @@ const s = parse(screened.stdout);
 const { line, problem } = rereadReport({
   now,
   minutes: (Date.now() - now.getTime()) / 60_000,
-  loader: totalsOf(load),
+  loader: loaded,
   loaderExit: load.code,
   catchUp,
   screen: s ? { screened: s.screened, pending: s.status.pending } : null,

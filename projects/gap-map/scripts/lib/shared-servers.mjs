@@ -34,7 +34,7 @@ export async function shareServers(
   const group = serverUseGroup();
   const runId = randomUUID();
   const script = basename(process.argv[1]);
-  const call = adminClient(args, { timeoutMs: CALL_TIMEOUT_MS });
+  const call = adminClient(args, { timeoutMs: CALL_TIMEOUT_MS, waitExport: false });
   const lastUse = new Map();
   let heard = { others: {}, until: 0 };
   let failing = false;

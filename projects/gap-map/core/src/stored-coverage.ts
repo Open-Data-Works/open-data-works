@@ -4,7 +4,8 @@
  * that counted on each open is the likely cause).
  * @module
  */
-import { publicCoverage, type Coverage } from "./public-site.js";
+import { publicCoverage, type Coverage, type CoverageItem } from "./public-site.js";
+import { V1_MEETING_PAGES } from "./release-v1.js";
 
 /** In the exports bucket, beside latest.json; the site serves only named files, never this one. */
 export const COVERAGE_KEY = "coverage.json";
@@ -24,6 +25,27 @@ export const COVERAGE_RETRY_MS = 55 * 60 * 1000;
 export interface StoredCoverage extends Coverage {
   /** When it was counted, ISO UTC. */
   as_of: string;
+}
+
+/**
+ * Meetings read from governments' own pages. Which of them are public takes the export's own gate, so
+ * their governments are not counted again here: the last published files' manifest has the number.
+ */
+const OWN_SITE_MEETINGS = {
+  key: "meetings_own_site",
+  label: "with meetings read from their own website, some of them also on a platform",
+} as const;
+
+async function ownSiteMeetingsItem(bucket: R2Bucket): Promise<CoverageItem | null> {
+  const latest = (await readJson(bucket, "latest.json")) as { date?: unknown } | null;
+  if (typeof latest?.date !== "string") return null;
+  const manifest = (await readJson(bucket, `${latest.date}/manifest.json`)) as {
+    files?: { tables?: { table?: unknown; governments?: unknown }[] }[];
+  } | null;
+  const count = (manifest?.files ?? [])
+    .flatMap((f) => f.tables ?? [])
+    .find((t) => t.table === V1_MEETING_PAGES.name)?.governments;
+  return typeof count === "number" ? { ...OWN_SITE_MEETINGS, count } : null;
 }
 
 function isStoredCoverage(x: unknown): x is StoredCoverage {
@@ -74,7 +96,11 @@ export async function refreshCoverage(
   const since = now.getTime() - Date.parse(String(attempt?.at));
   if (since >= 0 && since < COVERAGE_RETRY_MS) return false;
   await bucket.put(COVERAGE_ATTEMPT_KEY, JSON.stringify({ at: now.toISOString() }));
-  const value: StoredCoverage = { as_of: now.toISOString(), ...(await publicCoverage(db)) };
+  const counted = await publicCoverage(db);
+  // Beside the platforms' count; left out when no published file says it.
+  const own = await ownSiteMeetingsItem(bucket);
+  if (own) counted.items.splice(counted.items.findIndex((i) => i.key === "meetings") + 1, 0, own);
+  const value: StoredCoverage = { as_of: now.toISOString(), ...counted };
   await bucket.put(COVERAGE_KEY, JSON.stringify(value), {
     httpMetadata: { contentType: "application/json" },
   });

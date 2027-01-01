@@ -9,6 +9,7 @@ import {
   crosscheckReport,
   inCrosscheckQuietHours,
   isCrosscheckRefusal,
+  parseMeetingIds,
 } from "../agenda-crosscheck.js";
 import { buildScriptTree } from "./script-tree.js";
 
@@ -51,8 +52,19 @@ describe("the rules of a run", () => {
       /^PROBLEM the vendor refused us \(wall_403\)/,
     );
     expect(report({}, "vendor_down").problem).toBe(true);
+    expect(report({}, "db_busy").line).toMatch(/^PROBLEM the database was busy/);
     expect(report({ failures: { script_error: 2 } }).line).toMatch(/^PROBLEM 2 meetings/);
     expect(report({ failures: { http_404: 1 } }).line).toContain("not read: http_404 1");
+  });
+});
+
+describe("parseMeetingIds", () => {
+  it("keeps the file's order, each id once", () => {
+    expect(parseMeetingIds("30\n4 30\r\n\n12\n")).toEqual([30, 4, 12]);
+  });
+  it("refuses an empty file and anything that is not an id", () => {
+    for (const t of ["", " \n", "12,13", "4\n0", "-3", "1.5", "id\n4"])
+      expect(() => parseMeetingIds(t), t).toThrow();
   });
 });
 
@@ -63,6 +75,7 @@ describe("agenda-crosscheck.mjs", () => {
   const asked: string[] = [];
   const posted: Record<string, unknown>[] = [];
   let held = true;
+  let busy = false;
 
   beforeAll(async () => {
     tree = buildScriptTree();
@@ -94,6 +107,11 @@ describe("agenda-crosscheck.mjs", () => {
               next_after_id: null,
             });
           posted.push(JSON.parse(body) as Record<string, unknown>);
+          if (busy) {
+            // A 4xx is not retried, so the test does not sit through the waits for a busy database.
+            res.statusCode = 400;
+            return json({ error: "D1 DB is overloaded", error_kind: "db_overloaded" });
+          }
           return json({ verdict: "match" });
         }
         if (url.startsWith("/admin/")) return json({});
@@ -112,7 +130,7 @@ describe("agenda-crosscheck.mjs", () => {
     tree?.cleanup();
   });
 
-  const run = (path = `${join(tree.repo, "bin")}:${process.env["PATH"]}`) =>
+  const run = (path = `${join(tree.repo, "bin")}:${process.env["PATH"]}`, args: string[] = []) =>
     new Promise<{ code: number | null; out: string }>((done) => {
       const env: NodeJS.ProcessEnv = {
         ...process.env,
@@ -121,7 +139,13 @@ describe("agenda-crosscheck.mjs", () => {
       };
       for (const k of Object.keys(env)) if (/proxy|^GAPMAP_RUN/i.test(k)) delete env[k];
       env["PATH"] = path;
-      const child = spawn(process.execPath, [join(tree.scripts, "agenda-crosscheck.mjs")], { env });
+      const child = spawn(
+        process.execPath,
+        [join(tree.scripts, "agenda-crosscheck.mjs"), ...args],
+        {
+          env,
+        },
+      );
       let out = "";
       child.stdout.on("data", (d: Buffer) => (out += d.toString()));
       child.on("close", (code) => done({ code, out }));
@@ -142,6 +166,35 @@ describe("agenda-crosscheck.mjs", () => {
     },
     60_000,
   );
+
+  it.skipIf(inCrosscheckQuietHours(new Date()))(
+    "reads only the --ids that are due, in the file's order, and stops at a busy database",
+    async () => {
+      const file = join(tree.repo, "ids.txt");
+      writeFileSync(file, "99\n2\n1\n");
+      asked.length = posted.length = 0;
+      const first = await run(undefined, ["--ids", file]);
+      expect(posted.map((p) => p["meeting_id"])).toEqual([2, 1]);
+      expect(first.out).toContain("--ids: 3 listed, 1 of them not due");
+      expect(first.code).toBe(0);
+
+      asked.length = posted.length = 0;
+      busy = true;
+      const second = await run(undefined, ["--ids", file]);
+      busy = false;
+      expect(posted.map((p) => p["meeting_id"])).toEqual([2]);
+      expect(second.code).toBe(1);
+      expect(second.out.trim().split("\n").at(-1)).toMatch(/^PROBLEM the database was busy/);
+    },
+    60_000,
+  );
+
+  it.skipIf(inCrosscheckQuietHours(new Date()))("refuses a bad --ids before asking", async () => {
+    asked.length = posted.length = 0;
+    expect((await run(undefined, ["--ids"])).code).toBe(2);
+    expect((await run(undefined, ["--ids", "/nonexistent"])).code).toBe(2);
+    expect([...asked, ...posted]).toEqual([]);
+  });
 
   it.skipIf(inCrosscheckQuietHours(new Date()))("does not start without pdftotext", async () => {
     asked.length = posted.length = 0;

@@ -37,7 +37,17 @@ function env(title: string) {
     batch: (list: Stmt[]) =>
       Promise.resolve(list.map((s) => ({ results: answer(s), meta: { changes: 1 } }))),
   } as unknown as D1Database;
-  return { e: { ADMIN_KEY_SHA256: TEST_ADMIN_KEY_SHA256, GAPMAP_DB: db }, writes };
+  // The time of the latest takedown, for the pages the site keeps; how many D1 writes came first.
+  const marks: { key: string; at: string; writesBefore: number }[] = [];
+  const EXPORTS = {
+    put: (key: string, text: string) => {
+      const { at } = JSON.parse(text) as { at: string };
+      marks.push({ key, at, writesBefore: writes.length });
+      return Promise.resolve(null);
+    },
+  };
+  const e = { ADMIN_KEY_SHA256: TEST_ADMIN_KEY_SHA256, GAPMAP_DB: db, EXPORTS };
+  return { e, writes, marks };
 }
 const post = (body: unknown, headers: Record<string, string> = AUTH) => ({
   method: "POST",
@@ -77,6 +87,38 @@ describe("/admin/takedowns", () => {
     expect(writes[0]!.binds).toContain(JSON.stringify(stored));
     const lift = await app.request("/admin/takedowns", post({ meeting_id: 1, lift: true }), e);
     expect(await lift.json()).toEqual({ meeting_id: 1, lifted: 1 });
+  });
+
+  it("stores the time before every removal, and removes nothing when that fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { e, writes, marks } = env("Appeal of Quillon Frayne"); // pr-gate: allow (invented name)
+    const SOURCES = { get: () => Promise.resolve(null) };
+    const start = Date.now();
+    const asks = [
+      { item_id: 3, words: ["Frayne"] },
+      { kind: "permit", key: "WI0000001" },
+    ];
+    for (const [i, ask] of asks.entries()) {
+      const before = writes.length;
+      const res = await app.request("/admin/takedowns", post(ask), { ...e, SOURCES });
+      expect(res.status).toBe(200);
+      expect(marks).toHaveLength(i + 1);
+      expect(marks[i]).toMatchObject({ key: "takedown-latest.json", writesBefore: before });
+      expect(Date.parse(marks[i]!.at)).toBeGreaterThan(start);
+    }
+    await app.request("/admin/takedowns", post({ meeting_id: 1, lift: true }), e);
+    expect(marks).toHaveLength(2);
+
+    const n = writes.length;
+    const down = { put: () => Promise.reject(new Error("R2 down")) };
+    for (const EXPORTS of [down, undefined])
+      for (const ask of asks) {
+        const res = await app.request("/admin/takedowns", post(ask), { ...e, SOURCES, EXPORTS });
+        expect(res.status).toBe(503);
+        expect(await res.text()).not.toContain("Frayne");
+      }
+    expect(writes).toHaveLength(n);
   });
 
   it("takes an own-website row by its extraction_id, kept under the government", async () => {

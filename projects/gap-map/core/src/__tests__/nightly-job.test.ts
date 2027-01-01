@@ -364,6 +364,7 @@ describe("a full run", { timeout: 30_000 }, () => {
     expect(JSON.parse(await text(bucket, "latest.json"))).toEqual({
       date: "2026-12-16",
       built_at: T0.toISOString(),
+      finished_at: expect.any(String) as string,
     });
     expect(JSON.parse(await text(bucket, "index.json"))).toEqual({ dates: ["2026-12-16"] });
     const manifest = JSON.parse(await text(bucket, "2026-12-16/manifest.json")) as NightlyManifest;
@@ -813,6 +814,43 @@ describe("a run that must not proceed, or must not run twice", { timeout: 30_000
       expect(objects.has("2026-12-18/odw-links-csv.zip")).toBe(false);
     });
 
+    it("officials: keeps the last files, and has none once a person was taken off since", async () => {
+      const { bucket, objects } = memoryBucket();
+      let broken = false;
+      const on = (n: number, retired: number): NightlyReads => {
+        const { reads } = scripted({ ...ROWS, governments: 20 + n });
+        const none = { rows: 0, latest: null };
+        const officials_retired = { rows: retired, latest: null };
+        return {
+          ...reads,
+          removals: async () => ({ officials_retired }),
+          fingerprint: async () => {
+            const f = fingerprintOf(n);
+            return {
+              ...f,
+              meetings: { ...f.meetings, takedowns: none, site_takedowns: none, officials_retired },
+            };
+          },
+          page: async (d, t, c) => {
+            if (broken && t.name === "officials") throw new Error("bad person");
+            return reads.page(d, t, c);
+          },
+        };
+      };
+      await night(bucket, on(1, 0), 0);
+      const first = objects.get("2026-12-16/odw-officials-csv.zip")!.body;
+      broken = true;
+      await night(bucket, on(2, 0), 1);
+      expect(objects.get("2026-12-17/odw-officials-csv.zip")!.body).toEqual(first);
+      expect((await manifestOf(bucket, "2026-12-17")).not_rebuilt).toEqual([
+        { pack: "officials", files_from: "2026-12-16" },
+      ]);
+      await night(bucket, on(3, 1), 2);
+      expect(objects.has("2026-12-18/odw-officials-csv.zip")).toBe(false);
+      // The packs after it are still built.
+      expect(objects.has("2026-12-18/odw-links-csv.zip")).toBe(true);
+    });
+
     /** The checks at the start see no removal, whatever comes later. */
     const unaware = (reads: NightlyReads, n: number): NightlyReads => ({
       ...reads,
@@ -1122,6 +1160,48 @@ describe("failure and retry safety", { timeout: 30_000 }, () => {
     expect(objects.size).toBe(0);
   });
 
+  it("waits out the daily backup without giving up a pack or the run", async () => {
+    // More minutes than any number of tries, met by meetings and by a pack that may fail alone.
+    for (const blocked of ["agenda_items", "meeting_documents"]) {
+      const { bucket } = memoryBucket();
+      const { reads: base } = scripted(ROWS);
+      let left = MAX_STEP_ATTEMPTS + 2;
+      const reads: NightlyReads = {
+        ...base,
+        page: async (d, table, cursor) => {
+          if (table.name === blocked && left-- > 0)
+            throw new Error("D1_ERROR: Currently processing a long-running export.");
+          return base.page(d, table, cursor);
+        },
+      };
+      let last: NightlyOutcome | null = null;
+      for (let i = 0; i < 60 && last?.status !== "published"; i++) {
+        const now = new Date(T0.getTime() + i * 60_000);
+        last = await runNightlyStep(
+          { db, bucket, now: () => now, reads },
+          { start: i === 0 },
+        ).catch(() => null);
+      }
+      expect(last).toMatchObject({ status: "published" });
+      expect(last).not.toHaveProperty("failed");
+    }
+  });
+
+  it("lists, and in time prunes, a build that went live without reaching the index", async () => {
+    const { bucket, objects } = memoryBucket();
+    const day = (n: number) => new Date(T0.getTime() + n * 86_400_000);
+    const readsOf = (n: number) =>
+      scripted({ ...ROWS, governments: 5 + n }, { fingerprint: async () => fingerprintOf(n + 1) })
+        .reads;
+    await drive(bucket, readsOf(0), day(0));
+    objects.delete("index.json"); // its write never succeeded
+    for (let n = 1; n <= NIGHTLY_KEEP; n++) await drive(bucket, readsOf(n), day(n));
+    const { dates } = JSON.parse(await text(bucket, "index.json")) as { dates: string[] };
+    expect(dates).toHaveLength(NIGHTLY_KEEP);
+    expect(objects.has("2026-12-16/manifest.json")).toBe(false);
+    expect(objects.has("2026-12-17/manifest.json")).toBe(true);
+  });
+
   it("does not abandon a run under a live lease", async () => {
     const { bucket, objects } = memoryBucket();
     const { reads } = scripted(ROWS);
@@ -1147,10 +1227,15 @@ describe("nightlyStatus", () => {
       stage: "collect",
       date: "2026-12-16",
     });
-    await drive(bucket, reads, new Date(T0.getTime() + 60_000));
+    const steps = await drive(bucket, reads, new Date(T0.getTime() + 60_000));
     expect(await nightlyStatus(bucket)).toMatchObject({
       run: null,
-      latest: { date: "2026-12-16" },
+      latest: {
+        date: "2026-12-16",
+        built_at: T0.toISOString(),
+        // The minute of the last step, not the start.
+        finished_at: new Date(T0.getTime() + steps.length * 60_000).toISOString(),
+      },
       manifest_files: NIGHTLY_FILE_NAMES.length - 1,
     });
   });

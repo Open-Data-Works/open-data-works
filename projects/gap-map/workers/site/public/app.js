@@ -109,7 +109,9 @@ function home() {
           text:
             err.status === 429
               ? "Too many searches. Wait a moment."
-              : "Search is briefly unavailable. Try again.",
+              : err.backup
+                ? "The directory is making its daily backup. Try again in a few minutes."
+                : "Search is briefly unavailable. Try again.",
         }),
       );
     }
@@ -581,6 +583,18 @@ function sourceLine(src) {
   return el("li", { text: bits.join(" · ") });
 }
 
+/** Sites we have not read lately (core meetings-summary.ts lateNote), or null. */
+function lateNotes(sources) {
+  const late = sources.filter((x) => x.late_note);
+  if (!late.length) return null;
+  const text = (x) => (sources.length > 1 ? `${x.platform_name}: ${x.late_note}` : x.late_note);
+  return el(
+    "div",
+    { class: "how" },
+    late.map((x) => el("p", {}, el("b", { text: text(x) }))),
+  );
+}
+
 function quietBox(quiet, sources) {
   if (!quiet.length) return null;
   const where = sources.length > 1 ? "on any site we read" : "on its meeting site";
@@ -630,8 +644,9 @@ function meetingsBody(s, gov) {
     {},
     el("p", {
       class: "how",
-      text: `Read from ${sources.length > 1 ? `${sources.length} meeting sites` : "its meeting site"}. We keep every meeting they list and check them again regularly.`,
+      text: `Read from ${sources.length > 1 ? `${sources.length} meeting sites` : "its meeting site"}. We keep every meeting they list${sources.some((x) => x.late_note) ? "" : " and check them again regularly"}.`,
     }),
+    lateNotes(sources),
     shown.map(boardRow),
     rest.length
       ? el(
@@ -943,6 +958,7 @@ async function meetingsPage(id) {
           class: "lead",
           text: `${plural(p.total, "meeting")} we hold for ${p.name}, by board, newest first.${p.truncated ? " The list stops at the newest; the download has the same limit." : ""}`,
         }),
+        lateNotes(sources),
         sources.length
           ? el(
               "div",
@@ -1094,12 +1110,21 @@ function notFound(err) {
   main.replaceChildren(
     el("h1", {
       class: "page",
-      text: err.status === 404 ? "Government not found" : "Briefly unavailable",
+      text:
+        err.status === 404
+          ? "Government not found"
+          : err.backup
+            ? "Back in a few minutes"
+            : "Briefly unavailable",
     }),
     el(
       "p",
       { class: "lead" },
-      err.status === 404 ? "Check the address, or " : "Try again shortly, or ",
+      err.status === 404
+        ? "Check the address, or "
+        : err.backup
+          ? "The directory is making its daily backup. Try again in a few minutes, or "
+          : "Try again shortly, or ",
       el("a", { href: "/", "data-link": true }, "search by name"),
       ".",
     ),

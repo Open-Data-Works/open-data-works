@@ -14,6 +14,7 @@
 // table: a verdict for an older tree does not count. Nothing here publishes anything.
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { sameAgendaPdfSql } from "./website-move-log.js";
 import {
   AGENDA_ITEMS_FLOW,
   PLATFORM_TOKEN_RE,
@@ -1555,9 +1556,6 @@ export type AgendaCheck = keyof typeof AGENDA_CHECKS;
  */
 const MISS_TITLE_CHARS = 60;
 
-/** Bump with any change to how an item gets its label: no stored row changes when the rule does. */
-export const AGENDA_CHECK_VERSION = "2";
-
 function checkedAlias(alias: string): string {
   if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) throw new Error(`bad alias ${alias}`);
   return alias;
@@ -1612,7 +1610,7 @@ export function agendaItemPublishableSql(alias: string): string {
           AND f2.status IN ('loaded', 'parse_failed') AND f2.method = 'items')
         AND f.status = 'loaded'
         AND json_extract(f.detail, '$.parser') IN (${AGENDA_PDF_CHECKED_PARSERS.map((v) => `'${v}'`).join(", ")})
-        AND json_extract(f.detail, '$.url') = substr(gm.agenda_url, 1, 500)))
+        AND ${sameAgendaPdfSql("json_extract(f.detail, '$.url')", "substr(gm.agenda_url, 1, 500)")}))
     AND (${alias}.platform <> 'civicclerk' OR NOT EXISTS (
       SELECT 1 FROM flow_runs f WHERE f.status = 'template' AND f.id = (
         SELECT MAX(f2.id) FROM flow_runs f2 WHERE f2.flow = '${AGENDA_CROSSCHECK_FLOW}'
@@ -2034,6 +2032,16 @@ export function isCrosscheckRefusal(outcome: string): boolean {
   return /^(wall_.*|http_(401|403|429))$/.test(outcome);
 }
 
+/** Meeting ids from an --ids file: whole numbers apart by spaces or lines, in order, each once. */
+export function parseMeetingIds(text: string): number[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) throw new CrosscheckInputError("no meeting ids in it");
+  const bad = words.find((w) => !/^[1-9]\d{0,14}$/.test(w));
+  if (bad !== undefined)
+    throw new CrosscheckInputError(`"${bad.slice(0, 40)}" is not a meeting id`);
+  return [...new Set(words.map(Number))];
+}
+
 export interface CrosscheckRunTotals {
   meetings: number;
   match: number;
@@ -2050,7 +2058,7 @@ export function crosscheckReport(run: {
   minutes: number;
   due: number;
   totals: CrosscheckRunTotals;
-  /** Why it ended early: max_minutes, quiet_hours, vendor_down, refused:<outcome>. */
+  /** Why it ended early: max_minutes, quiet_hours, vendor_down, db_busy, refused:<outcome>. */
   stopped: string | null;
 }): { line: string; problem: boolean } {
   const { totals: t, stopped } = run;
@@ -2058,6 +2066,7 @@ export function crosscheckReport(run: {
   const problems = [
     ...(stopped?.startsWith("refused:") ? [`the vendor refused us (${stopped.slice(8)})`] : []),
     ...(stopped === "vendor_down" ? ["the vendor did not answer"] : []),
+    ...(stopped === "db_busy" ? ["the database was busy, so the run stopped"] : []),
     ...(errors > 0 ? [`${errors} meetings failed in our own code or api`] : []),
   ];
   const failed = Object.entries(t.failures).map(([k, n]) => `${k} ${n}`);

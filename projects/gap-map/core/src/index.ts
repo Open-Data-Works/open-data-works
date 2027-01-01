@@ -462,6 +462,13 @@ export {
 } from "./essentials-auto-requeue.js";
 export type { AutoRequeueSummary, RequeueCohort } from "./essentials-auto-requeue.js";
 export {
+  isWebsiteMovesTick,
+  logPastMoves,
+  runWebsiteMoves,
+  websiteMovesLimit,
+} from "./website-moves.js";
+export type { PastMove, WebsiteMovesSummary } from "./website-moves.js";
+export {
   MAX_CRAWL_DELAY_MS,
   PoliteGetter,
   USER_AGENT,
@@ -653,6 +660,7 @@ export {
   V1_TABLES,
   V1_DIRECTORY,
   V1_DIRECTORY_COLUMNS,
+  OWN_MASKS,
   USPS_CODES,
   V1ExportError,
   isV1SqlTable,
@@ -1073,6 +1081,11 @@ export {
   readStoredPage,
 } from "./stored-pages.js";
 export type { StoredPage } from "./stored-pages.js";
+export { MAX_GOV_BESIDE_LIST, listGovBeside } from "./gov-beside.js";
+export type { GovBeside } from "./gov-beside.js";
+export { LOST_ADDRESS, LOST_TRACE, lostAddressTraces } from "./lost-address.js";
+export { MAX_GOV_SWITCHES, runGovSwitches, undoGovSwitches } from "./gov-switch.js";
+export type { GovSwitch } from "./gov-switch.js";
 export { MAX_VENDOR_ORIGIN_LIST, vendorOriginWebsites } from "./vendor-origins.js";
 export type { VendorOriginCandidate, VendorOriginWebsite } from "./vendor-origins.js";
 
@@ -1300,7 +1313,6 @@ export {
   MAX_CROSSCHECK_TEXT_CHARS,
   agendaCrosscheckStatus,
   AGENDA_CHECKS,
-  AGENDA_CHECK_VERSION,
   agendaCheckSql,
   agendaItemPublishableSql,
   TEMPLATE_MIN_MEETINGS,
@@ -1308,6 +1320,7 @@ export {
   crosscheckReport,
   inCrosscheckQuietHours,
   isCrosscheckRefusal,
+  parseMeetingIds,
   CROSSCHECK_QUIET_UTC,
   hasTemplateBlank,
   isTemplateTree,
@@ -1736,6 +1749,7 @@ export type {
 } from "./property-tax.js";
 // Local pensions from states' own files (the same script).
 export {
+  PENSIONS_MAX_BYTES,
   PENSIONS_ROWS_SOURCE,
   PENSIONS_SOURCE,
   PENSION_STATES,
@@ -1788,6 +1802,19 @@ export type {
   PensionItem,
   SurveyPlan,
 } from "./census-pensions.js";
+// What California's own pension plans earned and cost (scripts/load-california-returns.mjs).
+export {
+  CALIFORNIA_RETURNS,
+  californiaFacts,
+  checkCaliforniaNames,
+  californiaOwner,
+  parseCaliforniaReturns,
+} from "./california-returns.js";
+export type {
+  CaliforniaPlan,
+  CaliforniaReturnsBundle,
+  CaliforniaYear,
+} from "./california-returns.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,
@@ -2146,7 +2173,14 @@ export {
   putWithRetry,
 } from "./r2-put.js";
 
-export { D1_OVERLOADED_KIND, D1_OVERLOADED_RETRY_AFTER_S, isD1Overloaded } from "./d1-overload.js";
+export {
+  D1_EXPORTING_KIND,
+  D1_EXPORTING_RETRY_AFTER_S,
+  D1_OVERLOADED_KIND,
+  D1_OVERLOADED_RETRY_AFTER_S,
+  isD1Exporting,
+  isD1Overloaded,
+} from "./d1-overload.js";
 
 export {
   CATEGORY_LABELS,
@@ -2244,6 +2278,17 @@ export {
   parseElectric,
 } from "./city-electric.js";
 export type { ElectricBundle } from "./city-electric.js";
+// Transit that a city, town or county runs (scripts/load-transit.mjs).
+export {
+  TRANSIT_COLUMNS,
+  TRANSIT_FILES,
+  TRANSIT_SOURCE,
+  TRANSIT_YEAR,
+  buildTransit,
+  parseTransit,
+  transitFacts,
+} from "./city-transit.js";
+export type { TransitBundle } from "./city-transit.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,
@@ -2752,3 +2797,10 @@ export {
   storedCoverage,
   type StoredCoverage,
 } from "./stored-coverage.js";
+export {
+  TAKEDOWN_MARK_AHEAD_MS,
+  TAKEDOWN_MARK_KEY,
+  ensureTakedownMark,
+  latestTakedown,
+  markTakedown,
+} from "./takedown-mark.js";

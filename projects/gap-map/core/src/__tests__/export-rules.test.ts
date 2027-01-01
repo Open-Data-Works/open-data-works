@@ -3,25 +3,26 @@
 // This test exports a small fixed database, hashes the queries and the rows, and compares them with
 // the hash recorded for the pack's current versions in export-rules.lock.json.
 //
+// The meetings and links packs are built every night, so they have no number and no hash here.
+//
 // It sees a rule only through the queries it runs and the cases in export-seed.ts: when a rule gains a
 // case, add a row that shows it.
 import { describe, expect, it } from "vitest";
 import { AGENDA_CHECKS } from "../agenda-crosscheck.js";
 import {
   NIGHTLY_FINGERPRINT_SOURCES,
+  NIGHTLY_EXPORT_RULES,
   NIGHTLY_PACKS,
   type NightlyPackId,
 } from "../nightly-fingerprint.js";
 import { V1_TABLES } from "../release-v1.js";
-import { SCREEN_MODE } from "../screen-mode.js";
 import { WEBSITE_CHECKS } from "../website-check.js";
 import { sha256Hex } from "../sources.js";
 import { ACTIONS, OUTCOMES, exported, seeded } from "./export-seed.js";
 import lock from "./export-rules.lock.json";
 
-/** The lock's key for a pack: files with platform text have one entry per setting of screen-mode.ts. */
-const lockKey = (pack: NightlyPackId) =>
-  pack === "meetings" || pack === "links" ? (`${pack}_${SCREEN_MODE}` as const) : pack;
+/** The packs with a rule number: the others are built every night. */
+const COUNTED = Object.keys(NIGHTLY_EXPORT_RULES) as (keyof typeof NIGHTLY_EXPORT_RULES)[];
 
 const RULE_SQL = /^SELECT 0 AS n, '([^']+)' AS latest$/;
 
@@ -42,12 +43,12 @@ const hash = async (v: unknown) =>
     16,
   );
 
-const HOW = (pack: string, key: string, tables: string[], now: unknown) =>
+const HOW = (pack: string, tables: string[], now: unknown) =>
   `The public "${pack}" files would change (${tables.join(", ")}), but its rule versions have not, ` +
   "so the nightly job would keep the old files. Bump the version of the rule you changed " +
-  "(OUTCOME_READING_VERSION, NAME_SCREEN_VERSION, FINANCE_BLANK_VERSION, AGENDA_CHECK_VERSION; for anything else " +
+  "(FINANCE_BLANK_VERSION, MEETING_PLATFORM_RULE_VERSION; for anything else " +
   `NIGHTLY_EXPORT_RULES.${pack}), then put this in export-rules.lock.json. Do not update the lock ` +
-  `alone, unless you only added a case to this test.\n${JSON.stringify({ [key]: now }, null, 2)}`;
+  `alone, unless you only added a case to this test.\n${JSON.stringify({ [pack]: now }, null, 2)}`;
 
 describe("a changed export rule changes its pack's rule version", () => {
   it("seeds both sides of the gates, so a gate change shows", async () => {
@@ -85,19 +86,27 @@ describe("a changed export rule changes its pack's rule version", () => {
     expect(packed).toEqual(["governments", ...V1_TABLES.map((t) => t.name)].sort());
   });
 
-  it.each(NIGHTLY_PACKS.map((p) => p.id))("%s", async (pack) => {
+  it("every pack without a number is built every night", () => {
+    for (const { id } of NIGHTLY_PACKS)
+      expect(
+        NIGHTLY_FINGERPRINT_SOURCES[id].some((s) => s.key === "every_night"),
+        id,
+      ).toBe(!(COUNTED as string[]).includes(id));
+    expect(Object.keys(lock).sort()).toEqual([...COUNTED].sort());
+  });
+
+  it.each(COUNTED)("%s", async (pack) => {
     const db = await seeded();
     const tables: Record<string, string> = {};
     for (const t of NIGHTLY_PACKS.find((p) => p.id === pack)!.tables)
       tables[t] = await hash(await exported(db, t));
-    const key = lockKey(pack);
     const now = { rules: ruleVersions(pack), tables };
-    const recorded: { rules: string; tables: Record<string, string> } = lock[lockKey(pack)];
+    const recorded: { rules: string; tables: Record<string, string> } = lock[pack];
     const changed = Object.keys(tables).filter((t) => tables[t] !== recorded.tables[t]);
     if (now.rules === recorded.rules) {
-      expect(changed, HOW(pack, key, changed, now)).toEqual([]);
+      expect(changed, HOW(pack, changed, now)).toEqual([]);
     }
-    const entry = JSON.stringify({ [key]: now }, null, 2);
+    const entry = JSON.stringify({ [pack]: now }, null, 2);
     expect(now, `Record the new version in export-rules.lock.json:\n${entry}`).toEqual(recorded);
   });
 });

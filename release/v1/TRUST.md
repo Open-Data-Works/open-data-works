@@ -34,12 +34,21 @@ interval. Each row shows its bar (95%; 97% for websites); a result needs at leas
 | Meetings | Platform meetings, iQM2 (before its first load) | Right government, date, time, body, links and cancelled flag | 72 / 75 | 96.0% | 88.9–98.6 | 5 | 95% | point passes, lower bound below the bar | [2026-12-24](../../docs/benchmarks/meetings-iqm2-2026-12-24.json) |
 | Meetings | Platform meetings, Municode Meetings (before its first load) | Right government, date, time, body, links and cancelled flag | 65 / 68 | 95.6% | 87.8–98.5 | 0 | 95% | point passes, lower bound below the bar | [2026-12-23](../../docs/benchmarks/meetings-municode-2026-12-23.json) |
 | Meetings | Meetings of the sources first loaded on 2026-12-21, all four platforms pooled (odw-meetings) | Date, body, links open the right document, and it is a real meeting | 86 / 89 | 96.6% | 90.6–98.8 | 1 | 95% | point passes, lower bound below the bar | [2026-12-22](../../docs/benchmarks/meetings-new-sources-2026-12-22.json) |
+| Meetings | Meetings read from governments' own websites, published file of 2026-12-25: body | The board we name is the board that met | 92 / 95 | 96.8% | 91.1–98.9 | 24 | 95% | point passes, lower bound below the bar | [2026-12-25](../../docs/benchmarks/meetings-own-website-400-body-2026-12-25.json) |
+| Meetings | Meetings read from governments' own websites, published file of 2026-12-25: date | The meeting date is the day the document gives | 316 / 323 | 97.8% | 95.6–98.9 | 77 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/meetings-own-website-400-date-2026-12-25.json) |
+| Meetings | Meetings read from governments' own websites, published file of 2026-12-25: government | The meeting belongs to the government we list it under | 322 / 323 | 99.7% | 98.3–99.9 | 77 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/meetings-own-website-400-government-2026-12-25.json) |
+| Meetings | Meetings read from governments' own websites, published file of 2026-12-25: links | The agenda link opens that meeting's agenda, the minutes link its minutes | 394 / 410 | 96.1% | 93.8–97.6 | 93 | 95% | point passes, lower bound below the bar | [2026-12-25](../../docs/benchmarks/meetings-own-website-400-links-2026-12-25.json) |
 | Meetings | Meetings read one step below governments' own meetings pages (a page per year or board), extractor page-v18, 23 states | Government, meeting date and kind of document right | 75 / 76 | 98.7% | 92.9–99.8 | 4 | 95% | point passes, lower bound below the bar | [2026-12-23](../../docs/benchmarks/meetings-own-website-subpages-2026-12-23.json) |
 | Meetings | Meetings read from governments' own pages whose links work and whose agenda or minutes we did not open (reading = document_not_opened), extractor page-v18, 23 states | Government, meeting date and kind of document right | 126 / 132 | 95.5% | 90.4–97.9 | 6 | 95% | point passes, lower bound below the bar | [2026-12-23](../../docs/benchmarks/meetings-own-website-unopened-2026-12-23.json) |
 | Meetings | Platform meetings, all four platforms pooled, re-check on 2026-12-14 data (odw-meetings) | Date, time, links and that it is a real meeting | 104 / 112 | 92.9% | 86.5–96.3 | 8 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/meetings-platform-recheck-2026-12-14.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v16, 23 states, document gate (a read agenda or minutes fits the row on its exact date) | Meeting date and every published link right | 287 / 292 | 98.3% | 96.1–99.3 | 8 | 95% | passes (lower bound at or above the bar) | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v16-300-2026-12-05.json) |
 | Meetings | Platform meetings, CivicClerk: the body (board) name field (odw-meetings body) | Body (board or committee) name | 43 / 49 | 87.8% | 75.8–94.3 | 1 | 95% | **below the bar** | [2026-12-03](../../docs/benchmarks/meetings-vendor-body-civicclerk-2026-12-03.json) |
 | Meetings | Platform meetings, eScribe: the body (board) name field (odw-meetings body) | Body (board or committee) name | 34 / 37 | 91.9% | 78.7–97.2 | 13 | 95% | **below the bar** | [2026-12-03](../../docs/benchmarks/meetings-vendor-body-escribe-2026-12-03.json) |
+| Town page numbers | Electric utility card on the town pages | Right place and right numbers: utility or none, customers, sales in dollars and the average home bill | 200 / 200 | 100.0% | 98.1–100 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/town-numbers-electric-2026-12-25.json) |
+| Town page numbers | HUD community grants card on the town pages | Right place and right numbers: grantee or none, CDBG, HOME, the total of all programs, and whether HOME is for a group | 200 / 200 | 100.0% | 98.1–100 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/town-numbers-hud-2026-12-25.json) |
+| Town page numbers | Public libraries card on the town pages | Right place and right numbers: library or none, visits, items lent, spending and the end of the reporting year | 200 / 200 | 100.0% | 98.1–100 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/town-numbers-libraries-2026-12-25.json) |
+| Town page numbers | Public transit card on the town pages | Right place and right numbers: agency or none, trips and operating cost of 2025, and trips of 2023 | 198 / 200 | 99.0% | 96.4–99.7 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/town-numbers-transit-2026-12-25.json) |
+| Town page numbers | Voters and turnout card on the town pages | Right place and right numbers: the file's row or none, registered voters and people who voted | 199 / 200 | 99.5% | 97.2–99.9 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-25](../../docs/benchmarks/town-numbers-turnout-2026-12-25.json) |
 | Roll-call votes | Roll-call votes, CivicClerk, re-check on 2026-12-14 data | Member and vote value | 51 / 52 | 98.1% | 89.9–99.7 | 18 | 95% | too few judged (< 60) | [2026-12-14](../../docs/benchmarks/votes-civicclerk-recheck-2026-12-14.json) |
 | Roll-call votes | Roll-call votes, Legistar, re-check on 2026-12-14 data (53 direct + 16 inherited judged) | Member, vote value, whose roll call | 69 / 69 | 100.0% | 94.7–100 | 1 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/votes-legistar-recheck-2026-12-14.json) |
 
@@ -426,6 +435,33 @@ Every v1 dataset has at least one check above.
 - Source of these numbers: docs/audits/new-meetings-check-2026-12-22/README.md ([meetings-new-sources-2026-12-22.json](../../docs/benchmarks/meetings-new-sources-2026-12-22.json))
 - Notes: Failures by kind: cancelled_not_flagged 1; minutes_link_other_meeting 1; other_government 1. Not judged 1: other 1. If every one were wrong: 86/90. Readers agreed on 88 of 90 rows they read. Every document link could be opened on 51 rows: 48 of those are correct (94.1%, below the bar). On 26 rows (Legistar, eScribe) robots.txt or a wall kept us from the documents, and 13 rows have none; those were judged on the platform's own record, and an unopened link does not count against a row. The readers were two different models; the session that built and ran the check gave the third readings. The draw ran as one query equal to the route's SQL, because the route was not deployed yet.
 
+### Meetings: Meetings read from governments' own websites, published file of 2026-12-25: body
+
+- Sample `own-website-400-2026-12-25 seed 20261225, body`: 119 rows drawn, 95 judged, 92 correct (2026-12-25).
+- Method: Rows of the public file odw-meeting-pages.csv of 2026-12-25 (355,049 meetings, 6,415 governments), drawn in seeded order, at most one a government; rows earlier checks judged and one row on Legistar left out. The linked agenda and minutes were fetched for the check (honest User-Agent, robots.txt, one request a site at a time; no site that had refused us). Two readers on different models, blind to each other and to our reasons, judged each published value against the start of the documents. Only rows with a board name (27% of the file). Wrong and unclear both count against; a document that could not be read is not judged.
+- Source of these numbers: docs/audits/own-website-meetings-check-2026-12-25/README.md ([meetings-own-website-400-body-2026-12-25.json](../../docs/benchmarks/meetings-own-website-400-body-2026-12-25.json))
+
+### Meetings: Meetings read from governments' own websites, published file of 2026-12-25: date
+
+- Sample `own-website-400-2026-12-25 seed 20261225, date`: 400 rows drawn, 323 judged, 316 correct (2026-12-25).
+- Method: Rows of the public file odw-meeting-pages.csv of 2026-12-25 (355,049 meetings, 6,415 governments), drawn in seeded order, at most one a government; rows earlier checks judged and one row on Legistar left out. The linked agenda and minutes were fetched for the check (honest User-Agent, robots.txt, one request a site at a time; no site that had refused us). Two readers on different models, blind to each other and to our reasons, judged each published value against the start of the documents. Wrong and unclear both count against; a document that could not be read is not judged.
+- Source of these numbers: docs/audits/own-website-meetings-check-2026-12-25/README.md ([meetings-own-website-400-date-2026-12-25.json](../../docs/benchmarks/meetings-own-website-400-date-2026-12-25.json))
+- Notes: In four rows the website's own label gives another day than its document (one or two days off in three; in the fourth the agenda still carries last year's date), and we published the label. One date is ours to fix: the link title says February 23 and we published February 19. The session that ran the check settled the readers' few differences.
+
+### Meetings: Meetings read from governments' own websites, published file of 2026-12-25: government
+
+- Sample `own-website-400-2026-12-25 seed 20261225, government`: 400 rows drawn, 323 judged, 322 correct (2026-12-25).
+- Method: Rows of the public file odw-meeting-pages.csv of 2026-12-25 (355,049 meetings, 6,415 governments), drawn in seeded order, at most one a government; rows earlier checks judged and one row on Legistar left out. The linked agenda and minutes were fetched for the check (honest User-Agent, robots.txt, one request a site at a time; no site that had refused us). Two readers on different models, blind to each other and to our reasons, judged each published value against the start of the documents. Wrong and unclear both count against; a document that could not be read is not judged.
+- Source of these numbers: docs/audits/own-website-meetings-check-2026-12-25/README.md ([meetings-own-website-400-government-2026-12-25.json](../../docs/benchmarks/meetings-own-website-400-government-2026-12-25.json))
+- Notes: The one row counted against is a water authority on its borough's site: in Pennsylvania such an authority is a body of its own. The session that ran the check settled the readers' few differences.
+
+### Meetings: Meetings read from governments' own websites, published file of 2026-12-25: links
+
+- Sample `own-website-400-2026-12-25 seed 20261225, links`: 503 rows drawn, 410 judged, 394 correct (2026-12-25).
+- Method: Rows of the public file odw-meeting-pages.csv of 2026-12-25 (355,049 meetings, 6,415 governments), drawn in seeded order, at most one a government; rows earlier checks judged and one row on Legistar left out. The linked agenda and minutes were fetched for the check (honest User-Agent, robots.txt, one request a site at a time; no site that had refused us). Two readers on different models, blind to each other and to our reasons, judged each published value against the start of the documents. One verdict per link. Wrong and unclear both count against; a document that could not be read is not judged.
+- Source of these numbers: docs/audits/own-website-meetings-check-2026-12-25/README.md ([meetings-own-website-400-links-2026-12-25.json](../../docs/benchmarks/meetings-own-website-400-links-2026-12-25.json))
+- Notes: Six of the links counted against open a page of the right meeting with the file one click away, not the file itself. Counted as right they would make 400 of 410 (97.6%). 3 links are dead (HTTP 404). Agenda links alone: 173 of 183 (94.5%); minutes links alone: 221 of 227 (97.4%). The session that ran the check settled the readers' few differences.
+
 ### Meetings: Meetings read one step below governments' own meetings pages (a page per year or board), extractor page-v18, 23 states
 
 - Sample `own-website-subpages-2026-12-seed20261226`: 80 rows drawn, 76 judged, 75 correct (2026-12-23).
@@ -537,6 +573,41 @@ Every v1 dataset has at least one check above.
 - Source of these numbers: confirmed_none.summary of directory-v1-2026-12-05.json and docs/benchmarks/none-check-2026-12-07.md ([none-check-combined-2026-12-07.json](../../docs/benchmarks/none-check-combined-2026-12-07.json))
 - Superseded by: directory-confirmed-none-recheck-2026-12-14.json (re-check on 2026-12-14 data, fresh seed 20261214)
 - Notes: Pooled from two frames: the first drew from all confirmed_none rows on 2026-12-05, the second from the 1,540 rows confirmed 2026-12-05 or later. The one error is in the first sample.
+
+### Town page numbers: Electric utility card on the town pages
+
+- Sample `federal-live-20261225-electric`: 200 rows drawn, 200 judged, 200 correct (2026-12-25).
+- Method: Seeded draw of 150 governments with a card and 50 without one that share a name with one that has it. The live API answer of each was compared with EIA's form 861 files for 2025, read by two readers on different models, blind to the page and to each other. A government is correct only when both readers' place and every value equal the page's.
+- Source of these numbers: docs/audits/federal-cards-live-2026-12-25/README.md ([town-numbers-electric-2026-12-25.json](../../docs/benchmarks/town-numbers-electric-2026-12-25.json))
+- Notes: The readers were AI models. Their answers led to the same verdict on 200 of 200. This checks the page against the federal file, not whether the file is right, and the readers got our written matching rules.
+
+### Town page numbers: HUD community grants card on the town pages
+
+- Sample `federal-live-20261225-hud`: 200 rows drawn, 200 judged, 200 correct (2026-12-25).
+- Method: Seeded draw of 150 governments with a card and 50 without one that share a name with one that has it. The live API answer of each was compared with HUD's FY 2026 list of formula allocations, read by two readers on different models, blind to the page and to each other. A government is correct only when both readers' place and every value equal the page's.
+- Source of these numbers: docs/audits/federal-cards-live-2026-12-25/README.md ([town-numbers-hud-2026-12-25.json](../../docs/benchmarks/town-numbers-hud-2026-12-25.json))
+- Notes: The readers were AI models. Their answers led to the same verdict on 200 of 200. This checks the page against the federal file, not whether the file is right, and the readers got our written matching rules. A program without a line on the page was counted as 0.
+
+### Town page numbers: Public libraries card on the town pages
+
+- Sample `federal-live-20261225-libraries`: 200 rows drawn, 200 judged, 200 correct (2026-12-25).
+- Method: Seeded draw of 150 governments with a card and 50 without one that share a name with one that has it. The live API answer of each was compared with the Public Libraries Survey file for fiscal year 2024, read by two readers on different models, blind to the page and to each other. A government is correct only when both readers' place and every value equal the page's.
+- Source of these numbers: docs/audits/federal-cards-live-2026-12-25/README.md ([town-numbers-libraries-2026-12-25.json](../../docs/benchmarks/town-numbers-libraries-2026-12-25.json))
+- Notes: The readers were AI models. Their answers led to the same verdict on 200 of 200. This checks the page against the federal file, not whether the file is right, and the readers got our written matching rules.
+
+### Town page numbers: Public transit card on the town pages
+
+- Sample `federal-live-20261225-transit`: 200 rows drawn, 200 judged, 198 correct (2026-12-25).
+- Method: Seeded draw of 150 governments with a card and 50 without one that share a name with one that has it. The live API answer of each was compared with FTA's National Transit Database files, report year 2025, read by two readers on different models, blind to the page and to each other. A government is correct only when both readers' place and every value equal the page's.
+- Source of these numbers: docs/audits/federal-cards-live-2026-12-25/README.md ([town-numbers-transit-2026-12-25.json](../../docs/benchmarks/town-numbers-transit-2026-12-25.json))
+- Notes: The readers were AI models. Two agencies were not placed from the federal files alone: neither reader could say whose Pike Area Transit System is, and one of the two did not take a county's service under another name as the county's. The governments' own websites present both services as theirs, so with that evidence it would be 200 of 200. That second look was made by the session that built the card. Their answers led to the same verdict on 199 of 200. This checks the page against the federal file, not whether the file is right, and the readers got our written matching rules.
+
+### Town page numbers: Voters and turnout card on the town pages
+
+- Sample `federal-live-20261225-turnout`: 200 rows drawn, 200 judged, 199 correct (2026-12-25).
+- Method: Seeded draw of 150 governments with a card and 50 without one that share a name with one that has it. The live API answer of each was compared with the 2024 Election Administration and Voting Survey, version 2, read by two readers on different models, blind to the page and to each other. A government is correct only when both readers' place and every value equal the page's.
+- Source of these numbers: docs/audits/federal-cards-live-2026-12-25/README.md ([town-numbers-turnout-2026-12-25.json](../../docs/benchmarks/town-numbers-turnout-2026-12-25.json))
+- Notes: The readers were AI models. The miss is a count the page holds back on purpose and says so: the file's voters are fewer than in the same town's 2022 midterm. It is counted as a miss because the page does not show what the file says. Their answers led to the same verdict on 200 of 200. This checks the page against the federal file, not whether the file is right, and the readers got our written matching rules.
 
 ### Roll-call votes: Roll-call votes, CivicClerk (superseded)
 

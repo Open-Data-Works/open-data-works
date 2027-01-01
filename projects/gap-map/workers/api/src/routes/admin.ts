@@ -10,6 +10,7 @@ import {
   validateGovernment,
   upsertGovernments,
   SnapshotMismatchError,
+  logPastMoves,
   verifyWebsiteCandidates,
   MAX_VERIFY_BATCH,
   loadSiteAnswers,
@@ -38,6 +39,7 @@ import {
   TakedownInputError,
   addTakedown,
   liftTakedown,
+  markTakedown,
   listTakedowns,
   takedownName,
   addRecordTakedown,
@@ -93,6 +95,11 @@ import {
   MAX_STORED_PAGE_LIST,
   MAX_VENDOR_ORIGIN_LIST,
   listStoredPages,
+  listGovBeside,
+  MAX_GOV_BESIDE_LIST,
+  MAX_GOV_SWITCHES,
+  runGovSwitches,
+  undoGovSwitches,
   readStoredPage,
   vendorOriginWebsites,
   MAX_SERVER_HOSTS,
@@ -329,6 +336,24 @@ admin.post("/websites/verify", async (c) => {
   });
   log.info("website verify (admin)", { ...summary, count: summary.checked });
   return c.json(summary);
+});
+
+// POST /admin/websites/moves {government_ids} — log the moves of websites that moved before the move
+// log existed (website-moves.ts); the hourly job then proposes their links on the new host.
+admin.post("/websites/moves", async (c) => {
+  const ids = (await readJson(c.req.raw))["government_ids"];
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.length > 100 ||
+    !ids.every((id) => typeof id === "string" && /^\d{1,12}$/.test(id))
+  ) {
+    return c.json({ error: "government_ids must be 1 to 100 government ids (strings)" }, 400);
+  }
+  const moves = await logPastMoves(c.env.GAPMAP_DB, ids as string[]);
+  const logged = moves.filter((m) => m.status === "logged").length;
+  log.info("website moves logged (admin)", { count: logged });
+  return c.json({ logged, moves });
 });
 
 // POST /admin/websites/repair-dates {apply?} — current websites dated by a check that confirmed
@@ -853,6 +878,21 @@ admin.get("/takedowns", async (c) =>
   }),
 );
 
+/** Null once no page kept before now can be shown (core/src/takedown-mark.ts), else the answer. */
+async function marked(c: Context<{ Bindings: Env }>): Promise<Response | null> {
+  try {
+    if (!c.env.EXPORTS) throw new Error("the civic-exports bucket is not bound");
+    await markTakedown(c.env.EXPORTS, new Date());
+    return null;
+  } catch (err) {
+    log.error("takedown not made: its time could not be stored", {
+      error: err,
+      error_kind: "takedown_mark",
+    });
+    return c.json({ error: "nothing was removed: storing the time failed. Send it again" }, 503);
+  }
+}
+
 admin.post("/takedowns", async (c) => {
   const b: unknown = await c.req.json().catch(() => null);
   if (typeof b !== "object" || b === null || Array.isArray(b))
@@ -881,10 +921,14 @@ admin.post("/takedowns", async (c) => {
       const inFile = file ? permitInFile(file, record.key) : null;
       if (inFile && !inFile.found)
         return c.json({ error: `no ${record.kind} ${record.key} in the file` }, 400);
+      const failed = await marked(c);
+      if (failed) return failed;
       const out = await addRecordTakedown(c.env.GAPMAP_DB, record.kind, record.key);
       log.info("takedown list changed", { ...record, lifted: false });
       return c.json({ ...out, other_permits: inFile?.other_permits ?? null });
     }
+    const failed = lift ? null : await marked(c);
+    if (failed) return failed;
     const out = lift
       ? await liftTakedown(c.env.GAPMAP_DB, target)
       : await addTakedown(c.env.GAPMAP_DB, { ...target, words });
@@ -986,7 +1030,51 @@ admin.get("/websites/stored-pages", async (c) => {
   return c.json({ ...page, max_limit: MAX_STORED_PAGE_LIST });
 });
 
-// GET /admin/websites/stored-pages/<candidate id> — that page as stored (JSON: {id, body}).
+// GET /admin/websites/gov-beside?after=<government id>:<candidate id>&limit=500 — governments with an
+// accepted .gov address beside a website that is none (core/src/gov-beside.ts). Reads only. Page on
+// until next_after is null.
+admin.get("/websites/gov-beside", async (c) => {
+  const after = /^(\d{1,12}):(\d{1,12})$/.exec(c.req.query("after") ?? "0:0");
+  const limit = c.req.query("limit") ?? String(MAX_GOV_BESIDE_LIST);
+  if (!after || !/^[1-9]\d{0,5}$/.test(limit))
+    return c.json({ error: "after must be <government id>:<candidate id>, limit at least 1" }, 400);
+  const from = { governmentId: after[1]!, candidateId: Number(after[2]) };
+  return c.json(await listGovBeside(c.env.GAPMAP_DB, from, Number(limit)));
+});
+
+// POST /admin/websites/gov-switches {candidate_ids, apply?} — which of these .gov candidates are the
+// same site as the website we show (core/src/gov-switch.ts), from their stored pages; with
+// apply: true, the .gov becomes the website. {undo: [government ids]} puts the old ones back.
+admin.post("/websites/gov-switches", async (c) => {
+  const b = await readJson(c.req.raw);
+  const unknown = Object.keys(b).filter((k) => !["candidate_ids", "apply", "undo"].includes(k));
+  if (unknown.length > 0) return c.json({ error: `unknown field: ${unknown.join(", ")}` }, 400);
+  const { candidate_ids: ids, apply = false, undo } = b;
+  const few = (v: unknown): v is unknown[] =>
+    Array.isArray(v) && v.length > 0 && v.length <= MAX_GOV_SWITCHES;
+  if (undo !== undefined) {
+    if (ids !== undefined || b["apply"] !== undefined)
+      return c.json({ error: "undo goes alone" }, 400);
+    if (!few(undo) || !undo.every((id) => typeof id === "string" && /^\d{1,12}$/.test(id)))
+      return c.json({ error: `undo must be 1 to ${MAX_GOV_SWITCHES} government ids` }, 400);
+    const undone = await undoGovSwitches(c.env.GAPMAP_DB, undo as string[]);
+    log.info("website .gov switches undone", { count: undone.filter((u) => u.undone).length });
+    return c.json({ undone });
+  }
+  if (!few(ids) || !ids.every((id) => Number.isInteger(id)))
+    return c.json({ error: `candidate_ids must be 1 to ${MAX_GOV_SWITCHES} integers` }, 400);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  const items = await runGovSwitches(c.env.GAPMAP_DB, c.env.SOURCES, {
+    candidateIds: ids as number[],
+    apply,
+  });
+  const count = items.filter((i) => i.switched).length;
+  if (apply) log.info("websites switched to their .gov", { count });
+  return c.json({ applied: apply, items });
+});
+
+// GET /admin/websites/stored-pages/<candidate id> — that page as stored (JSON: {id, body}), also of
+// an accepted candidate that is not the website.
 admin.get("/websites/stored-pages/:id", async (c) => {
   const id = c.req.param("id");
   if (!/^\d{1,12}$/.test(id)) return c.json({ error: "id must be a candidate id" }, 400);

@@ -8,9 +8,14 @@ import {
   PAGE_EXTRACT_OUTCOMES,
   PAGE_EXTRACTOR_VERSION,
   datesIn,
+  spacedDatesIn,
   extractPageMeetings,
   extractStateMeetingPages,
   governmentPageExtractions,
+  listPageExtractions,
+  listPageExtractionsByGovernment,
+  publicPageVersions,
+  storePageRows,
   parsePageExtract,
 } from "../meetings-page.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -968,7 +973,7 @@ describe("vocabularies", () => {
   it("are the ones the table and flow use", () => {
     expect(PAGE_DATE_SOURCES).toEqual(["link_text", "file_name", "heading"]);
     expect(PAGE_EXTRACT_OUTCOMES).toEqual(["extracted", "no_meetings", "no_evidence"]);
-    expect(PAGE_EXTRACTOR_VERSION).toBe("page-v18");
+    expect(PAGE_EXTRACTOR_VERSION).toBe("page-v19");
   });
 });
 
@@ -1328,7 +1333,6 @@ describe("migration 0022 keeps every existing row", () => {
 describe("listPageExtractions", () => {
   it("lists a state's rows of each location's latest copy, in id order", async () => {
     const { migratedD1: m, seedGovernments: seed } = await import("./sqlite-d1.js");
-    const { listPageExtractions } = await import("../meetings-page.js");
     const { db, sqlite } = await m();
     seed(sqlite, [
       { id: "1", name: "A", state: "CO", status: "found" },
@@ -1363,7 +1367,6 @@ describe("listPageExtractions", () => {
     // site; once an audit withdrew that website (or another candidate became the website), the
     // rows are withheld, as the extractor itself would no longer read the page.
     const { migratedD1: m, seedGovernments: seed } = await import("./sqlite-d1.js");
-    const { listPageExtractions } = await import("../meetings-page.js");
     const { db, sqlite } = await m();
     seed(sqlite, [
       { id: "1", name: "A", state: "IL", status: "found" },
@@ -1395,6 +1398,59 @@ describe("listPageExtractions", () => {
                (2, '2', 201, 'https://city.gov/m', 7, '${PAGE_EXTRACTOR_VERSION}', '2026-11-01', 'link_text', 'x'),
                (3, '3', 301, 'https://old.gov/m', 7, '${PAGE_EXTRACTOR_VERSION}', '2026-11-01', 'link_text', 'x');`);
     expect((await listPageExtractions(db, { state: "IL" })).map((r) => r.id)).toEqual([1]);
+    const all = await listPageExtractionsByGovernment(db, { gov: "", id: 0 }, 10);
+    expect(all).toMatchObject({ items: [{ id: 1 }], more: false });
+  });
+
+  it("by government: the same rows, whole governments a page, and none twice", async () => {
+    const { db, sqlite } = await migratedD1();
+    // Text order is 1, 10, 2, 3. Government 2 has more rows than a page.
+    const rows = { "1": 1, "10": 2, "2": 7, "3": 2 };
+    seedGovernments(
+      sqlite,
+      Object.keys(rows).map((id) => ({ id, name: `G${id}`, state: "CO", status: "found" })),
+    );
+    sqlite.exec(`INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
+      VALUES (7, 'e', 'x', 'k7', 's', 1, 'x'), (8, 'e', 'x', 'k8', 's', 1, 'x')`);
+    let n = 0;
+    // Row by row across governments, so ids and governments are not in the same order.
+    for (let k = 0; k < 7; k++)
+      for (const [g, count] of Object.entries(rows)) {
+        if (k === 0)
+          sqlite.exec(`
+            INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+              VALUES (${g}, '${g}', 'https://g${g}.gov/', 'manual', 'x', 'accepted');
+            UPDATE government_websites SET candidate_id = ${g} WHERE government_id = '${g}';
+            INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+                                             host_kind, method, verdict, found_at)
+              VALUES (${g}, '${g}', ${g}, 'meetings', 'x', 'own_site', 'manual', 'confirmed', 'x')`);
+        if (k < count)
+          for (const snapshot of [7, 8]) // the older copy's rows stay out
+            sqlite.exec(`INSERT INTO page_meeting_extractions (id, government_id,
+                essential_location_id, page_url, snapshot_id, extractor_version, meeting_date,
+                date_source, created_at)
+              VALUES (${++n}, '${g}', ${g}, 'x', ${snapshot}, '${PAGE_EXTRACTOR_VERSION}',
+                      '2026-11-0${7 - k}', 'link_text', 'x')`);
+      }
+    const pages: string[][] = [];
+    const ids: number[] = [];
+    let after = { gov: "", id: 0 };
+    for (let more = true; more; ) {
+      const page = await listPageExtractionsByGovernment(db, after, 4);
+      pages.push(page.items.map((r) => r.government_id));
+      ids.push(...page.items.map((r) => r.id));
+      const last = page.items.at(-1);
+      if (last) after = { gov: last.government_id, id: last.id };
+      more = page.more;
+    }
+    expect(pages).toEqual([
+      ["1", "10", "10"],
+      ["2", "2", "2", "2"],
+      ["2", "2", "2"],
+      ["3", "3"],
+    ]);
+    const byState = (await listPageExtractions(db, { state: "CO" })).map((r) => r.id);
+    expect([...ids].sort((a, b) => a - b)).toEqual(byState);
   });
 });
 
@@ -2702,5 +2758,233 @@ describe("page-v17: an 'Agenda Meeting' link under a minutes heading", () => {
       "2025-10-07": [true, false],
       "2025-10-21": [true, false],
     });
+  });
+});
+
+describe("page-v19: a link's own date in a file name's spelling", () => {
+  it("reads hyphenated month names and spaced numbers", () => {
+    expect(spacedDatesIn("January-14-2025 Meeting Minutes")).toEqual(["2025-01-14"]);
+    expect(spacedDatesIn("March - 05 - 2025 - Board Meeting - Agenda")).toEqual(["2025-03-05"]);
+    expect(spacedDatesIn("agenda_september_19_2016.pdf")).toEqual(["2016-09-19"]);
+    expect(spacedDatesIn("CC Agenda 11 22 2022 (Links)")).toEqual(["2022-11-22"]);
+    expect(spacedDatesIn("CC Agenda 2 23 2021 Part 3 of 3")).toEqual(["2021-02-23"]);
+    expect(spacedDatesIn("Part 5 11 22 2022")).toEqual(["2022-11-22"]);
+  });
+
+  it("reads no date from two-digit years, impossible days, amounts or posting words", () => {
+    for (const t of [
+      "09 19 23 Agenda",
+      "Agenda 13 45 2022",
+      "Lots $4 12 2021",
+      "Agenda Posted-June-13-2022",
+      "Agenda revised 11 3 2026",
+      "Agenda Nov 3 4 2023",
+      "03 - March 2024 Minutes",
+      "Agenda Packet Part 2 - March 2024",
+      "03-March-2024 Minutes",
+      "",
+    ])
+      expect(spacedDatesIn(t), t).toEqual([]);
+  });
+
+  it("reads a tightly joined day-month-year", () => {
+    expect(spacedDatesIn("15-September-2026 Board Agenda")).toEqual(["2026-09-15"]);
+  });
+
+  it("gives a span of days its first day, in the link or the file name", () => {
+    expect(spacedDatesIn("Final Agenda December 11-15 2023")).toEqual(["2023-12-11"]);
+    expect(spacedDatesIn("Sept 12-16, 2022 Commissioner Minutes")).toEqual(["2022-09-12"]);
+    expect(spacedDatesIn("Agenda December 15-11 2023")).toEqual([]);
+    for (const [href, said, day] of [
+      ["/Version-4-Agenda-July-8-12-2024.pdf", "Version 4 Agenda", "2024-07-08"],
+      ["/Sept-12-16-2022-Minutes.pdf", "Sept 12-16, 2022 Minutes", "2022-09-12"],
+    ]) {
+      const r = extract(`<ul><li><a href='${href}'>${said}</a></li></ul>`);
+      expect(
+        r.meetings.map((m) => m.meetingDate),
+        href,
+      ).toEqual([day]);
+    }
+  });
+
+  it("a span of days in a file name is no month-day-year", () => {
+    expect(datesIn("Final-Agenda-December-11-15-2023", true)).toEqual([]);
+    expect(datesIn("December-12-11-2023-minutes", true)).toEqual(["2023-12-11"]);
+    expect(datesIn("Final-Minutes-and-Notice-of-Dec.-4-21-25", true)).toEqual(["2025-04-21"]);
+    const r = extract(
+      "<table><tr><td>December 11, 2023</td><td><a href='/Final-Agenda-December-11-15-2023.pdf'>Final Agenda December 11-15 2023</a></td></tr></table>",
+    );
+    expect(r.meetings.map((m) => m.meetingDate)).toEqual(["2023-12-11"]);
+  });
+
+  it("takes the title's date over a posting day in the file name", () => {
+    const r = extract(
+      "<ul><li><a href='/January-14-2025-Council-Minutes-011525-5.pdf'>January-14-2025 Meeting Minutes</a></li></ul>",
+    );
+    expect(r.meetings.map((m) => m.meetingDate)).toEqual(["2025-01-14"]);
+  });
+
+  it("takes the title's date over a posting day beside the link", () => {
+    const r = extract(
+      "<table><tr><td>February 19, 2021</td><td><a href='/document/cc-agenda-2-23-2021/'>CC Agenda 2 23 2021</a></td></tr></table>",
+    );
+    expect(r.meetings.map((m) => m.meetingDate)).toEqual(["2021-02-23"]);
+  });
+
+  it("keeps the date it had when the title and the file name disagree", () => {
+    const r = extract(
+      "<ul><li><a href='/documents/6_8_2026_REG_AGENDA.pdf'>6 8 2025 REG AGENDA</a></li></ul>",
+    );
+    expect(r.meetings.map((m) => [m.meetingDate, m.dateSource])).toEqual([
+      ["2026-06-08", "file_name"],
+    ]);
+  });
+
+  it("keeps the row's own date where the newly read one is no better", () => {
+    const row = (day: string, href: string, said: string) =>
+      extract(
+        `<table><tr><td>${day}</td><td><a href='${href}'>${said}</a></td></tr></table>`,
+      ).meetings.map((m) => m.meetingDate);
+    expect(row("July 17, 2024", "/Agenda-July-15-17-2024.pdf", "Agenda")).toEqual(["2024-07-17"]);
+    expect(row("June 3, 2024", "/a.pdf", "Minutes July-1-2024-June-30-2025 budget")).toEqual([
+      "2024-06-03",
+    ]);
+    expect(
+      row("February 11, 2025", "/a.pdf", "January-14-2025 minutes, approved February-11-2025"),
+    ).toEqual(["2025-02-11"]);
+    for (const said of ["Agenda Wards 1 2 2024", "Agenda Phase 1 2 2024"])
+      expect(row("March 10, 2024", "/a.pdf", said), said).toEqual(["2024-03-10"]);
+    expect(datesIn("Agenda-for-June-7-1-2024", true)).toEqual(["2024-07-01"]);
+  });
+
+  it("leaves a title with an ordinary date as it was", () => {
+    const r = extract(
+      "<ul><li><a href='/docs/a.pdf'>Minutes 10/1/2026 (file 10 15 2026)</a></li></ul>",
+    );
+    expect(r.meetings.map((m) => m.meetingDate)).toEqual(["2026-10-01"]);
+  });
+});
+
+describe("a version change never empties the public rows", () => {
+  const NEXT = ["page-v19", "page-v18"];
+
+  /** Government 1 has two meetings pages (101, 102), government 2 one (201), all read by page-v18. */
+  async function seeded() {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [
+      { id: "1", name: "Ames", state: "IL", status: "found" },
+      { id: "2", name: "Boone", state: "IL", status: "found" },
+    ]);
+    sqlite.exec(`
+      INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+        VALUES (10, '1', 'https://a.gov/', 'manual', 'x', 'accepted'),
+               (20, '2', 'https://b.gov/', 'manual', 'x', 'accepted');
+      UPDATE government_websites SET candidate_id = 10 WHERE government_id = '1';
+      UPDATE government_websites SET candidate_id = 20 WHERE government_id = '2';
+      INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+                                       host_kind, method, verdict, found_at)
+        VALUES (101, '1', 10, 'meetings', 'https://a.gov/m', 'own_site', 'manual', 'confirmed', 'x'),
+               (102, '1', 10, 'meetings', 'https://a.gov/n', 'own_site', 'manual', 'confirmed', 'x'),
+               (201, '2', 20, 'meetings', 'https://b.gov/m', 'own_site', 'manual', 'confirmed', 'x');
+      INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
+        VALUES (7, 'e', 'x', 'k7', 's', 1, 'x'), (8, 'e', 'x', 'k8', 's', 1, 'x');`);
+    const add = (id: number, gov: string, loc: number, snapshot: number, version: string) =>
+      sqlite.exec(`INSERT INTO page_meeting_extractions (id, government_id, essential_location_id,
+          page_url, snapshot_id, extractor_version, meeting_date, date_source, created_at)
+        VALUES (${id}, '${gov}', ${loc}, 'x', ${snapshot}, '${version}', '2026-11-0${id % 9 || 9}',
+                'link_text', 'x')`);
+    add(1, "1", 101, 7, "page-v17"); // replaced long ago: never public again
+    add(2, "1", 101, 8, "page-v18");
+    add(3, "1", 102, 8, "page-v18");
+    add(4, "2", 201, 7, "page-v18"); // an older copy
+    add(5, "2", 201, 8, "page-v18");
+    const seen = async (versions?: string[]) => {
+      const file = await listPageExtractionsByGovernment(db, { gov: "", id: 0 }, 50, versions);
+      const place = [
+        ...(await governmentPageExtractions(db, "1", "2027-01-01", 50, versions)),
+        ...(await governmentPageExtractions(db, "2", "2027-01-01", 50, versions)),
+      ];
+      const ids = file.items.map((r) => r.id).sort((a, b) => a - b);
+      expect(place.map((r) => r.id).sort((a, b) => a - b)).toEqual(ids);
+      return ids;
+    };
+    return { db, sqlite, add, seen };
+  }
+
+  it("shows the old rows until each page's new reading is stored", async () => {
+    const { add, seen } = await seeded();
+    expect(await seen()).toEqual([2, 3, 5]);
+    expect(await seen(NEXT)).toEqual([2, 3, 5]); // the change is live, nothing read yet
+    add(6, "1", 101, 8, "page-v19");
+    expect(await seen(NEXT)).toEqual([3, 5, 6]); // that page only; no old row beside a new one
+    add(7, "1", 102, 8, "page-v19");
+    add(8, "2", 201, 7, "page-v19"); // read from an older copy: still the newer version
+    expect(await seen(NEXT)).toEqual([6, 7, 8]);
+  });
+
+  it("a page left at page-v18 stays public through a second change", async () => {
+    const { add, seen } = await seeded();
+    add(6, "1", 101, 8, "page-v19");
+    expect(await seen(["page-v20", ...NEXT])).toEqual([3, 5, 6]);
+  });
+
+  it("rows older than page-v18 never come back", async () => {
+    const { sqlite, seen } = await seeded();
+    sqlite.exec("DELETE FROM page_meeting_extractions WHERE id = 2");
+    expect(await seen(NEXT)).toEqual([3, 5]);
+  });
+
+  it("one version can still be listed alone, and nothing else gets into the SQL", async () => {
+    const { db } = await seeded();
+    const ids = async (version: string) =>
+      (await listPageExtractions(db, { state: "IL", version })).map((r) => r.id);
+    expect(await ids("page-v17")).toEqual([1]);
+    expect(await ids("page-v18' OR 1=1 --")).toEqual([]);
+  });
+
+  it("the list always reaches down to page-v18, whatever the current version", () => {
+    expect(publicPageVersions("page-v18")).toEqual(["page-v18"]);
+    expect(publicPageVersions("page-v20")).toEqual(["page-v20", ...NEXT]);
+    expect(publicPageVersions()[0]).toBe(PAGE_EXTRACTOR_VERSION);
+    expect(publicPageVersions().at(-1)).toBe("page-v18");
+    expect(() => publicPageVersions("page-19")).toThrow();
+  });
+
+  it("finds each page's version by index, without reading its rows", async () => {
+    const { db, sqlite } = await seeded();
+    let sql = "";
+    const spy = { ...db, prepare: (q: string) => ((sql ||= q), db.prepare(q)) } as typeof db;
+    await listPageExtractionsByGovernment(spy, { gov: "", id: 0 }, 50, NEXT).catch(() => null);
+    const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${sql.replace(/\?\d/g, "1")}`).all() as {
+      detail: string;
+    }[];
+    expect(plan.map((p) => p.detail).join("\n")).toMatch(
+      /SEARCH n USING COVERING INDEX idx_page_meeting_extractions_key \(essential_location_id=\? AND extractor_version=\?\)/,
+    );
+  });
+
+  it("stores a page's first reading in one transaction, however long", async () => {
+    const batches: number[] = [];
+    const statement = { bind: () => statement, all: async () => ({ results: [] }) };
+    const db = {
+      prepare: () => statement,
+      batch: async (s: unknown[]) => (batches.push(s.length), s.map(() => ({ meta: {} }))),
+    } as unknown as D1Database;
+    const row = {
+      meetingDate: "2026-11-01",
+      body: null,
+      title: "x",
+      agendaUrl: "https://a.gov/a.pdf",
+      minutesUrl: null,
+      videoUrl: null,
+    };
+    await storePageRows(
+      db,
+      { id: 1, government_id: "1", url: "https://a.gov/m" },
+      7,
+      Array.from({ length: 1000 }, () => row) as never,
+      "x",
+    );
+    expect(batches).toHaveLength(1);
   });
 });

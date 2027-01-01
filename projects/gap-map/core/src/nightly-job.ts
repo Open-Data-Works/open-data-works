@@ -21,14 +21,15 @@ import type { NightlyResult } from "./site-events.js";
 import { createHash, type Hash } from "node:crypto";
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { ByteWriter, ParquetWriter, schemaFromColumnData } from "hyparquet-writer";
+import { isD1Exporting } from "./d1-overload.js";
 import { withPublishDecisions } from "./meetings-links.js";
-import { listPageExtractions } from "./meetings-page.js";
+import { listPageExtractionsByGovernment } from "./meetings-page.js";
 import { nameScreenStatus } from "./name-screen-run.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
 import {
   NIGHTLY_ALONE_PACKS,
   NIGHTLY_FINGERPRINT_SOURCES,
-  TAKEDOWNS_KEY,
+  REMOVAL_KEYS,
   readRemovals,
   type FingerprintEntry,
   NIGHTLY_FILE_NAMES,
@@ -64,7 +65,6 @@ import {
   type ReleaseRow,
 } from "./release-export.js";
 import {
-  USPS_CODES,
   V1_DIRECTORY,
   V1_PAGE_MAX,
   V1_TABLES,
@@ -155,7 +155,7 @@ const sourceOf = (name: string): TableSource => {
   return s;
 };
 
-type Cursor = { after: number } | { after: string } | { state: string; after: number };
+type Cursor = { after: number } | { after: string } | { gov: string; after: number };
 
 interface Page {
   rows: Row[];
@@ -189,25 +189,21 @@ export const defaultReads: NightlyReads = {
       };
     }
     if (table.name === "meeting_pages") {
-      const c = cursor && "state" in cursor ? cursor : { state: USPS_CODES[0], after: 0 };
-      const items = await listPageExtractions(db, {
-        state: c.state,
-        afterId: c.after,
-        limit: EXTRACTIONS_PAGE,
-      });
+      // A cursor of the state-by-state order (before 2026-12-26) cannot be read on from.
+      if (cursor && !("gov" in cursor)) throw new NightlyError("meeting_pages: an older cursor");
+      const { gov, after } = cursor ?? { gov: "", after: 0 };
+      const { items, more } = await listPageExtractionsByGovernment(
+        db,
+        { gov, id: after },
+        EXTRACTIONS_PAGE,
+      );
       const decided = await withPublishDecisions(db, items);
-      const rows = shapeMeetingPageRows(decided, c.state);
+      const rows = shapeMeetingPageRows(decided, `after ${gov}`);
       refuseOwnPageMasks(items, rows);
-      const last = items.at(-1)?.id;
-      const more = items.length === EXTRACTIONS_PAGE;
-      if (more && !(last !== undefined && last > c.after))
-        throw new NightlyError(`${c.state}: page cursor did not advance`);
-      const at = USPS_CODES.indexOf(c.state as (typeof USPS_CODES)[number]);
-      const next: Cursor | null = more
-        ? { state: c.state, after: last! }
-        : at + 1 < USPS_CODES.length
-          ? { state: USPS_CODES[at + 1]!, after: 0 }
-          : null;
+      const last = items.at(-1);
+      const next = more && last ? { gov: last.government_id, after: last.id } : null;
+      if (next && !(next.gov > gov || (next.gov === gov && next.after > after)))
+        throw new NightlyError(`meeting_pages after ${gov}: page cursor did not advance`);
       return { rows, next };
     }
     const name: string = table.name;
@@ -483,6 +479,8 @@ export async function runNightlyStep(
     return out;
   } catch (err) {
     state.last_error = String(err).slice(0, 500);
+    // The daily backup: D1 answers nobody for some minutes. Waiting for it is no failed try.
+    if (isD1Exporting(err)) state.attempts = Math.max(0, (state.attempts ?? 0) - 1);
     await release().catch(() => undefined);
     throw err;
   }
@@ -989,18 +987,20 @@ async function recollectRemovals(
 
 /**
  * Whether a name was removed on request (or one put back) since the last build. A pack that shows
- * platform text then has no files until it is built again: a removal must not wait for that. Compared
- * with a core pack's check, which is in every manifest, also after a night this pack failed; this
- * run's own was read again just now (recollectRemovals).
+ * such names then has no files until it is built again: a removal must not wait for that. Compared
+ * with the meetings pack's checks, which are in every manifest, also after a night this pack
+ * failed; this run's own were read again just now (recollectRemovals).
  */
 function removalSince(
   last: NightlyManifest | null,
   now: NightlyFingerprint,
   pack: NightlyPackId,
 ): boolean {
-  if (!NIGHTLY_FINGERPRINT_SOURCES[pack].some((s) => s.key === TAKEDOWNS_KEY)) return false;
-  const before = last?.fingerprint.meetings?.[TAKEDOWNS_KEY];
-  return !before || !sameEntry(before, now.meetings[TAKEDOWNS_KEY]);
+  return NIGHTLY_FINGERPRINT_SOURCES[pack].some(({ key }) => {
+    if (!REMOVAL_KEYS.includes(key)) return false;
+    const before = last?.fingerprint.meetings?.[key];
+    return !before || !sameEntry(before, now.meetings[key]);
+  });
 }
 
 /**
@@ -1099,11 +1099,16 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
         `${state.date}/${f.name}: stored ${head?.size ?? "nothing"}, expected ${f.bytes} bytes`,
       );
   }
-  await bucket.put("latest.json", json({ date: state.date, built_at: state.built_at }), {
-    httpMetadata: { contentType: "application/json" },
-  });
+  const finished = (deps.now?.() ?? new Date()).toISOString();
+  await bucket.put(
+    "latest.json",
+    json({ date: state.date, built_at: state.built_at, finished_at: finished }),
+    { httpMetadata: { contentType: "application/json" } },
+  );
   await bucket.put("state.json", json({ fingerprint, checked_at: state.built_at }));
-  const dates = [...new Set([...index.dates, state.date])].sort();
+  // The last build may have gone live without reaching the index: listed now, it is pruned in time.
+  const live = lastPointer ? [lastPointer.date] : [];
+  const dates = [...new Set([...index.dates, ...live, state.date])].sort();
   const prune = nightlyDatesToPrune(dates);
   for (const d of prune) await bucket.delete(NIGHTLY_FILE_NAMES.map((n) => `${d}/${n}`));
   await bucket.put("index.json", json({ dates: dates.filter((d) => !prune.includes(d)) }), {
@@ -1133,7 +1138,8 @@ export interface NightlyStatus {
     tables: Record<string, { rows: number; parts: number; done: boolean }>;
     files_packed: number;
   };
-  latest: { date: string; built_at: string } | null;
+  /** built_at is when the build started; finished_at is absent on builds before 2026-12-26. */
+  latest: { date: string; built_at: string; finished_at?: string } | null;
   manifest_files: number | null;
 }
 
@@ -1206,7 +1212,7 @@ export async function nightlyCounts(bucket: R2Bucket): Promise<NightlyCounts | n
 
 export async function nightlyStatus(bucket: R2Bucket): Promise<NightlyStatus> {
   const held = await readWork(bucket);
-  const latest = await getJson<{ date: string; built_at: string }>(bucket, "latest.json");
+  const latest = await getJson<NonNullable<NightlyStatus["latest"]>>(bucket, "latest.json");
   const manifest = latest
     ? await getJson<NightlyManifest>(bucket, `${latest.date}/${NIGHTLY_MANIFEST}`)
     : null;

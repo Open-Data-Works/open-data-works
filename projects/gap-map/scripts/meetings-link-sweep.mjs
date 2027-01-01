@@ -35,14 +35,19 @@
 // the headers and, for an HTML, plain-text or untyped answer, the first 64 KB are read. Hosts many
 // governments share, and servers we do not ask: lib/shared-hosts.mjs.
 //
+// --requests FILE (default: link-requests-<day>.jsonl in the temporary folder) gets every request to
+// another server: host, time and status (lib/request-log.mjs). With --out FILE each answer also goes to
+// FILE.jsonl as it comes; FILE replaces it at the end, so it is there only when a sweep was stopped.
+//
 // --refusals-stop N: when N sites have refused us nothing more is asked; the links left go to --unreached,
 // and the --servers file says "stopped".
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
 import { metRefusal } from "./lib/polite-request.mjs";
 import { refusalsRecorded, refusingSites } from "./lib/refusing-sites.mjs";
+import { logRequestsTo } from "./lib/request-log.mjs";
 import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
 import { serverPace } from "./lib/server-pace.mjs";
@@ -53,6 +58,7 @@ import {
   allowed,
   get,
   isWall,
+  leaveAlone,
   parseRobots,
   robotsAnswer,
   MAX_CRAWL_DELAY_MS,
@@ -83,6 +89,11 @@ const refusalsFile = option(
   args,
   "refusals",
   join(tmpdir(), `link-refusals-${new Date().toISOString().slice(0, 10)}.jsonl`),
+);
+const requestsFile = option(
+  args,
+  "requests",
+  join(tmpdir(), `link-requests-${new Date().toISOString().slice(0, 10)}.jsonl`),
 );
 const limit = Number(option(args, "limit", "0"));
 const concurrency = Number(option(args, "concurrency", "6"));
@@ -121,6 +132,10 @@ const onlyIds = idsFile ? new Set(JSON.parse(readFileSync(idsFile, "utf8")).map(
 // A dry run that reads no rows from the api needs no admin key.
 const call = dryRun && !state ? null : adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const answers = [];
+if (!postFile) logRequestsTo(requestsFile);
+/** Each answer as it comes: a sweep that is stopped loses none. */
+const partFile = outFile ? `${outFile}.jsonl` : null;
+if (partFile) writeFileSync(partFile, "");
 const heartbeat = startHeartbeat(() => ({ checked: answers.length }));
 
 // ── Which links need a check ────────────────────────────────────────────────────────────────
@@ -166,7 +181,12 @@ function robotsFor(origin) {
     robotsByOrigin.set(
       origin,
       (async () => {
-        const page = await get(`${origin}/robots.txt`, { timeoutMs: REQUEST_TIMEOUT_MS });
+        const page = await get(`${origin}/robots.txt`, {
+          timeoutMs: REQUEST_TIMEOUT_MS,
+          refusals: true,
+        });
+        // It is kept on a site we do not ask (leaveAlone below): its rules are not known.
+        if (page?.refused) return { siteRefused: true };
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { wall: page };
@@ -245,6 +265,7 @@ async function politeTurn(url) {
     await turnFor(url);
   }
   const robots = await robotsFor(origin);
+  if (robots.siteRefused) return { stop: "site_refused" };
   if (robots.unreachable) return { stop: "no_answer" };
   if (robots.wall) return { stop: "wall", page: robots.wall };
   if (!allowed(robots, url) || robots.delayMs > MAX_CRAWL_DELAY_MS) return { stop: "robots" };
@@ -278,6 +299,12 @@ const refusedSites = new Set();
 const refusedBefore = todo.length
   ? await refusingSites(args, { governmentIds: [...governmentIds], urls: todo })
   : () => false;
+const notAsked = (url) => {
+  const { hostname } = new URL(url);
+  return refusedHosts.has(hostname) || NOT_ASKED.has(hostname) || refusedBefore(url);
+};
+// For a robots.txt that redirects: a vendor may keep its clients' files on its own host.
+leaveAlone(notAsked);
 
 /** The answer to one link; null when a site on the way refused us, "stopped" when its server did. */
 async function check(url) {
@@ -286,10 +313,12 @@ async function check(url) {
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     // Each hop, on any host, honours that host's robots.txt and delay.
     const { hostname } = new URL(at);
-    if (refusedHosts.has(hostname) || NOT_ASKED.has(hostname) || refusedBefore(at)) return null;
+    if (notAsked(at)) return null;
     if (SERVERS_NOT_ASKED.has(await pace.serverOf(hostname))) return null;
     if (await pace.stopped(hostname)) return "stopped";
     const turn = await politeTurn(at);
+    // Refused while this one waited for its turn, or its robots.txt is on a site we do not ask.
+    if (turn.stop === "site_refused" || (!turn.stop && notAsked(at))) return null;
     if (turn.stop === "no_answer") return { ...base, finalUrl: at };
     if (turn.stop === "wall") return { ...base, finalUrl: at, wall: true, robotsPage: turn.page };
     if (turn.stop === "robots") return { ...base, finalUrl: at, robotsBlocked: true };
@@ -434,6 +463,7 @@ await Promise.all(
           checked_at: new Date().toISOString(),
         };
         answers.push(answer);
+        if (partFile) appendFileSync(partFile, `${JSON.stringify(answer)}\n`);
         keep(answer);
         flush();
         heartbeat.notify();
@@ -444,6 +474,8 @@ await Promise.all(
           refusedHosts.add(hostname);
           refusedSites.add(siteHostOf(seen.finalUrl ?? url));
           await pace.refused(hostname);
+          // Now, not at the end: a stopped run must still know which servers refused.
+          if (serversFile) writeFileSync(serversFile, JSON.stringify(servers));
           metRefusal(
             seen.finalUrl ?? url,
             seen.robotsPage ?? {
@@ -467,7 +499,10 @@ if (refusedSites.size >= refusalsStop) {
 }
 if (serversFile) writeFileSync(serversFile, JSON.stringify(servers));
 if (unreachedFile) writeFileSync(unreachedFile, JSON.stringify(unreached));
-if (outFile) writeFileSync(outFile, JSON.stringify(answers, null, 1));
+if (outFile) {
+  writeFileSync(outFile, JSON.stringify(answers, null, 1));
+  rmSync(partFile);
+}
 const reasons = {};
 for (const a of answers)
   reasons[`${a.status}/${a.reason}`] = (reasons[`${a.status}/${a.reason}`] ?? 0) + 1;

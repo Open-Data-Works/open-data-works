@@ -74,4 +74,4 @@ downloads (`core/src/sources.ts`) read robots.txt first too. Do not look for ano
 
 Walls are never worked around. One narrow exception (principal, 2026-12-06): Municode code pages may
 be fetched through the mcp worker's `gapmap_fetch_url` (robots.txt allows, same honest User-Agent).
-Stop on any explicit block, challenge or robots change. On 2026-12-06 the first fetch met a Cloudflare challenge, so it is paused. Details: `.claude/skills/civic-essentials/SKILL.md`.
+Stop on any explicit block, challenge or robots change. On 2026-12-06 the first fetch met a Cloudflare challenge, so it is paused. Details: `.claude/skills/civic-essentials/verification.md`.

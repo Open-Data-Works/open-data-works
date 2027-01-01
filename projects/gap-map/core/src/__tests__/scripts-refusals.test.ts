@@ -17,11 +17,14 @@ const QUEUE: Record<string, string> = {
 };
 /** Addresses from elsewhere: the script asks our api which sites it may not ask. */
 const ASKS = [
+  // Like meetings-load.mjs: for AgendaCenter, on governments' own sites; its other platforms are LOADS.
+  "agenda-items-load.mjs",
   "check-fetch.mjs",
   "check-harness.mjs",
   "county-pages.mjs",
   "directory-dossier.mjs",
   "meetings-doc-text.mjs",
+  "meetings-load.mjs",
   "meetings-link-sweep.mjs",
   "meetings-subpages.mjs",
   "officials-roster-pages.mjs",
@@ -31,13 +34,12 @@ const LOADS =
   "a meeting platform's own data, by platform-refusal.ts (the principal decides, 2026-12)";
 const NOT_A_GOVERNMENT: Record<string, string> = {
   "agenda-crosscheck.mjs": LOADS,
-  "agenda-items-load.mjs": LOADS,
   "agenda-rollcalls.mjs": LOADS,
-  "meetings-load.mjs": LOADS,
   "officials-terms.mjs": LOADS,
   "packet-minutes.mjs": LOADS,
   "dissolution-precheck.mjs": "a national source",
   "in-gov-townships.mjs": "a state's list",
+  "load-california-returns.mjs": "a state's finance office",
   "load-census-bps.mjs": "a national source",
   "load-census-employment.mjs": "a national source",
   "load-census-finance.mjs": "a national source",
@@ -45,6 +47,7 @@ const NOT_A_GOVERNMENT: Record<string, string> = {
   "load-directory.mjs": "a directory's publisher",
   "load-electric.mjs": "a national source",
   "load-epa-water.mjs": "a national source",
+  "load-transit.mjs": "a national source",
   "load-grants.mjs": "a national source",
   "load-hud.mjs": "a national source",
   "load-libraries.mjs": "a national source",

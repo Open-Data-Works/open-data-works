@@ -6,7 +6,7 @@
  * `workers/api/src/data/city-electric.json`, which names the raw file (sha256) it was built from.
  *
  * Whose utility it is. The form says "Municipal" and gives the utility's name, state and the counties
- * it serves; it does not name the government. So a utility is a government's when its name begins with
+ * it serves; it has no field for the government. So a utility is a government's when its name begins with
  * the government's ("Alameda Municipal Power") and it serves the government's county. Power districts,
  * ports, tribes and utilities several governments share are bodies of their own and are left out.
  */

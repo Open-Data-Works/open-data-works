@@ -135,6 +135,15 @@ describe("POST /v1/reports", () => {
     expect(await res.json()).toEqual({ error: "Could not save the report. Try again shortly." });
   });
 
+  it("says to come back in a few minutes during the backup", async () => {
+    core.recordReport.mockRejectedValue(
+      new Error("D1_ERROR: Currently processing a long-running export."),
+    );
+    const res = await post(good);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ error_kind: "db_exporting" });
+  });
+
   it("only accepts POST and GET", async () => {
     const res = await app.request("/v1/reports", { method: "DELETE" }, env);
     expect(res.status).toBe(404);

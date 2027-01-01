@@ -133,6 +133,7 @@ const GROUP_ORDER = [
   "Meetings",
   "Agenda items",
   "Roll-call votes",
+  "Town page numbers",
   "Private-name screen",
 ];
 
@@ -141,6 +142,7 @@ function groupOf(b: AccuracyBenchmark): string {
     return b.scope.startsWith("Civic essential:") ? "Civic essentials" : "Official websites";
   if (b.dataset === "meetings") return "Meetings";
   if (b.dataset === "agenda_items") return "Agenda items";
+  if (b.dataset === "town_numbers") return "Town page numbers";
   return "Roll-call votes";
 }
 

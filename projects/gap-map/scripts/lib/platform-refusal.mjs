@@ -4,7 +4,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { adminClient, hasAdmin } from "./admin.mjs";
-import { withRetry } from "./retry.mjs";
+import { withRetry, withoutExportWait } from "./retry.mjs";
 import { isRobotsText, isWall, robotsAnswer } from "./polite.mjs";
 import {
   OWN_SITE_PLATFORM,
@@ -15,6 +15,7 @@ import {
   isStrictPlatform,
   remembersRefusals,
   strictRobotsFailure,
+  unsettledRefusalsLine,
   urlMatchesTenant,
 } from "../../core/dist/index.js";
 
@@ -86,7 +87,10 @@ export async function startRefusals(args) {
   await read(true);
   // A hand check in another session may be refused while a long load goes on. A failed look is made
   // up for by the next.
-  setInterval(() => void read(false).catch(() => undefined), REREAD_STATE_MS).unref();
+  setInterval(
+    () => void withoutExportWait(() => read(false)).catch(() => undefined),
+    REREAD_STATE_MS,
+  ).unref();
   return refusals;
 }
 
@@ -100,10 +104,7 @@ export async function endRefusals(refusals, api, outDir) {
   const unsettled = refusals.drop();
   const stopped = refusals.platforms();
   for (const [p, n] of Object.entries(unsettled))
-    if (!stopped.includes(p))
-      process.stdout.write(
-        `${p}: ${n} refusals at the end of the run with no answer after them: not recorded, still due\n`,
-      );
+    if (!stopped.includes(p)) process.stdout.write(`${unsettledRefusalsLine(p, n)}\n`);
   for (const p of stopped) {
     const list = refusals.refusals(p);
     process.stdout.write(
