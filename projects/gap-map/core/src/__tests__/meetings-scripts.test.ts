@@ -751,8 +751,9 @@ describe("meetings-load.mjs: held meetings are looked up one by one", { timeout:
     expect(totalsOf(r.stdout)).toMatchObject({ complete: 2, gone: 8, left: 0 });
     asked.length = 0;
     writeFileSync(join(dir, "s.tsv"), "2\tcivicclerk\tslow");
-    // 6 seconds, polite waits counted: the listing is read, its four look-ups are not all asked.
-    const cut = await load(["--sources", "s.tsv", "--max-minutes", "0.1"]);
+    // 9 seconds, polite waits counted: time to start and read the listing on a busy runner (6 were
+    // not always enough), not to ask its four look-ups, 2 s apart.
+    const cut = await load(["--sources", "s.tsv", "--max-minutes", "0.15"]);
     expect(totalsOf(cut.stdout)).toMatchObject({ complete: 0, gone: 0, left: 1 });
     expect(asked).toHaveLength(1);
     // A dry run says it is held, and looks nothing up.
