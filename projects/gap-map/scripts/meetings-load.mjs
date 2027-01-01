@@ -83,7 +83,15 @@ import { agendaCenterPace } from "./lib/agendacenter-pace.mjs";
 import { shareServers } from "./lib/shared-servers.mjs";
 import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import { refusingSites } from "./lib/refusing-sites.mjs";
-import { allowed, isWall, parseRobots, sleep, MIN_DELAY_MS, USER_AGENT } from "./lib/polite.mjs";
+import {
+  allowed,
+  isWall,
+  keeperRefused,
+  parseRobots,
+  sleep,
+  MIN_DELAY_MS,
+  USER_AGENT,
+} from "./lib/polite.mjs";
 import {
   maxPlatformDelayMs,
   vendorPace,
@@ -290,6 +298,8 @@ async function robotsFor(origin, platform) {
     if (!r) return null; // not cached: the next source on this host asks again
     if (r.leftAlone) return r;
     lastHitByHost.set(paceKey(origin), Date.now());
+    // The vendor that keeps this town's file refused us, not the town.
+    if (platform === "agendacenter" && keeperRefused(origin, r.at, r)) return { leftAlone: r.at };
     const refused = robotsRefusal(platform, r, origin);
     if (refused) return refused;
     if (r.status >= 500) {

@@ -58,6 +58,7 @@ import {
   allowed,
   get,
   isWall,
+  leaveAlone,
   parseRobots,
   robotsAnswer,
   MAX_CRAWL_DELAY_MS,
@@ -180,7 +181,12 @@ function robotsFor(origin) {
     robotsByOrigin.set(
       origin,
       (async () => {
-        const page = await get(`${origin}/robots.txt`, { timeoutMs: REQUEST_TIMEOUT_MS });
+        const page = await get(`${origin}/robots.txt`, {
+          timeoutMs: REQUEST_TIMEOUT_MS,
+          refusals: true,
+        });
+        // It is kept on a site we do not ask (leaveAlone below): its rules are not known.
+        if (page?.refused) return { siteRefused: true };
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { wall: page };
@@ -259,6 +265,7 @@ async function politeTurn(url) {
     await turnFor(url);
   }
   const robots = await robotsFor(origin);
+  if (robots.siteRefused) return { stop: "site_refused" };
   if (robots.unreachable) return { stop: "no_answer" };
   if (robots.wall) return { stop: "wall", page: robots.wall };
   if (!allowed(robots, url) || robots.delayMs > MAX_CRAWL_DELAY_MS) return { stop: "robots" };
@@ -292,6 +299,12 @@ const refusedSites = new Set();
 const refusedBefore = todo.length
   ? await refusingSites(args, { governmentIds: [...governmentIds], urls: todo })
   : () => false;
+const notAsked = (url) => {
+  const { hostname } = new URL(url);
+  return refusedHosts.has(hostname) || NOT_ASKED.has(hostname) || refusedBefore(url);
+};
+// For a robots.txt that redirects: a vendor may keep its clients' files on its own host.
+leaveAlone(notAsked);
 
 /** The answer to one link; null when a site on the way refused us, "stopped" when its server did. */
 async function check(url) {
@@ -300,10 +313,12 @@ async function check(url) {
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     // Each hop, on any host, honours that host's robots.txt and delay.
     const { hostname } = new URL(at);
-    if (refusedHosts.has(hostname) || NOT_ASKED.has(hostname) || refusedBefore(at)) return null;
+    if (notAsked(at)) return null;
     if (SERVERS_NOT_ASKED.has(await pace.serverOf(hostname))) return null;
     if (await pace.stopped(hostname)) return "stopped";
     const turn = await politeTurn(at);
+    // Refused while this one waited for its turn, or its robots.txt is on a site we do not ask.
+    if (turn.stop === "site_refused" || (!turn.stop && notAsked(at))) return null;
     if (turn.stop === "no_answer") return { ...base, finalUrl: at };
     if (turn.stop === "wall") return { ...base, finalUrl: at, wall: true, robotsPage: turn.page };
     if (turn.stop === "robots") return { ...base, finalUrl: at, robotsBlocked: true };
