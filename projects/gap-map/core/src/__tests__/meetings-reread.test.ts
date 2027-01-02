@@ -252,6 +252,19 @@ describe("uncheckedLinks", () => {
     expect(urls(await uncheckedLinks(db, START, NOW))).toEqual([a, m]);
   });
 
+  it("asks only the links the row needs", async () => {
+    const list = "https://town1.gov/category/minutes/";
+    const [a, b, c] = ["a", "b", "c"].map((n) => `https://t.gov/${n}.pdf`);
+    const db = await rows(
+      [
+        { gov: 1, agenda: a!, minutes: list }, // a listing is dropped, whatever its check says
+        { gov: 1, agenda: b!, minutes: c! },
+      ],
+      { [b!]: ["live", "ok", old("11-10")] }, // old, and enough while nobody opened it
+    );
+    expect(urls(await uncheckedLinks(db, START, NOW))).toEqual([a, c]);
+  });
+
   it("gives every link once over its pages", async () => {
     const links = Array.from({ length: 7 }, (_, i) => `https://t.gov/${i}.pdf`);
     const db = await rows(links.map((agenda, i) => ({ gov: i < 4 ? 1 : 2, agenda })));

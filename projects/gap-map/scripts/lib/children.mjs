@@ -15,5 +15,6 @@ export function endsWithItsChildren() {
     for (const child of running) child.kill();
   });
   process.once("SIGTERM", () => process.exit(143));
+  process.once("SIGHUP", () => process.exit(129));
   process.once("SIGINT", () => process.exit(130));
 }

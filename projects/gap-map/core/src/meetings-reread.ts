@@ -18,6 +18,7 @@ import {
 import { ESSENTIALS_REQUEUE_FLOW } from "./essentials-verify.js";
 import { meetingTenant } from "./meetings.js";
 import {
+  LABELLED_LINK_MAX_AGE_DAYS,
   LINK_CHECK_MAX_AGE_DAYS,
   httpUrl,
   latestLinkChecks,
@@ -134,26 +135,43 @@ export async function uncheckedLinks(
     ...new Set([r.agenda_url, r.minutes_url, r.video_url].filter((u) => u !== null)),
   ];
   const checks = await latestLinkChecks(db, items.flatMap(urlsOf));
-  const oldest = new Date(now.getTime() - LINK_CHECK_MAX_AGE_DAYS * 86_400_000).toISOString();
-  const waits = (url: string): boolean => {
+  const waits = (url: string, maxAgeDays: number): boolean => {
     if (httpUrl(url) === null) return false; // can be neither asked nor recorded
     const c = checks.get(url);
+    const oldest = new Date(now.getTime() - maxAgeDays * 86_400_000).toISOString();
     return !c || c.checkedAt < oldest || (c.status === "unknown" && nothingNew(c.reason ?? ""));
   };
-  const some = items.filter((r) => urlsOf(r).some(waits));
-  const answered = new Map(checks);
-  for (const url of some.flatMap(urlsOf))
-    if (waits(url))
-      answered.set(url, { status: "live", reason: "ok", checkedAt: now.toISOString() });
-  const could = (await withPublishDecisions(db, some, now, answered)).filter(
-    (r) => r.publish.reading,
-  );
-  const hidden = (await withPublishDecisions(db, could, now, checks)).filter(
+  const some = items.filter((r) => urlsOf(r).some((u) => waits(u, LINK_CHECK_MAX_AGE_DAYS)));
+  let hidden = (await withPublishDecisions(db, some, now, checks)).filter(
     (r) => !r.publish.reading,
   );
+  const rows: UncheckedLinks["rows"] = [];
+  // The older check is enough for a row whose documents nobody opened: its links are not asked again.
+  for (const maxAgeDays of [LABELLED_LINK_MAX_AGE_DAYS, LINK_CHECK_MAX_AGE_DAYS]) {
+    const answered = new Map(checks);
+    for (const url of hidden.flatMap(urlsOf))
+      if (waits(url, maxAgeDays))
+        answered.set(url, { status: "live", reason: "ok", checkedAt: now.toISOString() });
+    const shown = new Set(
+      (await withPublishDecisions(db, hidden, now, answered))
+        .filter((r) => r.publish.reading)
+        .map((r) => r.id),
+    );
+    for (const r of hidden) {
+      if (!shown.has(r.id)) continue;
+      const { links } = r.publish;
+      // The gate drops these whatever their check says.
+      const needed = (["agenda", "minutes", "video"] as const)
+        .filter((k) => links[k] !== "page" && links[k] !== "contradicts")
+        .map((k) => r[`${k}_url`])
+        .filter((u) => u !== null && waits(u, maxAgeDays));
+      rows.push({ government_id: r.government_id, urls: [...new Set(needed)] as string[] });
+    }
+    hidden = hidden.filter((r) => !shown.has(r.id));
+  }
   const last = items.at(-1);
   return {
-    rows: hidden.map((r) => ({ government_id: r.government_id, urls: urlsOf(r).filter(waits) })),
+    rows,
     asked: [...new Set([...checks.keys()].map(siteHostOf))].filter((s) => s !== null),
     next: more && last ? { gov: last.government_id, id: last.id } : null,
   };
