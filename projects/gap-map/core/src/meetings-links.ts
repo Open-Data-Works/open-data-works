@@ -17,6 +17,7 @@ import { isRefusalStatus, siteHostOf } from "./site-refusals.js";
 import {
   classifyDocText,
   LOOKUP_CHUNK,
+  MEETINGS_DOC_TEXT_FLOW,
   latestDocTexts,
   type DocTextGovernment,
   type DocTextRow,
@@ -476,7 +477,101 @@ export interface LatestLinkCheck {
   checkedAt: string;
 }
 
-/** The latest recorded check of each URL (URLs never checked are absent). */
+/**
+ * Query tags a site adds so that browsers fetch a file again, with the values they take. Some are
+ * new each time the page is built (Download Monitor's tmstv, GoDaddy's ver), others with each upload
+ * (DNN's ver, Revize's t): the path alone names the file either way.
+ */
+const CACHE_TAGS: Readonly<Record<string, RegExp>> = {
+  tmstv: /^\d{10}$/,
+  fixcache: /^\d{10,17}$/,
+  t: /^\d{10,17}$/,
+  v: /^\d{10,17}$/,
+  ver: /^.+$/,
+};
+
+/**
+ * The address without its cache tag, when that tag is all its query holds: two links with the same
+ * answer lead to one file. Null for every other address. Only a document file's own path counts
+ * ("agenda.php?t=..." may be another page for every t), and Download Monitor's /download/<id>.
+ */
+export function withoutCacheTag(url: string): string | null {
+  const m = /^(https?:\/\/[^/?#]+(\/[^?#]*))\?([a-z]+)=([^&#]*)$/.exec(url);
+  if (!m) return null;
+  const [, base, path, tag, value] = m as unknown as [string, string, string, string, string];
+  if (!Object.hasOwn(CACHE_TAGS, tag) || !CACHE_TAGS[tag]!.test(value)) return null;
+  const names = tag === "tmstv" ? /\/download\/\d+\/?$/.test(path) : DOCUMENT_FILE_RE.test(path);
+  return names ? base : null;
+}
+
+/**
+ * For links never asked under their present cache tag: the newest check that found the same file
+ * working under another tag. A dead or unclear answer does not pass on, because a new tag can mean
+ * the file is back: that link is asked itself. So is one whose document was opened under another
+ * tag: what was read there is stored by full address, and a row it contradicts would show without it.
+ */
+async function liveUnderOtherTag(
+  db: D1Database,
+  unchecked: readonly string[],
+): Promise<Map<string, LatestLinkCheck>> {
+  const tagged = unchecked.flatMap((url) => {
+    const base = withoutCacheTag(url);
+    return base === null ? [] : [{ url, base }];
+  });
+  const newest = new Map<string, LatestLinkCheck & { id: number }>();
+  const opened = new Set<string>();
+  const bases = [...new Set(tagged.map((t) => t.base))];
+  for (let i = 0; i < bases.length; i += LOOKUP_CHUNK) {
+    // "@" follows "?": the range is every address of this path with a query. CROSS JOIN keeps the
+    // order, so each path is a search of idx_flow_runs_subject and never a scan of the flow.
+    const { results } = await db
+      .prepare(
+        `SELECT r.id, r.flow, r.subject_id, r.status, r.failure_reason, r.ran_at
+         FROM json_each(?) b CROSS JOIN flow_runs r
+         WHERE r.flow IN (?, ?) AND r.subject_id > b.value || '?' AND r.subject_id < b.value || '@'`,
+      )
+      .bind(
+        JSON.stringify(bases.slice(i, i + LOOKUP_CHUNK)),
+        MEETINGS_LINK_CHECK_FLOW,
+        MEETINGS_DOC_TEXT_FLOW,
+      )
+      .all<{
+        id: number;
+        flow: string;
+        subject_id: string;
+        status: string;
+        failure_reason: string | null;
+        ran_at: string;
+      }>();
+    for (const r of results) {
+      const base = withoutCacheTag(r.subject_id);
+      if (base === null) continue;
+      if (r.flow === MEETINGS_DOC_TEXT_FLOW) opened.add(base);
+      if (r.flow !== MEETINGS_LINK_CHECK_FLOW || !isOneOf(LINK_CHECK_STATUSES, r.status)) continue;
+      const prev = newest.get(base);
+      if (prev && (prev.checkedAt > r.ran_at || (prev.checkedAt === r.ran_at && prev.id > r.id)))
+        continue;
+      newest.set(base, {
+        id: r.id,
+        status: r.status,
+        reason: r.failure_reason,
+        checkedAt: r.ran_at,
+      });
+    }
+  }
+  const out = new Map<string, LatestLinkCheck>();
+  for (const { url, base } of tagged) {
+    const c = newest.get(base);
+    if (c?.status === "live" && !opened.has(base))
+      out.set(url, { status: c.status, reason: c.reason, checkedAt: c.checkedAt });
+  }
+  return out;
+}
+
+/**
+ * The latest recorded check of each URL. A link asked only under another cache tag has that check
+ * when it found the file working (liveUnderOtherTag); URLs with neither are absent.
+ */
 export async function latestLinkChecks(
   db: D1Database,
   urls: Iterable<string>,
@@ -513,9 +608,16 @@ export async function latestLinkChecks(
       });
     }
   }
-  return new Map(
-    [...out].map(([url, { status, reason, checkedAt }]) => [url, { status, reason, checkedAt }]),
+  const others = await liveUnderOtherTag(
+    db,
+    unique.filter((url) => !out.has(url)),
   );
+  return new Map([
+    ...[...out].map(
+      ([url, { status, reason, checkedAt }]) => [url, { status, reason, checkedAt }] as const,
+    ),
+    ...others,
+  ]);
 }
 
 /**
