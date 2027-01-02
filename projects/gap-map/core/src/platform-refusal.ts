@@ -44,6 +44,15 @@ export function slowSiteDelayMs(url: string): number | null {
   const delay = platform === undefined ? 0 : maxPlatformDelayMs(platform);
   return delay > 30_000 ? delay : null;
 }
+/**
+ * For a page of such a platform: its clients' sites are one server of the vendor's, so they share one
+ * pace. The name to keep it under, and the least time between two requests; null for every other page.
+ */
+export function vendorPace(url: string): { key: string; delayMs: number } | null {
+  const platform = meetingTenant(url)?.platform;
+  const delayMs = platform && ONE_REFUSAL_PLATFORMS.get(platform);
+  return platform && delayMs ? { key: `platform ${platform}`, delayMs } : null;
+}
 /** A refusal under that condition: a wall, or robots.txt disallowing us or asking for more than 30 s. */
 const STRICT_REFUSAL_RE = /^((?:robots_)?wall_|robots$|robots_crawl_delay$|robots_changed$)/;
 
@@ -354,10 +363,10 @@ export class RefusalStop {
 export const isClientRefusal = (platform: string, reason: string): boolean =>
   (platform === OWN_SITE_PLATFORM ? /^(?:robots_)?wall_\d{3}$/ : /^wall_40[13]$/).test(reason);
 
-/** `flow_runs`: one row per run that stopped asking a platform; subject_id is the platform. */
+/** `flow_runs`: one row per run that stopped asking a platform, and per reopening; subject_id is the platform. */
 export const PLATFORM_REFUSAL_FLOW = "platform_refusal";
-/** Every value `flow_runs.status` takes for this flow. */
-export const PLATFORM_REFUSAL_STATUSES = ["refused"] as const;
+/** Every value `flow_runs.status` takes for this flow. `reopened`: core client-refusals.ts reopenPlatform. */
+export const PLATFORM_REFUSAL_STATUSES = ["refused", "reopened"] as const;
 const MAX_REFUSALS_RECORDED = 50;
 const RECORDED_REASON_RE = /^(?:(?:robots_)?wall_\d{3}|robots|robots_crawl_delay|robots_changed)$/;
 

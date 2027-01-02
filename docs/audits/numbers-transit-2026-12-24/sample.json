@@ -1,0 +1,932 @@
+[
+  {
+    "n": 1,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "164514",
+    "value": "Agency",
+    "shown": "City of Muscatine, dba: MuscaBus",
+    "read": "City of Muscatine, dba: MuscaBus",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "160762",
+    "value": "Trips",
+    "shown": "919,233",
+    "read": "919233",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "161162",
+    "value": "Agency",
+    "shown": "City of Avalon, dba: Avalon Transit",
+    "read": "City of Avalon, dba: Avalon Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "100750",
+    "value": "Trips",
+    "shown": "207,481",
+    "read": "207481",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "177008",
+    "value": "Agency",
+    "shown": "City of Bluefield",
+    "read": "City of Bluefield",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "176186",
+    "value": "Trips",
+    "shown": "101,155",
+    "read": "101155",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "175101",
+    "value": "Agency",
+    "shown": "City of Rapid City, dba: Rapid Transit System",
+    "read": "City of Rapid City, dba: Rapid Transit System",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "209519",
+    "value": "Trips",
+    "shown": "107,392",
+    "read": "107392",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "115128",
+    "value": "Agency",
+    "shown": "City of Wisconsin Rapids, dba: Wisconsin Rapids Public",
+    "read": "City of Wisconsin Rapids, dba: Wisconsin Rapids Public",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "161064",
+    "value": "Trips",
+    "shown": "251,171",
+    "read": "251171",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "161359",
+    "value": "Agency",
+    "shown": "Town of Avon, dba: Avon Transit",
+    "read": "Town of Avon, dba: Avon Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "201369",
+    "value": "Trips",
+    "shown": "207,684",
+    "read": "207684",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "194837",
+    "value": "Agency",
+    "shown": "City of Port Arthur, dba: Port Arthur Transit",
+    "read": "City of Port Arthur, dba: Port Arthur Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "194703",
+    "value": "Trips",
+    "shown": "76,925",
+    "read": "76925",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "136600",
+    "value": "Agency",
+    "shown": "City of West Bend, dba: City of West Bend Shared-Ride Taxi",
+    "read": "City of West Bend, dba: City of West Bend Shared-Ride Taxi",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "209843",
+    "value": "Trips",
+    "shown": "100,119",
+    "read": "100119",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "211889",
+    "value": "Agency",
+    "shown": "City of Pullman, dba: Pullman Transit",
+    "read": "City of Pullman, dba: Pullman Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "transit",
+    "stratum": "city",
+    "government_id": "111592",
+    "value": "Trips",
+    "shown": "91,718",
+    "read": "91718",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "209157",
+    "value": "Agency",
+    "shown": "City of Enid, dba: Enid Transit",
+    "read": "City of Enid, dba: Enid Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "193188",
+    "value": "Trips",
+    "shown": "331",
+    "read": "331",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "170382",
+    "value": "Agency",
+    "shown": "City of Clovis, dba: Clovis Area Transit System",
+    "read": "City of Clovis, dba: Clovis Area Transit System",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "173694",
+    "value": "Trips",
+    "shown": "42,739",
+    "read": "42739",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "129515",
+    "value": "Agency",
+    "shown": "City of Independence, dba: IndeBus",
+    "read": "City of Independence, dba: IndeBus",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "184094",
+    "value": "Trips",
+    "shown": "45,893",
+    "read": "45893",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "183833",
+    "value": "Agency",
+    "shown": "City of Carson",
+    "read": "City of Carson",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "126032",
+    "value": "Trips",
+    "shown": "32,493",
+    "read": "32493",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "209702",
+    "value": "Agency",
+    "shown": "Town of Blackstone, dba: Blackstone Area Bus Service",
+    "read": "Town of Blackstone, dba: Blackstone Area Bus Service",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "126896",
+    "value": "Trips",
+    "shown": "30,104",
+    "read": "30104",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "104762",
+    "value": "Agency",
+    "shown": "City of Liberal, dba: Liberal City Bus",
+    "read": "City of Liberal, dba: Liberal City Bus",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "194632",
+    "value": "Trips",
+    "shown": "9,932",
+    "read": "9932",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "160842",
+    "value": "Agency",
+    "shown": "City of Coolidge, dba: Cotton Express/Central Arizona Regional Transit",
+    "read": "City of Coolidge, dba: Cotton Express/Central Arizona Regional Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "169674",
+    "value": "Trips",
+    "shown": "1,843",
+    "read": "1843",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "194722",
+    "value": "Agency",
+    "shown": "Village of Norridge, dba: Norridge Bus Service",
+    "read": "Village of Norridge, dba: Norridge Bus Service",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "132388",
+    "value": "Trips",
+    "shown": "32,491",
+    "read": "32491",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "113003",
+    "value": "Agency",
+    "shown": "City of Brandon, dba: Brandon City Transit, Inc",
+    "read": "City of Brandon, dba: Brandon City Transit, Inc",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "transit",
+    "stratum": "small city service",
+    "government_id": "207953",
+    "value": "Trips",
+    "shown": "26,246",
+    "read": "26246",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "124421",
+    "value": "Agency",
+    "shown": "Taliaferro County Board of Commissioners",
+    "read": "Taliaferro County Board of Commissioners",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "189877",
+    "value": "Trips",
+    "shown": "1,540,898",
+    "read": "1540898",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "131676",
+    "value": "Agency",
+    "shown": "Bladen County",
+    "read": "Bladen County",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "161746",
+    "value": "Trips",
+    "shown": "15,692",
+    "read": "15692",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "194516",
+    "value": "Agency",
+    "shown": "Carroll County Transit",
+    "read": "Carroll County Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "101897",
+    "value": "Trips",
+    "shown": "9,601,781",
+    "read": "9601781",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "128248",
+    "value": "Agency",
+    "shown": "Cheboygan County Board of Commissioners, dba: Cheboygan County BOC Straits Regional Ride",
+    "read": "Cheboygan County Board of Commissioners, dba: Cheboygan County BOC Straits Regional Ride",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "110688",
+    "value": "Trips",
+    "shown": "42,042",
+    "read": "42042",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "193330",
+    "value": "Agency",
+    "shown": "Pottawatomie County, dba: Pottawatomie County Public Transportation",
+    "read": "Pottawatomie County, dba: Pottawatomie County Public Transportation",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "101904",
+    "value": "Trips",
+    "shown": "809,815",
+    "read": "809815",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "102554",
+    "value": "Agency",
+    "shown": "Rock Island County, dba: RIM Rural Transit",
+    "read": "Rock Island County, dba: RIM Rural Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "109043",
+    "value": "Trips",
+    "shown": "26,589",
+    "read": "26589",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "161752",
+    "value": "Agency",
+    "shown": "Glascock County",
+    "read": "Glascock County",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "169425",
+    "value": "Trips",
+    "shown": "7,340",
+    "read": "7340",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "194506",
+    "value": "Agency",
+    "shown": "Cherokee County",
+    "read": "Cherokee County",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "171093",
+    "value": "Trips",
+    "shown": "185,440",
+    "read": "185440",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "183753",
+    "value": "Agency",
+    "shown": "County of Glenn, dba: Glenn Transit Services",
+    "read": "County of Glenn, dba: Glenn Transit Services",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "184282",
+    "value": "Trips",
+    "shown": "35,274",
+    "read": "35274",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "189726",
+    "value": "Agency",
+    "shown": "Dolores County, dba: Senior and Public Transportation",
+    "read": "Dolores County, dba: Senior and Public Transportation",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "transit",
+    "stratum": "county",
+    "government_id": "184117",
+    "value": "Trips",
+    "shown": "2,421",
+    "read": "2421",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "transit",
+    "stratum": "town or township",
+    "government_id": "194903",
+    "value": "Agency",
+    "shown": "Orland Township",
+    "read": "Orland Township",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "transit",
+    "stratum": "town or township",
+    "government_id": "208906",
+    "value": "Trips",
+    "shown": "5,699",
+    "read": "5699",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "transit",
+    "stratum": "town or township",
+    "government_id": "170932",
+    "value": "Agency",
+    "shown": "Town of Montgomery, dba: Montgomery and Crawford Dial-A-Ride Transportation",
+    "read": "Town of Montgomery, dba: Montgomery and Crawford Dial-A-Ride Transportation",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "transit",
+    "stratum": "town or township",
+    "government_id": "131398",
+    "value": "Trips",
+    "shown": "26,369",
+    "read": "26369",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "transit",
+    "stratum": "town or township",
+    "government_id": "109678",
+    "value": "Agency",
+    "shown": "Town of Newburgh, dba: TON Dial -A- Bus",
+    "read": "Town of Newburgh, dba: TON Dial -A- Bus",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "transit",
+    "stratum": "town or township",
+    "government_id": "102920",
+    "value": "Trips",
+    "shown": "15,145",
+    "read": "15145",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "transit",
+    "stratum": "town or township",
+    "government_id": "125140",
+    "value": "Agency",
+    "shown": "Rich Township",
+    "read": "Rich Township",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "transit",
+    "stratum": "town or township",
+    "government_id": "193236",
+    "value": "Trips",
+    "shown": "11,439",
+    "read": "11439",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "transit",
+    "stratum": "town or township",
+    "government_id": "207883",
+    "value": "Agency",
+    "shown": "Wheeling Township",
+    "read": "Wheeling Township",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "transit",
+    "stratum": "town or township",
+    "government_id": "125138",
+    "value": "Trips",
+    "shown": "8,892",
+    "read": "8892",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "transit",
+    "stratum": "read one by one",
+    "government_id": "160762",
+    "value": "Agency",
+    "shown": "City and Borough of Juneau, dba: Capital Transit",
+    "read": "City and Borough of Juneau, dba: Capital Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "transit",
+    "stratum": "read one by one",
+    "government_id": "169674",
+    "value": "Agency",
+    "shown": "City of Plainview Handivan",
+    "read": "City of Plainview Handivan",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "transit",
+    "stratum": "read one by one",
+    "government_id": "170369",
+    "value": "Trips",
+    "shown": "217,621",
+    "read": "217621",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "transit",
+    "stratum": "read one by one",
+    "government_id": "132388",
+    "value": "Agency",
+    "shown": "Ashland Public Transit",
+    "read": "Ashland Public Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "transit",
+    "stratum": "read one by one",
+    "government_id": "202327",
+    "value": "Trips",
+    "shown": "125,065",
+    "read": "125065",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "transit",
+    "stratum": "read one by one",
+    "government_id": "169729",
+    "value": "Agency",
+    "shown": "Wayne Public Transit",
+    "read": "Wayne Public Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "transit",
+    "stratum": "read one by one",
+    "government_id": "172615",
+    "value": "Trips",
+    "shown": "23,400",
+    "read": "missing",
+    "verdict": "wrong"
+  },
+  {
+    "n": 74,
+    "dataset": "transit",
+    "stratum": "read one by one",
+    "government_id": "169486",
+    "value": "Agency",
+    "shown": "Butler County Senior Service Program, dba: Butler County Rural Transit",
+    "read": "Butler County Senior Service Program, dba: Butler County Rural Transit",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "transit",
+    "stratum": "read one by one",
+    "government_id": "161109",
+    "value": "Trips",
+    "shown": "55,211",
+    "read": "55211",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "transit",
+    "stratum": "money",
+    "government_id": "124421",
+    "value": "Cost to run it",
+    "shown": "$98,920",
+    "read": "98920",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "dataset": "transit",
+    "stratum": "money",
+    "government_id": "189877",
+    "value": "Fares collected",
+    "shown": "$907,123",
+    "read": "907123",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "dataset": "transit",
+    "stratum": "money",
+    "government_id": "131676",
+    "value": "Hours of service",
+    "shown": "9,538",
+    "read": "9538",
+    "verdict": "correct"
+  },
+  {
+    "n": 79,
+    "dataset": "transit",
+    "stratum": "money",
+    "government_id": "164514",
+    "value": "Cost to run it",
+    "shown": "$1,112,959",
+    "read": "1112959",
+    "verdict": "correct"
+  },
+  {
+    "n": 80,
+    "dataset": "transit",
+    "stratum": "money",
+    "government_id": "161746",
+    "value": "Fares collected",
+    "shown": "$6,816",
+    "read": "6816",
+    "verdict": "correct"
+  },
+  {
+    "n": 81,
+    "dataset": "transit",
+    "stratum": "money",
+    "government_id": "160762",
+    "value": "Hours of service",
+    "shown": "51,374",
+    "read": "51374",
+    "verdict": "correct"
+  },
+  {
+    "n": 82,
+    "dataset": "transit",
+    "stratum": "money",
+    "government_id": "161162",
+    "value": "Cost to run it",
+    "shown": "$782,466",
+    "read": "782466",
+    "verdict": "correct"
+  },
+  {
+    "n": 83,
+    "dataset": "transit",
+    "stratum": "money",
+    "government_id": "194516",
+    "value": "Fares collected",
+    "shown": "$114,468",
+    "read": "114468",
+    "verdict": "correct"
+  },
+  {
+    "n": 84,
+    "dataset": "transit",
+    "stratum": "money",
+    "government_id": "100750",
+    "value": "Hours of service",
+    "shown": "44,070",
+    "read": "44070",
+    "verdict": "correct"
+  },
+  {
+    "n": 85,
+    "dataset": "transit",
+    "stratum": "money",
+    "government_id": "209157",
+    "value": "Cost to run it",
+    "shown": "$976,666",
+    "read": "976666",
+    "verdict": "correct"
+  },
+  {
+    "n": 86,
+    "dataset": "transit",
+    "stratum": "years before",
+    "government_id": "124421",
+    "value": "Trips in 2022",
+    "shown": "1,428",
+    "read": "1428",
+    "verdict": "correct"
+  },
+  {
+    "n": 87,
+    "dataset": "transit",
+    "stratum": "years before",
+    "government_id": "189877",
+    "value": "Trips in 2024",
+    "shown": "1,429,101",
+    "read": "1429101",
+    "verdict": "correct"
+  },
+  {
+    "n": 88,
+    "dataset": "transit",
+    "stratum": "years before",
+    "government_id": "131676",
+    "value": "Trips in 2022",
+    "shown": "12,127",
+    "read": "12127",
+    "verdict": "correct"
+  },
+  {
+    "n": 89,
+    "dataset": "transit",
+    "stratum": "years before",
+    "government_id": "164514",
+    "value": "Trips in 2024",
+    "shown": "110,715",
+    "read": "110715",
+    "verdict": "correct"
+  },
+  {
+    "n": 90,
+    "dataset": "transit",
+    "stratum": "years before",
+    "government_id": "161746",
+    "value": "Trips in 2022",
+    "shown": "14,295",
+    "read": "14295",
+    "verdict": "correct"
+  },
+  {
+    "n": 91,
+    "dataset": "transit",
+    "stratum": "years before",
+    "government_id": "160762",
+    "value": "Trips in 2024",
+    "shown": "870,064",
+    "read": "870064",
+    "verdict": "correct"
+  },
+  {
+    "n": 92,
+    "dataset": "transit",
+    "stratum": "years before",
+    "government_id": "161162",
+    "value": "Trips in 2022",
+    "shown": "26,071",
+    "read": "26071",
+    "verdict": "correct"
+  },
+  {
+    "n": 93,
+    "dataset": "transit",
+    "stratum": "years before",
+    "government_id": "194516",
+    "value": "Trips in 2024",
+    "shown": "25,374",
+    "read": "25374",
+    "verdict": "correct"
+  }
+]

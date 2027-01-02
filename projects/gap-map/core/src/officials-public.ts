@@ -35,7 +35,7 @@ export const OFFICIAL_SOURCE_LABELS: Readonly<Record<string, string>> = {
 /**
  * One switch: are people who sit only on a youth or student council named? They may be under 18.
  * While it is false they are counted on the page and left out of the officials files. Changing it
- * changes which rows are exported, so bump NIGHTLY_EXPORT_RULES.officials and .meetings with it.
+ * changes which rows are exported, so bump NIGHTLY_EXPORT_RULES.officials with it.
  */
 export const NAME_YOUTH_COUNCIL_MEMBERS: boolean = false;
 

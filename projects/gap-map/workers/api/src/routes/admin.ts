@@ -10,6 +10,7 @@ import {
   validateGovernment,
   upsertGovernments,
   SnapshotMismatchError,
+  logPastMoves,
   verifyWebsiteCandidates,
   MAX_VERIFY_BATCH,
   loadSiteAnswers,
@@ -19,6 +20,11 @@ import {
   noteUnnotedHosts,
   unnotedRefusingHosts,
   noteSiteAnswer,
+  keepRefusalPage,
+  isRefusalStatus,
+  correctMisreadRefusal,
+  MAX_REFUSAL_PAGE_CHARS,
+  type MisreadRefusal,
   siteHostOf,
   markRefusedWorker,
   MAX_REFUSING_GOVERNMENTS,
@@ -33,6 +39,7 @@ import {
   TakedownInputError,
   addTakedown,
   liftTakedown,
+  markTakedown,
   listTakedowns,
   takedownName,
   addRecordTakedown,
@@ -88,10 +95,17 @@ import {
   MAX_STORED_PAGE_LIST,
   MAX_VENDOR_ORIGIN_LIST,
   listStoredPages,
+  listGovBeside,
+  MAX_GOV_BESIDE_LIST,
+  MAX_GOV_SWITCHES,
+  runGovSwitches,
+  undoGovSwitches,
   readStoredPage,
   vendorOriginWebsites,
   MAX_SERVER_HOSTS,
   serversOf,
+  busyServers,
+  tickServers,
   RELEASE_PAGE_MAX,
   releaseExportPage,
   V1_PAGE_MAX,
@@ -110,6 +124,7 @@ import { adminAuth } from "../middleware/admin-auth.js";
 import agendaItemsRoute from "./agenda-items.js";
 import { adminReportsRoute } from "./reports.js";
 import runMarkerRoute from "./run-marker.js";
+import serverUseRoute from "./server-use.js";
 import aiReadRoute from "./ai-read.js";
 import whisperTestRoute from "./whisper-test.js";
 import censusBpsRoute from "./census-bps.js";
@@ -147,6 +162,7 @@ admin.route("/check-sample", checkSampleRoute);
 admin.route("/numbers-check", numbersCheckRoute);
 admin.route("/reports", adminReportsRoute);
 admin.route("/run-marker", runMarkerRoute);
+admin.route("/server-use", serverUseRoute);
 
 /** Parses a JSON object body; anything else (bad JSON, arrays, primitives) becomes {}. */
 async function readJson(req: Request): Promise<Record<string, unknown>> {
@@ -314,10 +330,30 @@ admin.post("/websites/verify", async (c) => {
   }
   const summary = await verifyWebsiteCandidates(c.env.GAPMAP_DB, c.env.SOURCES, {
     limit: Math.min(limit, MAX_VERIFY_BATCH),
+    serverOf: tickServers().serverOf,
+    busyServer: await busyServers(c.env.GAPMAP_DB),
     ...(candidateIds ? { candidateIds } : {}),
   });
   log.info("website verify (admin)", { ...summary, count: summary.checked });
   return c.json(summary);
+});
+
+// POST /admin/websites/moves {government_ids} — log the moves of websites that moved before the move
+// log existed (website-moves.ts); the hourly job then proposes their links on the new host.
+admin.post("/websites/moves", async (c) => {
+  const ids = (await readJson(c.req.raw))["government_ids"];
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.length > 100 ||
+    !ids.every((id) => typeof id === "string" && /^\d{1,12}$/.test(id))
+  ) {
+    return c.json({ error: "government_ids must be 1 to 100 government ids (strings)" }, 400);
+  }
+  const moves = await logPastMoves(c.env.GAPMAP_DB, ids as string[]);
+  const logged = moves.filter((m) => m.status === "logged").length;
+  log.info("website moves logged (admin)", { count: logged });
+  return c.json({ logged, moves });
 });
 
 // POST /admin/websites/repair-dates {apply?} — current websites dated by a check that confirmed
@@ -423,20 +459,79 @@ admin.post("/sites/refusing", async (c) => {
   return c.json({ sites: answers.refusing("outside", new Date()) });
 });
 
-// POST /admin/sites/refused {url} — a script met a refusal at this address: its host is closed to
-// every reader of ours (core noteSiteAnswer). Sent by scripts/lib/refusing-sites.mjs.
+// POST /admin/sites/refused {url, status?, body?, challenge_header?} — a script met a refusal at this address: its host
+// is closed to every reader of ours (core noteSiteAnswer). A page that came with a status that is no
+// refusal by itself is kept, to be able to show it was one; `challenge_header`: a firewall's header
+// said so, whatever the page shows. Sent by scripts/lib/refusing-sites.mjs.
 admin.post("/sites/refused", async (c) => {
-  const { url } = await readJson(c.req.raw);
+  const { url, status, body, challenge_header: byHeader = false } = await readJson(c.req.raw);
   if (typeof url !== "string" || !/^https?:\/\//i.test(url) || siteHostOf(url) === null)
     return c.json({ error: "url must be the http(s) address that refused us" }, 400);
-  await noteSiteAnswer(c.env.GAPMAP_DB, {
-    url,
-    reader: "outside",
-    refused: true,
-    at: new Date().toISOString(),
-  });
+  if (status !== undefined && !isHttpStatus(status))
+    return c.json({ error: "status must be the HTTP status it answered with" }, 400);
+  if (body !== undefined && (typeof body !== "string" || body.length > MAX_REFUSAL_PAGE_CHARS))
+    return c.json({ error: `body must be a page of at most ${MAX_REFUSAL_PAGE_CHARS} chars` }, 400);
+  if (typeof byHeader !== "boolean")
+    return c.json({ error: "challenge_header must be true or false" }, 400);
+  const at = new Date().toISOString();
+  const wallKey =
+    !byHeader && status !== undefined && body !== undefined && !isRefusalStatus(status)
+      ? await keepRefusalPage(c.env.SOURCES, { url, status, at, body }).catch((error: unknown) => {
+          log.error("refused page not kept", { error, error_kind: "r2" });
+          return null; // the refusal itself is still written down
+        })
+      : null;
+  const answer = { url, reader: "outside", refused: true, at, status, wallKey, byHeader } as const;
+  await noteSiteAnswer(c.env.GAPMAP_DB, answer);
   return c.json({ recorded: true });
 });
+const isHttpStatus = (s: unknown): s is number =>
+  Number.isInteger(s) && (s as number) >= 100 && (s as number) <= 999; // some walls answer 999
+
+// POST /admin/sites/misread-refusal {host, reader, reason, page?: {url, status, at, body},
+// government_ids?, apply?} —
+// one refusal on record was our own misreading of a page the site served with status 200: notes that
+// the site answered then, with the page kept as proof (core correctMisreadRefusal). Never lifts a
+// 401, 403, 429 or 451, never deletes. A dry run unless `apply` is true.
+admin.post("/sites/misread-refusal", async (c) => {
+  const {
+    host,
+    reader,
+    reason,
+    page,
+    government_ids: ids = [],
+    apply = false,
+  } = await readJson(c.req.raw);
+  if (typeof host !== "string" || host === "" || siteHostOf(host) !== host)
+    return c.json({ error: "host must be one host, without www." }, 400);
+  if (reader !== "worker" && reader !== "outside")
+    return c.json({ error: "reader must be worker or outside: whose refusal it is" }, 400);
+  if (typeof reason !== "string" || !REQUEUE_REASON_RE.test(reason))
+    return c.json({ error: `reason must be a short slug matching ${REQUEUE_REASON_RE}` }, 400);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  if (page !== undefined && !isPageRead(page))
+    return c.json({ error: "page must be {url, status, at, body} as it was read" }, 400);
+  if (!Array.isArray(ids) || ids.length > 20 || !ids.every((id) => typeof id === "string"))
+    return c.json({ error: "government_ids must be 0..20 ids" }, 400);
+  const out = await correctMisreadRefusal(c.env.GAPMAP_DB, c.env.SOURCES, {
+    ...{ host, reader, reason, apply, governmentIds: ids },
+    ...(page === undefined ? {} : { page }),
+  });
+  if (!out.ok) return c.json({ error: out.error }, 409);
+  log.info("misread refusal (admin)", { host, reader, reason, applied: out.applied });
+  return c.json(out);
+});
+const isPageRead = (p: unknown): p is NonNullable<MisreadRefusal["page"]> => {
+  if (p === null || typeof p !== "object") return false;
+  const { url, status, at, body } = p as Record<string, unknown>;
+  return (
+    typeof url === "string" &&
+    isHttpStatus(status) &&
+    typeof at === "string" &&
+    !Number.isNaN(Date.parse(at)) &&
+    typeof body === "string"
+  );
+};
 
 // POST /admin/websites/requeue {candidate_ids, reason} — send accepted candidates back to be
 // checked again (a rule change, or evidence found to be bad): each goes to `pending`, the
@@ -783,6 +878,21 @@ admin.get("/takedowns", async (c) =>
   }),
 );
 
+/** Null once no page kept before now can be shown (core/src/takedown-mark.ts), else the answer. */
+async function marked(c: Context<{ Bindings: Env }>): Promise<Response | null> {
+  try {
+    if (!c.env.EXPORTS) throw new Error("the civic-exports bucket is not bound");
+    await markTakedown(c.env.EXPORTS, new Date());
+    return null;
+  } catch (err) {
+    log.error("takedown not made: its time could not be stored", {
+      error: err,
+      error_kind: "takedown_mark",
+    });
+    return c.json({ error: "nothing was removed: storing the time failed. Send it again" }, 503);
+  }
+}
+
 admin.post("/takedowns", async (c) => {
   const b: unknown = await c.req.json().catch(() => null);
   if (typeof b !== "object" || b === null || Array.isArray(b))
@@ -811,10 +921,14 @@ admin.post("/takedowns", async (c) => {
       const inFile = file ? permitInFile(file, record.key) : null;
       if (inFile && !inFile.found)
         return c.json({ error: `no ${record.kind} ${record.key} in the file` }, 400);
+      const failed = await marked(c);
+      if (failed) return failed;
       const out = await addRecordTakedown(c.env.GAPMAP_DB, record.kind, record.key);
       log.info("takedown list changed", { ...record, lifted: false });
       return c.json({ ...out, other_permits: inFile?.other_permits ?? null });
     }
+    const failed = lift ? null : await marked(c);
+    if (failed) return failed;
     const out = lift
       ? await liftTakedown(c.env.GAPMAP_DB, target)
       : await addTakedown(c.env.GAPMAP_DB, { ...target, words });
@@ -916,7 +1030,51 @@ admin.get("/websites/stored-pages", async (c) => {
   return c.json({ ...page, max_limit: MAX_STORED_PAGE_LIST });
 });
 
-// GET /admin/websites/stored-pages/<candidate id> — that page as stored (JSON: {id, body}).
+// GET /admin/websites/gov-beside?after=<government id>:<candidate id>&limit=500 — governments with an
+// accepted .gov address beside a website that is none (core/src/gov-beside.ts). Reads only. Page on
+// until next_after is null.
+admin.get("/websites/gov-beside", async (c) => {
+  const after = /^(\d{1,12}):(\d{1,12})$/.exec(c.req.query("after") ?? "0:0");
+  const limit = c.req.query("limit") ?? String(MAX_GOV_BESIDE_LIST);
+  if (!after || !/^[1-9]\d{0,5}$/.test(limit))
+    return c.json({ error: "after must be <government id>:<candidate id>, limit at least 1" }, 400);
+  const from = { governmentId: after[1]!, candidateId: Number(after[2]) };
+  return c.json(await listGovBeside(c.env.GAPMAP_DB, from, Number(limit)));
+});
+
+// POST /admin/websites/gov-switches {candidate_ids, apply?} — which of these .gov candidates are the
+// same site as the website we show (core/src/gov-switch.ts), from their stored pages; with
+// apply: true, the .gov becomes the website. {undo: [government ids]} puts the old ones back.
+admin.post("/websites/gov-switches", async (c) => {
+  const b = await readJson(c.req.raw);
+  const unknown = Object.keys(b).filter((k) => !["candidate_ids", "apply", "undo"].includes(k));
+  if (unknown.length > 0) return c.json({ error: `unknown field: ${unknown.join(", ")}` }, 400);
+  const { candidate_ids: ids, apply = false, undo } = b;
+  const few = (v: unknown): v is unknown[] =>
+    Array.isArray(v) && v.length > 0 && v.length <= MAX_GOV_SWITCHES;
+  if (undo !== undefined) {
+    if (ids !== undefined || b["apply"] !== undefined)
+      return c.json({ error: "undo goes alone" }, 400);
+    if (!few(undo) || !undo.every((id) => typeof id === "string" && /^\d{1,12}$/.test(id)))
+      return c.json({ error: `undo must be 1 to ${MAX_GOV_SWITCHES} government ids` }, 400);
+    const undone = await undoGovSwitches(c.env.GAPMAP_DB, undo as string[]);
+    log.info("website .gov switches undone", { count: undone.filter((u) => u.undone).length });
+    return c.json({ undone });
+  }
+  if (!few(ids) || !ids.every((id) => Number.isInteger(id)))
+    return c.json({ error: `candidate_ids must be 1 to ${MAX_GOV_SWITCHES} integers` }, 400);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  const items = await runGovSwitches(c.env.GAPMAP_DB, c.env.SOURCES, {
+    candidateIds: ids as number[],
+    apply,
+  });
+  const count = items.filter((i) => i.switched).length;
+  if (apply) log.info("websites switched to their .gov", { count });
+  return c.json({ applied: apply, items });
+});
+
+// GET /admin/websites/stored-pages/<candidate id> — that page as stored (JSON: {id, body}), also of
+// an accepted candidate that is not the website.
 admin.get("/websites/stored-pages/:id", async (c) => {
   const id = c.req.param("id");
   if (!/^\d{1,12}$/.test(id)) return c.json({ error: "id must be a candidate id" }, 400);

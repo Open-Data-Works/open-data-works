@@ -85,10 +85,15 @@ const TEXT_SITES: Record<string, Site> = {
     internal:
       'shown through page-meeting-names.ts: as published, or screened in the "names" setting',
   },
+  "core/src/meetings-page.ts#listPageExtractionsByGovernment": {
+    raw: { body: 1, title: 1 },
+    internal: "the same rows for the nightly files, shown the same way",
+  },
   "core/src/meetings-stale.ts#governingStaleAggregateSql": {
     raw: { body: 3, title: 1 },
     internal: COUNTS,
   },
+  "core/src/meetings.ts#meetingsAfterMove": { raw: { body: 1, title: 1 }, internal: LOADER },
   "core/src/meetings.ts#recordMeetingSnapshot": { raw: { body: 3, title: 3 }, internal: LOADER },
   "core/src/meetings.ts#writeMeetingDepth": { raw: { label: 3 }, internal: LOADER },
   "core/src/meetings.ts#reshapeMeetings": { raw: { body: 3, title: 3 }, internal: LOADER },
@@ -106,8 +111,8 @@ const TEXT_SITES: Record<string, Site> = {
   "core/src/officials-public.ts#GOVERNMENT_OFFICIALS_SQL": { raw: { body: 1 }, internal: OFFICE },
   "core/src/release-v1.ts#V1_SQL": { raw: { body: 1 }, internal: OFFICE },
   "core/src/release-v1.ts#V1_MEETINGS": {
-    raw: { body: 1, title: 1 },
-    internal: "the column list; the rows come from V1_SQL",
+    raw: { body: 1, title: 2 },
+    internal: "the column list; the rows come from V1_SQL, and `entry` shows only its own label",
   },
   "core/src/takedowns.ts#otherMeetings": {
     raw: { action: 1, body: 1, matter_file: 1, motion: 1, outcome_raw: 1, section: 1, title: 2 },

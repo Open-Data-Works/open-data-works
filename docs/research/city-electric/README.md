@@ -24,7 +24,7 @@ A blind check was right on 96 of 97 values (`docs/audits/numbers-electric-2026-1
 
 ## Whose utility it is
 
-The form says "Municipal" and gives a name, a state and counties. It does not name the government.
+The form says "Municipal" and gives a name, a state and counties. It has no field for the government behind it.
 
 1. **The name must begin with the government's name**, and the utility must serve the government's county.
    "City of X" with a single X in the state needs no county.

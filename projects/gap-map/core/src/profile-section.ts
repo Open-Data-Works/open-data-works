@@ -7,8 +7,11 @@ import type { WastewaterBundle } from "./epa-wastewater.js";
 import type { GrantBundle } from "./federal-grants.js";
 import type { BridgeBundle } from "./nbi.js";
 import type { ElectricBundle } from "./city-electric.js";
+import type { TransitBundle } from "./city-transit.js";
 import type { HudBundle } from "./hud-allocations.js";
 import type { LibraryBundle } from "./libraries.js";
+import type { CaliforniaReturnsBundle } from "./california-returns.js";
+import type { CensusPensionBundle } from "./census-pensions.js";
 import type { PensionBundle } from "./pensions.js";
 import type { PropertyTaxBundle } from "./property-tax.js";
 import type { TurnoutBundle } from "./voter-turnout.js";
@@ -24,8 +27,12 @@ export interface BundledFiles {
   turnout?: TurnoutBundle;
   libraries?: LibraryBundle;
   electric?: ElectricBundle;
+  transit?: TransitBundle;
   property_tax?: PropertyTaxBundle;
   pensions?: PensionBundle;
+  census_pensions?: CensusPensionBundle;
+  /** California's own plans, on the same card as the survey. */
+  california_returns?: CaliforniaReturnsBundle;
   /** A line on the Federal grants card, not a card of its own. */
   hud?: HudBundle;
   /** Read from R2 (stored-files.ts): absent until its file is stored, and then nothing is shown. */
@@ -116,8 +123,10 @@ export interface MeetingSourceSummary {
   portal_url: string;
   /** Meetings we publish from this source. */
   held: number;
-  /** Date of the last read (YYYY-MM-DD). */
+  /** Date of the last read that worked (YYYY-MM-DD). */
   read_at: string | null;
+  /** Said when new meetings may be missing (meetings-summary.ts lateNote), else null. */
+  late_note: string | null;
   /** Last held meeting from this source. */
   last: string | null;
   /**
@@ -160,8 +169,10 @@ export const SECTION_IDS = [
   "voter_turnout",
   "public_libraries",
   "electric_utility",
+  "public_transit",
   "property_tax",
   "pensions",
+  "pension_investments",
 ] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
@@ -212,8 +223,10 @@ export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
   voter_turnout: "read",
   public_libraries: "read",
   electric_utility: "read",
+  public_transit: "read",
   property_tax: "read",
   pensions: "read",
+  pension_investments: "read",
 };
 
 /** What a section is not, where a reader could take it for something else (Section.not_from). */
@@ -233,8 +246,11 @@ export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   voter_turnout: "From a federal survey of election offices, not the official election results.",
   public_libraries: "From a federal survey of public libraries, not the library's own reports.",
   electric_utility: "From a federal survey of electric utilities, not the utility's own reports.",
+  public_transit: "From a federal database of transit agencies, not the agency's own reports.",
   property_tax: "From the state's file of local property taxes, not the government's own budget.",
   pensions: "From the state's file of local pensions, not the plans' own reports.",
+  pension_investments:
+    "From a federal survey of pension plans, and in California also the state's files, not the plans' own reports.",
 };
 
 interface Rows<T> {

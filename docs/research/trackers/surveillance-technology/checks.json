@@ -187,12 +187,105 @@
       "seed": 612026123,
       "n": 120,
       "right": 113
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 831026125,
+      "rows_to_draw_from": 478,
+      "n": 120,
+      "right": 115,
+      "percent": 95.8,
+      "ci_low": 90.6,
+      "ci_high": 98.2,
+      "bar": 95,
+      "passed": true,
+      "private_names_found": 0,
+      "wrong": {
+        "st-0369": "The consent calendar was adopted at this meeting, the item was on it (status Consent Agenda) and nothing shows it was taken off; the row says no result is recorded.",
+        "st-0046": "The item is the committee's Old Business discussion, not shown to stand on a consent agenda; only the portal's matter type says 'Consent Item'. No action is recorded.",
+        "st-0735": "The council decided the matter: the motion not to support the renewal has 3 yes and 2 no votes, so the renewal was turned down; 'other' presents it as unsettled.",
+        "st-0025": "The consent note is not supported: the item stands under Rules Committee Reviews, Recommendations and Approvals, the section after the Consent Calendar; no result is recorded",
+        "st-0278": "The record names Vigilant Solutions, LLC as the company; it never names Motorola Solutions"
+      },
+      "data_sha256": "96cb6145b2711ad25f707563eafafc68d129b252e8d29d43dc965a628600d3f6"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 640217893,
+      "rows_to_draw_from": 107,
+      "n": 107,
+      "right": 100,
+      "percent": 93.5,
+      "ci_low": 87.1,
+      "ci_high": 96.8,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "st-0171": "topic: nothing ties the item to the camera company",
+        "st-0605": "the note on a rescinded vote is not in this item of the record",
+        "st-0611": "quote cut before the words saying it was not the lowest bid",
+        "st-0652": "technology is not in the record",
+        "st-0656": "technology is not in the record",
+        "st-0693": "the motion carried 4 to 1; the pass flag is unset and the row said other",
+        "st-0517": "title mentions surveillance technology in general; the ordinance is about face surveillance only"
+      },
+      "data_sha256": "864ff48f49a25d4acdc42bbcbaa319fdfe84abce9eaae1eae071e36bdf6b5ca4"
+    },
+    {
+      "checked_at": "2026-12-24",
+      "seed": 836797718,
+      "rows_to_draw_from": 634,
+      "n": 120,
+      "right": 111,
+      "percent": 92.5,
+      "ci_low": 86.4,
+      "ci_high": 96,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "st-0410": "missing technology label: the record text for this item names ALPRs (\"initial install of 10 ALPRS\", \"The Falcon ALPR camera system recognizes license plates\"), but the row has none, so the page would say \"not named in the record\"",
+        "st-0017": "outcome note not confirmed: says it was on the consent agenda, but the packet has no consent heading, flag or vote",
+        "st-0019": "outcome note not confirmed: says it was on the consent agenda, but the packet has no consent heading, flag or vote (last heading before it is COMMUNICATIONS)",
+        "st-0490": "outcome left out: the ordinance's own sub-item (Consideration and Approval) records a motion to Approve with 3 yes 0 no; row shows no outcome and no count",
+        "st-0346": "resident_words should be true: the item only lists a person who will address the Council about Flock cameras",
+        "st-0887": "counted wrong later: the quote is now the city officer's own words; the old one was not found wrong",
+        "st-0525": "counted wrong later: the record names another kind",
+        "st-0597": "counted wrong later: the record names another kind",
+        "st-0766": "counted wrong later: the record names another kind"
+      },
+      "data_sha256": "3d9dab2864d35d1506584b70b833c5f20715d146e2315066a44b0198b74c15f2"
+    },
+    {
+      "checked_at": "2026-12-24",
+      "seed": 924513607,
+      "rows_to_draw_from": 514,
+      "n": 120,
+      "right": 112,
+      "percent": 93.3,
+      "ci_low": 87.4,
+      "ci_high": 96.6,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "st-0655": "counted wrong before this reading: a \"Regional Crime Center\" grant names no surveillance technology; one reader also marked it",
+        "st-0583": "counted wrong before this reading: the outcome text says a report was approved; the record does not say what the vote approved; one reader also marked it",
+        "st-0204": "no outcome shown; the file status in the record is Adopted; readers disagreed and the record does not settle it",
+        "st-0027": "counted wrong before this reading: the item answers a grand jury report, so another kind is named; one reader also marked it",
+        "st-0858": "counted wrong before this reading: marked as resident words; the record shows only a discussion request",
+        "st-0679": "no outcome shown, but the consent agenda holding it was approved 7-0; both readers",
+        "st-0644": "the record does not tie the drone program to police; readers disagreed and the record does not settle it",
+        "st-0681": "no outcome shown, but the consent agenda holding it was approved 6-0; both readers"
+      },
+      "data_sha256": "bf387d2e76f57eba9129a92d66bd9345c838498e89f302f490c46240be67e9ff"
     }
   ],
   "full_read": {
-    "on": "2026-12-23",
-    "read": 481,
-    "wrong": 36,
+    "on": "2026-12-24",
+    "read": 633,
+    "wrong": 59,
     "earlier": [
       {
         "seed": 845671320,
@@ -228,38 +321,373 @@
         "seed": 612026123,
         "n": 120,
         "right": 113
+      },
+      {
+        "seed": 831026125,
+        "n": 120,
+        "right": 115
+      },
+      {
+        "seed": 640217893,
+        "n": 107,
+        "right": 100
+      },
+      {
+        "seed": 836797718,
+        "n": 120,
+        "right": 111
+      },
+      {
+        "seed": 924513607,
+        "n": 120,
+        "right": 112
       }
-    ]
+    ],
+    "afresh": "The definition above was made clearer after that reading. Before, it asked every item to name the police, so a council's plate reader contract that did not would have been left out, and our readers applied it in different ways. All items in doubt were then judged again under the clearer wording: 33 rows went off the page, and 23 items left out earlier came in."
+  },
+  "before_afresh": {
+    "on": "2026-12-24",
+    "seed": 924513607,
+    "rows_sha256": "3d9dab2864d35d1506584b70b833c5f20715d146e2315066a44b0198b74c15f2",
+    "why": "some labels for the kind of item were our guess, not named in the record.",
+    "first": {
+      "seed": 836797718,
+      "n": 120,
+      "right": 111,
+      "corrected": [
+        {
+          "row": "st-0346",
+          "why": "a resident's words, now said so",
+          "was": {
+            "resident_words": null
+          },
+          "now": {
+            "resident_words": true
+          }
+        },
+        {
+          "row": "st-0410",
+          "why": "technology: named in the item's description",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "st-0490",
+          "why": "outcome: the vote stands on the item's own approval step",
+          "was": {
+            "outcome": null,
+            "outcome_text": null,
+            "outcome_basis": null
+          },
+          "now": {
+            "outcome": "other",
+            "outcome_text": "Approve (on the item's consideration and approval; vote 3 to 0)",
+            "outcome_basis": "platform"
+          }
+        },
+        {
+          "row": "st-0572",
+          "why": "technology: named in the item's description",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "st-0582",
+          "why": "technology: named in the item's description",
+          "fields": [
+            "title",
+            "detail"
+          ]
+        },
+        {
+          "row": "st-0636",
+          "why": "the mask had hidden ordinary words of the quote",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "st-0857",
+          "why": "public comment, now said so",
+          "was": {
+            "resident_words": null
+          },
+          "now": {
+            "resident_words": true
+          }
+        },
+        {
+          "row": "st-0859",
+          "why": "public comment, now said so",
+          "was": {
+            "resident_words": null
+          },
+          "now": {
+            "resident_words": true
+          }
+        },
+        {
+          "row": "st-0887",
+          "why": "the quote is now the city officer's own words; the old one was not found wrong",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "st-0636",
+          "why": "an official's name in the quote is hidden in the repository again",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "st-0059",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0068",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0145",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0187",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0203",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0209",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0343",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0398",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0423",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0429",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0463",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0465",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0470",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0499",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0508",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0525",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0597",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0668",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0705",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0765",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0766",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0767",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0769",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "st-0839",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        }
+      ],
+      "first_counted": 114
+    },
+    "first_reading": {
+      "on": "2026-12-24",
+      "n": 120,
+      "right": 107,
+      "why": "our readers had been given only part of the stored record: some rows came without any, others without the consent list or a vote stored elsewhere in the file.",
+      "wrong": {
+        "st-0655": "topic unconfirmed: \"Regional Crime Center\" grant names no surveillance technology or real-time center",
+        "st-0583": "outcome_text says a report was approved; record shows only \"Approve\", cancellation was possible",
+        "st-0511": "consent-agenda claim not shown in stored record",
+        "st-0007": "outcome \"approved with the consent agenda\": stored record shows no approval or result mark",
+        "st-0476": "consent-agenda claim not shown in stored record",
+        "st-0780": "consent-agenda claim unshown; system consent mark is 0",
+        "st-0854": "consent-agenda claim not shown in stored record",
+        "st-0494": "outcome passed not shown: record has only a proposed approval, no vote or mark",
+        "st-0027": "kind: response to grand jury oversight report, not other resolution; consent claim unshown",
+        "st-0605": "\"vote rescinded at the same meeting\" is not in this item's record",
+        "st-0858": "resident_words flag: record shows only \"Discussion Request\", no resident",
+        "st-0788": "outcome and 5 to 0 vote appear nowhere in stored record",
+        "st-0572": "consent-agenda claim not shown in stored record"
+      }
+    }
   },
   "accuracy": {
-    "checked_at": "2026-12-23",
-    "seed": 831026125,
-    "rows_to_draw_from": 478,
+    "checked_at": "2026-12-24",
+    "seed": 738150264,
+    "rows_to_draw_from": 623,
     "n": 120,
-    "right": 115,
-    "percent": 95.8,
-    "ci_low": 90.6,
-    "ci_high": 98.2,
+    "right": 117,
+    "percent": 97.5,
+    "ci_low": 92.9,
+    "ci_high": 99.1,
     "bar": 95,
     "passed": true,
     "private_names_found": 0,
     "wrong": {
-      "st-0369": "The consent calendar was adopted at this meeting, the item was on it (status Consent Agenda) and nothing shows it was taken off; the row says no result is recorded.",
-      "st-0046": "The item is the committee's Old Business discussion, not shown to stand on a consent agenda; only the portal's matter type says 'Consent Item'. No action is recorded.",
-      "st-0735": "The council decided the matter: the motion not to support the renewal has 3 yes and 2 no votes, so the renewal was turned down; 'other' presents it as unsettled.",
-      "st-0025": "The consent note is not supported: the item stands under Rules Committee Reviews, Recommendations and Approvals, the section after the Consent Calendar; no result is recorded",
-      "st-0278": "The record names Vigilant Solutions, LLC as the company; it never names Motorola Solutions"
+      "st-0523": "off topic, names no technology and no police",
+      "st-0056": "off topic, names the company only",
+      "st-0165": "kind: it opposes the use, it does not end it"
     },
-    "data_sha256": "96cb6145b2711ad25f707563eafafc68d129b252e8d29d43dc965a628600d3f6"
+    "data_sha256": "8fb40887b03e8d7f6c961ed214b33f7a608909be9257d4fcb0ff02431756b7b9"
   },
   "checked_ids": [
-    "st-0009",
-    "st-0011",
     "st-0015",
     "st-0017",
     "st-0019",
-    "st-0025",
-    "st-0046",
     "st-0048",
     "st-0050",
     "st-0052",
@@ -267,32 +695,32 @@
     "st-0056",
     "st-0058",
     "st-0060",
-    "st-0081",
-    "st-0083",
     "st-0085",
     "st-0087",
     "st-0089",
-    "st-0126",
+    "st-0122",
+    "st-0124",
     "st-0130",
-    "st-0155",
+    "st-0161",
     "st-0163",
+    "st-0165",
     "st-0167",
     "st-0169",
-    "st-0190",
+    "st-0192",
+    "st-0194",
+    "st-0196",
     "st-0198",
     "st-0200",
     "st-0202",
     "st-0204",
     "st-0231",
     "st-0237",
-    "st-0262",
     "st-0266",
     "st-0268",
+    "st-0270",
     "st-0272",
     "st-0274",
     "st-0276",
-    "st-0278",
-    "st-0297",
     "st-0301",
     "st-0303",
     "st-0307",
@@ -301,10 +729,8 @@
     "st-0336",
     "st-0342",
     "st-0344",
+    "st-0346",
     "st-0348",
-    "st-0350",
-    "st-0369",
-    "st-0371",
     "st-0373",
     "st-0375",
     "st-0377",
@@ -312,33 +738,27 @@
     "st-0381",
     "st-0383",
     "st-0385",
-    "st-0406",
+    "st-0410",
+    "st-0412",
     "st-0418",
-    "st-0422",
-    "st-0441",
-    "st-0443",
     "st-0445",
     "st-0447",
     "st-0455",
-    "st-0480",
+    "st-0457",
     "st-0482",
     "st-0486",
     "st-0490",
-    "st-0494",
-    "st-0515",
+    "st-0517",
     "st-0523",
     "st-0525",
     "st-0529",
-    "st-0552",
     "st-0554",
-    "st-0566",
-    "st-0587",
     "st-0593",
+    "st-0595",
     "st-0597",
     "st-0599",
     "st-0601",
-    "st-0622",
-    "st-0624",
+    "st-0626",
     "st-0628",
     "st-0630",
     "st-0632",
@@ -346,9 +766,12 @@
     "st-0638",
     "st-0661",
     "st-0663",
+    "st-0665",
+    "st-0667",
+    "st-0669",
     "st-0671",
     "st-0673",
-    "st-0694",
+    "st-0698",
     "st-0700",
     "st-0702",
     "st-0706",
@@ -360,9 +783,6 @@
     "st-0741",
     "st-0743",
     "st-0745",
-    "st-0747",
-    "st-0766",
-    "st-0768",
     "st-0770",
     "st-0772",
     "st-0778",
@@ -372,98 +792,109 @@
     "st-0811",
     "st-0813",
     "st-0815",
-    "st-0817"
+    "st-0817",
+    "st-0842",
+    "st-0844",
+    "st-0850",
+    "st-0852",
+    "st-0854",
+    "st-0877",
+    "st-0881",
+    "st-0883",
+    "st-0885",
+    "st-0887",
+    "st-0889",
+    "st-0914"
   ],
   "corrected_after": {
-    "on": "2026-12-23",
-    "from_sha256": "038d6b9a489bb9d535e360db2319738224bc639b51d73c3b56a6b89e439fa91e",
-    "to_sha256": "96cb6145b2711ad25f707563eafafc68d129b252e8d29d43dc965a628600d3f6",
-    "right_before": 115,
+    "on": "2026-12-24",
+    "from_sha256": "2724536ed2abc0db62df45c545add673a00dfcdb831cb88acb6b919311ebec41",
+    "to_sha256": "8fb40887b03e8d7f6c961ed214b33f7a608909be9257d4fcb0ff02431756b7b9",
+    "right_before": 117,
     "rows": [
       {
-        "row": "st-0025",
-        "why": "stood in the section after the consent calendar",
-        "was": {
-          "outcome_text": "no result recorded for this item; it was on the consent agenda"
-        },
-        "now": {
-          "outcome_text": null
-        }
-      },
-      {
-        "row": "st-0046",
-        "why": "not shown to stand on a consent agenda",
-        "was": {
-          "outcome_text": "no result recorded for this item; it was on the consent agenda"
-        },
-        "now": {
-          "outcome_text": null
-        }
-      },
-      {
-        "row": "st-0278",
-        "why": "the record gives the vendor as Vigilant Solutions",
-        "was": {
-          "detail": {
-            "technology": "License plate readers",
-            "vendor": "Motorola Solutions"
-          }
-        },
-        "now": {
-          "detail": {
-            "technology": "License plate readers",
-            "vendor": "Vigilant Solutions"
-          }
-        }
-      },
-      {
-        "row": "st-0369",
-        "why": "the consent calendar was adopted and nothing shows the item was taken off it",
-        "was": {
-          "outcome": null,
-          "outcome_text": "no result recorded for this item; it was on the consent agenda",
-          "outcome_basis": null
-        },
-        "now": {
-          "outcome": "passed",
-          "outcome_text": "approved with the consent agenda",
-          "outcome_basis": "platform"
-        }
-      },
-      {
-        "row": "st-0735",
-        "why": "the vote turned the renewal down",
-        "was": {
-          "outcome": "other",
-          "outcome_text": "move to not support the renewal of the flock contract; vote 3 to 2"
-        },
-        "now": {
-          "outcome": "failed",
-          "outcome_text": "move to not support the renewal of the flock contract; vote 3 to 2 (the renewal was not approved)"
-        }
-      },
-      {
-        "row": "st-0633",
-        "why": "the quote was over the length limit",
-        "was": {},
-        "now": {},
+        "row": "st-0047",
+        "why": "off topic, the record names the company or product and no technology",
         "fields": [
-          "quote"
+          "detail",
+          "outcome_text",
+          "amount_usd",
+          "amounts",
+          "quote",
+          "status",
+          "hold_reason"
         ]
       },
       {
-        "row": "st-0677",
-        "why": "the record says that no action was taken",
+        "row": "st-0051",
+        "why": "off topic, the record names the company or product and no technology",
+        "fields": [
+          "detail",
+          "outcome_text",
+          "amount_usd",
+          "amounts",
+          "quote",
+          "status",
+          "hold_reason"
+        ]
+      },
+      {
+        "row": "st-0056",
+        "why": "off topic, the record names the company or product and no technology",
+        "fields": [
+          "detail",
+          "outcome_text",
+          "amount_usd",
+          "amounts",
+          "quote",
+          "status",
+          "hold_reason"
+        ]
+      },
+      {
+        "row": "st-0165",
+        "why": "kind: the resolution opposes the use, it does not end it",
         "was": {
-          "outcome": null,
-          "outcome_text": null,
-          "outcome_basis": null
+          "category": "ban_or_end",
+          "title": "License plate readers: ban, pause or end of use"
         },
         "now": {
-          "outcome": "other",
-          "outcome_text": "No action was taken",
-          "outcome_basis": "platform"
+          "category": "other_resolution",
+          "title": "License plate readers: other resolution"
         }
+      },
+      {
+        "row": "st-0386",
+        "why": "off topic, the record names the company or product and no technology",
+        "fields": [
+          "detail",
+          "outcome_text",
+          "amount_usd",
+          "amounts",
+          "quote",
+          "status",
+          "hold_reason"
+        ]
+      },
+      {
+        "row": "st-0523",
+        "why": "off topic, the record names no technology and no police",
+        "fields": [
+          "quote",
+          "status",
+          "hold_reason"
+        ]
+      },
+      {
+        "row": "st-0814",
+        "why": "off topic, the record names the company or product and no technology",
+        "fields": [
+          "detail",
+          "outcome_text",
+          "quote",
+          "status",
+          "hold_reason"
+        ]
       }
     ]
   }

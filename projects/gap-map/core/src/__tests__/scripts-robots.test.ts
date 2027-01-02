@@ -19,6 +19,7 @@ const OWN: Record<string, { calls: number; asks: string }> = {
   "load-epa-water.mjs": { calls: 1, asks: "our api" },
   "meetings-doc-text.mjs": { calls: 1, asks: "our api" },
   "meetings-link-recheck.mjs": { calls: 1, asks: "our public site" },
+  "nightly-check.mjs": { calls: 1, asks: "our public files" },
   "packet-minutes.mjs": { calls: 2, asks: "our api and our public files" },
   "research-snapshots.mjs": { calls: 1, asks: "our api" },
   "zenodo-deposit.mjs": { calls: 2, asks: "Zenodo's API, with our account" },

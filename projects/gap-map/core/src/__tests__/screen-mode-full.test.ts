@@ -366,7 +366,7 @@ describe("names removed from the rows of a government's own website", () => {
 
   it("is seen by the check made right before a build is published", async () => {
     const before = await readRemovals(db);
-    expect(Object.keys(before)).toEqual(["takedowns", "site_takedowns"]);
+    expect(Object.keys(before)).toEqual(["takedowns", "site_takedowns", "officials_retired"]);
     await addTakedown(db, { governmentId: "1", words: [word] });
     const after = await readRemovals(db);
     expect(after["takedowns"]).toEqual(before["takedowns"]);

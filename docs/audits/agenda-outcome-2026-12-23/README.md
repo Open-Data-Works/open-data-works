@@ -48,3 +48,22 @@ group. They agreed on 137.
 
 The groups come from `outcomeReading` (`projects/gap-map/core/src/agenda-outcome.ts`). It reads the
 action's wording only, so an unusual sentence can land in "any other action".
+
+## In the public file since 2026-12-24
+
+The agenda items file now says both things itself, in two columns: `outcome_reading` (the groups
+above) and `outcome_from` (whether the outcome is the platform's result or our reading of the action
+or the votes). The first build with them agrees with this check:
+
+| Items marked `passed`                         | This check |    Share | Build of 2026-12-24 |    Share |
+| --------------------------------------------- | ---------: | -------: | ------------------: | -------: |
+| All                                           |    139,000 |          |             164,261 |          |
+| `against`                                     |        972 |    0.70% |               1,063 |    0.65% |
+| `put_off`                                     |      1,645 |    1.18% |               2,023 |    1.23% |
+| `contradicts`                                 |         18 |    0.01% |                  19 |    0.01% |
+| **Not approved by that motion (these three)** |  **2,635** | **1.9%** |           **3,105** | **1.9%** |
+| `subsidiary`                                  |      3,286 |    2.36% |               3,522 |    2.14% |
+
+Every nightly build by the Worker counts the three again (`agenda_passed` in its manifest; a build run
+by hand with `nightly-export.mjs` does not). The daily report says so
+when their share is more than half away from 1.9%.

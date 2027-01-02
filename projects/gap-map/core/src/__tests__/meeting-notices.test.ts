@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { QUORUM_NOTICE_PATTERNS, isQuorumNotice, quorumNoticeSql } from "../meeting-notices.js";
-import { governmentMeetings, governmentProfile } from "../public-site.js";
+import {
+  CALENDAR_ENTRY_KINDS,
+  QUORUM_NOTICE_PATTERNS,
+  calendarEntryKind,
+  isQuorumNotice,
+  quorumNoticeSql,
+} from "../meeting-notices.js";
+import { SECTION_DOCS, governmentMeetings, governmentProfile } from "../public-site.js";
 import { governingStaleness } from "../meetings-stale.js";
 import { migratedD1, seedGovernments, D1_LIKE_PATTERN_MAX_BYTES } from "./sqlite-d1.js";
 
@@ -106,5 +112,81 @@ describe("publish gate", () => {
     expect(item.status).toBe("stale");
     // Not "others_fresh": a notice is not another body meeting.
     expect(item.reason).not.toBe("others_fresh");
+  });
+});
+
+describe("calendarEntryKind", () => {
+  const kind = (body: string | null, title: string | null, agenda_url: string | null = null) =>
+    calendarEntryKind({ body, title, agenda_url, minutes_url: null });
+
+  // Names as the platforms list them (production, 2026-12-24).
+  it.each([
+    ["Holiday", "HOLIDAY -- GOVERNMENT OFFICES CLOSED", "office_closed"],
+    [null, "City Offices - CLOSED", "office_closed"],
+    [null, "Labor Day - Administrative Offices Closed", "office_closed"],
+    [null, "Offices Closed- President's Day", "office_closed"],
+    [null, "New Year's Eve - Offices Close at Noon", "office_closed"],
+    ["Special Event", null, "event"],
+    [null, "Food Truck Festival", "event"],
+    ["City Council", "Small Sliders Ribbon Cutting", "event"],
+  ])("labels %s / %s as %s", (body, title, want) => {
+    expect(kind(body, title)).toBe(want);
+  });
+
+  it.each([
+    ["City Council", "One Time Event"], // CivicClerk's default name, on real meetings
+    ["Festivals Commission", "Festivals Commission Meeting"],
+    ["Parade Subcommittee", "Parade Subcommittee"],
+    ["Farmers Market Commission", "Farmers Market Commission Regular Meeting"],
+    ["Downtown Development Authority", "KDDA Catfish Festival Committee Meeting"],
+    ["City Council", "City Council Closed Session"],
+    ["Board of Commissioners", "Office Closed Session"],
+    ["City Council", "Street Festival Permit"],
+    ["Planning Commission", "Planning Commission Meeting - CANCELED - CHRISTMAS HOLIDAY"],
+    ["City Council", null],
+    [null, null],
+  ])("leaves %s / %s a meeting", (body, title) => {
+    expect(kind(body, title)).toBeNull();
+  });
+
+  it("never labels a row that has an agenda or minutes", () => {
+    expect(kind(null, "Food Truck Festival", "https://x.gov/a.pdf")).toBeNull();
+    expect(
+      calendarEntryKind({
+        body: "Holiday",
+        title: null,
+        agenda_url: null,
+        minutes_url: "https://x.gov/m.pdf",
+      }),
+    ).toBeNull();
+  });
+
+  it("is documented with every value it can take", () => {
+    const col = SECTION_DOCS.find((d) => d.id === "meetings")!.columns.find(
+      (c) => c.name === "entry",
+    )!;
+    for (const k of CALENDAR_ENTRY_KINDS) expect(col.description).toContain(k);
+  });
+
+  it("keeps the row listed and counted, with its label, and passes over it for the next meeting", async () => {
+    const { db, sqlite } = await seeded();
+    const add = (id: number, date: string, body: string | null, title: string | null) =>
+      sqlite
+        .prepare(
+          `INSERT INTO meetings (id, meeting_source_id, government_id, platform, vendor_event_id, body, title, meeting_date, snapshot_id, first_seen_at, updated_at)
+           VALUES (?, 1, '1', 'civicclerk', ?, ?, ?, ?, 1, 'x', 'x')`,
+        )
+        .all(id, `e${id}`, body, title, date);
+    add(5, "2026-12-25", null, "City Offices - CLOSED");
+    add(6, "2026-12-28", "City Council", null);
+    const now = new Date("2026-12-20T00:00:00Z");
+    const m = (await governmentProfile(db, "1", now))!.sections.find((s) => s.id === "meetings")!;
+    expect(m.total).toBe(4);
+    expect(m.upcoming).toMatchObject({ next_date: "2026-12-28", next_body: "City Council" });
+    const page = (await governmentMeetings(db, "1", now))!;
+    expect(page.upcoming.shown.map((r) => [r["body"], r["entry"]])).toEqual([
+      ["City Offices - CLOSED", "office_closed"],
+      ["City Council", null],
+    ]);
   });
 });

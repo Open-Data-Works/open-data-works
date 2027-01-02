@@ -45,13 +45,32 @@ import {
   ELECTRIC_RELEASED,
   electricFacts,
 } from "./city-electric.js";
+import { TRANSIT_LABEL, TRANSIT_PAGE_URL, transitFacts, type TransitMark } from "./city-transit.js";
 import { LIBRARY_LABEL, LIBRARY_PAGE_URL, libraryFacts, type LibraryAnswer } from "./libraries.js";
 import { NBI_LABEL, NBI_PAGE_URL, bridgeFacts, type BridgeFacts } from "./nbi.js";
+import {
+  CENSUS_PENSIONS,
+  investmentFacts,
+  type InvestmentTotal,
+  type InvestmentYear,
+} from "./census-pensions.js";
+import {
+  CALIFORNIA_ODD_RETURN,
+  CALIFORNIA_RETURNS,
+  CALIFORNIA_RETURNS_NEWER,
+  californiaFacts,
+  californiaLead,
+  oneYear,
+  returnKinds,
+  yearRuns,
+  type CaliforniaReturnsBundle,
+} from "./california-returns.js";
 import {
   PENSION_STATES,
   isPensionState,
   pensionFacts,
   type PensionPlan,
+  type PensionState,
   type PensionYear,
 } from "./pensions.js";
 import { TAX_STATES, isTaxState, taxFacts, type TaxPoint, type TaxState } from "./property-tax.js";
@@ -860,7 +879,7 @@ const grants: NumberDataset = {
       "Matched by name. Grants to a department or agency listed under another name may be missing. Housing authorities, school districts, utilities and other separate bodies are not included.";
     const cuts =
       top.length && top.reduce((sum, p) => sum + p.dollars, 0) > dollars
-        ? "The largest programs add up to more than the total, because grants in other programs were cut."
+        ? "The largest programs add up to more than the total, because other programs came out below zero."
         : null;
     const asState =
       place.state === "DC"
@@ -1393,7 +1412,7 @@ const libraries: NumberDataset = {
     const period =
       facts.start && facts.end ? `${periodText(facts.start)} to ${periodText(facts.end)}` : "";
     const [central, branches, bookmobiles] = facts.outlets ?? [null, null, null];
-    // Some libraries that hold thousands of books report 0 lent: more likely no answer than none.
+    // A 0 is reported data by the survey's guide, but some libraries with thousands of books report 0 lent.
     const zero = [
       visits,
       lent,
@@ -1429,7 +1448,9 @@ const libraries: NumberDataset = {
       served !== null
         ? `Its service area holds ${plural(served, "person", "people")}, by the survey. That can differ from who lives in ${placeWord(place)}, so do not divide these numbers by its population.`
         : `${many ? "Their service areas" : "Its service area"} can differ from this place, so do not divide these numbers by its population.`,
-      zero ? "A 0 is what the file says. It can also mean the library gave no answer." : null,
+      zero
+        ? "A 0 is what the file says. The survey counts it as an answer, not as a blank. We have not checked it."
+        : null,
       Object.values(n).some((a) => a === "missing" || a === "estimated")
         ? "Where the library gave no number, the survey's authors may fill in their own estimate. We do not show those."
         : null,
@@ -1532,7 +1553,7 @@ const electric: NumberDataset = {
       bill === null ? null : `an average home bill of ${money(bill)} a month`,
     ].filter((x) => x !== null);
     const cautions = [
-      "The survey lists it as a municipal utility and does not name the government. We matched the two by name and by the counties served, and a few by hand. A board of its own may run it.",
+      "The survey lists it as a municipal utility, but has no field for the government behind it. We matched the two by name and by the counties served, and a few by hand. A board of its own may run it.",
       "It can serve people outside this place, and other companies can serve people inside it. Do not divide these numbers by the population.",
       f.power_only
         ? "Some or all of its customers buy only the power here. Another company delivers it and bills for that, so what they paid here is not their whole bill, and we give no average price for all customers."
@@ -1626,6 +1647,123 @@ const electric: NumberDataset = {
                       : count(Math.round(f.minutes_out)),
                 },
               ]),
+        ],
+        cautions,
+      },
+    };
+  },
+};
+
+// ── Public transit (National Transit Database, a file shipped with the api) ───────────────────
+
+const NO_TRANSIT =
+  "Not matched. We did not match a city or county transit agency in the federal data to this government. A regional authority, a neighboring government or a nonprofit may run transit here.";
+const TRANSIT_WORDS: Partial<Record<TransitMark, string>> = {
+  trips: "trips",
+  cost: "cost",
+  fares: "fares",
+  hours: "hours of service",
+};
+/** Trips this many times higher or lower than the year before are pointed out. */
+const TRANSIT_JUMP = 3;
+
+const transit: NumberDataset = {
+  id: "transit",
+  section: "public_transit",
+  label: "Public transit",
+  statements: () => [],
+  read(_results, place, files) {
+    const file = files.transit;
+    const empty = (source: string, date: string | null, why: string): Read => ({
+      section: section("public_transit", "Public transit", source, date, [], why),
+      card: null,
+    });
+    if (!file) return empty(TRANSIT_LABEL, null, "We could not read our public transit file.");
+    const source = `${TRANSIT_LABEL}, ${file.year}`;
+    const date = day(file.fetched_at);
+    const f = transitFacts(file, place.id);
+    if (!f) return empty(source, date, NO_TRANSIT);
+
+    const perTrip = f.trips && f.cost ? Math.round((f.cost / f.trips) * 100) / 100 : null;
+    const shown = (n: number | null, say: (n: number) => string = count): string =>
+      n === null ? "No clear number" : say(n);
+    const names = f.names.join("; ");
+    const words = (list: readonly TransitMark[]): string =>
+      list.map((n) => TRANSIT_WORDS[n] ?? n.replace(" ", " in ")).join(", ");
+    const last = f.before.at(-1);
+    const jump =
+      f.trips !== null &&
+      !!last?.trips &&
+      (f.trips >= last.trips * TRANSIT_JUMP || f.trips * TRANSIT_JUMP <= last.trips);
+    const headline =
+      f.trips === null
+        ? `No trips reported for ${file.year}`
+        : `${plural(f.trips, "transit trip")} in ${file.year}`;
+    const cautions = [
+      "A trip is one boarding, so a ride with one change counts as two.",
+      "This is what the agency reported to the federal government. It can carry people outside this place, so do not divide these numbers by the population.",
+      "Only this government's own agency is counted. Others, such as a regional authority, may run transit here too.",
+      `The year is the fiscal year used in the report, which ended in ${file.year}.`,
+      "Cost is the cost of running the service, without buying vehicles or building.",
+      f.reports > 1
+        ? `This government is in the federal database ${f.reports} times. We added the reports up.`
+        : null,
+      f.trips === 0 ? "The 0 is what the file says." : null,
+      jump
+        ? `Trips changed a lot from ${last.year}. The service may have changed, or how it is counted and reported.`
+        : null,
+      f.questionable.length > 0
+        ? `The Federal Transit Administration marks these numbers, or a part of them, as questionable: ${words(f.questionable)}.`
+        : null,
+      f.waived.length > 0
+        ? `The Federal Transit Administration marks these numbers, or a part of them, as waived: ${words(f.waived)}. Its file does not say what was waived.`
+        : null,
+      [f.trips, f.cost, f.fares, f.hours, ...f.before.map((y) => y.trips)].includes(null)
+        ? "No clear number means that the agency reported none, or that the federal agency's two files do not agree. Do not read it as zero."
+        : null,
+    ].filter((x) => x !== null);
+    return {
+      section: section(
+        "public_transit",
+        "Public transit",
+        source,
+        date,
+        [
+          {
+            agency: names,
+            year: file.year,
+            trips: f.trips,
+            operating_cost_usd: f.cost,
+            fares_usd: f.fares,
+            cost_per_trip_usd: perTrip,
+            service_hours: f.hours,
+            kinds_of_service: f.modes.join(", "),
+            ...Object.fromEntries(f.before.map((y) => [`trips_${y.year}`, y.trips])),
+            questionable: words(f.questionable) || null,
+            waived: words(f.waived) || null,
+            reports_added_up: f.reports,
+          },
+        ],
+        "",
+        { note: cautions.join(" ") },
+      ),
+      card: {
+        basis: "reported",
+        headline,
+        period: String(file.year),
+        source: { label: "Federal Transit Administration", url: TRANSIT_PAGE_URL },
+        citation: `${names} (${place.name}, ${stateName(place.state)}) reported ${f.trips === null ? "no trips" : plural(f.trips, "transit trip")} for ${file.year}. Source: ${TRANSIT_LABEL}, report year ${file.year}, ${TRANSIT_PAGE_URL}`,
+        details: [
+          { label: f.names.length > 1 ? "Agencies" : "Agency", value: names },
+          { label: "Trips", value: shown(f.trips) },
+          { label: "Cost to run it", value: shown(f.cost, usd) },
+          { label: "Fares collected", value: shown(f.fares, usd) },
+          ...(perTrip === null
+            ? []
+            : [{ label: "Cost per trip", value: `$${perTrip.toFixed(2)}` }]),
+          { label: "Hours of service, all vehicles added up", value: shown(f.hours) },
+          { label: "Kinds of service", value: f.modes.join(", ") },
+          ...f.before.map((y) => ({ label: `Trips in ${y.year}`, value: shown(y.trips) })),
         ],
         cautions,
       },
@@ -1769,6 +1907,10 @@ const turnout: NumberDataset = {
     const compare = "States keep voter lists differently. Do not compare this with another state.";
     const cautions = [
       why,
+      // Only carried when one count is more than CROWDED_TIMES the other (buildTurnout), so say why.
+      facts.voted2020 !== null
+        ? "The surveys of 2020 and 2024 give quite different counts of voters here, so both are shown. The change may be real, the counts may cover different places, or one may not be right."
+        : null,
       counted ? `The file says: "${counted}".` : null,
       facts.note ? `The election office wrote in the file: "${facts.note}"` : null,
       scope,
@@ -2027,7 +2169,7 @@ const propertyTax: NumberDataset = {
 export const NO_PENSION_LINE =
   "Not matched. We found no local pension figures for this government in the state's file. Its workers may still have a pension, for example in a plan the state runs.";
 
-/** None of the three files has a county government in it. */
+/** California has files for counties; Pennsylvania's and Connecticut's have cities and towns only. */
 export const COUNTY_PENSION_LINE =
   "The state file we use does not cover counties. This county may have a pension plan of its own.";
 
@@ -2070,14 +2212,15 @@ const pensions: NumberDataset = {
     const held = isPensionState(code) ? file.files[code] : undefined;
     if (!isPensionState(code) || !held)
       return empty("State pension files", null, `We hold no pension file for ${stateName(code)}.`);
-    const st = PENSION_STATES[code];
+    const st: PensionState = PENSION_STATES[code];
+    const page_url = (place.gov_type === "county" && st.county_page_url) || st.page_url;
     const date = fetchedDay(held);
     const facts = pensionFacts(file, place.id);
     if (!facts)
       return empty(
         st.publisher,
         date,
-        place.gov_type === "county" ? COUNTY_PENSION_LINE : NO_PENSION_LINE,
+        place.gov_type === "county" && !st.county_page_url ? COUNTY_PENSION_LINE : NO_PENSION_LINE,
       );
     const [newest, ...earlier] = facts.years;
     if (!newest)
@@ -2100,6 +2243,9 @@ const pensions: NumberDataset = {
     const cautions = [
       facts.missing_year !== null
         ? `The state's file has no complete ${facts.missing_year} figures for this place.`
+        : null,
+      facts.gaps.length
+        ? `Some years have no complete figures in the state's file, so they are not listed: ${facts.gaps.join(", ")}.`
         : null,
       short === 0 && !promised
         ? "The state's file lists $0 here. That can also mean no amount was reported."
@@ -2134,6 +2280,9 @@ const pensions: NumberDataset = {
       "The amount promised is an estimate. It depends on how long people live, future pay and what the money earns.",
       st.covers,
       ...st.notes,
+      st.older && facts.years.some((y) => y.year < st.older!.before)
+        ? `The years before ${st.older.before} are from an older file of the state: ${place.gov_type === "county" ? st.older.county_page_url : st.older.page_url}`
+        : null,
     ].filter((x): x is string => x !== null);
     return {
       section: section(
@@ -2157,8 +2306,8 @@ const pensions: NumberDataset = {
         basis: "reported",
         headline: sentence(shortUsd),
         period,
-        source: { label: st.publisher, url: st.page_url },
-        citation: `${place.name}: ${sentence(usd)} (${period.charAt(0).toLowerCase()}${period.slice(1)}). Source: ${st.publisher}, ${st.page_url}`,
+        source: { label: st.publisher, url: page_url },
+        citation: `${place.name}: ${sentence(usd)} (${period.charAt(0).toLowerCase()}${period.slice(1)}). Source: ${st.publisher}, ${page_url}`,
         details: [
           ...(both
             ? [
@@ -2187,6 +2336,349 @@ const pensions: NumberDataset = {
   },
 };
 
+// ── How pension money is invested (Census survey, shipped with the api) ───────────────────────
+
+const pctText = (n: number): string => `${Number(n.toFixed(2))}%`;
+const LEFT_OUT = 7;
+const INVESTMENT_LINES: readonly {
+  label: string;
+  at: 1 | 2 | 3 | 4 | 5 | 6;
+  text: (value: number, year: InvestmentYear) => string;
+}[] = [
+  { label: "Total investments", at: 1, text: usd },
+  { label: "Cash and short-term", at: 2, text: (n, y) => usd(n) + ofTotal(n, y) },
+  { label: "Long-term investments", at: 3, text: (n, y) => usd(n) + ofTotal(n, y) },
+  { label: "Return for the year", at: 4, text: pctText },
+  { label: "Investment costs", at: 5, text: usd },
+  { label: "Return the plan counts on", at: 6, text: pctText },
+];
+/** " (3.2%)", only where the two parts make up the total. */
+function ofTotal(part: number, [, total, cash, long]: InvestmentYear): string {
+  if (!total || total < 0 || part < 0 || Math.abs((cash ?? 0) + (long ?? 0) - total) > 2) return "";
+  return ` (${shareText((100 * part) / total)})`;
+}
+
+// California's own files on the same card: other figures for the same plans, under their own headings.
+
+const BOTH_SOURCES =
+  "The Census survey and the California State Controller can have different figures for the same plan and year. We show both and say which is which.";
+const NO_STATE_FIGURES = {
+  time_weighted_1y_pct: null,
+  time_weighted_3y_pct: null,
+  time_weighted_5y_pct: null,
+  dollar_weighted_1y_pct: null,
+  dollar_weighted_3y_pct: null,
+  dollar_weighted_5y_pct: null,
+  net_return_1y_pct: null,
+  administration_costs_usd: null,
+} as Record<string, number | null>;
+
+function californiaPart(
+  place: NumberPlace,
+  file: CaliforniaReturnsBundle | undefined,
+): { alone: Read | null; details: NumberDetail[]; cautions: string[]; rows: Row[] } | null {
+  const facts = file && californiaFacts(file, place.id);
+  if (!facts) return null;
+  const src = CALIFORNIA_RETURNS;
+  const given = (texts: string[]): string => texts.join(", ") || "Not reported";
+  const cost = (n: number | null): string => (n === null ? "Not reported" : usd(n));
+  const details = facts.plans.flatMap(({ name, other, now, earlier }): NumberDetail[] => [
+    {
+      label: `${name}${other ? ", a separate body" : ""} (State Controller, budget year ending in ${now[0]})`,
+      value: null,
+      heading: true,
+    },
+    { label: "Return over 1 year", value: given(oneYear(now)) },
+    { label: "Return over 3 years, a year", value: given(returnKinds(now, 3)) },
+    { label: "Return over 5 years, a year", value: given(returnKinds(now, 5)) },
+    { label: "Investment costs", value: cost(now[8]) },
+    { label: "Administration costs", value: cost(now[9]) },
+    ...(earlier.length
+      ? [
+          {
+            label: `${name}: return over 1 year, earlier years`,
+            value: null,
+            heading: true as const,
+          },
+          // A year in between that the plan gave no return for is said, not skipped.
+          ...Array.from({ length: now[0] - earlier.at(-1)![0] }, (_, i) => {
+            const year = now[0] - 1 - i;
+            const y = earlier.find((e) => e[0] === year);
+            return { label: String(year), value: given(y ? oneYear(y) : []) };
+          }),
+        ]
+      : []),
+  ]);
+  const years = facts.plans.flatMap((p) => [p.now, ...p.earlier]);
+  const rates = years.flatMap((y) => y.slice(1, 8));
+  const cautions = [
+    rates.some((r) => r !== null && Math.abs(r) > CALIFORNIA_ODD_RETURN)
+      ? "One of the returns in the state's files looks unusual. We show it as the plan reported it. The plan can say what it covers."
+      : null,
+    ...facts.plans.flatMap((p) => [
+      p.no_income.length
+        ? `${p.name}: the ${place.gov_type === "county" ? "county" : "city"} reported this return for a plan with no investment income in the state's files (${yearRuns(p.no_income)}).`
+        : null,
+      p.far_apart.length
+        ? `${p.name}: the 1-year returns for ${yearRuns(p.far_apart)} are more than 5 points apart. The way of counting can explain that, or a figure filed under another year. We show them as the plan reported them.`
+        : null,
+    ]),
+    rates.some((r) => r === 0)
+      ? "A return of 0% in the state's files can mean that none was reported."
+      : null,
+    "A return over 3 or 5 years is meant to be the average for one year.",
+    "A time-weighted return leaves out the effect of money paid in or taken out. A dollar-weighted return, also called money-weighted, includes it. The two can differ a lot, so compare a return only with one of the same kind.",
+    "The state's files cover plans that a city, a county or another local body runs itself. Many cities in California use a plan the state runs.",
+    "Administration costs are the costs of running the plan, apart from investment costs.",
+    "By type of investment, such as stocks or bonds: not in the files we could read.",
+    `The state's figures are from ${src.page_url}; investment costs from ${src.investment_costs_url}; administration costs from ${src.administration_url}.${
+      years.some((y) => y[0] < CALIFORNIA_RETURNS_NEWER)
+        ? ` Returns before ${CALIFORNIA_RETURNS_NEWER} are from an older file, ${src.older_page_url}.`
+        : ""
+    }`,
+  ].filter((x): x is string => x !== null);
+  const rows = (file.governments[place.id]?.plans ?? []).flatMap((p) =>
+    p.years.map(
+      ([y, t1, t3, t5, d1, d3, d5, net, investing, administration]): Row => ({
+        source: src.publisher,
+        year: y,
+        plan: p.name,
+        part_of_total: "no",
+        investments_usd: null,
+        cash_usd: null,
+        long_term_usd: null,
+        return_pct: null,
+        investment_costs_usd: investing,
+        assumed_return_pct: null,
+        left_out: null,
+        time_weighted_1y_pct: t1,
+        time_weighted_3y_pct: t3,
+        time_weighted_5y_pct: t5,
+        dollar_weighted_1y_pct: d1,
+        dollar_weighted_3y_pct: d3,
+        dollar_weighted_5y_pct: d5,
+        net_return_1y_pct: net,
+        administration_costs_usd: administration,
+      }),
+    ),
+  );
+  const lead = californiaLead(facts);
+  const sentence =
+    lead &&
+    `${oneYear(lead.now)[0]} return ${lead.no_income.includes(lead.now[0]) ? "reported for a pension plan with no investment income" : "on pension investments"}`;
+  const period = lead && `Budget year ending in ${lead.now[0]}`;
+  const alone: Read | null =
+    !sentence || !period
+      ? null
+      : {
+          section: section(
+            "pension_investments",
+            "Pension investments",
+            src.publisher,
+            fetchedDay(file.files),
+            rows,
+            "",
+            { note: cautions.join(" ") },
+          ),
+          card: {
+            basis: "reported",
+            headline: sentence,
+            period,
+            source: { label: src.publisher, url: src.page_url },
+            citation: `${place.name}: ${sentence} (${period}). Source: ${src.publisher}, ${src.page_url}`,
+            details,
+            cautions: [
+              "The Census survey of pension plans has no reported total that we can tie to this government, so we do not show how much is invested.",
+              ...cautions,
+            ],
+          },
+        };
+  return { alone, details, cautions, rows };
+}
+
+const pensionInvestments: NumberDataset = {
+  id: "pension_investments",
+  section: "pension_investments",
+  label: "Pension investments",
+  statements: () => [],
+  read(_results, place, files) {
+    const title = "Pension investments";
+    const src = CENSUS_PENSIONS;
+    const file = files.census_pensions;
+    const state = californiaPart(place, files.california_returns);
+    const date = file ? fetchedDay(file.files) : null;
+    const empty = (why: string): Read => ({
+      section: section("pension_investments", title, src.publisher, date, [], why),
+      card: null,
+    });
+    if (!file) return empty("We could not read our file of this survey.");
+    const facts = investmentFacts(file, place.id);
+    const lead = facts?.bodies.find((b) => b.year[1] !== null);
+    if (!facts || (!facts.now && !lead))
+      return (
+        state?.alone ??
+        empty(
+          "Not matched. The survey has no reported total that we can tie to this government. Its workers may still have a pension, for example in a plan the state runs.",
+        )
+      );
+    const { now, own, bodies, others, later } = facts;
+    const year = now?.year ?? lead!.year[0];
+    const total = now?.total ?? lead!.year[1]!;
+    const sentence = (money: (n: number) => string): string =>
+      !now
+        ? `${money(total)} in the pension plan of a separate body`
+        : now.counted === now.known
+          ? `${money(total)} in pension investments`
+          : `${money(total)} in ${now.counted} of ${now.known} pension plans`;
+    const period = `Census survey of ${year}`;
+    const given = own.flatMap((p) => (p.year ? [p.year] : []));
+    const shown = [...given, ...bodies.map((b) => b.year)];
+    const left = shown.filter((y) => y[LEFT_OUT]).length;
+    // A total we leave out takes its two parts with it; those three are not "not reported".
+    const missing = given.reduce(
+      (n, y) => n + INVESTMENT_LINES.filter((l) => y[l.at] === null).length - (y[LEFT_OUT] ? 3 : 0),
+      0,
+    );
+    const unasked = own.filter((p) => !p.year).length;
+    const silent = given.filter((y) => y[1] === null && !y[LEFT_OUT]).length;
+    const plansText = (n: number): string => (n === 1 ? "1 plan" : `${n} plans`);
+    const jump = [now, ...others]
+      .filter((t): t is InvestmentTotal => t !== null && t.total > 0 && t.counted === t.known)
+      .sort((a, b) => b.year - a.year)
+      .find((t, i, all) => {
+        const before = all[i + 1];
+        return before && (t.total > before.total * 3 || t.total * 3 < before.total);
+      });
+    const cautions = [
+      silent
+        ? `${plansText(silent)} here gave no total for ${year}, so the total leaves ${silent === 1 ? "it" : "them"} out.`
+        : null,
+      unasked
+        ? `${plansText(unasked)} here ${unasked === 1 ? "was" : "were"} not asked in ${year}, so the total leaves ${unasked === 1 ? "it" : "them"} out.`
+        : null,
+      year < file.latest
+        ? `The newest survey is of ${file.latest}. We show ${year} because more of these plans have a total that year.`
+        : null,
+      missing
+        ? `Of the ${given.length * INVESTMENT_LINES.length} figures for this government's plans, ${missing} ${missing === 1 ? "is" : "are"} not reported. The Census Bureau fills some gaps with its own estimates. We leave those out.`
+        : null,
+      total === 0 || shown.some((y) => y[1] === 0)
+        ? "A total of $0 can mean that pensions are paid from the yearly budget, or that no amount was reported."
+        : null,
+      now?.same
+        ? "Two plans here give the same total. It may be one fund, so we count it once."
+        : null,
+      left
+        ? `We left out ${left === 1 ? "one total" : `${left} totals`} in the survey, because other figures for the same plan do not fit: it is $0 beside an amount elsewhere, or far from what the plan says it holds.`
+        : null,
+      later
+        ? `${plansText(later)} here ${later === 1 ? "is" : "are"} in the survey only after ${year}, so the total leaves ${later === 1 ? "it" : "them"} out.`
+        : null,
+      shown.some((y) => y[1] !== null && y[1] > 0 && y[1] < 5000)
+        ? "A total this small may have been given in thousands of dollars. We show it as the survey gives it."
+        : null,
+      jump
+        ? `The total for ${jump.year} is very different from the one before it. We show both as the survey gives them. The government can say what changed.`
+        : null,
+      shown.some((y) => odd(y[4], 60) || odd(y[6], 12))
+        ? "One of the percentages here looks unusual. We show it as the survey gives it."
+        : null,
+      bodies.length
+        ? "Plans of bodies such as a hospital, a utility or a school board are listed apart and are not in the government's total."
+        : null,
+      `The survey of ${year} covers budget years that ended between July ${year - 1} and June ${year}.`,
+      "The Census Bureau asks every plan only in years that end in 2 or 7. In other years it asks some of them.",
+      "One year's return says little by itself, because markets rise and fall. The return a plan counts on is for many years.",
+      shown.some((y) => y[0] >= 2022 && y[4] !== null)
+        ? "The survey rounds returns to whole percents since 2022."
+        : null,
+      "Investment costs may leave out fees that are taken inside a fund.",
+      "Many local workers are in a plan the state runs. Such plans are not counted here.",
+      ...(state ? [BOTH_SOURCES, ...state.cautions] : []),
+    ].filter((x): x is string => x !== null);
+    const planLines = (name: string, y: InvestmentYear | null): NumberDetail[] => [
+      { label: name, value: null, heading: true as const },
+      ...(y
+        ? INVESTMENT_LINES.map((l) => ({
+            label: l.label,
+            value:
+              y[l.at] !== null
+                ? l.text(y[l.at]!, y)
+                : y[LEFT_OUT] && l.at <= 3
+                  ? "Left out, see the notes"
+                  : "Not reported",
+          }))
+        : [{ label: "Total investments", value: `Not asked in ${year}` }]),
+    ];
+    return {
+      section: section(
+        "pension_investments",
+        title,
+        src.publisher,
+        date,
+        (file.governments[place.id]?.plans ?? [])
+          .flatMap((p) =>
+            p.years.map(
+              ([y, investments_usd, cash, long, ret, costs, assumed, left_out]): Row => ({
+                source: "Census survey",
+                year: y,
+                plan: p.name,
+                part_of_total: p.other ? "no" : "yes",
+                investments_usd,
+                cash_usd: cash,
+                long_term_usd: long,
+                return_pct: ret,
+                investment_costs_usd: costs,
+                assumed_return_pct: assumed,
+                left_out: left_out ? "yes" : null,
+                ...NO_STATE_FIGURES,
+              }),
+            ),
+          )
+          .concat(state?.rows ?? []),
+        "",
+        { note: cautions.join(" ") },
+      ),
+      card: {
+        basis: "reported",
+        headline: sentence(shortUsd),
+        period,
+        source: { label: src.publisher, url: src.page_url },
+        citation: `${place.name}: ${sentence(usd)} (${period}). Source: ${src.publisher}, ${src.page_url}`,
+        details: [
+          ...(now && now.known > 1
+            ? [
+                { label: "Total of the plans below", value: usd(now.total) },
+                { label: "Plans with a reported total", value: `${now.counted} of ${now.known}` },
+              ]
+            : []),
+          ...own.flatMap((p) => planLines(p.name, p.year)),
+          ...bodies.flatMap((b) =>
+            planLines(
+              `Not in the total: ${b.name}${b.year[0] === year ? "" : ` (${b.year[0]})`}`,
+              b.year,
+            ),
+          ),
+          ...(others.length
+            ? [
+                { label: "Total in other years", value: null, heading: true as const },
+                ...others.map((t) => ({
+                  label: String(t.year),
+                  value: `${usd(t.total)}${t.known > 1 ? ` (${t.counted} of ${t.known} plans)` : ""}`,
+                })),
+              ]
+            : []),
+          ...(state?.details ?? []),
+        ],
+        cautions,
+      },
+    };
+  },
+};
+/** Outside what such a rate can well be: 0.07 for 7%, or 675 for 6.75%. */
+const odd = (rate: number | null, top: number): boolean =>
+  rate !== null && rate !== 0 && (Math.abs(rate) < 0.2 || Math.abs(rate) > top);
+
 // ── The registry ──────────────────────────────────────────────────────────────────────────────
 
 /** Every dataset of the numbers block, in page order. Add a dataset by adding an entry. */
@@ -2202,8 +2694,10 @@ export const NUMBER_DATASETS: readonly NumberDataset[] = [
   turnout,
   libraries,
   electric,
+  transit,
   propertyTax,
   pensions,
+  pensionInvestments,
 ];
 
 /**

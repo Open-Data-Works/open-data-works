@@ -18,7 +18,13 @@ import {
   WASTEWATER_SOURCE,
 } from "./epa-wastewater.js";
 import { ELECTRIC_MAX_BYTES, ELECTRIC_SOURCE } from "./city-electric.js";
+import { TRANSIT_MAX_BYTES, TRANSIT_SOURCE } from "./city-transit.js";
 import { HUD_MAX_BYTES, HUD_SOURCE } from "./hud-allocations.js";
+import {
+  CENSUS_PENSIONS_MAX_BYTES,
+  CENSUS_PENSIONS_ROWS_SOURCE,
+  CENSUS_PENSIONS_SOURCE,
+} from "./census-pensions.js";
 import { PENSIONS_MAX_BYTES, PENSIONS_ROWS_SOURCE, PENSIONS_SOURCE } from "./pensions.js";
 import {
   PROPERTY_TAX_MAX_BYTES,
@@ -103,10 +109,13 @@ export const DATASET_ARCHIVE_SOURCES = {
   [LIBRARY_SOURCE]: { maxBytes: LIBRARY_MAX_BYTES },
   [HUD_SOURCE]: { maxBytes: HUD_MAX_BYTES },
   [ELECTRIC_SOURCE]: { maxBytes: ELECTRIC_MAX_BYTES },
+  [TRANSIT_SOURCE]: { maxBytes: TRANSIT_MAX_BYTES },
   [PROPERTY_TAX_SOURCE]: { maxBytes: PROPERTY_TAX_MAX_BYTES },
   [PROPERTY_TAX_ROWS_SOURCE]: { maxBytes: PROPERTY_TAX_MAX_BYTES },
   [PENSIONS_SOURCE]: { maxBytes: PENSIONS_MAX_BYTES },
   [PENSIONS_ROWS_SOURCE]: { maxBytes: PENSIONS_MAX_BYTES },
+  [CENSUS_PENSIONS_SOURCE]: { maxBytes: CENSUS_PENSIONS_MAX_BYTES },
+  [CENSUS_PENSIONS_ROWS_SOURCE]: { maxBytes: CENSUS_PENSIONS_MAX_BYTES },
   [WASTEWATER_SOURCE]: { maxBytes: WASTEWATER_MAX_BYTES },
   [WASTEWATER_BUILT_SOURCE]: { maxBytes: WASTEWATER_BUILT_MAX_BYTES },
 } as const;
@@ -120,6 +129,7 @@ const BUILT_FROM: Partial<Record<ArchiveSource, DatasetArchiveSource>> = {
   [WASTEWATER_BUILT_SOURCE]: WASTEWATER_SOURCE,
   [PROPERTY_TAX_ROWS_SOURCE]: PROPERTY_TAX_SOURCE,
   [PENSIONS_ROWS_SOURCE]: PENSIONS_SOURCE,
+  [CENSUS_PENSIONS_ROWS_SOURCE]: CENSUS_PENSIONS_SOURCE,
 };
 
 /** Every source the archive stores: research topics' and bulk datasets'. */

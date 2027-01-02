@@ -21,8 +21,11 @@ import {
 import type { PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
 import type { StoredElectric } from "../city-electric.js";
+import type { StoredTransit } from "../city-transit.js";
 import type { StoredHud } from "../hud-allocations.js";
 import type { StoredLibrary } from "../libraries.js";
+import type { CaliforniaReturnsBundle } from "../california-returns.js";
+import type { CensusPensionBundle, InvestmentYear } from "../census-pensions.js";
 import type { PensionBundle } from "../pensions.js";
 import type { PropertyTaxBundle } from "../property-tax.js";
 import type { TurnoutTuple } from "../voter-turnout.js";
@@ -148,6 +151,26 @@ const FILES: BundledFiles = {
       ]),
     ),
   },
+  transit: {
+    source: "fta_ntd",
+    year: 2025,
+    fetched_at: "2026-12-24T15:45:57Z",
+    files: [],
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, StoredTransit] => [
+        String(150_000 + i * 7),
+        [
+          [`City of Place ${i}`],
+          [(i % 2 ? 900 : 90_000) + i, 8000 + i, 700, 80],
+          [800, 850, 870],
+          ["Bus"],
+          [],
+          [],
+          1,
+        ],
+      ]),
+    ),
+  },
   electric: {
     source: "eia_861",
     source_url: "https://example.gov/eia",
@@ -207,6 +230,59 @@ const FILES: BundledFiles = {
         String(151_000 + i),
         ["CT", [2023, [["Town Plan", 90_000 + i * 100, 40_000 + i, null]]]],
       ]),
+    ),
+  },
+  census_pensions: {
+    source: "census_aspp",
+    files: [
+      {
+        filename: "u.dsv",
+        source_url: "https://example.gov/u",
+        fetched_at: "2026-12-24T05:00:00Z",
+        sha256: "0",
+      },
+    ],
+    latest: 2025,
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, CensusPensionBundle["governments"][string]] => {
+        const plan = (name: string, other: 0 | 1, assumed: number | null) => ({
+          name,
+          other,
+          years: [[2025, 90_000 + i, 10_000, 80_000 + i, 6.1, 512, assumed]] as [InvestmentYear],
+        });
+        const kinds = [
+          [plan("Town Plan", 0, 7)],
+          [plan("Town Plan", 0, null)],
+          [plan("Town Plan", 0, 7), plan("Police Plan", 0, 7)],
+          [plan("Town Hospital Plan", 1, 7)],
+        ];
+        return [String(151_000 + i), { plans: kinds[i % 4]! }];
+      }),
+    ),
+  },
+  california_returns: {
+    source: "state_pensions",
+    files: [],
+    latest: 2024,
+    governments: Object.fromEntries(
+      Array.from(
+        { length: 40 },
+        (_, i): [string, CaliforniaReturnsBundle["governments"][string]] => [
+          String(151_000 + i),
+          {
+            plans: [
+              {
+                name: "Town Plan",
+                other: 0,
+                years: [
+                  [2024, 8.1, 4.2, 7.3, 9.4, null, 6.5, 7.6, 810_000 + i, 57_000 + i],
+                  [2012, i % 2 ? 1.5 : null, null, null, 2.5, null, null, null, null, null],
+                ],
+              },
+            ],
+          },
+        ],
+      ),
     ),
   },
   libraries: {

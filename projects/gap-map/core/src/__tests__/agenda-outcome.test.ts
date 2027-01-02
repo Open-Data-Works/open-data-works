@@ -4,6 +4,7 @@ import {
   outcomeReading,
   outcomeSentence,
   outcomeSource,
+  passedShareNote,
   publicOutcomeReading,
 } from "../agenda-outcome.js";
 import { FORMS } from "./outcome-forms.js";
@@ -77,5 +78,15 @@ describe("outcomeSentence", () => {
       "The motion passed, and it was a motion to deny or reject",
     );
     expect(outcomeSentence("passed", "FAILED")).toMatch(/^Unclear: /);
+  });
+});
+
+describe("passedShareNote", () => {
+  it("speaks up only when the share is more than half away from the audited 1.9%", () => {
+    for (const n of [10, 19, 28])
+      expect(passedShareNote({ passed: 1000, not_approved: n })).toBeNull();
+    for (const n of [0, 9, 29])
+      expect(passedShareNote({ passed: 1000, not_approved: n })).not.toBeNull();
+    expect(passedShareNote({ passed: 0, not_approved: 0 })).toBeNull();
   });
 });

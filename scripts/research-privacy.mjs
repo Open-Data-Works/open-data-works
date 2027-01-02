@@ -4,7 +4,9 @@
 //   email     an address outside the pr-gate allowlist
 //   phone     a phone number
 //   name      a person-like name (core's screenTitle) that nobody has reviewed
-//   comment   a quote that records what a resident said or wrote
+//   comment   a quote that records what a resident said or wrote. One exception: a tracker row that
+//             says so itself (`resident_words: true`); every capitalised word in it is then
+//             a `name` until somebody has read it
 //   excerpt   a stored excerpt holding more than the row's own quote (the text around a quote can
 //             name speakers), or one no row uses
 //
@@ -84,6 +86,19 @@ export function parseCsv(text) {
   return rows;
 }
 
+const MASK = "[name withheld]";
+/** Tracker rows may carry a resident's words when the row says so: the page then prints a note. */
+const isResidentRow = (file, row) =>
+  /^trackers\/[^/]+\/rows\.json$/.test(file) && row?.resident_words === true;
+/**
+ * Every run of capitalised words in a resident's row, names or not. The name screen misses many
+ * speakers ("5:45 pm: ..."), so here a person reads each run once and records it with `--review`.
+ */
+export const capitalisedRuns = (text) =>
+  text
+    .replaceAll(MASK, "|")
+    .match(/\p{Lu}[\p{L}\p{M}\d.'’-]*(?:\s+\p{Lu}[\p{L}\p{M}\d.'’-]*)*/gu) ?? [];
+
 /** Every text of a file as {at, col, text}; `at` is a row id or a line number. */
 export function textsOf(file, content) {
   if (file.endsWith(".csv")) {
@@ -98,14 +113,14 @@ export function textsOf(file, content) {
   }
   if (/\.jsonl?$/.test(file)) {
     const out = [];
-    const walk = (v, col, at) => {
-      if (typeof v === "string") out.push({ at, col, text: v });
-      else if (Array.isArray(v)) v.forEach((x, i) => walk(x, col, at || String(i)));
+    const walk = (v, col, at, row) => {
+      if (typeof v === "string") out.push({ at, col, text: v, row });
+      else if (Array.isArray(v)) v.forEach((x, i) => walk(x, col, at || String(i), row));
       else if (v && typeof v === "object") {
         const id = String(v.row_id ?? v.id ?? v.item_id ?? at);
         for (const [k, x] of Object.entries(v)) {
           out.push({ at: id, col: "key", text: k });
-          walk(x, k, id);
+          walk(x, k, id, v);
         }
       }
     };
@@ -118,7 +133,6 @@ export function textsOf(file, content) {
   return content.split("\n").map((text, n) => ({ at: `line ${n + 1}`, col: "", text }));
 }
 
-const MASK = "[name withheld]";
 /** The spans screenTitle masked, read back by aligning the masked text with the original. */
 export function maskedSpans(text, masked) {
   const parts = masked.split(MASK);
@@ -142,13 +156,19 @@ export function reviewKey(file, span) {
 /** One file's findings: [{rule, file, at, key?}]. Never carries the matched text. */
 export function scanFile(file, content, screen, reviewed) {
   const found = [];
-  for (const { at, col, text } of textsOf(file, content)) {
+  for (const { at, col, text, row } of textsOf(file, content)) {
     if (text.length < 6) continue;
     const hit = (rule, key) => found.push({ rule, file, at, ...(key ? { key } : {}) });
     if ((text.match(EMAIL_RE) ?? []).some((a) => !isAllowedEmail(a))) hit("email");
     if (/^https?:\S+$/.test(text)) continue;
     if (PHONE_RE.test(phoneText(text))) hit("phone");
-    if (RECORD_COL.test(col) && isComment(text)) hit("comment");
+    const resident = RECORD_COL.test(col) && isResidentRow(file, row);
+    if (RECORD_COL.test(col) && isComment(text) && !resident) hit("comment");
+    if (resident)
+      for (const run of capitalisedRuns(text)) {
+        const key = reviewKey(file, run);
+        if (!reviewed.has(key)) hit("name", key);
+      }
     const r = OFFICIALS_FILE.test(file) ? { flagged: false } : screen(text);
     if (!r.flagged) continue;
     for (const span of maskedSpans(text, r.masked)) {

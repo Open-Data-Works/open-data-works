@@ -14,8 +14,8 @@ const BLOCK_DELAY_MS = 1000;
  * `turn(host)` waits until the host's server, and its block, may be asked. Sites whose look-up keeps
  * failing share one server's pace (server-pace.mjs): never none.
  */
-export function agendaCenterPace({ minDelayMs, resolve, now, wait } = {}) {
-  const servers = serverPace({ minDelayMs, resolve, now, wait });
+export function agendaCenterPace({ minDelayMs, share, resolve, now, wait } = {}) {
+  const servers = serverPace({ minDelayMs, share, resolve, now, wait });
   const block = serverPace({ minDelayMs: BLOCK_DELAY_MS, resolve: () => ["block"], now, wait });
   return {
     async turn(host) {

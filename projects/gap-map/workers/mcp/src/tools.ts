@@ -5,10 +5,25 @@ import {
   type PoliteOptions,
   type RobotsRefusal,
 } from "@gap-map/core/polite-get";
+import {
+  REFUSAL_RETRY_DAYS,
+  isRefusalStatus,
+  isSiteRefusal,
+  isWorkerBlocked,
+  siteHostOf,
+  type SiteRefusal,
+} from "@gap-map/core";
+
+/** The api's entrypoint of that name (workers/api/src/site-refusals.ts). */
+export interface SiteRefusals {
+  refusing(): Promise<string[]>;
+  note(met: { url: string; status?: number; body?: string; byHeader?: boolean }): Promise<void>;
+}
 
 export interface Env {
   OAUTH_KV: KVNamespace;
   API_SVC: Fetcher;
+  SITE_REFUSALS: SiteRefusals;
   GITHUB_CLIENT_ID: string;
   GITHUB_CLIENT_SECRET: string;
 }
@@ -88,6 +103,7 @@ const REFUSAL_TEXT: Record<RobotsRefusal, string> = {
 /** `politeOptions` is for tests: no real waiting. */
 export async function safeFetch(
   args: Record<string, unknown>,
+  refusals: SiteRefusals,
   politeOptions: PoliteOptions = {},
 ): Promise<ToolResult> {
   const url = typeof args["url"] === "string" ? args["url"].trim() : "";
@@ -127,6 +143,27 @@ export async function safeFetch(
     }
   }
 
+  // A site that refused one of our readers is not asked by another, and nothing is asked when we
+  // cannot know. Later refusals are written down for every reader.
+  let refusing: Set<string>;
+  try {
+    refusing = new Set(await refusals.refusing());
+  } catch (e) {
+    return err(`not fetched: could not look up which sites refused us (${String(e)})`);
+  }
+  const closed = (at: string): SiteRefusal | null =>
+    refusing.has(siteHostOf(at) ?? "") || isWorkerBlocked(at)
+      ? { reader: "worker", at: "", until: null }
+      : null;
+  const note = async (met: Parameters<SiteRefusals["note"]>[0]) => {
+    try {
+      await refusals.note(met);
+      return `This refusal was written down: none of our readers asks this site for ${REFUSAL_RETRY_DAYS} days.`;
+    } catch (e) {
+      return `PROBLEM: this refusal was not written down (${String(e)}).`;
+    }
+  };
+
   try {
     // robots.txt first, then the site's turn. A redirect is surfaced, not followed, so it cannot
     // bounce the request to an internal host past the guard above; robots.txt redirects are
@@ -134,16 +171,34 @@ export async function safeFetch(
     const got = await new PoliteGetter(guardedFetch, {
       slots: siteSlots,
       budgetMs: FETCH_BUDGET_MS,
+      closed,
       ...politeOptions,
     }).get(parsed.toString(), { accept, timeoutMs: 20_000, method, headers, follow: false });
     if ("refused" in got)
       return err(`not fetched: ${REFUSAL_TEXT[got.refused]}: ${parsed.toString()}`);
+    if (got.notAsked && !got.refusedNow)
+      return err(
+        `not fetched: ${closed(got.url) ? "this site" : "the site that keeps its robots.txt"} refused us before, and none of our readers asks it again until its wait is over: ${parsed.toString()}`,
+      );
     const { res } = got;
     const respHeaders: Record<string, string> = {};
     res.headers.forEach((v, k) => {
       respHeaders[k] = v;
     });
     const bodyText = method === "HEAD" ? "" : await res.text();
+    const challenged =
+      res.headers.get("cf-mitigated") === "challenge" ||
+      /^(challenge|captcha)$/i.test(res.headers.get("x-amzn-waf-action") ?? "");
+    const page = got.byRobotsTxt && got.said ? got.said : { status: res.status, body: bodyText };
+    const contentType = got.byRobotsTxt ? null : res.headers.get("content-type");
+    const noted = got.refusedNow
+      ? await note({ url: got.refusedNow })
+      : challenged || isSiteRefusal({ ...page, contentType })
+        ? await note({
+            ...{ url: got.url, status: page.status },
+            ...(challenged ? { byHeader: true } : isRefusalStatus(page.status) ? {} : page),
+          })
+        : null;
     const truncated = bodyText.length > MAX_FETCH_BODY;
     return ok({
       url: parsed.toString(),
@@ -152,6 +207,10 @@ export async function safeFetch(
       ...(got.byRobotsTxt
         ? { note: "The site answered this for its robots.txt; the page itself was not asked for." }
         : {}),
+      ...(got.refusedNow
+        ? { note: `Not asked for: its robots.txt is kept at ${got.refusedNow}, which refused us.` }
+        : {}),
+      ...(noted ? { refusal: noted } : {}),
       redirected_to: respHeaders["location"] ?? null,
       headers: respHeaders,
       body_truncated: truncated,
@@ -194,7 +253,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "gapmap_fetch_url",
     description:
-      "Diagnostic: fetch an arbitrary HTTPS URL from the mcp worker (which has network egress the agent container lacks) and return status, headers, and body. GET/HEAD only, https only; private/internal hosts blocked; robots.txt is read first and obeyed (a closed address is not fetched), with at least 2 seconds between requests to one site; redirects surfaced not followed; body capped at 15MB. Use to find and validate vendor-directory endpoints (Socrata catalog, ArcGIS Hub search) and inspect raw API responses before wiring them into discovery.",
+      "Diagnostic: fetch an arbitrary HTTPS URL from the mcp worker (which has network egress the agent container lacks) and return status, headers, and body. GET/HEAD only, https only; private/internal hosts blocked; robots.txt is read first and obeyed (a closed address is not fetched); a site that refused any of our readers is not asked, and a new refusal is written down for all of them; with at least 2 seconds between requests to one site; redirects surfaced not followed; body capped at 15MB. Use to find and validate vendor-directory endpoints (Socrata catalog, ArcGIS Hub search) and inspect raw API responses before wiring them into discovery.",
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: {
       type: "object",
@@ -213,7 +272,7 @@ export const TOOLS: ToolDef[] = [
       },
       required: ["url"],
     },
-    handler: (args) => safeFetch(args),
+    handler: (args, env) => safeFetch(args, env.SITE_REFUSALS),
   },
 ];
 

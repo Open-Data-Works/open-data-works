@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { parquetReadObjects } from "hyparquet";
 import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { NIGHTLY_DATA_DICTIONARY } from "../nightly-dictionary.js";
+import { dataDictionary } from "../data-dictionary.js";
 import {
   NIGHTLY_FILE_NAMES,
   NIGHTLY_KEEP,
@@ -24,12 +24,16 @@ import {
   LEASE_MS,
   PAGES_PER_PART,
   RUN_MAX_AGE_MS,
+  nightlyCounts,
   nightlyResult,
   nightlyStatus,
   runNightlyStep,
   type NightlyOutcome,
   type NightlyReads,
+  NIGHTLY_WORK_STATE_KEY,
+  type NightlyRunState,
 } from "../nightly-job.js";
+import type { AnswerCounts } from "../directory-answers.js";
 import {
   V1_DIRECTORY,
   V1_TABLES,
@@ -142,6 +146,8 @@ const directoryRow = (n: number) =>
         candidate_source: null,
         candidate_verdict: null,
         candidate_verified_at: null,
+        candidate_reasons: null,
+        candidate_http_status: null,
         not_found_run_id: null,
         not_found_searched_at: null,
       },
@@ -233,11 +239,106 @@ const T0 = new Date("2026-12-16T04:45:00Z");
 describe("the dictionary the job carries", () => {
   it("is exactly release/v1/DATA-DICTIONARY.md (regenerate: node projects/gap-map/scripts/release-v1-docs.mjs)", () => {
     const file = new URL("../../../../../release/v1/DATA-DICTIONARY.md", import.meta.url);
-    expect(NIGHTLY_DATA_DICTIONARY).toBe(readFileSync(file.pathname, "utf8"));
+    expect(dataDictionary()).toBe(readFileSync(file.pathname, "utf8"));
   });
 });
 
 describe("a full run", { timeout: 30_000 }, () => {
+  it.each([
+    ["by the code from before they were counted", undefined],
+    ["with a count that cannot be added to", {} as AnswerCounts],
+  ])("publishes without the directory's answers when a run was left %s", async (_, left) => {
+    const { bucket } = memoryBucket();
+    const inner = scripted(ROWS).reads;
+    let failures = 1;
+    const reads: NightlyReads = {
+      ...inner,
+      page: async (d, table, cursor) => {
+        if (table.name !== V1_DIRECTORY.name) return inner.page(d, table, cursor);
+        const n = cursor && typeof cursor.after === "number" ? cursor.after : 0;
+        if (n === 7 && failures-- > 0) throw new Error("D1 went away");
+        return {
+          rows: [directoryRow(n + 1)],
+          next: n + 1 < ROWS.governments ? { after: n + 1 } : null,
+        };
+      },
+    };
+    await expect(drive(bucket, reads, T0)).rejects.toThrow("D1 went away");
+    const state = JSON.parse(await text(bucket, NIGHTLY_WORK_STATE_KEY)) as NightlyRunState;
+    expect(state.tables[V1_DIRECTORY.name]!.rows).toBe(5);
+    if (left) state.answers = left;
+    else delete state.answers;
+    await bucket.put(NIGHTLY_WORK_STATE_KEY, JSON.stringify(state));
+    const later = new Date(T0.getTime() + 60 * 60_000);
+    expect((await drive(bucket, reads, later)).at(-1)).toMatchObject({ status: "published" });
+    expect((await nightlyCounts(bucket))!.answers).toBeNull();
+  });
+
+  it("counts passed items their motion did not approve, and says so when the share moves", async () => {
+    const { bucket } = memoryBucket();
+    const inner = scripted(ROWS).reads;
+    // Every fourth item is `passed` with a motion against it; a page fails once and is read again.
+    let failures = 1;
+    const reads: NightlyReads = {
+      ...inner,
+      page: async (d, table, cursor) => {
+        const page = await inner.page(d, table, cursor);
+        if (table.name !== "agenda_items") return page;
+        if (failures-- > 0) throw new Error("D1 went away");
+        const rows = page.rows.map((r, i) => ({
+          ...r,
+          ...{ outcome: "passed", outcome_reading: i % 4 === 0 ? "against" : "subsidiary" },
+        }));
+        return { ...page, rows };
+      },
+    };
+    await expect(drive(bucket, reads, T0)).rejects.toThrow("D1 went away");
+    await drive(bucket, reads, new Date(T0.getTime() + 60 * 60_000));
+    const m = JSON.parse(await text(bucket, "2026-12-16/manifest.json")) as NightlyManifest;
+    expect(m.agenda_passed).toEqual({ passed: ROWS.agenda_items, not_approved: 10 });
+    const result = await nightlyResult(bucket, T0);
+    expect(result).toMatchObject({ status: "published", problem: true });
+    expect(result.note).toMatch(
+      /^2026-12-16; 25\.0% of the agenda items marked passed .*\(10 of 40; 1\.9%/,
+    );
+  });
+
+  it("counts the directory's answers once each, over a failed page and a second reading", async () => {
+    const { bucket } = memoryBucket();
+    const inner = scripted(ROWS).reads;
+    // The directory a row a page, so a part holds several pages; one page fails once, mid-part.
+    let failures = 1;
+    let read = 0;
+    const key = NIGHTLY_FINGERPRINT_SOURCES.directory[0]!.key;
+    const reads: NightlyReads = {
+      ...inner,
+      removals: async () => ({ [key]: { rows: 2, latest: "2026-12-02" } }), // reads it all again
+      page: async (d, table, cursor) => {
+        if (table.name !== V1_DIRECTORY.name) return inner.page(d, table, cursor);
+        const n = cursor && typeof cursor.after === "number" ? cursor.after : 0;
+        if (n === 7 && failures-- > 0) throw new Error("D1 went away");
+        read++;
+        return {
+          rows: [directoryRow(n + 1)],
+          next: n + 1 < ROWS.governments ? { after: n + 1 } : null,
+        };
+      },
+    };
+    await expect(drive(bucket, reads, T0)).rejects.toThrow("D1 went away");
+    const later = new Date(T0.getTime() + 60 * 60_000);
+    expect((await drive(bucket, reads, later)).at(-1)).toMatchObject({ status: "published" });
+    expect(read).toBeGreaterThan(2 * ROWS.governments);
+    const { answers, tables, date } = (await nightlyCounts(bucket))!;
+    expect(date).toBe("2026-12-16");
+    expect(answers).toEqual({
+      governments: { website: 0, none: 0, not_found: 0, not_searched: 25, dissolved: 0 },
+      population: { website: 0, none: 0, not_found: 0, not_searched: 150_325, dissolved: 0 },
+    });
+    expect(tables.filter((t) => t.table === "agenda_items")).toMatchObject([
+      { rows: ROWS.agenda_items, filesFrom: null },
+    ]);
+  });
+
   it("collects, packs every zip, and publishes the same layout the script does", async () => {
     const { bucket, objects } = memoryBucket();
     const { reads } = scripted(ROWS);
@@ -263,6 +364,7 @@ describe("a full run", { timeout: 30_000 }, () => {
     expect(JSON.parse(await text(bucket, "latest.json"))).toEqual({
       date: "2026-12-16",
       built_at: T0.toISOString(),
+      finished_at: expect.any(String) as string,
     });
     expect(JSON.parse(await text(bucket, "index.json"))).toEqual({ dates: ["2026-12-16"] });
     const manifest = JSON.parse(await text(bucket, "2026-12-16/manifest.json")) as NightlyManifest;
@@ -286,7 +388,7 @@ describe("a full run", { timeout: 30_000 }, () => {
           "VERSION.txt",
         ].sort(),
       );
-      expect(new TextDecoder().decode(members["DATA-DICTIONARY.md"])).toBe(NIGHTLY_DATA_DICTIONARY);
+      expect(new TextDecoder().decode(members["DATA-DICTIONARY.md"])).toBe(dataDictionary());
       expect(new TextDecoder().decode(members["VERSION.txt"])).toContain(`build_date: 2026-12-16`);
       // content_sha256 is the hash over the data members, in pack order, as the script computes it.
       const content = createHash("sha256");
@@ -712,6 +814,43 @@ describe("a run that must not proceed, or must not run twice", { timeout: 30_000
       expect(objects.has("2026-12-18/odw-links-csv.zip")).toBe(false);
     });
 
+    it("officials: keeps the last files, and has none once a person was taken off since", async () => {
+      const { bucket, objects } = memoryBucket();
+      let broken = false;
+      const on = (n: number, retired: number): NightlyReads => {
+        const { reads } = scripted({ ...ROWS, governments: 20 + n });
+        const none = { rows: 0, latest: null };
+        const officials_retired = { rows: retired, latest: null };
+        return {
+          ...reads,
+          removals: async () => ({ officials_retired }),
+          fingerprint: async () => {
+            const f = fingerprintOf(n);
+            return {
+              ...f,
+              meetings: { ...f.meetings, takedowns: none, site_takedowns: none, officials_retired },
+            };
+          },
+          page: async (d, t, c) => {
+            if (broken && t.name === "officials") throw new Error("bad person");
+            return reads.page(d, t, c);
+          },
+        };
+      };
+      await night(bucket, on(1, 0), 0);
+      const first = objects.get("2026-12-16/odw-officials-csv.zip")!.body;
+      broken = true;
+      await night(bucket, on(2, 0), 1);
+      expect(objects.get("2026-12-17/odw-officials-csv.zip")!.body).toEqual(first);
+      expect((await manifestOf(bucket, "2026-12-17")).not_rebuilt).toEqual([
+        { pack: "officials", files_from: "2026-12-16" },
+      ]);
+      await night(bucket, on(3, 1), 2);
+      expect(objects.has("2026-12-18/odw-officials-csv.zip")).toBe(false);
+      // The packs after it are still built.
+      expect(objects.has("2026-12-18/odw-links-csv.zip")).toBe(true);
+    });
+
     /** The checks at the start see no removal, whatever comes later. */
     const unaware = (reads: NightlyReads, n: number): NightlyReads => ({
       ...reads,
@@ -1021,6 +1160,48 @@ describe("failure and retry safety", { timeout: 30_000 }, () => {
     expect(objects.size).toBe(0);
   });
 
+  it("waits out the daily backup without giving up a pack or the run", async () => {
+    // More minutes than any number of tries, met by meetings and by a pack that may fail alone.
+    for (const blocked of ["agenda_items", "meeting_documents"]) {
+      const { bucket } = memoryBucket();
+      const { reads: base } = scripted(ROWS);
+      let left = MAX_STEP_ATTEMPTS + 2;
+      const reads: NightlyReads = {
+        ...base,
+        page: async (d, table, cursor) => {
+          if (table.name === blocked && left-- > 0)
+            throw new Error("D1_ERROR: Currently processing a long-running export.");
+          return base.page(d, table, cursor);
+        },
+      };
+      let last: NightlyOutcome | null = null;
+      for (let i = 0; i < 60 && last?.status !== "published"; i++) {
+        const now = new Date(T0.getTime() + i * 60_000);
+        last = await runNightlyStep(
+          { db, bucket, now: () => now, reads },
+          { start: i === 0 },
+        ).catch(() => null);
+      }
+      expect(last).toMatchObject({ status: "published" });
+      expect(last).not.toHaveProperty("failed");
+    }
+  });
+
+  it("lists, and in time prunes, a build that went live without reaching the index", async () => {
+    const { bucket, objects } = memoryBucket();
+    const day = (n: number) => new Date(T0.getTime() + n * 86_400_000);
+    const readsOf = (n: number) =>
+      scripted({ ...ROWS, governments: 5 + n }, { fingerprint: async () => fingerprintOf(n + 1) })
+        .reads;
+    await drive(bucket, readsOf(0), day(0));
+    objects.delete("index.json"); // its write never succeeded
+    for (let n = 1; n <= NIGHTLY_KEEP; n++) await drive(bucket, readsOf(n), day(n));
+    const { dates } = JSON.parse(await text(bucket, "index.json")) as { dates: string[] };
+    expect(dates).toHaveLength(NIGHTLY_KEEP);
+    expect(objects.has("2026-12-16/manifest.json")).toBe(false);
+    expect(objects.has("2026-12-17/manifest.json")).toBe(true);
+  });
+
   it("does not abandon a run under a live lease", async () => {
     const { bucket, objects } = memoryBucket();
     const { reads } = scripted(ROWS);
@@ -1046,10 +1227,15 @@ describe("nightlyStatus", () => {
       stage: "collect",
       date: "2026-12-16",
     });
-    await drive(bucket, reads, new Date(T0.getTime() + 60_000));
+    const steps = await drive(bucket, reads, new Date(T0.getTime() + 60_000));
     expect(await nightlyStatus(bucket)).toMatchObject({
       run: null,
-      latest: { date: "2026-12-16" },
+      latest: {
+        date: "2026-12-16",
+        built_at: T0.toISOString(),
+        // The minute of the last step, not the start.
+        finished_at: new Date(T0.getTime() + steps.length * 60_000).toISOString(),
+      },
       manifest_files: NIGHTLY_FILE_NAMES.length - 1,
     });
   });

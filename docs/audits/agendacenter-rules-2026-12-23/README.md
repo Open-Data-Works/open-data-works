@@ -71,8 +71,8 @@ Names: titles are shown as published (ruling `odw-show-and-label-2026-12-23`, #1
 the names screen back on: names-v3 left 4 of the 816 accepted items of both rounds showing a clearly
 private person's name, and 9 borderline ones.
 
-AgendaCenter items are still held back by `agendaItemPublishableSql` and get no label from
-`agendaCheckSql` (it would say `not_checked`).
+The public files carry these items with the `agenda_check` label `read_from_pdf` and these rates. Only a
+parser version listed in `AGENDA_PDF_CHECKED_PARSERS` is published.
 
 ## Before a load
 
@@ -90,7 +90,7 @@ Two new draws, one agenda per meeting source, no source in any set above: 296 li
 ("CALL TO ORDER", or the agenda's own name) was shown as the section of the items below it: 34 of 1,948
 items, with the right number and title. `2026-12-24.1` gives them no section. Run on all 1,645 PDFs of the
 six sets, it accepts the same agendas with the same numbers and titles, and these 34 sections are the only
-difference. That comparison, not a new blind check, is why it counts as checked beside `2026-12-23.2` once these items are published.
+difference. That comparison, not a new blind check, is why it may be published; `2026-12-23.2` itself never loaded anything.
 
 **Tried, not merged: reading entries printed without a number** (#179). On the five sets used to write
 it, it accepted 210 agendas against 197 (7% more). On the 565 unseen links it gained nothing: 110 against
@@ -109,3 +109,27 @@ Among the first 456 agendas loaded, a search of the titles found 4 such lists, a
 FL) that lists its own file as an item and is refused too. `2026-12-24.4` missed one of the lists, whose
 file name joins its words with underscores (Sparta NJ); `2026-12-24.5` reads an underscore as a space. On the
 1,645 PDFs that changes no accepted agenda.
+
+## The check of what was loaded (2026-12-23, 23:10 UTC)
+
+Drawn from the 456 agendas `2026-12-24.1` had stored by then: 50 agendas at random, leaving out any used
+in a set above (seed 20261223), and 100 of their 486 items at random, from 42 of the 50. All 50 PDFs,
+fetched again, still gave exactly the stored items.
+
+| Question                            | Result    | Wilson 95% |
+| ----------------------------------- | --------- | ---------- |
+| Item right (number, title, section) | 99 of 100 | 94.6-99.8% |
+| Agenda missed no item of business   | 48 of 50  | 86.5-98.9% |
+
+- Two readers on different models, blind to each other, called all 100 items right. Both also passed the
+  one item from a packet's file list (meeting 150449), which is not an agenda item; the author counted that
+  item wrong and that agenda incomplete.
+- The other incomplete agenda (243809) has an executive session printed after an adjournment, where the
+  rules stop.
+- Because the readers found nothing, they were tested: two new readers got 40 of the rows with 11 errors
+  planted (3 sections removed, 3 wrong sections, 3 cut titles, 2 joined titles) and were not told. Each
+  found all 11 and flagged no other row.
+- Not counted as missed: 11 unnumbered procedural lines and 5 to 7 bullets under a listed entry.
+- The first draw of 100 items came from only 35 agendas, so it was replaced before anyone read it.
+
+`live-check.json` has the verdicts by id.

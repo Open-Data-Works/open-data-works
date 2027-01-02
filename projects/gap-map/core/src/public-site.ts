@@ -8,6 +8,7 @@
  * appears anywhere. A fresh code path reads only the columns named here.
  * @module
  */
+import { START_TIME_NOTE, startTimeSql } from "./meeting-time.js";
 import { HUD_YEAR } from "./hud-allocations.js";
 import { websiteCheckText } from "./website-check.js";
 import { buildZip, type ZipEntry } from "./zip.js";
@@ -28,10 +29,11 @@ import {
 } from "./profile-section.js";
 import type { VendorCategory } from "./vendors.js";
 import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
+import { UNOPENED_NOTE, openedBeforeSql, unopenedSql } from "./essentials-link-evidence.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
-import { quorumNoticeSql } from "./meeting-notices.js";
+import { CALENDAR_ENTRY_KINDS, calendarEntryKind, quorumNoticeSql } from "./meeting-notices.js";
 import { screenMeetingName } from "./name-screen.js";
-import { withPublishDecisions } from "./meetings-links.js";
+import { MEETING_FUTURE_DAYS, withPublishDecisions } from "./meetings-links.js";
 import { governmentPageExtractions } from "./meetings-page.js";
 import { shapeMeetingPageRows } from "./release-v1.js";
 import { publicTextSql } from "./public-title.js";
@@ -43,6 +45,8 @@ import {
   youthNotNamedNote,
   type StoredOfficial,
 } from "./officials-public.js";
+import { clientOpenSql } from "./client-refusals.js";
+import { MEETINGS_LOAD_FLOW } from "./meetings.js";
 import { placeMeetingPlatform, type PlacePlatform } from "./meeting-platforms.js";
 import {
   PLATFORM_NAMES,
@@ -114,8 +118,6 @@ export const MEETING_SOURCES_MAX = 10;
 export const MEETING_GROUPS_MAX = 300;
 /** The export carries at most this many meetings, newest first. */
 export const EXPORT_MEETINGS_MAX = 2000;
-/** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
-export const MEETING_FUTURE_DAYS = 366;
 
 // ── Search ────────────────────────────────────────────────────────────────────────────────────
 
@@ -496,20 +498,50 @@ const MEETINGS_FROM = `FROM meetings m
                   AND ${meetingGate("s2", "d2")}
                   AND NOT ${quorumNoticeSql("m2")})`;
 
+/**
+ * The meeting sites named on a government's page: those we read, and those that no longer answer us
+ * whose meetings are still shown. `read_at` is the last read that worked (`last_fetched_at` is the
+ * last try); `paused` is 1 while a refusal keeps every reader away (client-refusals.ts).
+ */
+const meetingSourcesSql = (now: Date) => `SELECT s.id, s.portal_url, s.platform,
+    CASE WHEN s.last_outcome = 'loaded' THEN s.last_fetched_at ELSE
+      (SELECT MAX(f.ran_at) FROM flow_runs f WHERE f.flow = '${MEETINGS_LOAD_FLOW}'
+         AND f.subject_id = 'meeting_source:' || s.id AND f.status = 'loaded') END read_at,
+    NOT ${clientOpenSql("s", now)} paused
+  FROM meeting_sources s
+  WHERE s.government_id = ?1
+    AND (s.status = 'active' OR (s.status = 'failing' AND EXISTS (
+      SELECT 1 FROM meetings m WHERE m.government_id = s.government_id AND m.meeting_source_id = s.id)))
+    AND EXISTS (SELECT 1 FROM government_websites gw
+                WHERE gw.government_id = s.government_id AND gw.status = 'found'
+                  AND gw.candidate_id = s.website_candidate_id)
+    AND EXISTS (SELECT 1 FROM essential_locations el
+                WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')
+  ORDER BY s.status <> 'active', s.id LIMIT ${MEETING_SOURCES_MAX}`;
+
 const BODY_SQL = publicTextSql("meeting", "m", "body");
 const TITLE_SQL = publicTextSql("meeting", "m", "title");
 const MEETING_COLUMNS = `m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}) AS body, ${TITLE_SQL} AS title,
-  m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform, m.meeting_time time`;
+  m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform, ${startTimeSql("m")} time`;
+
+/** Rows ahead looked through for the next meeting, past closed days and events. */
+const NEXT_MEETING_ROWS = 10;
 
 /** A meeting's body on the page, which always prints one. */
 const shownBody = (body: string | null): string => screenMeetingName(body) ?? "Meeting";
 
-/** A meeting's body and title as shown (screen-mode.ts). */
+/** A meeting's body and title as shown (screen-mode.ts), and its label when it is no meeting. */
 function screenMeetingRow<R extends Row>(r: R): R {
   const text = (v: unknown) => (typeof v === "string" ? v : null);
   const out: Row = { ...r };
   if ("body" in r) out["body"] = shownBody(text(r["body"]));
   if ("title" in r) out["title"] = screenMeetingName(text(r["title"]));
+  out["entry"] = calendarEntryKind({
+    body: text(r["body"]),
+    title: text(r["title"]),
+    agenda_url: text(r["agenda_url"]),
+    minutes_url: text(r["minutes_url"]),
+  });
   return out as R;
 }
 
@@ -673,15 +705,18 @@ export async function governmentProfile(
       .bind(id),
     db
       .prepare(
-        `SELECT ge.category, el.url, el.verdict, el.verified_at, el.found_at, el.method
+        `SELECT ge.category, el.url, el.verified_at, el.found_at,
+                CASE WHEN ${unopenedSql("el")} THEN COALESCE(ec.crawled_at, el.found_at) END AS linked_at,
+                CASE WHEN ${unopenedSql("el")} THEN ${openedBeforeSql("el")} END AS opened_at
            FROM government_essentials ge
            JOIN government_websites w ON w.government_id = ge.government_id
                                      AND w.candidate_id = ge.website_candidate_id
            JOIN essential_locations el ON el.id = ge.location_id
+           LEFT JOIN essential_crawls ec ON ec.id = el.crawl_id
            WHERE ge.government_id = ?1 AND ge.status = 'found'`,
       )
       .bind(id),
-    db.prepare(`SELECT COUNT(*) n, MAX(s.last_fetched_at) read_at ${MEETINGS_FROM}`).bind(id),
+    db.prepare(`SELECT COUNT(*) n ${MEETINGS_FROM}`).bind(id),
     db
       .prepare(
         `SELECT * FROM (SELECT ${MEETING_COLUMNS}, 0 upcoming ${MEETINGS_FROM}
@@ -693,25 +728,14 @@ export async function governmentProfile(
              ORDER BY m.meeting_date ASC, m.id ASC LIMIT ${MEETINGS_UPCOMING_SHOWN})`,
       )
       .bind(id),
-    db
-      .prepare(
-        `SELECT s.id, s.portal_url, s.platform, s.last_fetched_at FROM meeting_sources s
-           WHERE s.government_id = ?1 AND s.status = 'active'
-             AND EXISTS (SELECT 1 FROM government_websites gw
-                         WHERE gw.government_id = s.government_id AND gw.status = 'found'
-                           AND gw.candidate_id = s.website_candidate_id)
-             AND EXISTS (SELECT 1 FROM essential_locations el
-                         WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')
-           ORDER BY s.id LIMIT ${MEETING_SOURCES_MAX}`,
-      )
-      .bind(id),
+    db.prepare(meetingSourcesSql(now)).bind(id),
     db.prepare(GOVERNMENT_OFFICIALS_SQL).bind(id),
     db.prepare(YOUTH_NOT_NAMED_SQL).bind(id),
     db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
     db
       .prepare(
-        `SELECT m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}, 'Meeting') AS body ${MEETINGS_FROM}
-             AND m.meeting_date > ?2 ORDER BY m.meeting_date, m.id LIMIT 1`,
+        `SELECT ${MEETING_COLUMNS} ${MEETINGS_FROM}
+             AND m.meeting_date > ?2 ORDER BY m.meeting_date, m.id LIMIT ${NEXT_MEETING_ROWS}`,
       )
       .bind(id, today),
     ...numberStatements(db, place),
@@ -776,9 +800,12 @@ export async function governmentProfile(
     rowsOf<{
       category: string;
       url: string;
-      verdict: string;
       verified_at: string | null;
       found_at: string;
+      /** For a page we did not open: when we read the government's page that links to it. */
+      linked_at: string | null;
+      /** Unless we had opened it before its vendor refused us: when. */
+      opened_at: string | null;
     }>(essentials).map((l) => [l.category, l]),
   );
   if (found) {
@@ -788,7 +815,8 @@ export async function governmentProfile(
         category: CATEGORY_LABELS[cat],
         status: l ? "found" : "not_found",
         url: l?.url ?? null,
-        date: day(l?.verified_at ?? l?.found_at),
+        date: day(l?.opened_at ?? l?.linked_at ?? l?.verified_at ?? l?.found_at),
+        ...(l?.linked_at && !l.opened_at ? { note: UNOPENED_NOTE } : {}),
       };
     });
     const dates = rows
@@ -812,14 +840,17 @@ export async function governmentProfile(
   }
 
   // Meetings
-  const total = rowsOf<{ n: number; read_at: string | null }>(mCount)[0];
+  const total = rowsOf<{ n: number }>(mCount)[0];
   const meetingSources = rowsOf<SummarySourceRow>(mAll);
   const platform = meetingSources[0];
   const meetingRows = shownMeetings(rowsOf<Row & { upcoming: number }>(mRows)).map(
     screenMeetingRow,
   );
-  const next = rowsOf<{ date: string; body: string }>(mNext)[0];
-  const nextMeeting = next ? screenMeetingRow(next) : null;
+  // "Next:" names a meeting, so a day the offices are closed is passed over (it stays listed).
+  const nextMeeting =
+    rowsOf<Row & { date: string; body: string }>(mNext)
+      .map(screenMeetingRow)
+      .find((r) => r["entry"] === null) ?? null;
   const summary = summarizeMeetings(
     rowsOf<MeetingGroupRow>(mGroups).map((g) => ({ ...g, body: shownBody(g.body) })),
     meetingSources,
@@ -833,9 +864,13 @@ export async function governmentProfile(
     meetingSources.length
       ? `${[...new Set(meetingSources.map((x) => PLATFORM_NAMES[x.platform] ?? x.platform))].join(" and ")} meeting ${meetingSources.length > 1 ? "portals" : "portal"}`
       : "Meeting platforms",
-    day(total?.read_at),
+    // The newest read of a site whose meetings are shown.
+    summary.sources.reduce<string | null>(
+      (d, x) => (x.held > 0 && (x.read_at ?? "") > (d ?? "") ? x.read_at : d),
+      null,
+    ),
     meetingRows,
-    "No meetings on a platform we read (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings).",
+    "No meetings on a platform we read (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings, iQM2).",
     {
       total: total?.n ?? 0,
       all_url: platform?.portal_url ?? null,
@@ -905,8 +940,10 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string; s
   { section: "voter_turnout", word: "voting" },
   { section: "public_libraries", word: "libraries" },
   { section: "electric_utility", word: "electricity" },
+  { section: "public_transit", word: "transit" },
   { section: "property_tax", word: "property tax", state: true },
   { section: "pensions", word: "local pensions", state: true },
+  { section: "pension_investments", word: "pension investments" },
 ];
 
 /**
@@ -1009,18 +1046,7 @@ export async function governmentMeetings(
          ORDER BY m.meeting_date DESC, m.meeting_time DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX + 1}`,
       )
       .bind(id),
-    db
-      .prepare(
-        `SELECT s.id, s.portal_url, s.platform, s.last_fetched_at FROM meeting_sources s
-         WHERE s.government_id = ?1 AND s.status = 'active'
-           AND EXISTS (SELECT 1 FROM government_websites gw
-                       WHERE gw.government_id = s.government_id AND gw.status = 'found'
-                         AND gw.candidate_id = s.website_candidate_id)
-           AND EXISTS (SELECT 1 FROM essential_locations el
-                       WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')
-         ORDER BY s.id LIMIT ${MEETING_SOURCES_MAX}`,
-      )
-      .bind(id),
+    db.prepare(meetingSourcesSql(now)).bind(id),
     db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
   ]);
   const rows = rowsOf<Row & { source_id: number }>(all);
@@ -1125,9 +1151,10 @@ const COVERAGE_ITEMS: readonly { key: string; label: string; sql: string }[] = [
   },
   {
     // Sources the loader still reads (the release gate's source conditions) that hold at least one
-    // meeting: a source never loaded, or loaded empty, is not a government "with meetings".
+    // meeting: a source never loaded, or loaded empty, is not counted. Meetings read from
+    // governments' own pages are another count (stored-coverage.ts, OWN_SITE_MEETINGS).
     key: "meetings",
-    label: "with meetings",
+    label: "with meetings read from a meeting platform",
     sql: `SELECT COUNT(DISTINCT s.government_id) n FROM meeting_sources s
           JOIN governments g ON g.id = s.government_id AND g.is_active = 1
           WHERE s.status = 'active'
@@ -1153,17 +1180,18 @@ const COVERAGE_ITEMS: readonly { key: string; label: string; sql: string }[] = [
   },
 ];
 
-/** How many governments each kind of data covers. Six or so indexed counts; the route caches it. */
+/**
+ * How many governments each kind of data covers. Only the cron asks (stored-coverage.ts), one
+ * statement at a time, so other readers get their turn between them.
+ */
 export async function publicCoverage(db: D1Database): Promise<Coverage> {
-  const out = await db.batch([
-    db.prepare(`SELECT COUNT(*) n FROM governments WHERE is_active = 1`),
-    ...COVERAGE_ITEMS.map((i) => db.prepare(i.sql)),
-  ]);
-  const n = (r: unknown): number => rowsOf<{ n: number }>(r)[0]?.n ?? 0;
-  return {
-    total: n(out[0]),
-    items: COVERAGE_ITEMS.map((i, k) => ({ key: i.key, label: i.label, count: n(out[k + 1]) })),
-  };
+  const count = async (sql: string): Promise<number> =>
+    (await db.prepare(sql).first<{ n: number }>())?.n ?? 0;
+  const total = await count(`SELECT COUNT(*) n FROM governments WHERE is_active = 1`);
+  const items: CoverageItem[] = [];
+  for (const i of COVERAGE_ITEMS)
+    items.push({ key: i.key, label: i.label, count: await count(i.sql) });
+  return { total, items };
 }
 
 // ── Field dictionary (Data page) ─────────────────────────────────────────────────────────────
@@ -1236,7 +1264,7 @@ export const SECTION_FIELDS: readonly FieldDoc[] = [
   {
     name: "sources",
     description:
-      "Meetings only: per platform we read, its address, meetings we hold, read date, and boards it went quiet on.",
+      "Meetings only: per platform we read, its address, meetings we hold, read date (the last read that worked), a note when new meetings may be missing because we have not read it lately, and boards it went quiet on.",
   },
   {
     name: "quiet",
@@ -1307,7 +1335,11 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       { name: "platform", description: "Meeting platform the record was read from." },
       {
         name: "time",
-        description: "Start time as listed (HH:MM, local), when the platform gives one.",
+        description: `Start time as listed (HH:MM, local), when the platform gives one; ${START_TIME_NOTE}.`,
+      },
+      {
+        name: "entry",
+        description: `${CALENDAR_ENTRY_KINDS.join(" or ")} when the platform's calendar lists something that is not a meeting; empty for a meeting.`,
       },
     ],
   },
@@ -1663,6 +1695,57 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
     ],
   },
   {
+    id: "public_transit",
+    title: "Public transit",
+    columns: [
+      { name: "agency", description: "The agency's name in the federal database." },
+      {
+        name: "year",
+        description: "Report year: the fiscal year used in the report, which ended in this year.",
+      },
+      {
+        name: "trips",
+        description:
+          "Boardings in the year. A ride with one change counts as two. A missing number is empty, not 0; a 0 is what the file says.",
+      },
+      {
+        name: "operating_cost_usd",
+        description:
+          "Cost of running the service, dollars, without buying vehicles or building. Empty when not reported or when the federal agency's two files disagree.",
+      },
+      {
+        name: "fares_usd",
+        description:
+          "Fares collected, dollars. Empty when not reported or when the federal agency's two files disagree.",
+      },
+      {
+        name: "cost_per_trip_usd",
+        description: "operating_cost_usd divided by trips, worked out by us.",
+      },
+      {
+        name: "service_hours",
+        description: "Hours that vehicles were in service, all vehicles added up.",
+      },
+      { name: "kinds_of_service", description: "Kinds of service, in the federal agency's words." },
+      { name: "trips_2022", description: "Trips in report year 2022." },
+      { name: "trips_2023", description: "Trips in report year 2023." },
+      { name: "trips_2024", description: "Trips in report year 2024." },
+      {
+        name: "questionable",
+        description: "Numbers here that the federal agency marks as questionable. Empty when none.",
+      },
+      {
+        name: "waived",
+        description:
+          "Numbers here that the federal agency marks as waived; its file does not say what was waived. Empty when none.",
+      },
+      {
+        name: "reports_added_up",
+        description: "Reports in the federal database added up for this government, mostly 1.",
+      },
+    ],
+  },
+  {
     id: "property_tax",
     title: "Property tax",
     columns: [
@@ -1705,7 +1788,7 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       {
         name: "promised_usd",
         description:
-          "Estimated cost of the pensions promised so far, dollars. Empty in California, whose file gives only the difference.",
+          "Estimated cost of the pensions promised so far, dollars. Empty in California, whose files give only the difference.",
       },
       {
         name: "set_aside_usd",
@@ -1715,6 +1798,79 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         name: "promised_minus_set_aside_usd",
         description:
           "Promised minus set aside, dollars. Negative when more is set aside than promised.",
+      },
+    ],
+  },
+  {
+    id: "pension_investments",
+    title: "Pension investments",
+    columns: [
+      {
+        name: "source",
+        description:
+          '"Census survey", or "California State Controller" for the figures of plans in California that the state publishes. One plan can have rows from both.',
+      },
+      {
+        name: "year",
+        description:
+          "The survey year. It covers the plan's budget year that ended between July of the year before and June of this one. In the State Controller's rows, the year in which the budget year ended.",
+      },
+      {
+        name: "plan",
+        description: "The plan's name as the source writes it.",
+      },
+      {
+        name: "part_of_total",
+        description:
+          '"yes" for the government\'s own plan. "no" for a plan of a hospital, utility, school board or similar body, which the card keeps out of the total. "no" in the State Controller\'s rows, which have no total.',
+      },
+      {
+        name: "investments_usd",
+        description:
+          "Total cash and investments the plan reported, dollars. Empty: not reported, only estimated by the Census Bureau, or left out by us.",
+      },
+      {
+        name: "cash_usd",
+        description: "Part of it in cash and short-term investments, dollars.",
+      },
+      {
+        name: "long_term_usd",
+        description: "Part of it in long-term investments, dollars.",
+      },
+      {
+        name: "return_pct",
+        description:
+          "What the plan's money earned or lost in the year, percent (annual money-weighted rate of return).",
+      },
+      {
+        name: "investment_costs_usd",
+        description: "What the plan paid to have the money invested, dollars.",
+      },
+      {
+        name: "assumed_return_pct",
+        description:
+          "The rate the plan uses to value future pensions, percent (discount rate). It is mostly the return the plan expects over many years.",
+      },
+      {
+        name: "left_out",
+        description:
+          '"yes" where the survey has a total that its other figures for the plan contradict, so we leave it and its parts out.',
+      },
+      ...(["time", "dollar"] as const).flatMap((kind) =>
+        [1, 3, 5].map((n) => ({
+          name: `${kind}_weighted_${n}y_pct`,
+          description: `California only: ${kind}-weighted return ${n === 1 ? "for the year" : `over ${n} years, the average for one year`}, percent.`,
+        })),
+      ),
+      {
+        name: "net_return_1y_pct",
+        description:
+          "California only, from 2017: money-weighted return for the year after investment costs, percent.",
+      },
+      {
+        name: "administration_costs_usd",
+        description:
+          "California only: what it cost to run the plan, apart from investing, dollars.",
       },
     ],
   },

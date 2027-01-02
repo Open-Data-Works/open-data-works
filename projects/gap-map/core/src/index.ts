@@ -462,6 +462,13 @@ export {
 } from "./essentials-auto-requeue.js";
 export type { AutoRequeueSummary, RequeueCohort } from "./essentials-auto-requeue.js";
 export {
+  isWebsiteMovesTick,
+  logPastMoves,
+  runWebsiteMoves,
+  websiteMovesLimit,
+} from "./website-moves.js";
+export type { PastMove, WebsiteMovesSummary } from "./website-moves.js";
+export {
   MAX_CRAWL_DELAY_MS,
   PoliteGetter,
   USER_AGENT,
@@ -499,6 +506,7 @@ export {
   vendorTenant,
 } from "./other-government.js";
 export type { GovName, OtherGovernmentInput, OtherGovernmentSignal } from "./other-government.js";
+export { isSiteRefusal, isWall, robotsAnswer } from "./bot-wall.js";
 export { REFUSED_URL_KINDS, isLoginPage, refusedUrl } from "./refused-urls.js";
 export type { RefusedUrlKind } from "./refused-urls.js";
 export {
@@ -509,8 +517,9 @@ export {
   REDETECT_STATUSES,
   nextBestHit,
   redetectRejected,
-  samePageKey,
 } from "./essentials-redetect.js";
+export { samePageKey } from "./essentials-link-evidence.js";
+export { ownerPortalLocations } from "./essentials-owner-portal.js";
 export type { RedetectProposal, RedetectResult, RedetectStatus } from "./essentials-redetect.js";
 export {
   MAX_BLOCKED_LIST,
@@ -651,6 +660,7 @@ export {
   V1_TABLES,
   V1_DIRECTORY,
   V1_DIRECTORY_COLUMNS,
+  OWN_MASKS,
   USPS_CODES,
   V1ExportError,
   isV1SqlTable,
@@ -658,6 +668,7 @@ export {
   v1PageSql,
   v1CountSql,
   shapeV1Row,
+  refuseOwnPageMasks,
   shapeMeetingPageRows,
   v1CsvHeader,
   v1CsvLines,
@@ -698,6 +709,7 @@ export type {
   V1Page,
   V1Count,
 } from "./release-v1.js";
+export { renderStoredColumns } from "./data-dictionary.js";
 export type {
   NotFoundBlindCheck,
   ReleaseCounts,
@@ -726,7 +738,8 @@ export type { LookupAnswer } from "./meetings-lookup.js";
 export {
   LEGISTAR_PAGE_SIZE,
   MAX_LISTING_PAGES,
-  agendaCenterHttpUrl,
+  isOtherHostsCertificate,
+  plainHttpUrl,
   bareHost,
   nextListingUrl,
   MAX_MEETING_RESPONSE_BYTES,
@@ -972,7 +985,9 @@ export type {
 
 export {
   nextLinkRound,
+  oneOfEachSiteFirst,
   nothingNew,
+  refusalMarker,
   LINK_RECHECK_AGE_DAYS,
   MAX_EXTRACTION_LINK_IDS,
   extractionLinks,
@@ -1066,6 +1081,11 @@ export {
   readStoredPage,
 } from "./stored-pages.js";
 export type { StoredPage } from "./stored-pages.js";
+export { MAX_GOV_BESIDE_LIST, listGovBeside } from "./gov-beside.js";
+export type { GovBeside } from "./gov-beside.js";
+export { LOST_ADDRESS, LOST_TRACE, lostAddressTraces } from "./lost-address.js";
+export { MAX_GOV_SWITCHES, runGovSwitches, undoGovSwitches } from "./gov-switch.js";
+export type { GovSwitch } from "./gov-switch.js";
 export { MAX_VENDOR_ORIGIN_LIST, vendorOriginWebsites } from "./vendor-origins.js";
 export type { VendorOriginCandidate, VendorOriginWebsite } from "./vendor-origins.js";
 
@@ -1269,6 +1289,7 @@ export * from "./client-refusals.js";
 export * from "./agenda-reread.js";
 export * from "./meetings-reload.js";
 export * from "./run-marker.js";
+export * from "./server-use.js";
 export * from "./external-weekly.js";
 export {
   CIVICCLERK_VOTE_LISTS,
@@ -1292,7 +1313,6 @@ export {
   MAX_CROSSCHECK_TEXT_CHARS,
   agendaCrosscheckStatus,
   AGENDA_CHECKS,
-  AGENDA_CHECK_VERSION,
   agendaCheckSql,
   agendaItemPublishableSql,
   TEMPLATE_MIN_MEETINGS,
@@ -1300,6 +1320,7 @@ export {
   crosscheckReport,
   inCrosscheckQuietHours,
   isCrosscheckRefusal,
+  parseMeetingIds,
   CROSSCHECK_QUIET_UTC,
   hasTemplateBlank,
   isTemplateTree,
@@ -1399,9 +1420,6 @@ export {
   RECEIPT_KINDS,
   RECEIPT_ID_RE,
   RECEIPT_LIST_LIMIT,
-  STATUS_MONTHS,
-  STATUS_CHECK_SAMPLES,
-  STATUS_STATE_LIMIT,
   receiptPath,
   snapshotPath,
   getSnapshot,
@@ -1413,10 +1431,7 @@ export {
   searchRecordOf,
   SEARCH_STEP_MAX_URLS,
   SEARCH_FILE_MAX_BYTES,
-  trustStatus,
   wilson,
-  groupHandChecks,
-  parseCheckSample,
 } from "./trust.js";
 export type {
   ReceiptKind,
@@ -1431,13 +1446,6 @@ export type {
   SearchReceipt,
   SearchRecord,
   SearchRecordStep,
-  StatusDataset,
-  StatusStateRow,
-  StatusHandCheck,
-  TrustStatus,
-  HandCheckGroups,
-  EarlierHandCheck,
-  CheckSample,
 } from "./trust.js";
 
 export {
@@ -1741,6 +1749,7 @@ export type {
 } from "./property-tax.js";
 // Local pensions from states' own files (the same script).
 export {
+  PENSIONS_MAX_BYTES,
   PENSIONS_ROWS_SOURCE,
   PENSIONS_SOURCE,
   PENSION_STATES,
@@ -1762,6 +1771,50 @@ export type {
   PensionStateCode,
   PensionYear,
 } from "./pensions.js";
+// How local pension money is invested (scripts/load-census-pensions.mjs).
+export {
+  CENSUS_PENSIONS,
+  CENSUS_PENSIONS_MAX_BYTES,
+  CENSUS_PENSIONS_ROWS_BUILD,
+  CENSUS_PENSIONS_ROWS_SOURCE,
+  CENSUS_PENSIONS_SOURCE,
+  INVESTMENT_ITEMS,
+  governmentWords,
+  investmentFacts,
+  investmentYear,
+  mergedYears,
+  planKind,
+  planWords,
+  withoutEmptyLines,
+  isFullCount,
+  namedOwner,
+  otherOwner,
+  planListRow,
+  reportedValue,
+  surveyPlans,
+} from "./census-pensions.js";
+export type {
+  CensusPensionBundle,
+  InvestmentFacts,
+  InvestmentPlan,
+  InvestmentTotal,
+  InvestmentYear,
+  PensionItem,
+  SurveyPlan,
+} from "./census-pensions.js";
+// What California's own pension plans earned and cost (scripts/load-california-returns.mjs).
+export {
+  CALIFORNIA_RETURNS,
+  californiaFacts,
+  checkCaliforniaNames,
+  californiaOwner,
+  parseCaliforniaReturns,
+} from "./california-returns.js";
+export type {
+  CaliforniaPlan,
+  CaliforniaReturnsBundle,
+  CaliforniaYear,
+} from "./california-returns.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,
@@ -2120,7 +2173,14 @@ export {
   putWithRetry,
 } from "./r2-put.js";
 
-export { D1_OVERLOADED_KIND, D1_OVERLOADED_RETRY_AFTER_S, isD1Overloaded } from "./d1-overload.js";
+export {
+  D1_EXPORTING_KIND,
+  D1_EXPORTING_RETRY_AFTER_S,
+  D1_OVERLOADED_KIND,
+  D1_OVERLOADED_RETRY_AFTER_S,
+  isD1Exporting,
+  isD1Overloaded,
+} from "./d1-overload.js";
 
 export {
   CATEGORY_LABELS,
@@ -2218,6 +2278,17 @@ export {
   parseElectric,
 } from "./city-electric.js";
 export type { ElectricBundle } from "./city-electric.js";
+// Transit that a city, town or county runs (scripts/load-transit.mjs).
+export {
+  TRANSIT_COLUMNS,
+  TRANSIT_FILES,
+  TRANSIT_SOURCE,
+  TRANSIT_YEAR,
+  buildTransit,
+  parseTransit,
+  transitFacts,
+} from "./city-transit.js";
+export type { TransitBundle } from "./city-transit.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {
   NUMBERS_CHECK_BAR,
@@ -2601,6 +2672,7 @@ export type {
   SectionMoves,
 } from "./reshape-gate.js";
 export * from "./agenda-outcome.js";
+export { AGENDA_TITLES_MAX, parseTitleIds, publishedTitles } from "./agenda-titles.js";
 export {
   BLANK_FACET,
   TOPICS,
@@ -2609,12 +2681,16 @@ export {
   TOPIC_MIN_SAMPLE,
   TOPIC_QUOTE_MAX,
   TOPIC_ROWS_FILE,
+  TOPIC_ROW_NOTES,
   TopicDataError,
   buildTopicsFile,
   contactDetail,
   facetCounts,
+  fillNames,
   filterTopicRows,
   isResidentComment,
+  RESIDENT_WORDS_NOTE,
+  topicRowNotes,
   outcomeWords,
   parseTopicFilter,
   publicText,
@@ -2651,6 +2727,7 @@ export {
 export type { OfficialTermState, StoredOfficial } from "./officials-public.js";
 export { REREAD_REASON, rereadWork } from "./meetings-reread.js";
 export type { RereadWork } from "./meetings-reread.js";
+export { PLACEHOLDER_TIMES } from "./meeting-time.js";
 export { PAGE_BODY_CHECK, publicPageBody, publicPageTitle } from "./page-meeting-names.js";
 export { readStoredFile, storedFileReader, storedFileState } from "./stored-files.js";
 export type { FileCache, StoredFile, StoredFilePin, StoredFileState } from "./stored-files.js";
@@ -2688,16 +2765,42 @@ export {
   SHARED_API_HOST,
   SITE_REFUSAL_STATUSES,
   type SiteNote,
+  type MisreadRefusal,
   type UnnotedHost,
   MAX_NOTED_HOSTS,
   MAX_NOTES_PER_HOST,
   noteUnnotedHosts,
   unnotedRefusingHosts,
   noteSiteAnswer,
+  keepRefusalPage,
+  correctMisreadRefusal,
+  MAX_REFUSAL_PAGE_CHARS,
   isRefusalStatus,
+  REFUSAL_RETRY_DAYS,
   isWorkerBlocked,
   loadSiteAnswers,
   siteHostOf,
+  type SiteRefusal,
 } from "./site-refusals.js";
-export { MAX_SERVER_HOSTS, UNKNOWN_SERVER, serverKey, serversOf } from "./server-lookup.js";
-export type { ServerLookup } from "./server-lookup.js";
+export {
+  MAX_SERVER_HOSTS,
+  UNKNOWN_SERVER,
+  serverKey,
+  serversOf,
+  tickServers,
+} from "./server-lookup.js";
+export type { ServerLookup, TickServers } from "./server-lookup.js";
+export {
+  COVERAGE_COUNT_UTC,
+  COVERAGE_KEY,
+  refreshCoverage,
+  storedCoverage,
+  type StoredCoverage,
+} from "./stored-coverage.js";
+export {
+  TAKEDOWN_MARK_AHEAD_MS,
+  TAKEDOWN_MARK_KEY,
+  ensureTakedownMark,
+  latestTakedown,
+  markTakedown,
+} from "./takedown-mark.js";

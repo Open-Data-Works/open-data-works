@@ -16,6 +16,16 @@ export const WEBSITE_CHECKS = [
   "kept_unread",
   "read_blocks",
 ] as const;
+/** What each value means, for the data dictionary. */
+export const WEBSITE_CHECK_MEANING: Readonly<Record<WebsiteCheck, string>> = {
+  page_read: "the check read the page",
+  site_blocks: "the site answered but blocks automated visits, so the check did not read the page",
+  not_opened: "the site did not open for our automated visit",
+  kept_unread:
+    "an earlier check accepted the website, and a later one could not read the page; the date is the earlier one",
+  read_blocks:
+    "a check read the page and accepted the website, and the site blocks automated visits; the date is that check's",
+};
 export type WebsiteCheck = (typeof WEBSITE_CHECKS)[number];
 
 /**

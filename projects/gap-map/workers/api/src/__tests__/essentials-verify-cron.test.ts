@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_ESSENTIALS_VERIFY_BATCH,
   MAX_ESSENTIALS_VERIFY_BATCH,
@@ -40,6 +40,7 @@ const at = (minute: number) =>
 const asksForLocations = (sql: string[]) => sql.some((s) => s.includes("FROM essential_locations"));
 
 describe("essentials verification cron", () => {
+  afterEach(() => vi.unstubAllGlobals());
   it("reads the batch size from ESSENTIALS_VERIFY_BATCH: unset or invalid pauses, capped", () => {
     expect(essentialsVerifyBatchSize({ ESSENTIALS_VERIFY_BATCH: "15" })).toBe(15);
     expect(essentialsVerifyBatchSize({})).toBe(DEFAULT_ESSENTIALS_VERIFY_BATCH);
@@ -75,6 +76,35 @@ describe("essentials verification cron", () => {
     }
   });
 
+  it("looks up which server a page's site is on before it asks the site", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (url: string) => {
+      asked.push(url);
+      return Promise.reject(new Error("no network"));
+    });
+    const { env: e } = env("5");
+    const row = {
+      location_id: 1,
+      government_id: "1",
+      website_candidate_id: 1,
+      category: "meetings",
+      url: "https://town.example/agendas",
+      website_url: "https://town.example/",
+    };
+    const prepare = e.GAPMAP_DB.prepare.bind(e.GAPMAP_DB);
+    e.GAPMAP_DB.prepare = (sql: string) => {
+      const q = prepare(sql);
+      if (sql.includes("CROSS JOIN government_websites"))
+        q.all = (() => Promise.resolve({ results: [row] })) as unknown as typeof q.all;
+      return q;
+    };
+    await scheduled(at(3), e, ctx);
+    expect(asked).toEqual([
+      "https://cloudflare-dns.com/dns-query?name=town.example&type=A",
+      "https://town.example/robots.txt",
+    ]);
+  });
+
   it("logs and carries on when the job fails", async () => {
     const { env: e } = env("5");
     e.GAPMAP_DB = {
@@ -83,6 +113,19 @@ describe("essentials verification cron", () => {
       },
     } as unknown as D1Database;
     await expect(scheduled(at(3), e, ctx)).resolves.toBeUndefined();
+  });
+
+  it("follows moved websites once an hour, only while WEBSITE_MOVES is on", async () => {
+    const asksForMoves = async (minute: number, value?: string) => {
+      const { env: e, sql } = env("0");
+      if (value !== undefined) e.WEBSITE_MOVES = value;
+      await scheduled(at(minute), e, ctx);
+      return sql.some((s) => s.includes("FROM flow_runs m"));
+    };
+    expect(await asksForMoves(8, "20")).toBe(true);
+    expect(await asksForMoves(10, "20")).toBe(false);
+    expect(await asksForMoves(8, "0")).toBe(false);
+    expect(await asksForMoves(8)).toBe(false);
   });
 
   describe("auto-requeue tick", () => {

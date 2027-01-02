@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { USER_AGENT } from "@gap-map/core/polite-get";
 import { TOOLS, TOOL_MAP, safeFetch } from "../tools.js";
 import { handleMcp } from "../dispatch.js";
-import type { Env } from "../tools.js";
+import type { Env, SiteRefusals } from "../tools.js";
 
 const TOOL_NAMES = ["gapmap_fetch_url"] as const;
 
@@ -31,6 +31,10 @@ const mockEnv: Env = {
         }),
       ),
   } as unknown as Fetcher,
+  SITE_REFUSALS: {
+    refusing: () => Promise.resolve([]),
+    note: () => Promise.resolve(),
+  },
   GITHUB_CLIENT_ID: "test-client-id",
   GITHUB_CLIENT_SECRET: "test-client-secret",
 };
@@ -148,8 +152,17 @@ describe("gapmap_fetch_url manners", () => {
     });
     return asked;
   }
-  const run = (args: Record<string, unknown>) =>
-    safeFetch(args, { sleep: () => Promise.resolve(), slots: new Map<string, number>() });
+  /** What our api says of refusals, and what it was told. */
+  const refused = (...sites: string[]) => {
+    const noted: Parameters<SiteRefusals["note"]>[0][] = [];
+    const refusals: SiteRefusals = {
+      refusing: () => Promise.resolve(sites),
+      note: (met) => Promise.resolve(void noted.push(met)),
+    };
+    return { refusals, noted };
+  };
+  const run = (args: Record<string, unknown>, api: SiteRefusals = refused().refusals) =>
+    safeFetch(args, api, { sleep: () => Promise.resolve(), slots: new Map<string, number>() });
   const robots = (text: string) => () =>
     new Response(text, { headers: { "content-type": "text/plain" } });
 
@@ -194,10 +207,11 @@ describe("gapmap_fetch_url manners", () => {
     let now = 1_000_000;
     const slots = new Map<string, number>();
     for (let call = 0; call < 4; call++) {
-      const r = await safeFetch(
-        { url: "https://s.example/x" },
-        { slots, clock: () => now, sleep: (ms) => Promise.resolve(void (now += ms)) },
-      );
+      const r = await safeFetch({ url: "https://s.example/x" }, refused().refusals, {
+        slots,
+        clock: () => now,
+        sleep: (ms) => Promise.resolve(void (now += ms)),
+      });
       expect(r.isError, `call ${call}`).toBeUndefined();
       now += 1_000;
     }
@@ -225,6 +239,95 @@ describe("gapmap_fetch_url manners", () => {
     expect(r.isError).toBe(true);
     expect(r.content[0]!.text).toMatch(/not allowed/);
     expect(asked).toHaveLength(1);
+  });
+
+  it("does not ask a site that refused one of our readers, not even for its robots.txt", async () => {
+    const asked = web({});
+    const { refusals, noted } = refused("no.example");
+    for (const url of [
+      "https://www.no.example/x",
+      "https://no.example./x",
+      "https://clerk.portal.civicclerk.com/",
+    ]) {
+      const r = await run({ url }, refusals);
+      expect(r.isError).toBe(true);
+      expect(r.content[0]!.text).toMatch(/this site refused us before/);
+    }
+    expect(asked).toEqual([]);
+    expect(noted).toEqual([]);
+  });
+
+  it("does not ask when its robots.txt is kept on a site that refused us", async () => {
+    const asked = web({
+      "https://a.example/robots.txt": () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://no.example/robots.txt" },
+        }),
+    });
+    const r = await run({ url: "https://a.example/x" }, refused("no.example").refusals);
+    expect(r.content[0]!.text).toMatch(/the site that keeps its robots.txt refused us before/);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("asks nobody when it cannot look the refusals up", async () => {
+    const asked = web({});
+    const down = { ...refused().refusals, refusing: () => Promise.reject(new Error("down")) };
+    const r = await run({ url: "https://a.example/x" }, down);
+    expect(r.isError).toBe(true);
+    expect(r.content[0]!.text).toMatch(/could not look up/);
+    expect(asked).toEqual([]);
+  });
+
+  it("writes a new refusal down: a status, a challenge page, a firewall's header", async () => {
+    const page = "<title>Just a moment...</title>";
+    web({
+      "https://a.example/x": () => new Response("no", { status: 403 }),
+      "https://b.example/x": () => new Response(page, { headers: { "content-type": "text/html" } }),
+      "https://c.example/x": () => new Response("ok", { headers: { "cf-mitigated": "challenge" } }),
+      "https://d.example/robots.txt": () => new Response("no", { status: 429 }),
+      "https://e.example/x": () => new Response("ok"),
+    });
+    const { refusals, noted } = refused();
+    const texts = [];
+    for (const host of ["a", "b", "c", "d", "e"])
+      texts.push((await run({ url: `https://${host}.example/x` }, refusals)).content[0]!.text);
+    expect(noted).toEqual([
+      { url: "https://a.example/x", status: 403 },
+      { url: "https://b.example/x", status: 200, body: page },
+      { url: "https://c.example/x", status: 200, byHeader: true },
+      { url: "https://d.example/x", status: 429 },
+    ]);
+    expect(texts.map((t) => t.includes("This refusal was written down"))).toEqual([
+      ...[true, true, true, true, false],
+    ]);
+  });
+
+  it("takes no ordinary answer that names a captcha for a refusal", async () => {
+    const as =
+      (type: string, body: string, status = 200) =>
+      () =>
+        new Response(body, { status, headers: { "content-type": type } });
+    web({
+      "https://a.example/robots.txt": as("text/plain", "User-agent: *\nDisallow: /captcha/"),
+      "https://b.example/x": as("application/json", '{"captcha_enabled":false}'),
+      "https://c.example/x": as("text/html", "<form>captcha</form>", 404),
+    });
+    const { refusals, noted } = refused();
+    for (const url of [
+      "https://a.example/robots.txt",
+      "https://b.example/x",
+      "https://c.example/x",
+    ])
+      expect((await run({ url }, refusals)).isError, url).toBeUndefined();
+    expect(noted).toEqual([]);
+  });
+
+  it("says so when a refusal could not be written down", async () => {
+    web({ "https://a.example/x": () => new Response("no", { status: 403 }) });
+    const api = { ...refused().refusals, note: () => Promise.reject(new Error("db")) };
+    const r = await run({ url: "https://a.example/x" }, api);
+    expect(r.content[0]!.text).toMatch(/PROBLEM: this refusal was not written down/);
   });
 
   it("says so when the answer is the one robots.txt got", async () => {

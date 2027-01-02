@@ -13,6 +13,7 @@ import {
   MAX_PAGE_HTML,
   MEETINGS_PAGE_EXTRACT_FLOW,
   PAGE_EXTRACTOR_VERSION,
+  PUBLIC_PAGE_VERSIONS_SQL,
   SUBPAGE_READ_FLOW,
   extractPageMeetings,
   insertRows,
@@ -268,18 +269,18 @@ export async function listUndatedPages(
         AND gw.candidate_id = el.website_candidate_id
        JOIN flow_runs f ON f.id = (
          SELECT MAX(r.id) FROM flow_runs r
-         WHERE r.flow = ?4 AND r.subject_id = el.government_id AND r.method = ?5
+         WHERE r.flow = ?4 AND r.subject_id = el.government_id AND r.method IN (${PUBLIC_PAGE_VERSIONS_SQL})
            AND json_extract(r.detail, '$.location_id') = el.id)
        WHERE g.state = ?1 AND el.verdict = 'confirmed' AND el.host_kind = 'own_site'
          AND el.id > ?2 AND f.status = 'no_meetings'
          AND NOT EXISTS (
            SELECT 1 FROM flow_runs d
-           WHERE d.flow = ?4 AND d.subject_id = el.government_id AND d.method = ?5
+           WHERE d.flow = ?4 AND d.subject_id = el.government_id AND d.method IN (${PUBLIC_PAGE_VERSIONS_SQL})
              AND d.status = 'extracted')
        ORDER BY el.id
        LIMIT ?3`,
     )
-    .bind(opts.state, opts.afterId ?? 0, limit, MEETINGS_PAGE_EXTRACT_FLOW, PAGE_EXTRACTOR_VERSION)
+    .bind(opts.state, opts.afterId ?? 0, limit, MEETINGS_PAGE_EXTRACT_FLOW)
     .all<UndatedPage>();
   return results;
 }

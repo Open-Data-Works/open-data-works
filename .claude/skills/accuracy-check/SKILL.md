@@ -63,6 +63,11 @@ that row "could not check" and go on. Never ask the host another way.
 - **Who breaks ties:** say it with `--reader-note` (it goes into the benchmark's notes, which
   /accuracy shows). Add there anything that would change the status, such as a third reading that
   used a page the readers did not have.
+- **Readers with web access:** the first step of their instructions, on its own: "Ask the site's robots.txt
+  first, alone, and read the answer. If it closes the page to AI readers (`Claude*`, `anthropic-ai`) or
+  to `*`, stop: ask nothing else there and answer uncertain. Never put robots.txt and a page in one
+  command." On 2026-12-25 a reader asked for both at once, and the site was closed. Where the stored
+  files can settle the question, give the reader no web at all.
 - **Reader answers:** a JSON array of `{n, verdict, kind?}`, one per packet; the verdict is one of
   `READER_VERDICTS` (correct, wrong, uncertain, unreadable). Wrong and uncertain count against; unreadable is not judged. Give
   each reader the check's written rubric and `packets.jsonl` only, never `triage.json`, never the

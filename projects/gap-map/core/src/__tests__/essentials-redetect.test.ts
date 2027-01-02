@@ -8,8 +8,8 @@ import {
   REDETECT_STATUSES,
   nextBestHit,
   redetectRejected,
-  samePageKey,
 } from "../essentials-redetect.js";
+import { samePageKey } from "../essentials-link-evidence.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 /** An in-memory R2 bucket: what recordCrawls puts, redetect lists and reads back. */

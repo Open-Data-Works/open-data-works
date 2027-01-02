@@ -254,6 +254,31 @@
         "dc-0443": "outcome: board approved the moratorium resolution 5 to 0, a final decision, shown as other"
       },
       "data_sha256": "f92b1276ca0e618a4a44ea96cf21a6fe4d2e1de0643118f9c662dac030622bd5"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 831026125,
+      "rows_to_draw_from": 625,
+      "n": 120,
+      "right": 111,
+      "percent": 92.5,
+      "ci_low": 86.4,
+      "ci_high": 96,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "dc-0445": "the note says 'motions that included a moratorium failed', but only one failed motion mentions a moratorium (2 to 5); the other two failed motions are '6 month timeline' and 'Forward this to PZ for amendment'",
+        "dc-0050": "the record text in the packet only shows the second reading being added to the agenda as item 9b; no vote on 9b is shown, and the 'Motion carried unanimously' lines in it are about proclamations, so 'adopted' and 'passed' are not supported by what is shown",
+        "dc-0451": "Only the motion to waive the second and third readings failed (4 yes, 3 no). The heading above it shows a motion to adopt on the same ordinance passed, so 'failed' beside 'approve' reads as if the moratorium was turned down.",
+        "dc-0346": "The item adopted is a City Resolution; the record lists only piece 1, adopting the written report required after the 45-day moratorium. Nothing in the record shows this item extended the moratorium.",
+        "dc-0227": "counted wrong later: the mask had hidden ordinary words of the quote",
+        "dc-0272": "counted wrong later: the kind was not named in the record",
+        "dc-0381": "counted wrong later: the kind was not named in the record",
+        "dc-0527": "counted wrong later: the kind was not named in the record",
+        "dc-0704": "counted wrong later: the kind was not named in the record"
+      },
+      "data_sha256": "45a8c1902f6fc4ed3ff0785f64162e3d90d75cfc7442129a603b07a283bd926e"
     }
   ],
   "full_read": {
@@ -309,57 +334,88 @@
     ]
   },
   "accuracy": {
-    "checked_at": "2026-12-23",
-    "seed": 831026125,
-    "rows_to_draw_from": 625,
+    "checked_at": "2026-12-24",
+    "seed": 518273946,
+    "rows_to_draw_from": 590,
     "n": 120,
-    "right": 116,
-    "percent": 96.7,
-    "ci_low": 91.7,
-    "ci_high": 98.7,
+    "right": 117,
+    "percent": 97.5,
+    "ci_low": 92.9,
+    "ci_high": 99.1,
     "bar": 95,
     "passed": true,
     "private_names_found": 0,
     "wrong": {
-      "dc-0445": "the note says 'motions that included a moratorium failed', but only one failed motion mentions a moratorium (2 to 5); the other two failed motions are '6 month timeline' and 'Forward this to PZ for amendment'",
-      "dc-0050": "the record text in the packet only shows the second reading being added to the agenda as item 9b; no vote on 9b is shown, and the 'Motion carried unanimously' lines in it are about proclamations, so 'adopted' and 'passed' are not supported by what is shown",
-      "dc-0451": "Only the motion to waive the second and third readings failed (4 yes, 3 no). The heading above it shows a motion to adopt on the same ordinance passed, so 'failed' beside 'approve' reads as if the moratorium was turned down.",
-      "dc-0346": "The item adopted is a City Resolution; the record lists only piece 1, adopting the written report required after the 45-day moratorium. Nothing in the record shows this item extended the moratorium."
+      "dc-0959": "counted wrong before this reading: the outcome text shows an unfilled placeholder of the meeting system",
+      "dc-0564": "counted wrong before this reading: the kind is not named in the record; one reader also marked it",
+      "dc-0140": "the quote runs two columns of the agenda together: the item is referred to the Planning Board, and the attorney is its presenter; readers disagreed"
     },
-    "data_sha256": "11f31d1c2232078bcb75d46180c649b02c162a2077ae48d0878d4541d3ad4408"
+    "data_sha256": "4a23f7538f3406c3234bd098c8ffd0d01115ae0387db5173317484ed2b085f25"
   },
   "checked_ids": [
     "dc-0011",
     "dc-0013",
     "dc-0017",
+    "dc-0023",
+    "dc-0025",
+    "dc-0027",
     "dc-0046",
     "dc-0050",
     "dc-0056",
     "dc-0058",
+    "dc-0068",
+    "dc-0078",
     "dc-0081",
     "dc-0093",
+    "dc-0099",
     "dc-0120",
     "dc-0122",
     "dc-0124",
     "dc-0126",
+    "dc-0134",
+    "dc-0137",
+    "dc-0140",
     "dc-0159",
+    "dc-0173",
+    "dc-0191",
     "dc-0196",
     "dc-0198",
     "dc-0200",
     "dc-0202",
+    "dc-0210",
+    "dc-0212",
+    "dc-0214",
     "dc-0225",
     "dc-0227",
     "dc-0229",
+    "dc-0230",
     "dc-0231",
+    "dc-0232",
     "dc-0233",
     "dc-0235",
+    "dc-0239",
+    "dc-0241",
+    "dc-0243",
+    "dc-0245",
+    "dc-0247",
+    "dc-0249",
+    "dc-0255",
     "dc-0262",
     "dc-0264",
     "dc-0266",
     "dc-0268",
     "dc-0270",
     "dc-0272",
+    "dc-0273",
     "dc-0274",
+    "dc-0275",
+    "dc-0276",
+    "dc-0277",
+    "dc-0278",
+    "dc-0280",
+    "dc-0282",
+    "dc-0284",
+    "dc-0286",
     "dc-0297",
     "dc-0299",
     "dc-0301",
@@ -367,6 +423,13 @@
     "dc-0305",
     "dc-0307",
     "dc-0309",
+    "dc-0311",
+    "dc-0313",
+    "dc-0315",
+    "dc-0316",
+    "dc-0317",
+    "dc-0319",
+    "dc-0321",
     "dc-0334",
     "dc-0336",
     "dc-0338",
@@ -374,6 +437,12 @@
     "dc-0342",
     "dc-0344",
     "dc-0346",
+    "dc-0348",
+    "dc-0350",
+    "dc-0352",
+    "dc-0354",
+    "dc-0356",
+    "dc-0358",
     "dc-0369",
     "dc-0371",
     "dc-0373",
@@ -381,6 +450,11 @@
     "dc-0377",
     "dc-0381",
     "dc-0383",
+    "dc-0385",
+    "dc-0387",
+    "dc-0389",
+    "dc-0391",
+    "dc-0393",
     "dc-0406",
     "dc-0408",
     "dc-0410",
@@ -388,6 +462,12 @@
     "dc-0414",
     "dc-0416",
     "dc-0418",
+    "dc-0420",
+    "dc-0422",
+    "dc-0424",
+    "dc-0426",
+    "dc-0428",
+    "dc-0430",
     "dc-0441",
     "dc-0443",
     "dc-0445",
@@ -396,6 +476,11 @@
     "dc-0451",
     "dc-0453",
     "dc-0455",
+    "dc-0457",
+    "dc-0459",
+    "dc-0461",
+    "dc-0463",
+    "dc-0465",
     "dc-0478",
     "dc-0480",
     "dc-0482",
@@ -403,6 +488,13 @@
     "dc-0486",
     "dc-0488",
     "dc-0490",
+    "dc-0492",
+    "dc-0493",
+    "dc-0494",
+    "dc-0496",
+    "dc-0498",
+    "dc-0500",
+    "dc-0502",
     "dc-0515",
     "dc-0517",
     "dc-0519",
@@ -410,12 +502,23 @@
     "dc-0523",
     "dc-0525",
     "dc-0527",
+    "dc-0529",
+    "dc-0531",
+    "dc-0533",
+    "dc-0535",
+    "dc-0537",
     "dc-0550",
     "dc-0552",
     "dc-0554",
     "dc-0558",
     "dc-0560",
     "dc-0562",
+    "dc-0564",
+    "dc-0566",
+    "dc-0568",
+    "dc-0570",
+    "dc-0572",
+    "dc-0574",
     "dc-0587",
     "dc-0589",
     "dc-0591",
@@ -423,13 +526,25 @@
     "dc-0595",
     "dc-0597",
     "dc-0599",
+    "dc-0601",
+    "dc-0603",
+    "dc-0605",
+    "dc-0607",
+    "dc-0609",
     "dc-0622",
     "dc-0624",
+    "dc-0625",
     "dc-0626",
     "dc-0628",
     "dc-0630",
     "dc-0632",
     "dc-0634",
+    "dc-0636",
+    "dc-0638",
+    "dc-0640",
+    "dc-0642",
+    "dc-0644",
+    "dc-0646",
     "dc-0659",
     "dc-0661",
     "dc-0663",
@@ -437,76 +552,992 @@
     "dc-0667",
     "dc-0669",
     "dc-0671",
+    "dc-0673",
+    "dc-0675",
+    "dc-0677",
+    "dc-0679",
+    "dc-0681",
     "dc-0694",
     "dc-0700",
     "dc-0702",
     "dc-0704",
     "dc-0706",
+    "dc-0708",
+    "dc-0710",
+    "dc-0712",
+    "dc-0713",
+    "dc-0714",
+    "dc-0716",
+    "dc-0718",
     "dc-0731",
     "dc-0733",
     "dc-0735",
     "dc-0737",
     "dc-0739",
     "dc-0741",
-    "dc-0743"
+    "dc-0743",
+    "dc-0745",
+    "dc-0747",
+    "dc-0749",
+    "dc-0751",
+    "dc-0753",
+    "dc-0755",
+    "dc-0782",
+    "dc-0784",
+    "dc-0786",
+    "dc-0788",
+    "dc-0790",
+    "dc-0792",
+    "dc-0794",
+    "dc-0796",
+    "dc-0798",
+    "dc-0800",
+    "dc-0802",
+    "dc-0804",
+    "dc-0806",
+    "dc-0808",
+    "dc-0810",
+    "dc-0812",
+    "dc-0813",
+    "dc-0814",
+    "dc-0815",
+    "dc-0816",
+    "dc-0817",
+    "dc-0818",
+    "dc-0819",
+    "dc-0820",
+    "dc-0821",
+    "dc-0822",
+    "dc-0823",
+    "dc-0825",
+    "dc-0827",
+    "dc-0829",
+    "dc-0831",
+    "dc-0833",
+    "dc-0835",
+    "dc-0837",
+    "dc-0839",
+    "dc-0841",
+    "dc-0843",
+    "dc-0845",
+    "dc-0847",
+    "dc-0849",
+    "dc-0850",
+    "dc-0851",
+    "dc-0852",
+    "dc-0853",
+    "dc-0854",
+    "dc-0855",
+    "dc-0856",
+    "dc-0857",
+    "dc-0858",
+    "dc-0860",
+    "dc-0862",
+    "dc-0864",
+    "dc-0866",
+    "dc-0868",
+    "dc-0870",
+    "dc-0872",
+    "dc-0874",
+    "dc-0876",
+    "dc-0878",
+    "dc-0880",
+    "dc-0882",
+    "dc-0884",
+    "dc-0885",
+    "dc-0886",
+    "dc-0887",
+    "dc-0888",
+    "dc-0889",
+    "dc-0890",
+    "dc-0891",
+    "dc-0892",
+    "dc-0893",
+    "dc-0895",
+    "dc-0897",
+    "dc-0899",
+    "dc-0901",
+    "dc-0903",
+    "dc-0905",
+    "dc-0907",
+    "dc-0909",
+    "dc-0911",
+    "dc-0913",
+    "dc-0915",
+    "dc-0917",
+    "dc-0919",
+    "dc-0921",
+    "dc-0922",
+    "dc-0923",
+    "dc-0924",
+    "dc-0925",
+    "dc-0926",
+    "dc-0927",
+    "dc-0928",
+    "dc-0929",
+    "dc-0930",
+    "dc-0932",
+    "dc-0934",
+    "dc-0936",
+    "dc-0938",
+    "dc-0940",
+    "dc-0942",
+    "dc-0944",
+    "dc-0946",
+    "dc-0948",
+    "dc-0950",
+    "dc-0952",
+    "dc-0954",
+    "dc-0956",
+    "dc-0957",
+    "dc-0958",
+    "dc-0959",
+    "dc-0960",
+    "dc-0961",
+    "dc-0962",
+    "dc-0963",
+    "dc-0964",
+    "dc-0965",
+    "dc-0966",
+    "dc-0967",
+    "dc-0969",
+    "dc-0971",
+    "dc-0973",
+    "dc-0975",
+    "dc-0977",
+    "dc-0979",
+    "dc-0981",
+    "dc-0983",
+    "dc-0985",
+    "dc-0987",
+    "dc-0989",
+    "dc-0991",
+    "dc-0993"
   ],
+  "settled": {
+    "dc-0050": "the final minutes of the meeting record the vote; the check's packet did not show it"
+  },
+  "additions": [
+    {
+      "on": "2026-12-24",
+      "from_sha256": "6a544e18c92a05423ab393bb5f831acc70b18e13a0a536ba2676dda71569e810",
+      "to_sha256": "fa8e66b9ae470970188dc8b01332374cfd02593bf0e0a56284a3c3fc50093908",
+      "read": 237,
+      "wrong": 32,
+      "ids": [
+        "dc-0042",
+        "dc-0067",
+        "dc-0078",
+        "dc-0137",
+        "dc-0191",
+        "dc-0213",
+        "dc-0227",
+        "dc-0230",
+        "dc-0232",
+        "dc-0233",
+        "dc-0254",
+        "dc-0255",
+        "dc-0256",
+        "dc-0260",
+        "dc-0273",
+        "dc-0275",
+        "dc-0277",
+        "dc-0282",
+        "dc-0289",
+        "dc-0303",
+        "dc-0305",
+        "dc-0307",
+        "dc-0311",
+        "dc-0316",
+        "dc-0322",
+        "dc-0391",
+        "dc-0493",
+        "dc-0517",
+        "dc-0625",
+        "dc-0710",
+        "dc-0713",
+        "dc-0787",
+        "dc-0788",
+        "dc-0789",
+        "dc-0790",
+        "dc-0791",
+        "dc-0792",
+        "dc-0793",
+        "dc-0794",
+        "dc-0795",
+        "dc-0796",
+        "dc-0798",
+        "dc-0799",
+        "dc-0800",
+        "dc-0801",
+        "dc-0802",
+        "dc-0803",
+        "dc-0804",
+        "dc-0805",
+        "dc-0806",
+        "dc-0807",
+        "dc-0808",
+        "dc-0809",
+        "dc-0810",
+        "dc-0811",
+        "dc-0812",
+        "dc-0813",
+        "dc-0814",
+        "dc-0815",
+        "dc-0816",
+        "dc-0817",
+        "dc-0818",
+        "dc-0819",
+        "dc-0820",
+        "dc-0821",
+        "dc-0822",
+        "dc-0823",
+        "dc-0824",
+        "dc-0825",
+        "dc-0826",
+        "dc-0827",
+        "dc-0828",
+        "dc-0829",
+        "dc-0830",
+        "dc-0831",
+        "dc-0832",
+        "dc-0833",
+        "dc-0834",
+        "dc-0835",
+        "dc-0836",
+        "dc-0837",
+        "dc-0838",
+        "dc-0839",
+        "dc-0840",
+        "dc-0841",
+        "dc-0842",
+        "dc-0843",
+        "dc-0844",
+        "dc-0845",
+        "dc-0846",
+        "dc-0847",
+        "dc-0848",
+        "dc-0849",
+        "dc-0850",
+        "dc-0851",
+        "dc-0852",
+        "dc-0853",
+        "dc-0854",
+        "dc-0855",
+        "dc-0856",
+        "dc-0857",
+        "dc-0858",
+        "dc-0859",
+        "dc-0860",
+        "dc-0861",
+        "dc-0862",
+        "dc-0863",
+        "dc-0864",
+        "dc-0865",
+        "dc-0866",
+        "dc-0867",
+        "dc-0868",
+        "dc-0869",
+        "dc-0870",
+        "dc-0871",
+        "dc-0872",
+        "dc-0873",
+        "dc-0874",
+        "dc-0875",
+        "dc-0876",
+        "dc-0877",
+        "dc-0878",
+        "dc-0879",
+        "dc-0880",
+        "dc-0881",
+        "dc-0882",
+        "dc-0883",
+        "dc-0884",
+        "dc-0885",
+        "dc-0886",
+        "dc-0887",
+        "dc-0888",
+        "dc-0889",
+        "dc-0890",
+        "dc-0891",
+        "dc-0892",
+        "dc-0893",
+        "dc-0895",
+        "dc-0896",
+        "dc-0897",
+        "dc-0898",
+        "dc-0899",
+        "dc-0900",
+        "dc-0901",
+        "dc-0902",
+        "dc-0903",
+        "dc-0904",
+        "dc-0905",
+        "dc-0906",
+        "dc-0907",
+        "dc-0908",
+        "dc-0909",
+        "dc-0910",
+        "dc-0911",
+        "dc-0912",
+        "dc-0913",
+        "dc-0914",
+        "dc-0915",
+        "dc-0916",
+        "dc-0917",
+        "dc-0918",
+        "dc-0919",
+        "dc-0920",
+        "dc-0921",
+        "dc-0922",
+        "dc-0923",
+        "dc-0924",
+        "dc-0925",
+        "dc-0926",
+        "dc-0927",
+        "dc-0928",
+        "dc-0929",
+        "dc-0930",
+        "dc-0931",
+        "dc-0932",
+        "dc-0933",
+        "dc-0934",
+        "dc-0935",
+        "dc-0936",
+        "dc-0937",
+        "dc-0938",
+        "dc-0939",
+        "dc-0940",
+        "dc-0941",
+        "dc-0942",
+        "dc-0943",
+        "dc-0944",
+        "dc-0945",
+        "dc-0946",
+        "dc-0947",
+        "dc-0948",
+        "dc-0949",
+        "dc-0950",
+        "dc-0951",
+        "dc-0952",
+        "dc-0953",
+        "dc-0954",
+        "dc-0955",
+        "dc-0956",
+        "dc-0957",
+        "dc-0958",
+        "dc-0959",
+        "dc-0960",
+        "dc-0961",
+        "dc-0962",
+        "dc-0963",
+        "dc-0964",
+        "dc-0965",
+        "dc-0966",
+        "dc-0967",
+        "dc-0968",
+        "dc-0969",
+        "dc-0970",
+        "dc-0971",
+        "dc-0972",
+        "dc-0973",
+        "dc-0974",
+        "dc-0975",
+        "dc-0976",
+        "dc-0977",
+        "dc-0978",
+        "dc-0979",
+        "dc-0980",
+        "dc-0981",
+        "dc-0982",
+        "dc-0983",
+        "dc-0984",
+        "dc-0985",
+        "dc-0986",
+        "dc-0987",
+        "dc-0988",
+        "dc-0989",
+        "dc-0990",
+        "dc-0991",
+        "dc-0992",
+        "dc-0993"
+      ],
+      "joined": [
+        "dc-0042",
+        "dc-0067",
+        "dc-0078",
+        "dc-0137",
+        "dc-0191",
+        "dc-0213",
+        "dc-0227",
+        "dc-0230",
+        "dc-0232",
+        "dc-0233",
+        "dc-0254",
+        "dc-0255",
+        "dc-0256",
+        "dc-0260",
+        "dc-0273",
+        "dc-0275",
+        "dc-0277",
+        "dc-0282",
+        "dc-0289",
+        "dc-0303",
+        "dc-0305",
+        "dc-0307",
+        "dc-0311",
+        "dc-0316",
+        "dc-0322",
+        "dc-0391",
+        "dc-0493",
+        "dc-0517",
+        "dc-0625",
+        "dc-0710",
+        "dc-0713"
+      ],
+      "accuracy": {
+        "checked_at": "2026-12-24",
+        "seed": 237498159,
+        "rows_to_draw_from": 236,
+        "n": 120,
+        "right": 107,
+        "percent": 89.2,
+        "ci_low": 82.3,
+        "ci_high": 93.6,
+        "bar": 95,
+        "passed": false,
+        "private_names_found": 0,
+        "wrong": {
+          "dc-0903": "resident_words is false, but the item only records an outside person's petition (listed under PETITIONS, received and filed)",
+          "dc-0802": "quote not word for word: the first name mask also swallows the word \"Co-sponsor\", unmarked, so co-sponsors read as prime sponsors",
+          "dc-0191": "quote not word for word: the mask also swallowed \"Councilmembers\", so a request by two council members can read as one from residents",
+          "dc-0230": "counted wrong later: the kind was not named in the record",
+          "dc-0868": "counted wrong later: the kind was not named in the record",
+          "dc-0872": "counted wrong later: the kind was not named in the record",
+          "dc-0876": "counted wrong later: the kind was not named in the record",
+          "dc-0895": "counted wrong later: the kind was not named in the record",
+          "dc-0948": "counted wrong later: the kind was not named in the record",
+          "dc-0973": "counted wrong later: the kind was not named in the record",
+          "dc-0977": "counted wrong later: the kind was not named in the record",
+          "dc-0985": "counted wrong later: the kind was not named in the record",
+          "dc-0858": "counted wrong later: the kind was our guess: the record names none"
+        },
+        "data_sha256": "fa8e66b9ae470970188dc8b01332374cfd02593bf0e0a56284a3c3fc50093908"
+      },
+      "fell": true
+    }
+  ],
+  "second_check": {
+    "on": "2026-12-24",
+    "seed": 518273946,
+    "rows_sha256": "45a8c1902f6fc4ed3ff0785f64162e3d90d75cfc7442129a603b07a283bd926e",
+    "why": "some labels for the kind of item were our guess, not named in the record.",
+    "first": {
+      "seed": 831026125,
+      "n": 120,
+      "right": 111,
+      "corrected": [
+        {
+          "row": "dc-0346",
+          "why": "the record shows only the report adopted, not an extension",
+          "was": {
+            "category": "moratorium_adopted",
+            "title": "Moratorium adopted or extended"
+          },
+          "now": {
+            "category": "discussed",
+            "title": "Study, statement, committee or discussion"
+          }
+        },
+        {
+          "row": "dc-0445",
+          "why": "only one of the failed motions included a moratorium",
+          "was": {
+            "outcome_text": "Staff to work with Chamber to establish DA (passed; motions that included a moratorium failed)"
+          },
+          "now": {
+            "outcome_text": "Staff to work with Chamber to establish DA (passed 6 to 1; a motion that included a moratorium failed 2 to 5)"
+          }
+        },
+        {
+          "row": "dc-0451",
+          "why": "only the motion to waive two readings failed",
+          "was": {
+            "outcome": "failed",
+            "outcome_text": "approve"
+          },
+          "now": {
+            "outcome": "other",
+            "outcome_text": "approve (a motion to waive the second and third readings); motion failed; vote 4 to 3"
+          }
+        },
+        {
+          "row": "dc-0674",
+          "why": "the record says that no action was taken",
+          "was": {
+            "outcome": null,
+            "outcome_text": null,
+            "outcome_basis": null
+          },
+          "now": {
+            "outcome": "other",
+            "outcome_text": "No action was taken (staff was asked to draft a resolution)",
+            "outcome_basis": "platform"
+          }
+        },
+        {
+          "row": "dc-0394",
+          "why": "the quote hid a staff member the record gives by name and office",
+          "fields": [
+            "quote",
+            "matter_key"
+          ]
+        },
+        {
+          "row": "dc-0536",
+          "why": "kind: an interim ordinance to study data centers; the record does not call it a moratorium or a pause",
+          "was": {
+            "category": "moratorium_proposed",
+            "title": "Moratorium on the agenda"
+          },
+          "now": {
+            "category": "rules",
+            "title": "Zoning, siting or other rules"
+          }
+        },
+        {
+          "row": "dc-0191",
+          "why": "the mask had hidden ordinary words of the quote",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "dc-0227",
+          "why": "the mask had hidden ordinary words of the quote",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "dc-0402",
+          "why": "the mask had hidden ordinary words of the quote",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "dc-0802",
+          "why": "the mask had hidden ordinary words of the quote",
+          "fields": [
+            "quote"
+          ],
+          "was": {},
+          "now": {}
+        },
+        {
+          "row": "dc-0903",
+          "why": "resident's petition, now said so",
+          "was": {
+            "resident_words": null
+          },
+          "now": {
+            "resident_words": true
+          }
+        },
+        {
+          "row": "dc-0191",
+          "why": "an official's name in the quote is hidden in the repository again",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "dc-0227",
+          "why": "an official's name in the quote is hidden in the repository again",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "dc-0402",
+          "why": "an official's name in the quote is hidden in the repository again",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "dc-0802",
+          "why": "an official's name in the quote is hidden in the repository again",
+          "fields": [
+            "quote"
+          ]
+        },
+        {
+          "row": "dc-0213",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0230",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0257",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0272",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0290",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0324",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0328",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0381",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0394",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0400",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0496",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0516",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0527",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0571",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0573",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0579",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0703",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0704",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0718",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0748",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0821",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0868",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0871",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0872",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0876",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0879",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0881",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0895",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0931",
+          "why": "the record names another kind",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0948",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0973",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0974",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0977",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        },
+        {
+          "row": "dc-0985",
+          "why": "the kind was not named in the record",
+          "fields": [
+            "category",
+            "title"
+          ]
+        }
+      ],
+      "added": [
+        {
+          "seed": 237498159,
+          "n": 120,
+          "right": 108
+        }
+      ]
+    },
+    "first_reading": {
+      "on": "2026-12-24",
+      "n": 120,
+      "right": 108,
+      "why": "our readers had been given only part of the stored record: some rows came without any, others without the consent list or a vote stored elsewhere in the file.",
+      "wrong": {
+        "dc-0922": "consent agenda claim not shown anywhere in the record",
+        "dc-0564": "resolution directing staff to align agencies; no study, statement, committee or discussion named",
+        "dc-0854": "record shows no approval, only a plan to place it on consent",
+        "dc-0025": "record holds no title or text; kind and quote cannot be confirmed",
+        "dc-0134": "record holds no title or text; kind, quote and Passed outcome cannot be confirmed",
+        "dc-0099": "record holds no title or text; adoption, quote and outcome cannot be confirmed",
+        "dc-0568": "\"adopt\" not in record; only a consent agenda Pass mark shown",
+        "dc-0389": "record has no vote or result; passed and 5-2 unsupported",
+        "dc-0642": "consent agenda claim not shown anywhere in the record",
+        "dc-0247": "record holds no title or text; quote and 8-7 vote cannot be confirmed",
+        "dc-0140": "record holds no title or text; kind and quote cannot be confirmed",
+        "dc-0068": "outcome says Withdrawn; record action is Tabled"
+      }
+    }
+  },
   "corrected_after": {
-    "on": "2026-12-23",
-    "from_sha256": "e728bc0971948ddc0cef3fb74433c1b72121d37a4d94ba5da07ed48f1a836ce9",
-    "to_sha256": "11f31d1c2232078bcb75d46180c649b02c162a2077ae48d0878d4541d3ad4408",
-    "right_before": 116,
+    "on": "2026-12-24",
+    "from_sha256": "45a8c1902f6fc4ed3ff0785f64162e3d90d75cfc7442129a603b07a283bd926e",
+    "to_sha256": "4a23f7538f3406c3234bd098c8ffd0d01115ae0387db5173317484ed2b085f25",
+    "right_before": 117,
     "rows": [
       {
-        "row": "dc-0346",
-        "why": "the record shows only the report adopted, not an extension",
-        "was": {
-          "category": "moratorium_adopted",
-          "title": "Moratorium adopted or extended"
-        },
-        "now": {
-          "category": "discussed",
-          "title": "Study, statement, committee or discussion"
-        }
+        "row": "dc-0140",
+        "why": "the quote ran two columns of the agenda together: the item is referred to the Planning Board",
+        "fields": [
+          "quote"
+        ],
+        "was": {},
+        "now": {}
       },
       {
-        "row": "dc-0445",
-        "why": "only one of the failed motions included a moratorium",
-        "was": {
-          "outcome_text": "Staff to work with Chamber to establish DA (passed; motions that included a moratorium failed)"
-        },
-        "now": {
-          "outcome_text": "Staff to work with Chamber to establish DA (passed 6 to 1; a motion that included a moratorium failed 2 to 5)"
-        }
+        "row": "dc-0564",
+        "why": "the kind was our guess: the record names none",
+        "fields": [
+          "category",
+          "title"
+        ]
       },
       {
-        "row": "dc-0451",
-        "why": "only the motion to waive two readings failed",
-        "was": {
-          "outcome": "failed",
-          "outcome_text": "approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approve (a motion to waive the second and third readings); motion failed; vote 4 to 3"
-        }
+        "row": "dc-0737",
+        "why": "the kind was our guess: the record names none",
+        "fields": [
+          "category",
+          "title"
+        ]
       },
       {
-        "row": "dc-0674",
-        "why": "the record says that no action was taken",
+        "row": "dc-0738",
+        "why": "the kind was our guess: the record names none",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0858",
+        "why": "the kind was our guess: the record names none",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "dc-0959",
+        "why": "the outcome text showed an unfilled placeholder of the meeting system",
         "was": {
-          "outcome": null,
-          "outcome_text": null,
-          "outcome_basis": null
+          "outcome_text": "approve [AGENDA_ITEM_NAME] (a planning body's vote)"
         },
         "now": {
-          "outcome": "other",
-          "outcome_text": "No action was taken (staff was asked to draft a resolution)",
-          "outcome_basis": "platform"
+          "outcome_text": "approve (a planning body's vote)"
         }
       }
     ]
-  },
-  "settled": {
-    "dc-0050": "the final minutes of the meeting record the vote; the check's packet did not show it"
   }
 }

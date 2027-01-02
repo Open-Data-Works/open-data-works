@@ -12,6 +12,7 @@
  * so no migration; its (flow, subject_id, id) index serves "the latest check of these URLs".
  * @module
  */
+import { challengePage, wallMarker } from "./bot-wall.js";
 import { isRefusalStatus, siteHostOf } from "./site-refusals.js";
 import {
   classifyDocText,
@@ -69,29 +70,56 @@ export const LINK_CHECK_REASON_STATUS: Record<LinkCheckReason, LinkCheckStatus> 
 export const nothingNew = (reason: string): boolean =>
   ["no_answer", "server_error", "blocked_waf"].includes(reason);
 
+/** The links with one of each site first, then a second of each, and so on; else in their order. */
+export function oneOfEachSiteFirst(urls: readonly string[]): string[] {
+  const perSite = new Map<string | null, number>();
+  const turns: string[][] = [];
+  for (const url of urls) {
+    const site = siteHostOf(url);
+    const n = perSite.get(site) ?? 0;
+    perSite.set(site, n + 1);
+    (turns[n] ??= []).push(url);
+  }
+  return turns.flat();
+}
+
 /**
- * The next round of a long first check (scripts/meetings-link-rounds.mjs): the first links in order,
- * at most `perHost` of one host so that a round is not one big site's, none of a host in `leaveOut`
- * (siteHostOf's spelling). `rest` keeps the order of those that wait.
+ * The next round of a long first check (scripts/meetings-link-rounds.mjs): one link of each site
+ * first, at most `perSite` of one, none of a site in `leaveOut`. Of the sites not in `asked` (never
+ * asked before) only `newSites` get into a round, with one link each, spread over it: on 2026-12-24
+ * 18 of 181 new sites asked at once met us with a bot check. All sites are in siteHostOf's
+ * spelling. `rest` keeps the order of those that wait.
  */
 export function nextLinkRound(
   pending: readonly string[],
-  o: { size: number; perHost: number; leaveOut?: ReadonlySet<string | null> },
+  o: {
+    size: number;
+    perSite: number;
+    newSites: number;
+    asked: ReadonlySet<string | null>;
+    leaveOut?: ReadonlySet<string | null>;
+  },
 ): { take: string[]; rest: string[] } {
-  const take: string[] = [];
-  const rest: string[] = [];
-  const perHost = new Map<string | null, number>();
+  const known: string[] = [];
+  const fresh = new Map<string | null, string>();
+  const perSite = new Map<string | null, number>();
   for (const url of new Set(pending)) {
-    const host = siteHostOf(url);
-    const n = perHost.get(host) ?? 0;
-    if (take.length >= o.size || n >= o.perHost || o.leaveOut?.has(host)) {
-      rest.push(url);
+    const site = siteHostOf(url);
+    if (o.leaveOut?.has(site)) continue;
+    if (!o.asked.has(site)) {
+      if (fresh.size < o.newSites && !fresh.has(site)) fresh.set(site, url);
       continue;
     }
-    perHost.set(host, n + 1);
-    take.push(url);
+    const n = perSite.get(site) ?? 0;
+    perSite.set(site, n + 1);
+    if (n < o.perSite) known.push(url);
   }
-  return { take, rest };
+  const first = [...fresh.values()].slice(0, o.size);
+  const take = oneOfEachSiteFirst(known).slice(0, o.size - first.length);
+  const step = take.length / first.length;
+  for (let i = first.length - 1; i >= 0; i--) take.splice(Math.floor(i * step), 0, first[i]!);
+  const taken = new Set(take);
+  return { take, rest: [...new Set(pending)].filter((url) => !taken.has(url)) };
 }
 
 /** A check older than this no longer clears a link for publishing. */
@@ -140,31 +168,24 @@ export interface LinkResponse {
   wafAction?: string | null;
 }
 
-/**
- * Bot-challenge interstitials served in place of the document, often with a 200 (tasks/odw-
- * meetings-selfhosted-v10): Cloudflare (a challenge's own script, not the `scripts/jsd` beacon
- * real pages carry), Imperva/Incapsula and Distil, Akamai Bot Manager, AWS WAF, DataDome,
- * PerimeterX, Vercel, DDoS-Guard, Radware, Sucuri, SiteGround, Wordfence, DDoSNull. A challenge
- * is a wall: recorded unknown/blocked_waf, never live, never worked around.
- */
-const CHALLENGE_PAGE_RE =
-  /<title>\s*(?:just a moment|attention required|checking your browser|pardon our interruption|access to this page has been denied|vercel security checkpoint|ddos-guard|you are being redirected|your access to this site has been limited|verifying your browser)|_cf_chl_opt|cf-chl-|\/cdn-cgi\/challenge-platform\/h\/|_incapsula_resource|sec-if-cpt|\bbm-verify\b|\bgokuprops\b|awswafcookiedomainlist|captcha-delivery\.com|\bpx-captcha\b|perfdrive\.com|sucuri_cloudproxy_js|sgcaptcha|app\.ddosnull\.com|errors\.edgesuite\.net/i;
-/**
- * Words that are a wall only on a page too small to be a document: a challenge page is a few KB,
- * while a real agenda page may carry a contact form's reCAPTCHA.
- */
-const SMALL_CHALLENGE_RE =
-  /captcha|verify (?:that )?you are (?:a )?human|are you a robot|enable javascript and cookies to continue/i;
-const SMALL_PAGE_CHARS = 10_000;
 const WAF_ACTION_RE = /challenge|captcha|block/i;
 
-/** Whether an answer is a bot challenge, by the WAF's header or the page's own markers. */
-function isChallenge(r: LinkResponse): boolean {
-  if (r.wafAction && WAF_ACTION_RE.test(r.wafAction)) return true;
-  const body = r.bodyStart.slice(0, 32_000);
+/** What makes an answer a bot challenge: the WAF's header or the page's own words. Null: none. */
+function challengeMarker(r: Pick<LinkResponse, "wafAction" | "bodyStart">): string | null {
+  if (r.wafAction && WAF_ACTION_RE.test(r.wafAction)) return `waf ${r.wafAction}`;
+  return challengePage(r.bodyStart);
+}
+
+/** For the record of a refusal: the first thing in the answer that made it one. */
+export function refusalMarker(r: {
+  status: number | null;
+  body: string;
+  wafAction?: string | null;
+}): string {
   return (
-    CHALLENGE_PAGE_RE.test(body) ||
-    (body.length < SMALL_PAGE_CHARS && SMALL_CHALLENGE_RE.test(body))
+    challengeMarker({ bodyStart: r.body, wafAction: r.wafAction ?? null }) ??
+    wallMarker({ status: r.status ?? 0, body: r.body }) ??
+    `status ${r.status}`
   );
 }
 
@@ -254,7 +275,7 @@ export function classifyLinkCheck(r: LinkResponse): {
 } {
   if (r.robotsBlocked) return { status: "unknown", reason: "blocked_robots" };
   if (r.httpStatus === null) return { status: "unknown", reason: "no_answer" };
-  if (r.wall || isRefusalStatus(r.httpStatus) || isChallenge(r)) {
+  if (r.wall || isRefusalStatus(r.httpStatus) || challengeMarker(r) !== null) {
     return { status: "unknown", reason: "blocked_waf" };
   }
   if (r.httpStatus === 404) return { status: "dead", reason: "not_found" };
@@ -508,8 +529,26 @@ export type LinkStanding = LinkCheckStatus | "unchecked" | "stale" | "page" | "c
 export const LINK_KINDS = ["agenda", "minutes", "video"] as const;
 export type MeetingLinkKind = (typeof LINK_KINDS)[number];
 
+/** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
+export const MEETING_FUTURE_DAYS = 366;
+/**
+ * Whether a row's date is certainly wrong (chief's ruling, 2026-12-24): too far ahead, or still to
+ * come although the row holds minutes and no agenda (a file named "2027.08.03 Minutes approved"). An
+ * upcoming meeting's own agenda may stand beside the last meeting's minutes, so that row stays.
+ */
+export function isWrongMeetingDate(
+  row: { meeting_date?: string; agenda_url: string | null; minutes_url: string | null },
+  now: Date,
+): boolean {
+  if (!row.meeting_date) return false;
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  if (row.meeting_date > day(now.getTime() + MEETING_FUTURE_DAYS * 86_400_000)) return true;
+  return row.meeting_date > day(now.getTime()) && row.minutes_url !== null && !row.agenda_url;
+}
+
 /**
  * Why a row is not published (tasks/odw-meetings-pages-date-gate, the chief's ruling B):
+ *   - wrong_date: the date cannot be right (isWrongMeetingDate), whatever the links say.
  *   - links: a link is unchecked, unknown or stale, or none is live (the link gate).
  *   - document_contradicts: an agenda or minutes document's page-1 text contradicts the row
  *     (another government, date or meeting type, or a moved / cancelled / no-meeting notice).
@@ -521,6 +560,7 @@ export type MeetingLinkKind = (typeof LINK_KINDS)[number];
  *     meeting's file), which only the document shows.
  */
 export const WITHHELD_REASONS = [
+  "wrong_date",
   "links",
   "document_contradicts",
   "same_document",
@@ -617,6 +657,7 @@ function isPageNotDocument(
 export function publishableMeeting(
   row: Pick<PageExtractionRow, "agenda_url" | "minutes_url" | "video_url"> & {
     page_url?: string | null;
+    meeting_date?: string;
   },
   checks: Map<string, LatestLinkCheck>,
   now: Date = new Date(),
@@ -661,15 +702,17 @@ export function publishableMeeting(
   const fits = (["agenda", "minutes"] as const).some(
     (k) => kept[k] !== null && docText[k]?.verdict === "fits",
   );
-  const withheld: WithheldReason | null = !linksOk
-    ? "links"
-    : standings.includes("contradicts")
-      ? "document_contradicts"
-      : sameDocument
-        ? "same_document"
-        : !fits
-          ? "no_document_fits"
-          : null;
+  const withheld: WithheldReason | null = isWrongMeetingDate(row, now)
+    ? "wrong_date"
+    : !linksOk
+      ? "links"
+      : standings.includes("contradicts")
+        ? "document_contradicts"
+        : sameDocument
+          ? "same_document"
+          : !fits
+            ? "no_document_fits"
+            : null;
   return {
     publishable: withheld === null,
     linksOk,

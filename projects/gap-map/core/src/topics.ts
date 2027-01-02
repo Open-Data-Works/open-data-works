@@ -162,6 +162,81 @@ export interface TopicRow {
    * copy we stored. */
   source_url: string | null;
   source_sha256: string;
+  /** A key of TOPIC_ROW_NOTES, when the row needs a note. */
+  label?: string;
+  /** The record only reports what a member of the public said: the row says so. */
+  resident_words?: true;
+  /** Only where the quote has a masked name: the items whose published title can fill it. */
+  items?: number[];
+}
+
+/** What a row's label tells the reader. */
+export const TOPIC_ROW_NOTES: Readonly<Record<string, string>> = {
+  agenda_not_matched:
+    "From the meeting system's record; we have not matched this meeting's full item list to its printed agenda.",
+};
+
+export const RESIDENT_WORDS_NOTE =
+  "This item records what a member of the public said, asked or signed up to say, not a step by the government.";
+
+/** The notes a reader needs beside a row. */
+export function topicRowNotes(r: Pick<TopicRow, "label" | "resident_words">): string[] {
+  const agenda = r.label ? TOPIC_ROW_NOTES[r.label] : undefined;
+  return [...(r.resident_words ? [RESIDENT_WORDS_NOTE] : []), ...(agenda ? [agenda] : [])];
+}
+
+const NAME_MASK = "[name withheld]";
+/** What a mask may stand for: up to 8 words, with nothing a name does not have. */
+const isName = (t: string): boolean =>
+  /^[^\d;:@]{1,80}$/.test(t) && t.trim() !== "" && t.trim().split(" ").length <= 8;
+
+/**
+ * The quote with its masked names filled in from the published title. Only when every other word
+ * of the quote stands in the title in the same order: a changed title fills nothing. A mask next
+ * to a cut ("...") stays, because nothing says where the name ends; at the quote's own start or end
+ * the cut takes it in.
+ */
+export function fillNames(quote: string, title: string): string {
+  if (!quote.includes(NAME_MASK)) return quote;
+  const text = foldMarks(title);
+  // Words, masks and cuts in turn; the spaces around a cut belong to it.
+  const inner = quote
+    .replace(/^\.\.\.\s*\[name withheld\][\s,:;]*(?=[^\s.])/, "... ")
+    .replace(/(?<=[^\s.]\.?)\s*\[name withheld\]\s*\.\.\.$/, " ...");
+  const parts = inner.split(/(\[name withheld\]|\s*\.\.\.\s*)/).filter((p) => p !== "");
+  const isCut = (p: string | undefined) => p?.trim() === "...";
+  if (parts.some((p, i) => p === NAME_MASK && (isCut(parts[i - 1]) || isCut(parts[i + 1]))))
+    return quote;
+  const words = parts.findIndex((p) => p !== NAME_MASK && !isCut(p));
+  if (words < 0) return quote;
+  /** The names in order when `parts` from `n` match the title from `at`, else null. */
+  const from = (n: number, at: number): string[] | null => {
+    const names: string[] = [];
+    let open: "mask" | "cut" | null = n > 0 && parts[n - 1] === NAME_MASK ? "mask" : null;
+    let end = 0;
+    for (let i = n; i < parts.length; i++) {
+      const p = parts[i]!;
+      if (p === NAME_MASK) open = "mask";
+      else if (isCut(p)) open = "cut";
+      else {
+        const found = i === n ? at : text.indexOf(p, end + (open ? 1 : 0));
+        if (found < 0) return null;
+        if (open === "mask") names.push(text.slice(end, found));
+        open = null;
+        end = found + p.length;
+      }
+    }
+    if (open === "mask") names.push(text.slice(end));
+    return names.every(isName) ? names : null;
+  };
+  for (let at = text.indexOf(parts[words]!); at >= 0; at = text.indexOf(parts[words]!, at + 1)) {
+    const names = from(words, at);
+    if (!names) continue;
+    let n = 0;
+    const filled = parts.map((p) => (p === NAME_MASK ? names[n++]! : p)).join("");
+    return contactDetail(filled) ? quote : filled;
+  }
+  return quote;
 }
 
 export interface TopicData {
@@ -335,8 +410,8 @@ export function contactDetail(text: string): string | null {
   return null;
 }
 
-// Minutes, letters and slots that only report what a resident said or will say. Such a row is left
-// out whole; an item titled "Public comment on the ordinance" is the government's own and stays.
+// Minutes, letters and slots that only report what a resident said or will say. Such a row is shown
+// with a note that says so (RESIDENT_WORDS_NOTE); an item titled "Public comment on the ordinance" is the government's own and stays.
 const RESIDENT_WORDS_RE =
   /\bresident ?#\d|\[resident\]|\bhear from an? (?:citizen|resident)\b|\bwe the people\b|\bregards,|\bcorrespondence #\d|\b(?:residents?|speakers?|citizens?|commenters?|members? of the public)\b[^.;]{0,80}\b(?<!\bas )(?:spoke|expressed|asked|requested|advocated|commented|urged|opposed|said|stated|voiced|shared)\b(?! by\b)|\bexpressed (?:that|support|opposition|concerns?)\b/i;
 // The same, from our own description of the row.
@@ -393,8 +468,10 @@ export interface ShapedTopic {
   rows: TopicRow[];
   file_rows: number;
   matters: number;
-  /** Ids this module's guard left out: they only report a resident's words. */
+  /** Ids of the rows that only report a resident's words, and say so. */
   resident: string[];
+  /** Rows that read like a resident's words without the mark: a reader decides, never the page. */
+  unmarked: string[];
   /** Contact details in the file, as "id: what": the topic must not be built. */
   contacts: string[];
   /** Ids of quotes over TOPIC_QUOTE_MAX: the topic must not be built. */
@@ -428,6 +505,7 @@ export function shapeTopicRows(
     file_rows: 0,
     matters: 0,
     resident: [],
+    unmarked: [],
     contacts: [],
     long: [],
     masked: [],
@@ -478,6 +556,13 @@ export function shapeTopicRows(
       throw fail("source_url must be a web address or null");
     if (typeof sha256 !== "string" || !SHA256_RE.test(sha256)) throw fail("sha256 is malformed");
     if (!isText(matter_key)) throw fail("matter_key is missing");
+    const { label, item_ids } = r;
+    if (
+      label !== undefined &&
+      !(typeof label === "string" && Object.hasOwn(TOPIC_ROW_NOTES, label))
+    )
+      throw fail("unknown label");
+    const items = Array.isArray(item_ids) ? item_ids.filter((x) => Number.isInteger(x)) : [];
 
     out.file_rows++;
     if (foldMarks(quote).length > TOPIC_QUOTE_MAX) out.long.push(id);
@@ -485,10 +570,12 @@ export function shapeTopicRows(
     // As written and as shown: masking a name can turn a plain address into a person's.
     for (const what of new Set([...texts, ...texts.map(show)].map(contactDetail)))
       if (what) out.contacts.push(`${id}: ${what}`);
-    if (isResidentComment(quote, title)) {
-      out.resident.push(id);
-      return;
-    }
+    const { resident_words } = r;
+    if (resident_words !== undefined && resident_words !== true)
+      throw fail("resident_words must be true or absent");
+    const resident = resident_words === true;
+    if (resident) out.resident.push(id);
+    else if (isResidentComment(quote, title)) out.unmarked.push(id);
     if (texts.some((t) => show(t) !== foldMarks(t))) out.masked.push(id);
     matters.add(matter_key);
     out.rows.push({
@@ -509,6 +596,9 @@ export function shapeTopicRows(
       url: record_url,
       source_url,
       source_sha256: sha256,
+      ...(typeof label === "string" ? { label } : {}),
+      ...(resident ? { resident_words: true as const } : {}),
+      ...(show(quote).includes(NAME_MASK) && items.length ? { items: items as number[] } : {}),
     });
   });
   out.matters = matters.size;
@@ -560,7 +650,7 @@ export async function buildTopicsFile(
     if (found.resident.length)
       out.notes.push({
         id,
-        note: `only a resident's words, left out: ${found.resident.join(", ")}`,
+        note: `only a resident's words, shown with a note: ${found.resident.join(", ")}`,
       });
     if (found.masked.length)
       out.notes.push({
@@ -574,6 +664,8 @@ export async function buildTopicsFile(
     if (reason !== null) out.left_out.push({ id, reason });
     else if (found.contacts.length)
       out.failed.push({ id, reason: `the data holds ${found.contacts.join(", ")}` });
+    else if (found.unmarked.length)
+      out.failed.push({ id, reason: `rows that read like a resident's words, not marked: ${found.unmarked.join(", ")}` }); // prettier-ignore
     else if (found.long.length)
       out.failed.push({ id, reason: `${tooLong}: ${found.long.join(", ")}` });
     else out.file.topics.push(data);
@@ -678,7 +770,7 @@ export function topicFacets(topic: TrackerTopic, meta: TopicMeta): TopicFacet[] 
             key: facet,
             label: meta.detail_labels[facet] ?? facet,
             values: (r: TopicRow) => (r.detail[facet] ?? "").split(";").map((v) => v.trim()),
-            words: (v: string) => v || "Not stated in the item",
+            words: (v: string) => v || "Not named in the title",
           },
         ]
       : []),
@@ -800,6 +892,7 @@ export function topicCsvColumns(data: TopicData): string[] {
     "official_record",
     "source_file",
     "source_file_sha256",
+    "note",
     "directory_page",
   ];
 }
@@ -826,6 +919,7 @@ export function topicCsv(data: TopicData, rows: readonly TopicRow[]): string {
         official_record: r.url,
         source_file: r.source_url,
         source_file_sha256: r.source_sha256,
+        note: topicRowNotes(r).join(" ") || null,
         directory_page: `https://opendataworks.org/g/${r.gov_id}`,
       };
       return Object.fromEntries(columns.map((c) => [c, all[c] ?? null]));

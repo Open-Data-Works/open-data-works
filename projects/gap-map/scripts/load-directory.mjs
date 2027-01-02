@@ -38,6 +38,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { adminClient, adminSecret, apiBase, option } from "./lib/admin.mjs";
 import { politeFetcher } from "./lib/polite-request.mjs";
+import { waitOutExport } from "./lib/retry.mjs";
 
 const args = process.argv.slice(2);
 const VALUED = new Set(["--bundle", "--api", "--secret-file", "--listings", "--type", "--pages"]);
@@ -138,16 +139,20 @@ const qs = new URLSearchParams({
   source_url: sourceUrl,
   filename: `${fileStem}.json${gzip ? ".gz" : ""}`,
 });
-const upload = await fetch(`${apiBase(args)}/admin/sources/upload?${qs}`, {
-  method: "POST",
-  headers: {
-    Authorization: `Bearer ${adminSecret(args)}`,
-    "Content-Type": gzip ? "application/gzip" : "application/json",
-  },
-  body,
-});
-const snap = await upload.json();
-if (!upload.ok) throw new Error(`upload → ${upload.status} ${JSON.stringify(snap)}`);
+const uploadOnce = async () => {
+  const upload = await fetch(`${apiBase(args)}/admin/sources/upload?${qs}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${adminSecret(args)}`,
+      "Content-Type": gzip ? "application/gzip" : "application/json",
+    },
+    body,
+  });
+  const snap = await upload.json();
+  if (!upload.ok) throw new Error(`upload → ${upload.status} ${JSON.stringify(snap)}`);
+  return snap;
+};
+const snap = await waitOutExport("upload", uploadOnce);
 process.stdout.write(
   `snapshot ${snap.snapshotId} duplicate=${snap.duplicate} bytes=${snap.bytes}\n`,
 );

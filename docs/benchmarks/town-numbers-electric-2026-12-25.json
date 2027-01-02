@@ -1,0 +1,1021 @@
+{
+  "kind": "accuracy",
+  "dataset": "town_numbers",
+  "scope": "Electric utility card on the town pages",
+  "measure": "Right place and right numbers: utility or none, customers, sales in dollars and the average home bill",
+  "sample": "federal-live-20261225-electric",
+  "checked_on": "2026-12-25",
+  "drawn": 200,
+  "judged": 200,
+  "correct": 200,
+  "bar": 0.95,
+  "method": "Seeded draw of 150 governments with a card and 50 without one that share a name with one that has it. The live API answer of each was compared with EIA's form 861 files for 2025, read by two readers on different models, blind to the page and to each other. A government is correct only when both readers' place and every value equal the page's.",
+  "source": "docs/audits/federal-cards-live-2026-12-25/README.md",
+  "notes": "The readers were AI models. Their answers led to the same verdict on 200 of 200. This checks the page against the federal file, not whether the file is right, and the readers got our written matching rules.",
+  "comparison_test": {
+    "values_moved_by_the_smallest_step": 338,
+    "caught": 338
+  },
+  "rows": [
+    {
+      "government_id": "110807",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "165850",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "130248",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "168987",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "128652",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "211743",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "104331",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "106785",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "166629",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "194730",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "193703",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "209514",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "111036",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "164338",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "184184",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "209475",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "107126",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "177526",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "110394",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "113609",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "107615",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "128944",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "112870",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "175423",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "204743",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "169730",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "208658",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "163388",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "134592",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "171153",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "132476",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "160825",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "163554",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "104701",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "160858",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "175832",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "111947",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "164734",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "108504",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "138365",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "186868",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "169573",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "168727",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "170442",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "126609",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "207664",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "100250",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "160957",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "165234",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "207943",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "110700",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "176892",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "164554",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "164947",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "136539",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "212206",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "164529",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "115124",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "161839",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "162837",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "124649",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "111392",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "168626",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "193835",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "165541",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "115125",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "167439",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "190133",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "169917",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "175874",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "212147",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "167632",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "190442",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "129460",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "139797",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "113078",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "169619",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "164848",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "110992",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "109117",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "105388",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "132930",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "169181",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "164870",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "208083",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "183836",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "203917",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "103885",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "133023",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "194890",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "204560",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "193641",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "204470",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "162271",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "107759",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "175712",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "185376",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "173856",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "208068",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "165929",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "167637",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "129577",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "114302",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "166184",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "209827",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "194652",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "172824",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "110877",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "208185",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "173217",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "172247",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "123744",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "104996",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "169602",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "176488",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "176790",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "201732",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "110817",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "161316",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "106932",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "166480",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "129674",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "126687",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "164703",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "183710",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "166430",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "176770",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "185931",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "177060",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "225588",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "170979",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "170709",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "166743",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "209111",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "202331",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "173579",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "165857",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "162559",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "169544",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "194728",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "205692",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "186271",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "173525",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "167629",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "167546",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "160765",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "169564",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "194693",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "184121",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "132532",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "103972",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "194554",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "176422",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "168447",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "175491",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "168882",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "115076",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "164335",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "204559",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "132621",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "208108",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "161362",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "161794",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "104679",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "169715",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "171260",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "177736",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "177414",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "163509",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "173429",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "202303",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "164729",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "126695",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "110848",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "168669",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "161352",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "176500",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "169862",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "175295",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "166122",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "176108",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "128277",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "174043",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "177106",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "239780",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "164907",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "161631",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "161405",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "184096",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "104723",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "112081",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "166815",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "170635",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "194840",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "193588",
+      "verdict": "correct",
+      "has_card": false
+    },
+    {
+      "government_id": "167440",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "209484",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "190394",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "211238",
+      "verdict": "correct",
+      "has_card": true
+    },
+    {
+      "government_id": "205140",
+      "verdict": "correct",
+      "has_card": true
+    }
+  ]
+}

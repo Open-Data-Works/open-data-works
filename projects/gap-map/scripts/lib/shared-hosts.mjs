@@ -14,3 +14,9 @@ export const NOT_ASKED = new Set([
   "storage2.snappages.site",
   "www.google.com",
 ]);
+
+/**
+ * Servers (server-pace.mjs serverKey) a link check does not ask, whatever the site: 96 towns' sites
+ * there refused us on 2026-12-23, and 10 did not (chief, 2026-12-24).
+ */
+export const SERVERS_NOT_ASKED = new Set(["69.16.237"]);

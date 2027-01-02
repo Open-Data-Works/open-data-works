@@ -182,16 +182,7 @@ export const MEETING_PLATFORM_REGISTRY: readonly MeetingPlatformEntry[] = [
     labels: [],
     hosts: null, // the list is on the government's own page, so no address names it
   },
-  {
-    id: "iqm2",
-    name: "iQM2",
-    status: "in_check",
-    reason: `On ${longDate(LOOKED)}, its robots.txt allowed automated readers that wait 60 seconds between pages. We have built a reader and are checking it before we use it.`,
-    checked_on: LOOKED,
-    source: ROBOTS,
-    labels: [],
-    hosts: /^[^/]+\.iqm2\.com$/i,
-  },
+  read("iqm2", "iQM2", []),
   read("legistar", "Legistar", ["legistar"]),
   read("municode_meetings", "Municode Meetings", []),
   {
@@ -303,7 +294,6 @@ const ITEM_PATH: Readonly<Record<string, RegExp>> = {
   granicus: /^\/(?:MediaPlayer|AgendaViewer|MinutesViewer|DocumentViewer|player|event)\b/i,
   civicweb: /^\/(?:(?:filepro\/)?document\/|Portal\/MeetingInformation)/i,
   novusagenda: /\/(?:Display|MeetingView|CoverSheet)[^/]*$/i,
-  iqm2: /\/(?:Detail_|FileOpen|SplitView|MediaPlayer)[^/]*$/i,
   primegov: /^\/(?:viewer|portal\/meeting|public\/CompiledDocument)\b/i,
 };
 
@@ -324,8 +314,6 @@ function portalFront(id: string, u: URL): string {
       return ITEM_PATH["civicweb"]!.test(path) ? `${u.origin}/Portal/` : u.href;
     case "novusagenda":
       return ITEM_PATH["novusagenda"]!.test(path) ? `${u.origin}/agendapublic/` : u.href;
-    case "iqm2":
-      return `${u.origin}/Citizens/Default.aspx`;
     case "diligent":
       return `${u.origin}/Portal/`;
     default:

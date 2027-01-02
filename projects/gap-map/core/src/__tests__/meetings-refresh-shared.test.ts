@@ -52,6 +52,7 @@ function locationUrl(g: number, rnd: () => number): string {
     `https://${tenant}.api.civicclerk.com/v1/Events`,
     `https://pub-${tenant}.escribemeetings.com/?Year=2026`,
     `https://${tenant}.municodemeetings.com/`,
+    `https://${tenant}.iqm2.com/Citizens/Default.aspx`,
     `${site(g)}AgendaCenter`,
     `https://town${g}.gov/agendacenter/Council-2`,
     `https://${others}.legistar.com/Calendar.aspx`,
@@ -315,8 +316,9 @@ describe("refreshMeetingSources: shared tenants", () => {
     const r = await refreshMeetingSources(spy(db, reads), { unchecked: [] });
     expect(r).toMatchObject({ scanned: n, held: n / 2, shared: 0 });
     for (const q of reads) expect(q.split("?").length - 1).toBeLessThanOrEqual(100);
-    // The page, the claimants, 4 host scans, 2 name look-ups, 1 state, 2 spelling look-ups.
-    expect(reads).toHaveLength(11);
+    // The page, the claimants, 4 host scans, 2 name look-ups, 1 state, 2 look-ups of moved
+    // websites, 2 of spellings.
+    expect(reads).toHaveLength(13);
   });
 
   it("has a marker in every URL a platform's tenant is read from", () => {
