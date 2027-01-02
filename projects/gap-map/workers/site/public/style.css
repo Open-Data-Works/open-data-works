@@ -487,6 +487,10 @@ label.sl {
   outline-offset: -5px;
   outline-color: var(--paper);
 }
+.htopics {
+  margin-top: 28px;
+  color: var(--mute);
+}
 .fact {
   margin-top: 28px;
   min-height: 72px;

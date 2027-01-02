@@ -12,6 +12,15 @@
 //   $T tally ... --confirms   joins that seed's round with the passing one: the published figure
 //   $T fullread   --dir D --topic T --read N --wrong M --on YYYY-MM-DD [--reread F]
 //                 every row was read: ends the old rounds; the next sample draws from all rows
+//                 --again WHY (a sentence for the page): once more, when a rule changed the rows
+//   $T addition   --dir D --topic T --before F --read N --wrong M --on YYYY-MM-DD
+//                 rows were added to the checked file F, each read; then sample --added --n 120
+//                 and tally --added: one check of their own; --again WHY for the chief's one second check
+//   $T recheck    --dir D --topic T --seed S --why W --on YYYY-MM-DD
+//                 the one second check of a failed full read, when the chief allows it: fixes the
+//                 file and the seed; commit that, then sample --seed S --n 120 and tally
+//                 tally --incomplete WHY records a reading whose packets lacked part of the record
+//   build --extra F   also takes items the nightly files leave out for an unmatched agenda
 //   $T probe      --dir D --topic T --seed S     a sample of near items the search did not pick
 //   $T missed     --dir D --topic T --seed S --found K --on YYYY-MM-DD   scores that sample
 //
@@ -33,14 +42,15 @@ import { adminClient, option } from "./lib/admin.mjs";
 import {
   contactDetail,
   drawSeeded,
-  isResidentComment,
   parseCsv,
   repoMeetingName,
   repoText,
   wilson,
 } from "../core/dist/index.js";
-import { accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
-import { fetchExport, readExport } from "./lib/trackers-export.mjs";
+import { AGENDA_NOT_MATCHED, checkedAddition, startAddition, accuracyOf, assertNewRound, correctedAfter, startFullRead,
+  startSecondCheck,
+  incompleteReading, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { maskItem, fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
 const [command, ...args] = process.argv.slice(2);
@@ -80,9 +90,21 @@ function writeJudgements(topic, judgements) {
   }
   writeFileSync(join(HOME, topic.id, "judgements.csv"), judgementsFile(judgements));
 }
+/**
+ * The published items the search finds, and with --extra FILE those of items the nightly files still
+ * leave out because their meeting's agenda is not matched (AGENDA_NOT_MATCHED): {items: [...]}, in
+ * the export's own shape, each with `label`. An item the files have by now is taken from the files.
+ */
 const candidatesOf = async (topic) => {
   const search = compileSearch(topic.search);
-  return readExport(dir, (i) => matchSearch(search, i) !== null);
+  const found = await readExport(dir, (i) => matchSearch(search, i) !== null);
+  const file = option(args, "extra", null);
+  if (!file) return found;
+  const have = new Set(found.items.map((i) => Number(i.item_id)));
+  const more = readJson(file).items.filter((i) => i.topic_id === topic.id && !have.has(Number(i.item_id))); // prettier-ignore
+  const bare = more.filter((i) => i.label !== AGENDA_NOT_MATCHED);
+  if (bare.length) fail(`--extra items without the label: ${bare.map((i) => i.item_id).join(", ")}`); // prettier-ignore
+  return { ...found, items: [...found.items, ...more.map(maskItem)] };
 };
 
 async function candidates() {
@@ -120,7 +142,10 @@ async function candidates() {
   );
 }
 
-/** Answers: lines "n category" (keep) or "n - reason" (drop). Every packet needs one. */
+/**
+ * Answers: lines "n category" (keep) or "n - reason" (drop). Every packet needs one. A kept item
+ * that only reports what a member of the public said takes RESIDENT_WORDS as its reason.
+ */
 function judge() {
   const topic = topicOf();
   if (!option(args, "answers", undefined)) fail("--answers FILE is required");
@@ -234,10 +259,7 @@ async function build() {
         .flatMap((t) => [t, repoText(t)])
         .map(contactDetail)
         .find(Boolean);
-      return [
-        ...(contact ? [`${x.id}: ${contact}`] : []),
-        ...(isResidentComment(x.quote, x.title) ? [`${x.id}: only a resident's words`] : []),
-      ];
+      return [...(contact ? [`${x.id}: ${contact}`] : [])];
     });
   if (problems.length)
     fail(`fix first (a drop rule, removed_rows or withheld_names):\n${problems.join("\n")}`);
@@ -332,9 +354,36 @@ function fullRead() {
     return Number.isInteger(n) && n >= 0 ? n : fail(`--${name} must be a whole number`);
   };
   const reread = option(args, "reread", null);
-  const change = { on: dayOf(), read: number("read"), wrong: number("wrong"), reread: reread ? readJson(reread) : [] }; // prettier-ignore
+  const change = { on: dayOf(), read: number("read"), wrong: number("wrong"), reread: reread ? readJson(reread) : [], again: option(args, "again", null), afresh: option(args, "afresh", null) }; // prettier-ignore
   writeChecks(topic, (old) => startFullRead(old, change));
   say(`${topic.id}: every row read, ${change.wrong} of ${change.read} wrong and dealt with; draw its one check`); // prettier-ignore
+}
+
+/** Rows added to the checked file, each read against its record: one check of their own follows. */
+function addition() {
+  const topic = topicOf();
+  const before = option(args, "before", undefined);
+  const now = join(HOME, topic.id, "rows.json");
+  const [read, wrong] = ["read", "wrong"].map((n) => Number(option(args, n, undefined)));
+  if (![read, wrong].every((n) => Number.isInteger(n) && n >= 0)) fail("--read and --wrong must be whole numbers"); // prettier-ignore
+  writeChecks(topic, (old) => {
+    const next = startAddition(old, { on: dayOf(), before: readJson(before).rows, after: readJson(now).rows, from: shaOfRows(before), to: shaOfRows(now), read, wrong, again: option(args, "again", null) }); // prettier-ignore
+    if (!next.additions) say(`${topic.id}: no shown row changed but for a label; the check stands for the new file`);
+    else say(`${topic.id}: ${next.additions.at(-1).ids.length} rows added; draw their one check: sample --added`); // prettier-ignore
+    return next;
+  });
+}
+
+/** The one second check of a full read: fixes the file and the seed before anything is drawn. */
+function recheck() {
+  const topic = topicOf();
+  writeChecks(topic, (old) => {
+    const seeds = [old.accuracy, ...(old.additions ?? []).map((x) => x.accuracy)].map((a) => a.seed); // prettier-ignore
+    const seen = seeds.flatMap((s) => readJson(join(dir, topic.id, `sample-${s}.json`)).rows.map((r) => r.id)); // prettier-ignore
+    const change = { on: dayOf(), seed: seedOf(), sha: shaOfRows(join(HOME, topic.id, "rows.json")), why: option(args, "why", ""), seen }; // prettier-ignore
+    say(`${topic.id}: second check fixed: seed ${change.seed}, rows ${change.sha}`);
+    return startSecondCheck(old, change);
+  });
 }
 
 function sample() {
@@ -344,12 +393,16 @@ function sample() {
   if (fixed !== undefined && fixed !== seed) fail(`the confirming seed is fixed: ${fixed}`);
   const { rows } = readJson(join(HOME, topic.id, "rows.json"));
   const known = readJson(checksFile(topic), {});
-  assertNewRound(known, seed);
+  const added = args.includes("--added") ? (known.additions?.at(-1) ?? fail("run addition first")) : null; // prettier-ignore
+  if (added?.accuracy) fail("the added rows get one check, and it was made");
+  assertNewRound(added ? { earlier: [known.accuracy, ...known.earlier] } : known, seed);
   const checked = new Set(known.checked_ids ?? []);
-  const pool = rows.filter((r) => r.status === "shown" && !checked.has(r.id));
+  const pool = rows.filter((r) => r.status === "shown" && (added ? added.ids.includes(r.id) : !checked.has(r.id))); // prettier-ignore
   const n = Number(option(args, "n", "60"));
   const drawn = drawSeeded(pool, { kind: "lcg1", seed, n, idOf: drawId });
   const rowsSha = createHash("sha256").update(readFileSync(join(HOME, topic.id, "rows.json"))).digest("hex"); // prettier-ignore
+  const frozen = added ? undefined : known.second_check?.rows_sha256;
+  if (frozen && frozen !== rowsSha) fail("rows.json changed since the second check was fixed");
   const file = join(dir, topic.id, `sample-${seed}.json`);
   writeFileSync(file, JSON.stringify({ seed, pool: pool.length, rows_sha256: rowsSha, rows: drawn }, null, 1)); // prettier-ignore
   say(`${topic.id}: ${drawn.length} of ${pool.length} rows drawn with seed ${seed}`);
@@ -368,6 +421,16 @@ function tally() {
   if (nowSha !== drawn.rows_sha256) fail("rows.json changed since the sample was drawn: tally before correcting rows"); // prettier-ignore
   const accuracy = accuracyOf(verdicts, { seed, on: dayOf(), pool: drawn.pool, interval: wilson(correct, ids.length) }); // prettier-ignore
   Object.assign(accuracy, { data_sha256: nowSha }); // prettier-ignore
+  if (args.includes("--incomplete")) {
+    writeChecks(topic, (old) => incompleteReading(old, { on: dayOf(), accuracy, why: option(args, "incomplete", "") })); // prettier-ignore
+    say(`${topic.id}: ${correct} of ${ids.length} right on incomplete packets: recorded, not a result`); // prettier-ignore
+    return;
+  }
+  if (args.includes("--added")) {
+    writeChecks(topic, (old) => checkedAddition(old, accuracy));
+    say(`${topic.id}: added rows, ${correct} of ${ids.length} right, ${accuracy.percent}% (${accuracy.ci_low} to ${accuracy.ci_high}), ${accuracy.passed ? "passed" : "not passed: take them out again"}`); // prettier-ignore
+    return;
+  }
   assertNewRound(readJson(checksFile(topic), {}), seed);
   if (args.includes("--confirms")) return confirm(topic, accuracy, ids);
   writeChecks(topic, (old) => ({
@@ -437,7 +500,7 @@ function missed() {
   say(`${topic.id}: ${found} of ${checked} on topic, about ${block.estimated_missed_items} items missed`); // prettier-ignore
 }
 
-const commands = { candidates, judge, build, correct, fullread: fullRead, sample, tally, probe, missed, fetch: async () => {
+const commands = { candidates, judge, build, correct, fullread: fullRead, recheck, addition, sample, tally, probe, missed, fetch: async () => {
   const m = await fetchExport(dir, { day: option(args, "day", "latest") });
   say(`files of ${m.build_date}`);
 } }; // prettier-ignore

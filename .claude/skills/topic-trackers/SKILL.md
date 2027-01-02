@@ -56,13 +56,20 @@ changed is asked again.
    against its stored record by AI readers (packets of about 70, one reader each), and every wrong
    row is corrected or held. Then `$T fullread --read N --wrong M --on DAY` ends the old rounds, `$T sample --n 120` draws
    from all rows, and **different** readers who see only the row and its record check it: 95% or the
-   topic stays off, one check only (the script refuses a second). The build wants every wrong row in `corrected_after` or, with a reason, in `settled`. Mend what it finds with `correct --after`. On 2026-12-23 the
+   topic stays off, one check only (the script refuses a second, but for `--again` below). The build wants every wrong row in `corrected_after` or, with a reason, in `settled`. Mend what it finds with `correct --after`. On 2026-12-23 the
    first reading found 8 to 14% of rows wrong after many rounds of 60; the four checks after it gave
    115 to 117 of 120.
 8. The readers need the whole context in the packet: every motion on the item with its vote, the
    heading and its vote, the consent agenda's motions, the action's running text. A doubt about the
    packet is a wrong verdict, so a thin packet costs rows.
-9. `$T probe` and `$T missed` estimate what the search did not find.
+9. **Rows added to a file that passed** (new items, or `--extra`): read every one, `build`, then
+   `$T addition --before CHECKED_ROWS --read N --wrong M --on DAY`, `$T sample --added --n 120` (or
+   all) and, with other readers, `$T tally --added`. The file's own check stands for its old rows; the page tells both.
+   The script refuses it when an already checked row changed on its own or went away: record those
+   with `correct --after` first (a row the public files dropped is "withdrawn", not wrong). A failed group
+   gets one second check, only when the chief allows it and every row was read again: `--again WHY`. Under 95%: put
+   `rows.json` and `judgements.csv` back; the page says how many rows failed and stay out.
+10. `$T probe` and `$T missed` estimate what the search did not find.
 
 ## Outcomes
 
@@ -81,7 +88,43 @@ a section heading's vote, second readings, a development authority's or zone boa
 that the council decides, acknowledgements, a motion worded in the negative, a recipient cut from
 the wrong words, a quote that starts inside a company's name.
 
+**When a check falls under 95% after a correction**, the topic is off. If the chief allows one more: correct the cause in **every** row, `correct --after`, then
+`$T recheck --seed S --why "..."` fixes the file and the seed. Commit that before `sample --seed S --n 120`; it leaves out every row an earlier check of the file drew. Give a fresh
+reader the label rule in words. The page tells both results, and there is no third.
+
+## Labels come from the record's words
+
+A technology, a kind of tax break or a settlement is shown only when the record names it, never
+guessed from a company or product name: "Flock" alone is a company, not plate readers. A row without
+one reads "not named in the title": only the title is searched. `trackers-script.test.ts` fails when a facet pattern in
+`topics.json` matches a company alone; do the same for a `detail` mended by hand. (On 2026-12-24
+this was the largest cause of wrong rows: 28 of 104.)
+
+After such a rule changes checked rows, that file needs one new whole-file check, when the chief
+allows it: read the changed rows, then `$T fullread --again WHY ...` (WHY is a sentence for the
+page), `sample --n 120`, `tally`. Earlier results stay in `earlier` and on the page.
+
+## Items whose agenda is not matched
+
+The nightly files carry them with `agenda_check` `not_matched` or `not_checked`; `readExport` turns
+that into the row's `label: "agenda_not_matched"`, and the page prints the note in `TOPIC_ROW_NOTES`
+(core/src/topics.ts). An unknown value stops the run. `--extra FILE` still adds items the files lack.
+
+## What residents said
+
+An item that only reports what a member of the public said is kept. Judge it with the kind for
+discussion and the reason `only records public comment` (`RESIDENT_WORDS`): the row then carries
+`resident_words: true` and the page says so. A `drop_rules` entry with `keep: <kind>` does the same
+by rule. Mask every resident's name. Do not judge an item this way before you have seen its title
+unmasked: the mask once hid "UDC Revisions" and seven zoning items were dropped as a person's comment.
+
 ## Names
+
+Titles are shown as published, names included (the principal's ruling, 2026-12-23), but the public
+git repository holds no private person's name. So a name is masked here, the row keeps its
+`item_ids`, and the site puts the name back from `GET /v1/agenda-items/titles` when every other word
+of the quote matches. Never leave a row out because it names someone: mask the name. The screen
+misses many, so read every new quote. `withhold` in `read_outcomes` masks a name in one row only.
 
 `withheld_names` holds hashes of private people's names (`nameHash`), never the names; use the
 topic's own list for a short or common one. `not_names` are places and firms the screen hides by

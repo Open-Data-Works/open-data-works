@@ -179,12 +179,50 @@
         "ti-0652": "kind: no project or company is named; a request for legislation on a county abatement in a joint district"
       },
       "data_sha256": "254591fe1bc12ad9a2c109e86bf11e023f1fb74b674239b085958c9a95942af4"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 831026125,
+      "rows_to_draw_from": 1106,
+      "n": 120,
+      "right": 116,
+      "percent": 96.7,
+      "ci_low": 91.7,
+      "ci_high": 98.7,
+      "bar": 95,
+      "passed": true,
+      "private_names_found": 0,
+      "wrong": {
+        "ti-0875": "The item's own action text states a result the row leaves out: presented and discussed, 'No action was taken at this time.' The row shows no outcome recorded.",
+        "ti-1778": "The 6 to 0 'Approve' was on the item that holds Resolution PC26-03 recommending adoption of the boundary amendment; 'about a hearing' hides that. Same record item as ti-1381 (duplicate row).",
+        "ti-1383": "The note '(about a hearing)' undersells the vote: the one vote (6 to 0) was on the whole item, which includes Resolution PC26-02 recommending adoption of the TID 9 boundary amendment, not only a hearing or its notice.",
+        "ti-0881": "The row says no outcome is recorded, but the item's own action text says it was presented and discussed and 'No action was taken'."
+      },
+      "data_sha256": "8938881d3908a4758784983e15c5e00d56608baee9ed194fd94a56aa6e827b59"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 640217893,
+      "rows_to_draw_from": 222,
+      "n": 120,
+      "right": 118,
+      "percent": 98.3,
+      "ci_low": 94.1,
+      "ci_high": 99.5,
+      "bar": 95,
+      "passed": true,
+      "private_names_found": 0,
+      "wrong": {
+        "ti-0372": "the board approved it 16 to 0; the pass flag is unset and the row said other",
+        "ti-0374": "the board approved it 16 to 0; the pass flag is unset and the row said other"
+      },
+      "data_sha256": "6caeb5726c238fde83230a990fe076d8ccc3229e4ae1a6374dc53da6818311f3"
     }
   ],
   "full_read": {
-    "on": "2026-12-23",
-    "read": 1115,
-    "wrong": 139,
+    "on": "2026-12-24",
+    "read": 1610,
+    "wrong": 208,
     "earlier": [
       {
         "seed": 623451098,
@@ -210,237 +248,453 @@
         "seed": 723026124,
         "n": 120,
         "right": 108
+      },
+      {
+        "seed": 831026125,
+        "n": 120,
+        "right": 116
+      },
+      {
+        "seed": 640217893,
+        "n": 120,
+        "right": 118
       }
-    ]
+    ],
+    "again": "a kind of tax break is shown only when the record names it. The label changed on more than 160 rows, so the earlier check (116 of 120 right) no longer stands."
   },
   "accuracy": {
-    "checked_at": "2026-12-23",
-    "seed": 831026125,
-    "rows_to_draw_from": 1106,
+    "checked_at": "2026-12-24",
+    "seed": 241440161,
+    "rows_to_draw_from": 1567,
     "n": 120,
-    "right": 116,
-    "percent": 96.7,
-    "ci_low": 91.7,
-    "ci_high": 98.7,
+    "right": 117,
+    "percent": 97.5,
+    "ci_low": 92.9,
+    "ci_high": 99.1,
     "bar": 95,
     "passed": true,
     "private_names_found": 0,
     "wrong": {
-      "ti-0875": "The item's own action text states a result the row leaves out: presented and discussed, 'No action was taken at this time.' The row shows no outcome recorded.",
-      "ti-1778": "The 6 to 0 'Approve' was on the item that holds Resolution PC26-03 recommending adoption of the boundary amendment; 'about a hearing' hides that. Same record item as ti-1381 (duplicate row).",
-      "ti-1383": "The note '(about a hearing)' undersells the vote: the one vote (6 to 0) was on the whole item, which includes Resolution PC26-02 recommending adoption of the TID 9 boundary amendment, not only a hearing or its notice.",
-      "ti-0881": "The row says no outcome is recorded, but the item's own action text says it was presented and discussed and 'No action was taken'."
+      "ti-0317": "topic: item is about non-disclosure agreements; the record names no tax break or incentive, only economic development in general",
+      "ti-1833": "outcome 'other' though the council finally adopted the resolution 3 to 0 (should be passed); also no instrument shown though the item's record names tax abatement/exemption",
+      "ti-0321": "label \"Incentive, kind not named\" is untrue: the record names ad valorem tax abatements, a job growth investment grant and impact fee mitigation"
     },
-    "data_sha256": "b6b5abfe02a664ca503a1152ba8324fdcedc2bc366195b65ca261621a9dd04a7"
+    "data_sha256": "298ac7e58fce64acdb5d9fb8b3d3caf488bb78c937ed4ae2e7b3e2ea93653ab2"
   },
   "checked_ids": [
-    "ti-0009",
-    "ti-0011",
-    "ti-0013",
-    "ti-0015",
-    "ti-0050",
-    "ti-0052",
-    "ti-0081",
-    "ti-0083",
-    "ti-0087",
-    "ti-0118",
-    "ti-0120",
-    "ti-0122",
-    "ti-0124",
-    "ti-0159",
-    "ti-0190",
-    "ti-0192",
-    "ti-0194",
-    "ti-0196",
-    "ti-0225",
-    "ti-0227",
-    "ti-0229",
-    "ti-0231",
-    "ti-0264",
-    "ti-0266",
-    "ti-0268",
-    "ti-0297",
-    "ti-0299",
-    "ti-0301",
-    "ti-0303",
-    "ti-0334",
-    "ti-0336",
-    "ti-0338",
-    "ti-0340",
-    "ti-0369",
-    "ti-0406",
-    "ti-0408",
-    "ti-0441",
-    "ti-0443",
-    "ti-0445",
-    "ti-0447",
-    "ti-0478",
-    "ti-0480",
-    "ti-0482",
-    "ti-0484",
-    "ti-0515",
-    "ti-0517",
-    "ti-0519",
-    "ti-0550",
-    "ti-0552",
-    "ti-0554",
-    "ti-0587",
-    "ti-0591",
-    "ti-0622",
-    "ti-0624",
-    "ti-0628",
-    "ti-0659",
-    "ti-0661",
-    "ti-0663",
-    "ti-0665",
-    "ti-0694",
-    "ti-0698",
-    "ti-0700",
-    "ti-0768",
-    "ti-0770",
-    "ti-0803",
-    "ti-0805",
-    "ti-0809",
-    "ti-0838",
-    "ti-0840",
-    "ti-0842",
-    "ti-0844",
-    "ti-0875",
-    "ti-0877",
-    "ti-0879",
-    "ti-0881",
-    "ti-0910",
-    "ti-0912",
-    "ti-0947",
-    "ti-0949",
-    "ti-0951",
-    "ti-0953",
-    "ti-1019",
-    "ti-1021",
-    "ti-1023",
-    "ti-1025",
-    "ti-1056",
-    "ti-1058",
-    "ti-1093",
-    "ti-1095",
-    "ti-1097",
-    "ti-1128",
-    "ti-1130",
-    "ti-1132",
-    "ti-1163",
-    "ti-1165",
-    "ti-1167",
-    "ti-1169",
-    "ti-1235",
-    "ti-1237",
-    "ti-1239",
-    "ti-1276",
-    "ti-1278",
-    "ti-1307",
-    "ti-1309",
-    "ti-1311",
-    "ti-1313",
-    "ti-1344",
-    "ti-1379",
-    "ti-1381",
-    "ti-1383",
-    "ti-1385",
-    "ti-1671",
-    "ti-1741",
-    "ti-1743",
-    "ti-1745",
-    "ti-1747",
-    "ti-1776",
-    "ti-1778",
-    "ti-1780",
-    "ti-1782"
+    "ti-0029",
+    "ti-0031",
+    "ti-0033",
+    "ti-0066",
+    "ti-0068",
+    "ti-0101",
+    "ti-0103",
+    "ti-0105",
+    "ti-0138",
+    "ti-0140",
+    "ti-0142",
+    "ti-0173",
+    "ti-0175",
+    "ti-0177",
+    "ti-0210",
+    "ti-0212",
+    "ti-0214",
+    "ti-0247",
+    "ti-0249",
+    "ti-0282",
+    "ti-0284",
+    "ti-0286",
+    "ti-0317",
+    "ti-0319",
+    "ti-0321",
+    "ti-0354",
+    "ti-0356",
+    "ti-0358",
+    "ti-0389",
+    "ti-0391",
+    "ti-0393",
+    "ti-0426",
+    "ti-0428",
+    "ti-0430",
+    "ti-0461",
+    "ti-0463",
+    "ti-0465",
+    "ti-0498",
+    "ti-0500",
+    "ti-0502",
+    "ti-0533",
+    "ti-0535",
+    "ti-0537",
+    "ti-0574",
+    "ti-0605",
+    "ti-0607",
+    "ti-0609",
+    "ti-0642",
+    "ti-0644",
+    "ti-0646",
+    "ti-0679",
+    "ti-0714",
+    "ti-0716",
+    "ti-0718",
+    "ti-0755",
+    "ti-0786",
+    "ti-0788",
+    "ti-0790",
+    "ti-0823",
+    "ti-0825",
+    "ti-0827",
+    "ti-0858",
+    "ti-0860",
+    "ti-0862",
+    "ti-0895",
+    "ti-0897",
+    "ti-0899",
+    "ti-0930",
+    "ti-0932",
+    "ti-0934",
+    "ti-0967",
+    "ti-0969",
+    "ti-0971",
+    "ti-1006",
+    "ti-1039",
+    "ti-1041",
+    "ti-1043",
+    "ti-1074",
+    "ti-1076",
+    "ti-1078",
+    "ti-1111",
+    "ti-1113",
+    "ti-1148",
+    "ti-1150",
+    "ti-1185",
+    "ti-1187",
+    "ti-1220",
+    "ti-1222",
+    "ti-1255",
+    "ti-1257",
+    "ti-1259",
+    "ti-1296",
+    "ti-1327",
+    "ti-1329",
+    "ti-1331",
+    "ti-1364",
+    "ti-1366",
+    "ti-1368",
+    "ti-1726",
+    "ti-1728",
+    "ti-1761",
+    "ti-1763",
+    "ti-1833",
+    "ti-1835",
+    "ti-1837",
+    "ti-1868",
+    "ti-1870",
+    "ti-1872",
+    "ti-1905",
+    "ti-1907",
+    "ti-1909",
+    "ti-1940",
+    "ti-1942",
+    "ti-1944",
+    "ti-1977",
+    "ti-1979",
+    "ti-1981",
+    "ti-2012",
+    "ti-2014",
+    "ti-2016"
   ],
+  "settled": {
+    "ti-0317": "confidentiality rules for economic development talks are part of the topic"
+  },
   "corrected_after": {
-    "on": "2026-12-23",
-    "from_sha256": "42214d397abe4939cb0d6d4ea7bb579296559f9fc3e6ffeb209d4de0d44ae026",
-    "to_sha256": "b6b5abfe02a664ca503a1152ba8324fdcedc2bc366195b65ca261621a9dd04a7",
-    "right_before": 116,
+    "on": "2026-12-24",
+    "from_sha256": "04a3f7f5f466807731b8962eb4e7a767f176ebb2a0383331657743913310955d",
+    "to_sha256": "298ac7e58fce64acdb5d9fb8b3d3caf488bb78c937ed4ae2e7b3e2ea93653ab2",
+    "right_before": 117,
     "rows": [
       {
-        "row": "ti-0875",
-        "why": "the record says that no action was taken",
-        "was": {
-          "outcome": null,
-          "outcome_text": null,
-          "outcome_basis": null
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "No action was taken",
-          "outcome_basis": "platform"
-        }
+        "row": "ti-0005",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
       },
       {
-        "row": "ti-0880",
-        "why": "the record says that no action was taken",
-        "was": {
-          "outcome": null,
-          "outcome_text": null,
-          "outcome_basis": null
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "No action was taken",
-          "outcome_basis": "platform"
-        }
+        "row": "ti-0321",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
       },
       {
-        "row": "ti-0881",
-        "why": "the record says that no action was taken",
-        "was": {
-          "outcome": null,
-          "outcome_text": null,
-          "outcome_basis": null
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "No action was taken",
-          "outcome_basis": "platform"
-        }
+        "row": "ti-0325",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
       },
       {
-        "row": "ti-1376",
-        "why": "the vote also covered the resolution recommending adoption",
-        "was": {
-          "outcome_text": "Approve (about a hearing)"
-        },
-        "now": {
-          "outcome_text": "Approve (a planning body's vote, recommending adoption)"
-        }
+        "row": "ti-0328",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
       },
       {
-        "row": "ti-1383",
-        "why": "the vote also covered the resolution recommending adoption",
-        "was": {
-          "outcome_text": "Approve (about a hearing)"
-        },
-        "now": {
-          "outcome_text": "Approve (a planning body's vote, recommending adoption)"
-        }
+        "row": "ti-0437",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
       },
       {
-        "row": "ti-1778",
-        "why": "the vote also covered the resolution recommending adoption",
-        "was": {
-          "outcome_text": "Approve (about a hearing)"
-        },
-        "now": {
-          "outcome_text": "Approve (a planning body's vote, recommending adoption)"
-        }
+        "row": "ti-0659",
+        "why": "the mask had hidden ordinary words of the quote",
+        "fields": [
+          "quote"
+        ],
+        "was": {},
+        "now": {}
       },
       {
-        "row": "ti-1779",
-        "why": "the vote also covered the resolution recommending adoption",
+        "row": "ti-0662",
+        "why": "the mask had hidden ordinary words of the quote",
+        "fields": [
+          "quote"
+        ],
+        "was": {},
+        "now": {}
+      },
+      {
+        "row": "ti-0671",
+        "why": "the mask had hidden ordinary words of the quote",
+        "fields": [
+          "quote"
+        ],
+        "was": {},
+        "now": {}
+      },
+      {
+        "row": "ti-1829",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
+      },
+      {
+        "row": "ti-1830",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
+      },
+      {
+        "row": "ti-1831",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
+      },
+      {
+        "row": "ti-1832",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
+      },
+      {
+        "row": "ti-1833",
+        "why": "outcome and kind: adopted 3 to 0; exemption named in the item's description",
+        "fields": [
+          "detail",
+          "outcome"
+        ]
+      },
+      {
+        "row": "ti-1834",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
+      },
+      {
+        "row": "ti-1854",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
+      },
+      {
+        "row": "ti-1873",
+        "why": "kind of tax break: named in the item's description",
+        "fields": [
+          "detail"
+        ]
+      },
+      {
+        "row": "ti-0659",
+        "why": "an official's name in the quote is hidden in the repository again",
+        "fields": [
+          "quote"
+        ]
+      },
+      {
+        "row": "ti-0662",
+        "why": "an official's name in the quote is hidden in the repository again",
+        "fields": [
+          "quote"
+        ]
+      },
+      {
+        "row": "ti-0671",
+        "why": "an official's name in the quote is hidden in the repository again",
+        "fields": [
+          "quote"
+        ]
+      },
+      {
+        "row": "ti-0050",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0131",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0302",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0310",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0359",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0360",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0405",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0494",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0709",
+        "why": "the record names another kind",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0844",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0845",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0846",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-0847",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-1116",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-1236",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-1851",
+        "why": "the record names a rebate, not a grant or an agreement",
+        "fields": [
+          "detail"
+        ]
+      },
+      {
+        "row": "ti-1874",
+        "why": "the kind was not named in the record",
+        "fields": [
+          "category",
+          "title"
+        ]
+      },
+      {
+        "row": "ti-1114",
+        "why": "the item stands under the items that are not on the consent agenda",
         "was": {
-          "outcome_text": "Approve (about a hearing)"
+          "outcome_text": "no result recorded for this item; it was on the consent agenda"
         },
         "now": {
-          "outcome_text": "Approve (a planning body's vote, recommending adoption)"
+          "outcome_text": null
         }
       }
     ]

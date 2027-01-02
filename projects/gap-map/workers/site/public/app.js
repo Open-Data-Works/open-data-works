@@ -28,6 +28,13 @@ const link = (href, text, attrs) =>
 // ── Home ──────────────────────────────────────────────────────────────────────────────────────
 const TYPE_WORD = { county: "County", municipal: "Municipality", township: "Township" };
 const FACT_MS = 7000;
+// The published topic pages (core/src/topics.ts); a site test fails when the two drift.
+const HOME_TOPICS = [
+  ["data-centers", "data centers"],
+  ["tax-breaks", "tax breaks"],
+  ["opioid-settlement-money", "opioid settlement money"],
+  ["police-surveillance-technology", "police surveillance technology"],
+];
 const FADE_MS = 400;
 let stopFacts = () => {};
 
@@ -62,6 +69,16 @@ function home() {
       ),
       results,
       fact,
+      el(
+        "p",
+        { class: "htopics" },
+        "Or see what is on their agendas, by topic: ",
+        ...HOME_TOPICS.flatMap(([slug, text], i) => [
+          i ? ", " : null,
+          el("a", { href: `/topics/${slug}`, text }),
+        ]),
+        ".",
+      ),
     ),
   );
   stopFacts();

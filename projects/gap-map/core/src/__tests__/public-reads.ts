@@ -10,6 +10,7 @@ import {
   governmentMeetings,
   governmentProfile,
   meetingReceipt,
+  publishedTitles,
   screenItemTitle,
   v1ExportPage,
   voteReceipt,
@@ -39,7 +40,11 @@ export const PUBLIC_READS: Record<string, Read> = {
   },
   meetingReceipt: { run: (db) => meetingReceipt(db, 1), shows: "Zoning Board" },
   itemReceipts: {
-    run: (db) => Promise.all([1, 2, 3].map((id) => agendaItemReceipt(db, id))),
+    run: (db) =>
+      Promise.all([
+        ...[1, 2, 3].map((id) => agendaItemReceipt(db, id)),
+        publishedTitles(db, [1, 2, 3, 6, 9]),
+      ]),
     shows: SHOWN,
   },
   voteReceipts: {

@@ -258,7 +258,8 @@ export function motionsOf(body) {
 }
 
 const TO_STAFF = /\bdirect(s|ing|ed)? (the )?((city|county|town|village|legal) )*(staff|manager|attorney|administrat)|\b(staff|attorney) to (draft|prepare|return|bring)\b/i; // prettier-ignore
-const OF_SUBSTANCE = /\b(approv|adopt|authoriz|accept|award|enact|continu|extend|grant|pass)\w*/i;
+const OF_SUBSTANCE =
+  /\b(ratif|approv|adopt|authoriz|accept|award|enact|continu|extend|grant|pass)\w*/i;
 /**
  * The note for an item listed as "Denied" when the vote on that motion failed. Null for a denial
  * that carried or has no vote, and when the record's text says that a motion to approve failed. A negative action with a failed vote is never a denial by itself.
@@ -339,6 +340,10 @@ export function stepOfItem({ title, body, section }) {
   return COMMITTEE.test(oneLine(body)) ? " (a committee's vote)" : null;
 }
 
+/** The portal's own unfilled field ("approve [AGENDA_ITEM_NAME]") is not part of the result. */
+const withoutPlaceholder = (action) =>
+  typeof action === "string" ? action.replace(/\s*\[[A-Z]+(?:_[A-Z]+)+\]/g, "") : action;
+
 export const BY_CONSENT = "approved with the consent agenda";
 export const ON_CONSENT = "no result recorded for this item; it was on the consent agenda";
 /** Words that say an item may have been taken off the consent agenda or put off. */
@@ -416,13 +421,35 @@ export function consentItemsOf(body) {
       ) ||
       (!x?.EventItemMatterId && about(x));
     const passed = j.some((x) => theVote(x) && x.EventItemPassedFlagName === "Pass");
-    const said = j.filter((x) => about(x) || /\bagenda\b/i.test(plain(x?.EventItemTitle)));
+    // A standing slot for removals ("REMOVAL OF ITEM(S) FROM CONSENT AGENDA") with nothing noted
+    // under it says nothing was removed.
+    const emptySlot = (x) =>
+      /^\W*removal of items?\W/i.test(plain(x?.EventItemTitle)) &&
+      !x.EventItemMatterId &&
+      !x.EventItemActionName &&
+      !plain(x.EventItemActionText) &&
+      !plain(x.EventItemMinutesNote);
+    const said = j.filter((x) => !emptySlot(x) && (about(x) || /\bagenda\b/i.test(plain(x?.EventItemTitle)))); // prettier-ignore
     const headings = said
       .map((x) => plain(x.EventItemTitle))
       .filter((x) => x.length < 150 && !STANDING_TEXT.test(x));
     const motions = said.map((x) => `${plain(x.EventItemActionText)} ${plain(x.EventItemMinutesNote)}`); // prettier-ignore
     const texts = [...headings, ...motions];
     const whole = !texts.some((x) => TAKEN_OFF.test(x));
+    // The answer lists entries in no fixed order, and a heading in its own order cannot be trusted
+    // to close the consent agenda ("Business"). The numbering can: B.2 stands under "B. Consider
+    // approval of consent agenda items".
+    const parts = j
+      .filter(
+        (x) =>
+          !x?.EventItemMatterId &&
+          !emptySlot(x) &&
+          !CONSENT_ENDS.test(plain(x?.EventItemTitle)) &&
+          /\bconsent (agenda|calendar|docket)\b/i.test(plain(x?.EventItemTitle)),
+      ) // prettier-ignore
+      .map((x) => /^([A-Z]|\d+)\W*$/i.exec(plain(x.EventItemAgendaNumber))?.[1])
+      .filter(Boolean);
+    const numbered = (x) => parts.includes(/^([A-Z]|\d+)\.\d+\W*$/i.exec(plain(x?.EventItemAgendaNumber))?.[1]); // prettier-ignore
     let inside = false;
     for (const x of j) {
       const title = plain(x?.EventItemTitle);
@@ -435,11 +462,12 @@ export function consentItemsOf(body) {
       if (x.EventItemActionName || x.EventItemPassedFlagName) continue;
       const type = plain(x.EventItemMatterType);
       const typed = TYPED_CONSENT.test(type) || TYPED_CONSENT.test(plain(x.EventItemMatterStatus));
-      if (TYPED_OTHER.test(type) || !(inside || typed || x.EventItemConsent === 1)) continue;
-      const own = `${plain(x.EventItemActionText)} ${plain(x.EventItemMinutesNote)}`;
+      if (TYPED_OTHER.test(type) || !(inside || typed || numbered(x) || x.EventItemConsent === 1))
+        continue;
+      const noted = `${plain(x.EventItemActionText)} ${plain(x.EventItemMinutesNote)}`;
       const approved =
         passed &&
-        !TAKEN_OFF.test(own) &&
+        !TAKEN_OFF.test(noted) &&
         !leftOutOfList(motions, x.EventItemAgendaNumber) &&
         (whole || leftOutOthers(texts, x.EventItemAgendaNumber));
       out.push({ name: wordsOf(title), approved });
@@ -574,18 +602,29 @@ export function quoteInText(quote, text) {
 
 /**
  * Puts back phrases the name screen hid although they are not names. `known` lists phrases a
- * person approved (topics.json "not_names"). Returns the text and the phrases still hidden.
+ * person approved (topics.json "not_names"). One with a mask in it ("Councilmembers [name
+ * withheld]") puts back the ordinary word and keeps the name hidden. Returns the text and the
+ * phrases still hidden.
  */
 export function unmask(text, stored, known) {
   const parts = String(text).split(NAME_MASK);
   if (parts.length === 1) return { text, hidden: [] };
   const found = maskedWords(parts.map(wordsOf), stored);
-  const byWords = new Map(known.map((k) => [wordsOf(k).replace(/\.$/, ""), k]));
+  const twice = known.find((k) => k.split(NAME_MASK).length > 2);
+  if (twice) throw new Error(`not_names: one mask at most in "${twice}"`);
+  const around = known.filter((k) => k.includes(NAME_MASK)).map((k) => [k, ...k.split(NAME_MASK).map(wordsOf)]); // prettier-ignore
+  const byWords = new Map(
+    known.filter((k) => !k.includes(NAME_MASK)).map((k) => [wordsOf(k).replace(/\.$/, ""), k]),
+  );
   // At the start or end of a title only one side of the name is known, so the words found there
   // are the 8 next to it: a known phrase must touch the title.
   const phraseAt = (n) => {
     const words = found?.[n]?.replace(/\.$/, "");
     if (words === undefined) return undefined;
+    // Only between two known pieces of text are the hidden words exactly these.
+    if (wordsOf(parts[n]) !== "" && wordsOf(parts[n + 1]) !== "")
+      for (const [k, before, after] of around)
+        if (words.length > before.length + after.length + 1 && words.startsWith(before && `${before} `) && words.endsWith(after && ` ${after}`)) return k; // prettier-ignore
     for (const [w, k] of byWords) {
       if (words === w) return k;
       if (n === 0 && wordsOf(parts[0]) === "" && words.endsWith(` ${w}`)) return k;
@@ -832,7 +871,10 @@ export function rowProblems(row, topic) {
   const p = [];
   const need = (ok, what) => ok || p.push(what);
   for (const k of ROW_KEYS) need(k in row, `no ${k}`);
-  for (const k of Object.keys(row)) need(ROW_KEYS.includes(k), `unknown field ${k}`);
+  for (const k of Object.keys(row))
+    need([...ROW_KEYS, "label", "resident_words"].includes(k), `unknown field ${k}`);
+  need([undefined, AGENDA_NOT_MATCHED].includes(row.label), `label ${row.label}`);
+  need([undefined, true].includes(row.resident_words), "resident_words");
   need(row.topic === topic.id, "topic");
   need(/^\d{4}-\d{2}-\d{2}$/.test(row.date), "date");
   need(row.category in topic.categories, `category ${row.category}`);
@@ -879,12 +921,11 @@ export function rowsFile(topic, asOf, rows, lastId) {
     seen.add(r.id);
     if (p.length) throw new Error(`${r.id}: ${p.join(", ")}`);
   }
-  const line = (r) => JSON.stringify(Object.fromEntries(ROW_KEYS.map((k) => [k, r[k]])));
+  const line = (r) => JSON.stringify(Object.fromEntries([...ROW_KEYS, ...["label", "resident_words"].filter((k) => r[k])].map((k) => [k, r[k]]))); // prettier-ignore
   const head = { format: ROWS_FORMAT, topic: topic.id, as_of: asOf, last_id: lastId };
   return `${JSON.stringify(head).slice(0, -1)},"rows":[\n${rows.map(line).join(",\n")}\n]}\n`;
 }
 
-/** The meta file: everything a page says around the rows. `checks` null = not checked yet. */
 /** How many known items the page leaves out, and why; null when it leaves out none. */
 export function leftOut(rows) {
   const held = rows.filter((r) => r.status === "held");
@@ -903,6 +944,7 @@ export function leftOut(rows) {
     : null;
 }
 
+/** The meta file: everything a page says around the rows. `checks` null = not checked yet. */
 export function metaFile(
   topic,
   { asOf, rows, rowsText, searched, checks, reviewed = [], minutes },
@@ -980,13 +1022,17 @@ export function planJudgements(topic, items, judgements) {
     if (j.by !== "rule" && j.title_key && (!byTitle.has(j.title_key) || j.by === "hand")) byTitle.set(j.title_key, j); // prettier-ignore
   const key = titleKey;
   const ruleOf = (i) => rules.find((r) => r.re.test(i.title) && !r.unless?.test(i.title));
+  // A rule drops an item, or keeps it as the kind it names.
+  const ruled = (r) => (r?.keep ? { decision: "keep", category: r.keep } : { decision: r ? "drop" : null, category: "" }); // prettier-ignore
   const rest = [];
   const counts = { stands: 0, rule: 0, same_title: 0, to_read: 0 };
   for (const i of items) {
     const j = judgements.get(Number(i.item_id));
     // A reader's call beats a rule. Any other call is tried on today's rules again, so a new rule
     // reaches items judged before it, and an item a removed rule had dropped is read.
-    const stands = j && j.hash === contentHash(i) && (j.by === "hand" || (j.by === "rule") === Boolean(ruleOf(i))); // prettier-ignore
+    const now = ruled(ruleOf(i));
+    const sameRule = j?.decision === now.decision && (now.decision !== "keep" || (j.category === now.category && j.reason === ruleOf(i).reason)); // prettier-ignore
+    const stands = j && j.hash === contentHash(i) && (j.by === "hand" || (j.by === "rule" ? sameRule : !ruleOf(i))); // prettier-ignore
     if (stands) {
       settled.set(Number(i.item_id), { ...j, title_key: key(i) });
       if (j.by !== "rule" && (!byTitle.has(key(i)) || j.by === "hand")) byTitle.set(key(i), j);
@@ -1002,7 +1048,7 @@ export function planJudgements(topic, items, judgements) {
     const changed = own?.decision === "keep" && own.title_key === key(i) && own.hash !== base.hash;
     const same = changed ? null : byTitle.get(key(i));
     if (rule && byTitle.get(key(i))?.by !== "hand") {
-      settled.set(base.item_id, { ...base, decision: "drop", category: "", by: "rule", reason: rule.reason }); // prettier-ignore
+      settled.set(base.item_id, { ...base, ...ruled(rule), by: "rule", reason: rule.reason }); // prettier-ignore
       counts.rule++;
     } else if (same) {
       settled.set(base.item_id, { ...same, ...base, by: "same_title" });
@@ -1069,11 +1115,53 @@ export function accuracyOf(verdicts, { seed, on, pool, interval }) {
 
 /** Throws when the check asked for was made before: a second try must not replace the first. */
 export function assertNewRound(checks, seed) {
-  if (checks.full_read && checks.accuracy)
-    throw new Error("a full read gets one check, and it was made");
+  if (checks.full_read && checks.accuracy) {
+    const again = checks.second_check;
+    if (!again) throw new Error("a full read gets one check, and it was made");
+    if (checks.accuracy.seed === again.seed)
+      throw new Error("the second check was made too: only a new full read starts again");
+    if (again.seed !== seed) throw new Error(`the second check's seed is fixed: ${again.seed}`);
+  }
   const seeds = [checks.accuracy, ...(checks.earlier ?? [])].filter(Boolean).flatMap((a) => [a.seed, ...(a.rounds ?? []).map((r) => r.seed)]); // prettier-ignore
   if (seeds.includes(seed))
     throw new Error(`the check with seed ${seed} was made: take a new seed`);
+}
+
+/**
+ * Allows a full read's one other check, after the first (or that of the rows added since) failed
+ * and its causes were corrected in all rows. The file and the seed are written down before the
+ * draw, which leaves out every row a check has seen (`seen`); `why` is told on the page.
+ */
+export function startSecondCheck(checks, { on, seed, sha, why, seen = [] }) {
+  const { full_read: read, accuracy: a, second_check: again } = checks;
+  if (!read || !a) throw new Error("only a full read with a check that failed gets a second one");
+  if (again) throw new Error("this topic had its second check: only a new full read starts again");
+  const added = (checks.additions ?? []).filter((x) => x.accuracy);
+  if (a.passed && !added.some((x) => x.fell))
+    throw new Error("the check passed: there is nothing to check again");
+  if (a.data_sha256 !== sha) throw new Error("record the corrections first (correct --after)");
+  if ([a, ...added.map((x) => x.accuracy)].some((x) => x.seed === seed)) throw new Error("take a new seed"); // prettier-ignore
+  if (!why) throw new Error("say why there is a second check: the page tells it");
+  const first = { seed: a.seed, n: a.n, right: a.right, corrected: checks.corrected_after?.rows ?? [] }; // prettier-ignore
+  if (added.length) first.added = added.map(({ accuracy: b }) => ({ seed: b.seed, n: b.n, right: b.right })); // prettier-ignore
+  return {
+    second_check: { on, seed, rows_sha256: sha, why, first },
+    checked_ids: [...new Set([...(checks.checked_ids ?? []), ...seen])].sort(),
+  };
+}
+
+/**
+ * Records a reading of the second check that was made on incomplete packets, before the same rows
+ * are read again. Once only; the page tells it, with `why`.
+ */
+export function incompleteReading(checks, { on, accuracy, why }) {
+  const second = checks.second_check;
+  if (!second || checks.accuracy.seed === second.seed) throw new Error("no second check is open");
+  if (second.first_reading) throw new Error("these rows were read again once: that reading stands");
+  if (accuracy.seed !== second.seed) throw new Error("not the second check's seed");
+  if (!why) throw new Error("say what the packets lacked: the page tells it");
+  const { n, right, wrong } = accuracy;
+  return { second_check: { ...second, first_reading: { on, n, right, why, wrong } } };
 }
 
 /** A topic that needed more rounds than this passes only with a confirming round on the same rows. */
@@ -1099,7 +1187,11 @@ export function correctionsOf(before, after, reasons) {
   if (odd.length) throw new Error(`the changed rows and the reasons differ: ${odd.join(", ")}`);
   return changed.map((id) => {
     const [a, b] = [old.get(id), now.get(id)];
-    if (!a || !b) return { row: id, why: reasons.get(id), change: b ? "added" : "taken out" };
+    // A held row that is shown now was never in a check: it is added, whatever its id.
+    if (!a || (b?.status === "shown" && a.status === "held")) return { row: id, why: reasons.get(id), change: "added" }; // prettier-ignore
+    if (!b) return { row: id, why: reasons.get(id), change: "taken out" };
+    // The public files no longer carry it: nothing shows that the row was wrong.
+    if (b.status === "held" && b.hold_reason === "not_in_public_data") return { row: id, why: reasons.get(id), change: "withdrawn" }; // prettier-ignore
     const fields = Object.keys({ ...a, ...b }).filter((k) => !same(a[k], b[k]));
     return { row: id, why: reasons.get(id), ...changedFields(fields, a, b, reasons.get(id)) };
   });
@@ -1150,17 +1242,42 @@ const count = (n) => ["no", "one", "two", "three", "four", "five", "six", "seven
  * check of the corrected file by others, and every earlier round with its figure.
  */
 function methodOfFullRead(checks) {
-  const { accuracy: a, full_read: f, corrected_after: after } = checks;
+  const { accuracy: a, full_read: f, corrected_after: after, second_check: again } = checks;
+  const second = again && a.seed === again.seed ? again : null;
+  const addedThen = (second?.first.added ?? []).map((x) => `${x.right} of ${x.n}`);
   const said = [
     `Every row was read against the meeting record, by AI readers, then ${a.n} were checked again by others, ${a.right} right.`,
+    ...(second ? [`That is the second check. The first, counted again after its corrections, gave ${second.first.right} of ${second.first.n} right${addedThen.length ? `, and ${addedThen.join(" and ")} for the rows added after it,` : ""} and did not pass: ${second.why} We corrected this in every row, then other readers checked rows that no earlier check of this file had drawn.`] : []), // prettier-ignore
+    ...(second?.first_reading ? [`Those rows were read twice. The first reading found ${second.first_reading.right} of ${second.first_reading.n} right, but ${second.first_reading.why} Two new readers then read the same rows with the full record; where they disagreed and the record did not settle it, the row counts as wrong.`] : []), // prettier-ignore
     `The first reading of ${f.read} rows found ${f.wrong} wrong; each was corrected against the record or left out before the check, which drew its rows at random.`,
     "That record is the meeting system's own; the final minutes can differ.",
   ];
-  if (f.earlier.length)
-    said.push(`Earlier files of this topic did not hold up, so none of these figures count here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
-  const settled = Object.keys(checks.settled ?? {});
+  if (f.again) said.push(`That check replaces an earlier one, because we had changed a rule for every row: ${f.again}`); // prettier-ignore
+  if (f.afresh) said.push(`The topic had failed its check, so we read every row again from the start, and this check could draw rows that an earlier one had drawn. ${f.afresh}`); // prettier-ignore
+  if (f.afresh && f.earlier.length)
+    said.push(`All the checks before this read, none of which counts here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
+  // The figures those checks had at first, before a recount or a second reading of the same rows.
+  const old = f.afresh ? checks.before_afresh : null;
+  if (old?.first.first_counted)
+    said.push(`The check with ${old.first.right} of ${old.first.n} had passed with ${old.first.first_counted} at first; it fell when we counted the rows we corrected later as wrong.`); // prettier-ignore
+  if (old?.first_reading)
+    said.push(`The last of those checks was read twice: the first reading, on records that were not complete, gave ${old.first_reading.right} of ${old.first_reading.n}.`); // prettier-ignore
+  if (!f.afresh && f.earlier.length)
+    said.push(`Earlier files of this topic ${f.again ? `were made another way${f.earlier.some((e) => (100 * e.right) / e.n < PASS_BAR) ? `, and some fell short of our bar of ${PASS_BAR}%` : ""}` : "did not hold up"}, so none of these figures count here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
+  // A second check drew from all rows, added ones too.
+  const done = second ? [] : (checks.additions ?? []).filter((x) => x.accuracy);
+  for (const [n, { accuracy: b, ...x }] of done.entries()) {
+    const rows = x.ids.length - (x.joined?.length ?? 0);
+    const more = `${rows} rows${x.joined?.length ? `, and ${x.joined.length} already shown that they add to,` : ""}`; // prettier-ignore
+    if (b.passed)
+      said.push(`${more} were added after that: all ${x.read} candidates were read the same way, ${x.wrong} were wrong and were corrected or left out, and of ${b.n} checked again by others ${b.right} were right.${x.again ? " That was their second check: they failed the first and were all read again." : ""}`); // prettier-ignore
+    else
+      said.push(`Another ${more} were read and checked the same way: ${b.right} of ${b.n} were right, under our bar of ${PASS_BAR}%${done.slice(n + 1).some((y) => y.again && y.accuracy.passed) ? "." : ", so what they add is not shown."}`); // prettier-ignore
+  }
+  // A row settled under an earlier check is not one of the second check's.
+  const settled = Object.keys(checks.settled ?? {}).filter((id) => !second || id in (checks.accuracy.wrong ?? {})); // prettier-ignore
   if (after)
-    said.push(`The rows the check found wrong were then corrected or left out${settled.length ? `, except ${count(settled.length)} that the final minutes showed to be right` : ""}; they still count as wrong here.`); // prettier-ignore
+    said.push(`The rows the check found wrong were then corrected or left out${settled.length ? `, except ${count(settled.length)} that a second look at the record showed to be right` : ""}; they still count as wrong here.`); // prettier-ignore
   return said.join(" ");
 }
 
@@ -1168,18 +1285,31 @@ function methodOfFullRead(checks) {
  * Starts a topic again after every row was read: a new file made a new way. The rounds of the old
  * files become the "earlier" list, and the next sample is drawn from all rows, read before or not.
  */
-export function startFullRead(checks, { on, read, wrong, reread = [] }) {
-  if (checks.full_read)
-    throw new Error("this file was already made by a full read: one check only");
+export function startFullRead(
+  checks,
+  { on, read, wrong, reread = [], again = null, afresh = null },
+) {
+  // After a failed second check the whole topic may be read once more, and gets one check: the last.
+  const failed = checks.second_check && checks.accuracy?.seed === checks.second_check.seed && !checks.accuracy.passed; // prettier-ignore
+  if (afresh && (!failed || checks.full_read.afresh))
+    throw new Error("only a topic whose second check failed is read afresh, and once");
+  if (!afresh && checks.full_read && (!again || checks.full_read.again))
+    throw new Error("this file was already made by a full read: one check only (--again WHY once, when the chief allows a new one after a rule changed the rows)"); // prettier-ignore
   const rounds = [
     ...(checks.earlier ?? []),
     ...(checks.accuracy ? [checks.accuracy] : []),
+    // The added rows' checks were of this file too: the new check takes the place of them all.
+    ...(checks.additions ?? []).flatMap((x) => (x.accuracy ? [x.accuracy] : [])),
     ...reread,
   ];
   const earlier = rounds.map(({ seed, n, right }) => ({ seed, n, right }));
   return {
-    full_read: { on, read, wrong, earlier },
+    full_read: { on, read, wrong, earlier, ...(again ? { again } : {}), ...(afresh ? { afresh } : {}) }, // prettier-ignore
+    second_check: undefined,
+    ...(afresh ? { before_afresh: checks.second_check } : {}),
     earlier: rounds,
+    additions: undefined,
+    settled: undefined,
     accuracy: undefined,
     corrected: undefined,
     corrected_after: undefined,
@@ -1237,6 +1367,8 @@ export function correctedAfter(
   wilsonOf,
 ) {
   const { accuracy: a, corrected_after: before } = checks;
+  if (checks.additions?.some((x) => !x.accuracy))
+    throw new Error("an addition is still waiting for its check");
   const added = rows.filter((r) => r.change === "added").map((r) => r.row);
   if (added.length) throw new Error(`rows no check has seen: ${added.join(", ")}`);
   if (!a?.rounds && !checks.full_read)
@@ -1244,12 +1376,31 @@ export function correctedAfter(
       "only a check of two joined rounds, or of a full read, is corrected afterwards",
     );
   if (from !== a.data_sha256) throw new Error("--before is not the file the check holds for");
-  const held = [...rows, ...[...countWrong].map(([row, why]) => ({ row, why }))];
+  const held = [
+    ...rows.filter((r) => r.change !== "withdrawn"),
+    ...[...countWrong].map(([row, why]) => ({ row, why })),
+  ];
   const counted = (a.rounds ?? [a]).map((r) => restatedRound(r, idsOf(r.seed), held));
   const [first, second] = counted;
   const interval = second ? null : wilsonOf(first.right, first.n);
   const one = second ? null : { ...first, percent: Math.round((1000 * first.right) / first.n) / 10, ci_low: interval.low, ci_high: interval.high, passed: (100 * first.right) / first.n >= PASS_BAR }; // prettier-ignore
+  // A row of an addition's own check counts there.
+  const additions = (checks.additions ?? []).map((x) => {
+    if (!x.accuracy) return x;
+    const b = restatedRound(x.accuracy, idsOf(x.accuracy.seed), held);
+    const { low, high } = wilsonOf(b.right, b.n);
+    const percent = Math.round((1000 * b.right) / b.n) / 10;
+    const passed = x.accuracy.passed && percent >= PASS_BAR && b.private_names_found === 0;
+    // Its rows still show, so the topic is off until they are taken out or a second check passes.
+    const fell = x.fell || (x.accuracy.passed && !passed);
+    return {
+      ...x,
+      ...(fell ? { fell } : {}),
+      accuracy: { ...b, percent, ci_low: low, ci_high: high, passed },
+    };
+  });
   return {
+    ...(additions.length ? { additions } : {}),
     accuracy: { ...(one ?? pooledAccuracy(first, second, wilsonOf)), data_sha256: to },
     corrected_after: {
       on,
@@ -1262,6 +1413,64 @@ export function correctedAfter(
 }
 
 /**
+ * Rows added to a checked file: each was read against its record, and they get one check of their
+ * own; the file's check stands for the rows it was made on. `before` must be the checked file. A
+ * shown row that gained an added item, or whose stored record is another one now, is read and
+ * checked with them; any other change to a shown row is a correction (`correct --after`). A label
+ * that went away (the agenda was matched since) changes nothing a check looked at.
+ * Rows that failed a check may be added once more, when the chief allows it (`again` says so) and
+ * after every one was read again.
+ */
+export function startAddition(checks, { on, before, after, from, to, read, wrong, again = null }) {
+  if (from !== checks.accuracy?.data_sha256)
+    throw new Error("--before is not the file the check holds for");
+  const earlier = checks.additions ?? [];
+  if (earlier.some((a) => !a.accuracy))
+    throw new Error("an addition is still waiting for its check");
+  const shown = (rows) => rows.filter((r) => r.status === "shown");
+  const old = new Map(shown(before).map((r) => [r.id, r]));
+  // The key is our own bookkeeping: it follows a title typed anew, and no check looks at it.
+  const bare = (r) => JSON.stringify({ ...r, label: undefined, matter_key: undefined });
+  const ids = shown(after).filter((r) => !old.has(r.id) || bare(old.get(r.id)) !== bare(r) || (r.label && !old.get(r.id).label)).map((r) => r.id); // prettier-ignore
+  const fresh = (r, was) => r.item_ids.length > was.item_ids.length || r.sha256 !== was.sha256;
+  const odd = after.filter((r) => ids.includes(r.id) && old.has(r.id) && !fresh(r, old.get(r.id)));
+  if (odd.length) throw new Error(`rows already checked changed: ${odd.map((r) => r.id).join(", ")}`); // prettier-ignore
+  // A shown row goes away only by joining another shown one.
+  const now = new Set(shown(after).flatMap((r) => r.item_ids));
+  const stays = new Set(shown(after).map((r) => r.id));
+  const lost = [...old.values()].filter((r) => !stays.has(r.id) && !(r.item_ids.length && r.item_ids.every((i) => now.has(i)))); // prettier-ignore
+  if (lost.length) throw new Error(`rows already checked are gone: ${lost.map((r) => r.id).join(", ")}`); // prettier-ignore
+  if (!ids.length) {
+    if (from === to) throw new Error("no row was added");
+    return { accuracy: { ...checks.accuracy, data_sha256: to } }; // labels or held rows only
+  }
+  if (read < ids.length || wrong > read)
+    throw new Error(`${ids.length} rows to add: every one must be read (--read, --wrong)`);
+  const failed = earlier.filter((a) => a.accuracy.passed === false && a.ids.some((id) => ids.includes(id))); // prettier-ignore
+  if (failed.length > 1 || failed.some((a) => a.again))
+    throw new Error("these rows failed their second check: they stay out");
+  if (failed.length && !again)
+    throw new Error("these rows failed their check; a second one needs the chief: --again WHY");
+  const joined = ids.filter((id) => old.has(id));
+  return { additions: [...earlier, { on, from_sha256: from, to_sha256: to, read, wrong, ids, ...(joined.length ? { joined } : {}), ...(failed.length ? { again } : {}) }] }; // prettier-ignore
+}
+
+/** The addition's one check. When it passes, the file's check stands for the file with its rows. */
+export function checkedAddition(checks, accuracy) {
+  const open = checks.additions?.at(-1);
+  if (!open || open.accuracy) throw new Error("no addition is waiting for its check");
+  if (accuracy.data_sha256 !== open.to_sha256)
+    throw new Error("rows.json is not the file the addition made");
+  const passed = accuracy.passed && enough(accuracy) && accuracy.private_names_found === 0;
+  return {
+    additions: [...checks.additions.slice(0, -1), { ...open, accuracy: { ...accuracy, passed } }],
+    ...(passed ? { accuracy: { ...checks.accuracy, data_sha256: open.to_sha256 } } : {}),
+  };
+}
+/** 120 rows, or every row there was to draw. */
+const enough = (a) => a.n >= 120 || a.n === a.rows_to_draw_from;
+
+/**
  * The check as the page reads it (meta.json `accuracy`). It holds for the exact file that was
  * checked: once a row changed, even to correct one the check found wrong, a new check is needed.
  */
@@ -1269,14 +1478,25 @@ export function checkBlock(checks, rowsText) {
   const a = checks?.accuracy;
   if (!a || a.data_sha256 !== sha(rowsText)) return null;
   // Enough on its own: two joined rounds, a round as large as both, or every row not read before.
+  const second = checks.second_check?.seed === a.seed;
+  const open = second ? [] : (checks.additions ?? []).filter((x) => x.fell).flatMap((x) => x.ids);
+  const fell = open.length > 0 && JSON.parse(rowsText).rows.some((x) => x.status === "shown" && open.includes(x.id)); // prettier-ignore
   const whole = Boolean(a.rounds) || a.n >= 120 || a.n === a.rows_to_draw_from;
   // A full read has its one check of 120, and no row found wrong stays as it was without a reason.
   const dealt = [...(checks.corrected_after?.rows ?? []).map((r) => r.row), ...Object.keys(checks.settled ?? {})]; // prettier-ignore
   const confirmed = checks.full_read
-    ? whole && Object.keys(a.wrong ?? {}).every((id) => dealt.includes(id))
+    ? whole &&
+      [
+        a,
+        ...(second ? [] : (checks.additions ?? [])).flatMap((x) =>
+          x.accuracy?.passed ? [x.accuracy] : [],
+        ),
+      ]
+        .flatMap((x) => Object.keys(x.wrong ?? {}))
+        .every((id) => dealt.includes(id))
     : whole || roundsBefore(checks).length < ROUNDS_BEFORE_CONFIRMING;
   const { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, passed } = a; // prettier-ignore
-  return { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, checks: CHECKS, method: methodOf(checks), passed: passed && confirmed }; // prettier-ignore
+  return { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, checks: CHECKS, method: methodOf(checks), passed: passed && confirmed && !fell }; // prettier-ignore
 }
 export const isPublishable = (check) =>
   check !== null && check.passed && check.private_names_found === 0;
@@ -1287,7 +1507,7 @@ export const CHECKS = [
   "the outcome and the amounts",
   "the quote, word for word",
   "the link to the record",
-  "no private person is named",
+  "the names of private people, masked in the data file",
 ];
 export const CHECK_METHOD =
   "We drew the rows at random and read each one against the official record we stored.";
@@ -1311,6 +1531,10 @@ export function missedOf({ seed, on, pool, checked, found, shown, interval }) {
   };
 }
 
+/** A judgement's reason for a kept item that only reports what a member of the public said. */
+export const RESIDENT_WORDS = "only records public comment";
+/** The label of a row from a meeting whose item list was not matched to its printed agenda. */
+export const AGENDA_NOT_MATCHED = "agenda_not_matched";
 export const QUOTE_MAX = 300;
 /**
  * The words that prove the point, at most `max` characters: the text itself, else a window around
@@ -1482,7 +1706,10 @@ export function buildRows(topic, options) {
     const said = maskPeople(withholdNames(shown.text, withheld));
     const quote = focusQuote(said, patterns);
     const mixed = mixedVotes(m, group);
-    const own = cleanAction(mixed ?? m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
+    const own =
+      cleanAction(withoutPlaceholder(mixed ?? m.action), withheld) ||
+      RESULT_IN_TITLE.exec(said)?.[1] ||
+      "";
     const consent = !own && !m.outcome ? consentOf(s?.consent, raw.title) : undefined; // prettier-ignore
     const action = consent?.approved ? BY_CONSENT : own;
     const marked = consent?.approved
@@ -1534,7 +1761,8 @@ export function buildRows(topic, options) {
     const label = topic.categories[category];
     const facts = facetsOf(topic.facets, topic.facets_ignore ? said.replace(new RegExp(topic.facets_ignore, "gi"), " ") : said); // prettier-ignore
     const amounts = dollarAmounts(ownFundText(quote, topic.own_fund));
-    const found = s !== null && quoteInText(quote, s.text);
+    // A short title that is mostly masks is matched as published, before the names came out of it.
+    const found = s !== null && (quoteInText(quote, s.text) || (quote === said && quoteInText(raw.title, s.text))); // prettier-ignore
     const row = {
       id: olds[0]?.id ?? null,
       topic: topic.id,
@@ -1543,7 +1771,8 @@ export function buildRows(topic, options) {
       state: m.government.state,
       population: Number(m.government.population) || null,
       date: m.meeting.meeting_date,
-      body: oneLine(m.meeting.body) || null,
+      // The files may lose a meeting's name; the one read before stands for the same meeting.
+      body: oneLine(m.meeting.body) || (olds[0]?.date === m.meeting.meeting_date ? olds[0].body : null), // prettier-ignore
       platform: m.platform,
       category,
       title: facts.technology ? `${facts.technology}: ${label.toLowerCase()}` : label,
@@ -1565,6 +1794,9 @@ export function buildRows(topic, options) {
       status: found ? "shown" : "held",
       hold_reason: found ? null : s ? "quote_not_in_stored_copy" : "stored_copy_not_read",
       added_on: olds[0]?.added_on ?? asOf,
+      // Shown with a note: the page must say that the meeting it reports was not matched.
+      ...(m.label ? { label: AGENDA_NOT_MATCHED } : {}),
+      ...(judgements.get(Number(m.item_id))?.reason === RESIDENT_WORDS ? { resident_words: true } : {}), // prettier-ignore
     };
     const out = found ? row : holdRow(row, row.hold_reason);
     rows.push(out);
@@ -1578,9 +1810,11 @@ export function buildRows(topic, options) {
   for (const r of fresh.sort(order)) r.id = `${topic.prefix}-${String(++last).padStart(4, "0")}`;
   // A result the record states only in running text, read by hand: {outcome, outcome_text}.
   // It holds for the meeting it was read from (`on`): a later one has a result of its own.
-  // Also a detail read wrong (null takes it away), and `hold` for a row that may not be shown.
+  // Also a detail read wrong (null takes it away), `hold` for a row that may not be shown, and
+  // `withhold` for a name to mask in this row only (nameHash): a first name can be a word elsewhere.
   const readByHand = (r) => {
-    const { on, detail, hold, quote_read_in, ...read } = topic.read_outcomes?.[r.id] ?? {};
+    const { on, detail, hold, quote_read_in, withhold, ...read } =
+      topic.read_outcomes?.[r.id] ?? {};
     if (!on && r.item_ids.length) throw new Error(`${r.id}: say "on", the meeting that was read`);
     if (r.status !== "shown") return r;
     // A hold stays until a person lifts it, also when the matter comes back.
@@ -1598,9 +1832,12 @@ export function buildRows(topic, options) {
       if (text && !quoteInText(read.quote, text))
         throw new Error(`${r.id}: the quote read by hand is not in the stored copy`);
     }
+    if (withhold) out.quote = withholdNames(out.quote, withhold);
+    if (out.resident_words === null) delete out.resident_words;
     if (out.outcome !== "passed" && !read.category) out.category = topic.undecided?.[out.category] ?? out.category; // prettier-ignore
     const [was, now] = [topic.categories[r.category], topic.categories[out.category]];
-    if (was !== now && out.title === r.title)
+    // The title says the kind and the technology: it follows when either was mended.
+    if ((was !== now || (detail && "technology" in detail)) && out.title === r.title)
       out.title = out.detail.technology ? `${out.detail.technology}: ${now.toLowerCase()}` : now;
     return out;
   };
