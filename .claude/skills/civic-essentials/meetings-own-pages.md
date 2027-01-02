@@ -123,6 +123,11 @@ projects/gap-map/scripts/meetings-extract.mjs --state CO [--dry-run] [--out FILE
   step below (`meetings-subpages.mjs`) change version only at their next such read.
   Rows are listed only while their page's location rests on the government's current website
   (the extractor's own rule), so an audit that withdraws a website withholds its rows.
+- **Cache tags:** a link whose only change is its cache tag (`agenda.pdf?ver=…`, `/download/12/?tmstv=…`)
+  keeps the last check of the same file when that found it working (`withoutCacheTag`,
+  `latestLinkChecks`); a dead or unclear one is asked again, and so
+  is a file whose text was read under another tag. A new tag goes into `CACHE_TAGS` only
+  when the path alone names the file.
 - **Weekly link recheck (published rows):** a check older than 30 days withholds its row, so
   run `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-link-recheck.mjs`
   once a week, after the nightly export has published. It checks the links last checked

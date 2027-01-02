@@ -11,6 +11,7 @@ import {
   publishableMeeting,
   WITHHELD_REASONS,
   recordLinkChecks,
+  withoutCacheTag,
   withPublishDecisions,
   type LatestLinkCheck,
   type LinkResponse,
@@ -492,6 +493,150 @@ describe("recordLinkChecks + latestLinkChecks", () => {
       many.map((m) => m.url).concat(Array(100).fill("https://z.gov/a")),
     );
     expect(all.size).toBe(40);
+  });
+});
+
+describe("links with a cache tag", () => {
+  const FILE = "https://town.gov/Portals/0/agenda.pdf";
+
+  it("only a tag that names no other file is taken off", () => {
+    expect(withoutCacheTag(`${FILE}?ver=2025-05-13-164829-650`)).toBe(FILE);
+    expect(withoutCacheTag(`${FILE}?ver=QMA8sh3gT9etCrY9eBxt6g%3d%3d`)).toBe(FILE);
+    expect(withoutCacheTag(`${FILE}?t=202610230854350`)).toBe(FILE);
+    const download = "https://town.gov/download/45748/";
+    expect(withoutCacheTag(`${download}?tmstv=1798140078`)).toBe(download);
+    for (const url of [
+      FILE,
+      `${FILE}?ver=`,
+      `${FILE}?t=minutes`, // a word, no stamp
+      `${FILE}?v=2`, // could be a version to choose
+      `${FILE}?id=7&ver=1798140078`,
+      `${FILE}?constructor=1`,
+      "https://town.gov/agenda.php?t=1798140078",
+      "https://town.gov/view.ashx?ver=3",
+      "https://town.gov/?tmstv=1798140078",
+      "https://www.youtube.com/watch?v=1798140078",
+      "not a url",
+    ])
+      expect(withoutCacheTag(url), url).toBeNull();
+  });
+
+  const at = (day: number) => `2026-12-${String(day).padStart(2, "0")}T10:00:00.000Z`;
+  const check = (url: string, day: number, status: "live" | "dead" | "unknown" = "live") => ({
+    url,
+    status,
+    reason: ({ live: "ok", dead: "not_found", unknown: "no_answer" } as const)[status],
+    httpStatus: null,
+    finalUrl: null,
+    contentType: null,
+    checkedAt: at(day),
+  });
+
+  it("a new tag keeps the newest check when that found the file working", async () => {
+    const { db } = await migratedD1();
+    await recordLinkChecks(db, [
+      check(`${FILE}?ver=1`, 3),
+      check(`${FILE}?ver=2`, 9),
+      check(`${FILE}?ver=3`, 5),
+    ]);
+    const now = `${FILE}?ver=4`;
+    expect((await latestLinkChecks(db, [now])).get(now)).toEqual({
+      status: "live",
+      reason: "ok",
+      checkedAt: at(9),
+    });
+  });
+
+  it("a dead or unclear last answer does not pass on, and a link's own check comes first", async () => {
+    const { db } = await migratedD1();
+    const [gone, silent, own] = ["gone", "silent", "own"].map((n) => `https://town.gov/${n}.pdf`);
+    await recordLinkChecks(db, [
+      check(`${gone}?ver=1`, 3),
+      check(`${gone}?ver=2`, 9, "dead"),
+      check(`${silent}?ver=1`, 3),
+      check(`${silent}?ver=3`, 9, "unknown"),
+      check(`${own}?ver=1`, 9),
+      check(`${own}?ver=2`, 3, "dead"),
+    ]);
+    const urls = [`${gone}?ver=3`, `${silent}?ver=2`, `${own}?ver=2`];
+    const latest = await latestLinkChecks(db, urls);
+    expect([...latest.keys()]).toEqual([`${own}?ver=2`]);
+    expect(latest.get(`${own}?ver=2`)?.status).toBe("dead");
+  });
+
+  it("another file, another query and a bare address lend nothing", async () => {
+    const { db } = await migratedD1();
+    await recordLinkChecks(db, [
+      check(FILE, 9),
+      check(`${FILE}?id=1`, 9),
+      check(`${FILE}x?ver=1`, 9),
+      check(`https://town.gov/Portals/0/agenda.pdf/b.pdf?ver=1`, 9),
+      check(`https://other.gov/Portals/0/agenda.pdf?ver=1`, 9),
+    ]);
+    expect((await latestLinkChecks(db, [`${FILE}?ver=2`])).size).toBe(0);
+  });
+
+  it("each path is a search of the subject index, not a scan", async () => {
+    const { db, sqlite } = await migratedD1();
+    const asked: string[] = [];
+    const watched = {
+      ...db,
+      prepare: (sql: string) => {
+        asked.push(sql);
+        return db.prepare(sql);
+      },
+    } as D1Database;
+    await latestLinkChecks(watched, [`${FILE}?ver=2`]);
+    expect(asked).toHaveLength(2);
+    const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${asked[1]}`).all("[]", "f", "g") as {
+      detail: string;
+    }[];
+    expect(plan.map((p) => p.detail).join("\n")).toMatch(
+      /SEARCH r USING INDEX idx_flow_runs_subject \(flow=\? AND subject_id>\? AND subject_id<\?\)/,
+    );
+    // No tag, no second question.
+    asked.length = 0;
+    await latestLinkChecks(watched, [FILE]);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("a file opened under any other tag is asked itself: what it said must not be lost", async () => {
+    const { db } = await migratedD1();
+    await recordLinkChecks(db, [check(`${FILE}?ver=1`, 3), check(`${FILE}?ver=2`, 9)]);
+    await recordDocTexts(db, [
+      {
+        url: `${FILE}?ver=1`,
+        status: "unreadable",
+        reason: "no_text",
+        snapshotId: null,
+        pages: 1,
+        text: "",
+        checkedAt: at(3),
+      },
+    ]);
+    const now = `${FILE}?ver=3`;
+    expect((await latestLinkChecks(db, [now])).size).toBe(0);
+    const row = { agenda_url: now, minutes_url: null, video_url: null, meeting_date: "2026-11-03" };
+    const [out] = await withPublishDecisions(db, [row], new Date(at(20)));
+    expect(out!.publish.reading).toBeUndefined();
+    expect(out!.publish.links).toEqual({ agenda: "unchecked" });
+  });
+
+  it("the meeting stays public, with the day its file was last checked", async () => {
+    const { db } = await migratedD1();
+    await recordLinkChecks(db, [check(`${FILE}?ver=1`, 9)]);
+    const row = {
+      agenda_url: `${FILE}?ver=2`,
+      minutes_url: null,
+      video_url: null,
+      meeting_date: "2026-11-03",
+    };
+    const [out] = await withPublishDecisions(db, [row], new Date(at(20)));
+    expect(out!.publish).toMatchObject({
+      reading: "document_not_opened",
+      agendaUrl: `${FILE}?ver=2`,
+      linksCheckedOn: "2026-12-09",
+    });
   });
 });
 

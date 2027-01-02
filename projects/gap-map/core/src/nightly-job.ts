@@ -119,9 +119,10 @@ interface TableSource {
 
 /**
  * The most D1 calls one page of EXTRACTIONS_PAGE own-website rows makes: the rows, then their link
- * checks, document texts and governments (nightly-lookups.test.ts counts them).
+ * checks (asked again for links with a new cache tag), document texts and governments
+ * (nightly-lookups.test.ts counts them).
  */
-export const MEETING_PAGES_UNITS = 8;
+export const MEETING_PAGES_UNITS = 11;
 
 /** The directory first, then the v1 tables in file order. */
 const SOURCES: readonly TableSource[] = [

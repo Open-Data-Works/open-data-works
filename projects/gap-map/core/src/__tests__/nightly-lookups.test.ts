@@ -81,6 +81,31 @@ describe("a page of own-website meeting rows", () => {
     expect(sent.length).toBeLessThanOrEqual(MEETING_PAGES_UNITS);
   });
 
+  it("nor when every link has a new cache tag", async () => {
+    const sent: string[] = [];
+    const counted = {
+      prepare: (sql: string) => {
+        sent.push(sql);
+        return db.prepare(sql);
+      },
+    } as unknown as D1Database;
+    const table = V1_TABLES.find((t) => t.name === "meeting_pages")!;
+    sqlite.exec("BEGIN");
+    try {
+      const tagged = (kind: string) => `'https://town' || id || '.example/${kind}.pdf?ver=2'`;
+      sqlite.exec(
+        `UPDATE page_meeting_extractions SET agenda_url = ${tagged("a")},
+           minutes_url = ${tagged("m")}, video_url = ${tagged("v")}`,
+      );
+      await defaultReads.page(counted, table, null);
+    } finally {
+      sqlite.exec("ROLLBACK");
+    }
+    // No text is found here, so the one question for governments is not asked.
+    expect(sent.some((s) => s.includes("FROM governments WHERE id IN"))).toBe(false);
+    expect(sent.length + 1).toBe(MEETING_PAGES_UNITS);
+  });
+
   it("cannot go on from a cursor of the order used before", async () => {
     const table = V1_TABLES.find((t) => t.name === "meeting_pages")!;
     await expect(defaultReads.page(db, table, { after: 5 })).rejects.toThrow("an older cursor");
