@@ -47,6 +47,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { nextLinkRound, nothingNew, siteHostOf } from "../core/dist/index.js";
 import { adminClient, option } from "./lib/admin.mjs";
+import { endWithUs, endsWithItsChildren } from "./lib/children.mjs";
 import { BUSY_STOPS_AT, isOverloaded, isTransient, logUncaught, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
 import { serverUseGroup } from "./lib/shared-servers.mjs";
@@ -157,6 +158,8 @@ if (postFile) {
 
 // ── The run: rounds until nothing is left or the time is up ─────────────────────────────────
 adminClient(args); // a missing key ends the run here, not after the first round
+// Started by a run that has the marker: keep it between two records too, also if that run is killed.
+if (process.env.GAPMAP_RUN_MARKER) await holdRunMarker(args);
 mkdirSync(work, { recursive: true });
 write(busyFile, 0);
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -165,12 +168,14 @@ const passed = ["api", "secret-file"].flatMap((n) => {
   return v ? [`--${n}`, v] : [];
 });
 const log = (text) => process.stdout.write(`${new Date().toISOString()} ${text}\n`);
+endsWithItsChildren();
 /** A script of ours, stopped when the time is up. Resolves to its exit code and what it said. */
 const run = (script, childArgs) =>
   new Promise((done) => {
     const child = spawn(process.execPath, [join(HERE, script), ...childArgs, ...passed], {
       stdio: ["ignore", "inherit", "pipe"],
     });
+    endWithUs(child);
     let said = "";
     child.stderr.on("data", (d) => {
       said += d.toString();

@@ -720,7 +720,7 @@ describe("GET /admin/meetings/unchecked-links", () => {
     for (const q of ["", "?gov=&id=0", "?gov=191750&id=12"]) {
       const ok = await get(q);
       expect(ok.status).toBe(200);
-      expect(await ok.json()).toEqual({ links: [], asked: [], next: null });
+      expect(await ok.json()).toEqual({ rows: [], asked: [], next: null });
     }
     for (const bad of ["?gov=a%20b&id=1", "?gov=1&id=x"]) expect((await get(bad)).status).toBe(400);
     expect((await get("", {})).status).toBe(401);

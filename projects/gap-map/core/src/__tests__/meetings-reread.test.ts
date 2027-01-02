@@ -6,6 +6,7 @@ import {
   SUBPAGE_READ_FLOW,
 } from "../meetings-page.js";
 import { recordLinkChecks, type LinkCheckReason, type LinkCheckStatus } from "../meetings-links.js";
+import { MEETING_DOCUMENT_SOURCE, recordDocTexts } from "../meetings-doc-text.js";
 import { REREAD_REASON, rereadWork, uncheckedLinks, uncheckedOrder } from "../meetings-reread.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
@@ -121,7 +122,7 @@ describe("uncheckedLinks", () => {
 
   async function rows(
     list: { gov: number; date?: string; agenda?: string; minutes?: string; video?: string }[],
-    checks: Record<string, [LinkCheckStatus, LinkCheckReason, string?]> = {},
+    checks: Record<string, readonly [LinkCheckStatus, LinkCheckReason, string?]> = {},
   ) {
     const db = await seeded([{}, {}]);
     for (const [i, r] of list.entries())
@@ -157,7 +158,9 @@ describe("uncheckedLinks", () => {
     );
     return db;
   }
-  const urls = (r: { links: { url: string }[] }) => r.links.map((l) => l.url);
+  const urls = (r: { rows: { urls: string[] }[] }) => r.rows.flatMap((l) => l.urls);
+
+  const old = (day: string) => `2026-${day}T00:00:00.000Z`;
 
   it("lists what was never checked or too long ago, until an answer is recorded", async () => {
     const [a, b, c, d] = ["a", "b", "c", "d"].map((n) => `https://www.town1.gov/${n}.pdf`);
@@ -170,10 +173,10 @@ describe("uncheckedLinks", () => {
       { [a!]: ["live", "ok"], [c!]: ["live", "ok", "2026-08-01T00:00:00.000Z"] },
     );
     expect(await uncheckedLinks(db, START, NOW)).toEqual({
-      links: [
-        { government_id: "1", url: b },
-        { government_id: "1", url: c },
-        { government_id: "2", url: d },
+      rows: [
+        { government_id: "1", urls: [b] },
+        { government_id: "1", urls: [c] },
+        { government_id: "2", urls: [d] },
       ],
       asked: ["town1.gov"],
       next: null,
@@ -212,6 +215,43 @@ describe("uncheckedLinks", () => {
     expect(urls(await uncheckedLinks(db, START, NOW))).toEqual(["https://t.gov/ok.pdf"]);
   });
 
+  it("lists a read document's row once its check is 30 days old, another's only at 90", async () => {
+    const [read, label, scan] = ["r", "l", "s"].map((n) => `https://t.gov/${n}.pdf`);
+    const db = await rows(
+      [
+        { gov: 1, date: "2026-10-13", agenda: read! },
+        { gov: 1, agenda: label! },
+        { gov: 1, agenda: scan! },
+      ],
+      Object.fromEntries(
+        [read!, label!, scan!].map((u) => [u, ["live", "ok", old("11-10")] as const]),
+      ),
+    );
+    await db
+      .prepare(
+        `INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
+         VALUES (5, ?, 'x', 'k5', 's', 1, 'x')`,
+      )
+      .bind(MEETING_DOCUMENT_SOURCE)
+      .run();
+    const doc = { snapshotId: 5, pages: 1, checkedAt: old("11-10") };
+    const text = "Town of T1, Colorado. Town Council Regular Meeting Agenda. October 13, 2026";
+    await recordDocTexts(db, [{ ...doc, url: read!, status: "read", reason: "ok", text }]);
+    const none = { ...doc, snapshotId: null, text: "" };
+    await recordDocTexts(db, [{ ...none, url: scan!, status: "unreadable", reason: "no_text" }]);
+    const on = async (day: string) =>
+      urls(await uncheckedLinks(db, START, new Date(`${day}T12:00:00Z`)));
+    expect(await on("2026-12-05")).toEqual([]);
+    expect(await on("2026-12-24")).toEqual([read]);
+    expect(await on("2027-02-20")).toEqual([read, label]); // the scan would stay out all the same
+  });
+
+  it("lists a link whose last check said nothing, and the row's others", async () => {
+    const [a, m] = ["https://t.gov/a.pdf", "https://t.gov/m.pdf"];
+    const db = await rows([{ gov: 1, agenda: a, minutes: m }], { [m]: ["unknown", "no_answer"] });
+    expect(urls(await uncheckedLinks(db, START, NOW))).toEqual([a, m]);
+  });
+
   it("gives every link once over its pages", async () => {
     const links = Array.from({ length: 7 }, (_, i) => `https://t.gov/${i}.pdf`);
     const db = await rows(links.map((agenda, i) => ({ gov: i < 4 ? 1 : 2, agenda })));
@@ -236,19 +276,32 @@ describe("uncheckedLinks", () => {
 
 describe("uncheckedOrder", () => {
   const all = Array.from({ length: 300 }, (_, i) => `https://t.gov/${i}.pdf`);
+  const asked = new Set(["t.gov", "n"]);
+  const days = Array.from({ length: 28 }, (_, d) => `2027-02-${String(d + 1).padStart(2, "0")}`);
   it("puts the links found today first, then each other one once", () => {
-    const order = uncheckedOrder(["n", "https://t.gov/5.pdf"], [...all, ...all], "2027-01-04");
-    expect(order.slice(0, 2)).toEqual(["n", "https://t.gov/5.pdf"]);
+    const order = uncheckedOrder(["n", all[5]!], [...all, ...all], asked, "2027-01-04");
+    expect(order.slice(0, 2)).toEqual(["n", all[5]]);
     expect([...order].sort()).toEqual(["n", ...all].sort());
-    expect(uncheckedOrder([], [...all].reverse(), "2027-01-04")).toEqual(
-      uncheckedOrder([], all, "2027-01-04"),
+    expect(uncheckedOrder([], [...all].reverse(), asked, "2027-01-04")).toEqual(
+      uncheckedOrder([], all, asked, "2027-01-04"),
     );
   });
   it("gives every link of a site a place within a few weeks, whatever never answers", () => {
-    const first = new Set<string>();
-    for (let d = 1; d <= 28; d++)
-      for (const u of uncheckedOrder([], all, `2027-02-${String(d).padStart(2, "0")}`).slice(0, 60))
-        first.add(u);
+    const first = new Set(days.flatMap((d) => uncheckedOrder([], all, asked, d).slice(0, 60)));
     expect(first.size).toBeGreaterThan(290);
+  });
+  it("gives every site never asked its turn beside silent ones with many links", () => {
+    const silent = Array.from({ length: 50 }, (_, s) =>
+      Array.from({ length: 200 }, (_, i) => `https://silent${s}.gov/${i}.pdf`),
+    ).flat();
+    const good = Array.from({ length: 500 }, (_, s) => `https://good${s}.gov/a.pdf`);
+    const before = new Set<string | null>();
+    for (const d of days) {
+      const order = uncheckedOrder([], [...silent, ...good], before, d);
+      const fresh = order.filter((u) => !before.has(new URL(u).hostname));
+      expect(new Set(fresh.map((u) => new URL(u).hostname)).size).toBe(fresh.length);
+      for (const u of fresh.slice(0, 100)) if (u.includes("good")) before.add(new URL(u).hostname);
+    }
+    expect(before.size).toBeGreaterThan(490);
   });
 });

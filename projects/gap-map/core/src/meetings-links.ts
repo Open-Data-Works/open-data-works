@@ -760,7 +760,8 @@ type DocTextFields = Partial<DocTextRow> & { government_id?: string };
 /**
  * Extraction rows with their publish decision (GET /admin/meetings/extractions?with_links=1): each
  * link's latest check, and the page-1 text verdict of each agenda or minutes document that was
- * read (meetings-doc-text.ts), judged against the row and its government.
+ * read (meetings-doc-text.ts), judged against the row and its government. `checks`: the links' checks
+ * to judge by, when the caller has them.
  */
 export async function withPublishDecisions<
   T extends Pick<PageExtractionRow, "agenda_url" | "minutes_url" | "video_url"> & {
@@ -770,11 +771,12 @@ export async function withPublishDecisions<
   db: D1Database,
   rows: T[],
   now: Date = new Date(),
+  given?: Map<string, LatestLinkCheck>,
 ): Promise<(T & { publish: PublishDecision })[]> {
   const urls = rows.flatMap((r) =>
     [r.agenda_url, r.minutes_url, r.video_url].filter((u): u is string => u !== null),
   );
-  const checks = await latestLinkChecks(db, urls);
+  const checks = given ?? (await latestLinkChecks(db, urls));
   const docUrls = rows.flatMap((r) =>
     [r.agenda_url, r.minutes_url].filter((u): u is string => u !== null),
   );

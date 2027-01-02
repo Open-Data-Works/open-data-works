@@ -360,9 +360,9 @@ meetings.get("/extractions", async (c) => {
 // now and those whose new copy is not read yet (scripts/meetings-page-reread.mjs).
 meetings.get("/reread", async (c) => c.json(await rereadWork(c.env.GAPMAP_DB)));
 
-// GET /admin/meetings/unchecked-links?gov=&id=0 — read-only: the links that keep current rows from
-// showing because no check of them is recorded, or only an old one, government after government. Page
-// on with gov and id = next until it is null (scripts/meetings-page-reread.mjs).
+// GET /admin/meetings/unchecked-links?gov=&id=0 — read-only: the current rows that wait for link
+// checks only, with the links to ask, government after government. Page on with
+// gov and id = next until it is null (scripts/meetings-page-reread.mjs).
 meetings.get("/unchecked-links", async (c) => {
   const gov = c.req.query("gov") ?? "";
   const id = c.req.query("id") ?? "0";

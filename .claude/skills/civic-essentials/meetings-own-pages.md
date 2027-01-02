@@ -179,8 +179,8 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
 node projects/gap-map/scripts/meetings-page-reread.mjs` (`--dry-run` says what is due). It sends up to
   `REREAD_SEND_MAX` pages not read for `REREAD_CYCLE_DAYS` days back to verification, the governments whose latest
   meeting is oldest first; the verify cron fetches them. Then it reads every copy newer than our last read and
-  checks links with `meetings-link-rounds.mjs`, for `--link-minutes` (45): the new meetings' first, then every
-  link a current row still waits for (`GET /admin/meetings/unchecked-links`, core `uncheckedLinks`), in a new
+  checks links with `meetings-link-rounds.mjs`, for `--link-minutes` (45): the new meetings' first, then those
+  of every current row that waits only for them (`GET /admin/meetings/unchecked-links`, core `uncheckedLinks`), in a new
   order each day. What one run does not reach, the next lists again; `left` in its last line says how many
   wait. Five sites refusing in one round end the day's checks (`linkCheck`), which is no failure. The stop is
   known only in the folder the run worked in, so do not start the job again elsewhere that day. A meeting still listed moves to the new copy and keeps its id

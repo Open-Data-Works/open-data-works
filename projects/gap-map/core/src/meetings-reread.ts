@@ -18,10 +18,11 @@ import {
 import { ESSENTIALS_REQUEUE_FLOW } from "./essentials-verify.js";
 import { meetingTenant } from "./meetings.js";
 import {
-  LABELLED_LINK_MAX_AGE_DAYS,
+  LINK_CHECK_MAX_AGE_DAYS,
   httpUrl,
   latestLinkChecks,
-  publishableMeeting,
+  nothingNew,
+  withPublishDecisions,
 } from "./meetings-links.js";
 import { siteHostOf } from "./site-refusals.js";
 
@@ -105,11 +106,11 @@ export async function rereadWork(db: D1Database, now: Date = new Date()): Promis
 }
 
 /** Rows one GET /admin/meetings/unchecked-links looks at. */
-export const UNCHECKED_LINKS_PAGE = 2_000;
+export const UNCHECKED_LINKS_PAGE = 1_000;
 
 export interface UncheckedLinks {
-  /** Links that alone keep a row from showing, with the row's government. */
-  links: { government_id: string; url: string }[];
+  /** Each row that waits for link checks only, with the links to ask: it needs them all. */
+  rows: { government_id: string; urls: string[] }[];
   /** Sites (siteHostOf) among these rows' links that a link check has asked before. */
   asked: string[];
   /** Where the next page starts; null on the last. */
@@ -117,9 +118,10 @@ export interface UncheckedLinks {
 }
 
 /**
- * The links that current rows wait for: never checked, or checked too long ago to show under any
- * label. Left out is a link whose check would show nothing: its row has a date that cannot be right,
- * no agenda or minutes to show, or another link that was checked and could not be judged.
+ * The current rows that do not show now and would if their waiting links worked. A link waits when it
+ * was never checked, its check is too old for a read document's row, or the check said nothing
+ * (nothingNew). Both questions go to the publish gate itself (withPublishDecisions), so a row held
+ * for another reason (a wrong date, a scan, a link robots.txt closes) costs no site a request.
  */
 export async function uncheckedLinks(
   db: D1Database,
@@ -128,51 +130,63 @@ export async function uncheckedLinks(
   limit: number = UNCHECKED_LINKS_PAGE,
 ): Promise<UncheckedLinks> {
   const { items, more } = await listPageExtractionsByGovernment(db, after, limit);
-  const urlsOf = (r: (typeof items)[number]) =>
-    ({ agenda: r.agenda_url, minutes: r.minutes_url, video: r.video_url }) as const;
-  const all = items.flatMap((r) => Object.values(urlsOf(r)).filter((u) => u !== null));
-  const checks = await latestLinkChecks(db, all);
-  const links = new Map<string, string>();
-  for (const r of items) {
-    const p = publishableMeeting(r, checks, now, LABELLED_LINK_MAX_AGE_DAYS);
-    const standings = Object.values(p.links);
-    if (p.withheld === "wrong_date" || standings.includes("unknown")) continue;
-    if (!(p.agendaUrl ?? p.minutesUrl)) continue;
-    const waiting = (["agenda", "minutes", "video"] as const)
-      .filter((k) => p.links[k] === "unchecked" || p.links[k] === "stale")
-      .map((k) => urlsOf(r)[k]!);
-    if (waiting.some((u) => httpUrl(u) === null)) continue;
-    for (const u of waiting) links.set(u, r.government_id);
-  }
+  const urlsOf = (r: (typeof items)[number]) => [
+    ...new Set([r.agenda_url, r.minutes_url, r.video_url].filter((u) => u !== null)),
+  ];
+  const checks = await latestLinkChecks(db, items.flatMap(urlsOf));
+  const oldest = new Date(now.getTime() - LINK_CHECK_MAX_AGE_DAYS * 86_400_000).toISOString();
+  const waits = (url: string): boolean => {
+    if (httpUrl(url) === null) return false; // can be neither asked nor recorded
+    const c = checks.get(url);
+    return !c || c.checkedAt < oldest || (c.status === "unknown" && nothingNew(c.reason ?? ""));
+  };
+  const some = items.filter((r) => urlsOf(r).some(waits));
+  const answered = new Map(checks);
+  for (const url of some.flatMap(urlsOf))
+    if (waits(url))
+      answered.set(url, { status: "live", reason: "ok", checkedAt: now.toISOString() });
+  const could = (await withPublishDecisions(db, some, now, answered)).filter(
+    (r) => r.publish.reading,
+  );
+  const hidden = (await withPublishDecisions(db, could, now, checks)).filter(
+    (r) => !r.publish.reading,
+  );
   const last = items.at(-1);
   return {
-    links: [...links].map(([url, government_id]) => ({ government_id, url })),
+    rows: hidden.map((r) => ({ government_id: r.government_id, urls: urlsOf(r).filter(waits) })),
     asked: [...new Set([...checks.keys()].map(siteHostOf))].filter((s) => s !== null),
     next: more && last ? { gov: last.government_id, id: last.id } : null,
   };
 }
 
 /**
- * The order one run asks in: the links it found itself, then the rest in an order that is new each
- * day. An answer that says nothing (nothingNew) is not recorded, so in a fixed order the same silent
- * links would take every day's first places.
+ * What one run asks, in order: the links it found itself, then the rest, sites and each site's links
+ * in an order that is new each day. An answer that says nothing (nothingNew) is not recorded, so in a
+ * fixed order the same silent links would take every day's first places; ordered by link alone,
+ * silent sites with many links would. For the same reason a site not in `asked` has one link a day.
  */
 export function uncheckedOrder(
   found: Iterable<string>,
   waiting: Iterable<string>,
+  asked: ReadonlySet<string | null>,
   day: string,
 ): string[] {
-  const first = new Set(found);
-  const place = (url: string): number => {
+  const place = (text: string): number => {
     let h = 0x811c9dc5; // FNV-1a
-    for (const c of `${day} ${url}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+    for (const c of `${day} ${text}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
     // FNV alone leaves two days' orders alike for addresses that differ at the end only.
     h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
     return (h ^ (h >>> 16)) >>> 0;
   };
+  const first = new Set(found);
   const rest = [...new Set(waiting)]
-    .filter((u) => !first.has(u))
-    .map((u) => [place(u), u] as const);
-  rest.sort(([a, x], [b, y]) => a - b || (x < y ? -1 : 1));
-  return [...first, ...rest.map(([, u]) => u)];
+    .filter((url) => !first.has(url))
+    .map((url) => ({ url, site: place(siteHostOf(url) ?? ""), link: place(url) }))
+    .sort((a, b) => a.site - b.site || a.link - b.link || (a.url < b.url ? -1 : 1));
+  const met = new Set<string | null>();
+  return [...first, ...rest.map((r) => r.url)].filter((url) => {
+    const site = siteHostOf(url);
+    if (asked.has(site)) return true;
+    return !met.has(site) && met.add(site).size > 0;
+  });
 }
