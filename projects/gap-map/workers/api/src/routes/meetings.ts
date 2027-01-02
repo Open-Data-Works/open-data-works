@@ -42,6 +42,7 @@ import {
   parseMeetingChecks,
   parsePageExtract,
   rereadWork,
+  uncheckedLinks,
   recordLinkChecks,
   withPublishDecisions,
   parseMeetingPost,
@@ -358,6 +359,17 @@ meetings.get("/extractions", async (c) => {
 // GET /admin/meetings/reread — read-only: the own-site meetings pages to send back to verification
 // now and those whose new copy is not read yet (scripts/meetings-page-reread.mjs).
 meetings.get("/reread", async (c) => c.json(await rereadWork(c.env.GAPMAP_DB)));
+
+// GET /admin/meetings/unchecked-links?gov=&id=0 — read-only: the links that keep current rows from
+// showing because no check of them is recorded, or only an old one, government after government. Page
+// on with gov and id = next until it is null (scripts/meetings-page-reread.mjs).
+meetings.get("/unchecked-links", async (c) => {
+  const gov = c.req.query("gov") ?? "";
+  const id = c.req.query("id") ?? "0";
+  if (!/^[0-9A-Za-z_-]{0,40}$/.test(gov) || !/^\d{1,10}$/.test(id))
+    return c.json({ error: "gov and id must be those of the last page's next" }, 400);
+  return c.json(await uncheckedLinks(c.env.GAPMAP_DB, { gov, id: Number(id) }));
+});
 
 // GET /admin/meetings/undated-pages?state=CO&after_id=0&limit=500 — read-only: own-site meetings
 // pages the current extractor found no dated meeting on (scripts/meetings-subpages.mjs reads one

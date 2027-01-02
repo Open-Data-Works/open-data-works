@@ -333,7 +333,8 @@ export class LinkCheckError extends Error {}
 const isOneOf = <T extends string>(list: readonly T[], v: unknown): v is T =>
   typeof v === "string" && (list as readonly string[]).includes(v);
 
-function httpUrl(v: unknown): string | null {
+/** The value when a link check can be asked and recorded for it, else null. */
+export function httpUrl(v: unknown): string | null {
   if (typeof v !== "string" || v.length === 0 || v.length > MAX_URL) return null;
   try {
     const u = new URL(v);

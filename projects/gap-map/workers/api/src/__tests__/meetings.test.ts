@@ -712,6 +712,21 @@ describe("GET /admin/meetings/undated-pages", () => {
   });
 });
 
+describe("GET /admin/meetings/unchecked-links", () => {
+  it("answers a page, refuses a mistyped place, and needs the key", async () => {
+    const e = env();
+    const get = (q: string, headers: Record<string, string> = AUTH) =>
+      app.request(`/admin/meetings/unchecked-links${q}`, { headers }, e.env);
+    for (const q of ["", "?gov=&id=0", "?gov=191750&id=12"]) {
+      const ok = await get(q);
+      expect(ok.status).toBe(200);
+      expect(await ok.json()).toEqual({ links: [], asked: [], next: null });
+    }
+    for (const bad of ["?gov=a%20b&id=1", "?gov=1&id=x"]) expect((await get(bad)).status).toBe(400);
+    expect((await get("", {})).status).toBe(401);
+  });
+});
+
 describe("GET /admin/meetings/reread", () => {
   it("answers what is due, and needs the key", async () => {
     const e = env();
