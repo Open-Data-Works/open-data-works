@@ -12,13 +12,14 @@ describe("lib/server-pace.mjs", () => {
     refusals: Record<string, string[]>;
     turn: (host: string, delayMs?: number) => Promise<void>;
   }
-  const setUp = async (addresses: Record<string, string[]>) => {
+  const setUp = async (addresses: Record<string, string[]>, share: object | null = null) => {
     const { serverPace } = (await import(pathToFileURL(LIB).href)) as {
       serverPace: (o: object) => Pace;
     };
     const waits: number[] = [];
     const pace = serverPace({
       minDelayMs: 2000,
+      share,
       resolve: (h: string) =>
         addresses[h]
           ? Promise.resolve(addresses[h])
@@ -36,6 +37,16 @@ describe("lib/server-pace.mjs", () => {
     const { pace, waits } = await setUp({ a: ["9", "1"], b: ["1", "9"], c: ["2"] });
     for (const host of ["a", "b", "c", "a"]) await pace.turn(host);
     expect(waits).toEqual([2000, 4000]);
+  });
+  it("waits as many times longer as there are runs on the server, and says which it asks", async () => {
+    const used: string[] = [];
+    const { pace, waits } = await setUp(
+      { a: ["1"], b: ["2"] },
+      { use: (s: string) => used.push(s), others: (s: string) => (s === "1" ? 2 : 0) },
+    );
+    for (const host of ["a", "a", "b", "b"]) await pace.turn(host);
+    expect(waits).toEqual([6000, 2000]);
+    expect(used).toEqual(["1", "1", "2", "2"]);
   });
   it("keeps a site's own longer delay, without holding up the server's other sites for it", async () => {
     const { pace, waits } = await setUp({ a: ["1"], b: ["1"] });

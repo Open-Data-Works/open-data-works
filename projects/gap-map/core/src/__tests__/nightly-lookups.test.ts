@@ -72,12 +72,18 @@ describe("a page of own-website meeting rows", () => {
       },
     } as unknown as D1Database;
     const table = V1_TABLES.find((t) => t.name === "meeting_pages")!;
-    const page = await defaultReads.page(counted, table, { state: "AL", after: 0 });
-    // More rows would be more governments than a page holds.
-    expect(page.next).toEqual({ state: "AL", after: EXTRACTIONS_PAGE });
+    const page = await defaultReads.page(counted, table, null);
+    // Ids in text order; the last one may have more rows, so it waits for the next page.
+    expect(page.next).toEqual({ gov: "98", after: 98 });
+    expect((await defaultReads.page(db, table, page.next)).next).toBeNull();
     expect(sent.some((s) => s.includes("FROM governments WHERE id IN"))).toBe(true);
     expect(sent.length).toBeGreaterThan(5);
     expect(sent.length).toBeLessThanOrEqual(MEETING_PAGES_UNITS);
+  });
+
+  it("cannot go on from a cursor of the order used before", async () => {
+    const table = V1_TABLES.find((t) => t.name === "meeting_pages")!;
+    await expect(defaultReads.page(db, table, { after: 5 })).rejects.toThrow("an older cursor");
   });
 
   it("finds the same answers in one lookup as link by link", async () => {

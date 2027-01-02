@@ -27,6 +27,7 @@ import {
   v1ExportPage,
   type MeetingPageItem,
 } from "../release-v1.js";
+import { renderStoredColumns } from "../data-dictionary.js";
 import { packetMinutesLabel } from "../packet-minutes-kind.js";
 import { seedDatasets } from "./dataset-rows.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -450,6 +451,16 @@ describe("shapeV1Row", () => {
     expect(csv.split("\r\n")).toHaveLength(3);
   });
 
+  it("labels a calendar entry that is no meeting, last in the row", () => {
+    const base = { meeting_id: 1, government_id: "1", platform: "civicclerk", body: null };
+    const entry = (o: object) => shapeV1Row(V1_MEETINGS, { ...base, ...o }, "t")["entry"];
+    expect(entry({ title: "City Offices - CLOSED" })).toBe("office_closed");
+    expect(entry({ title: "Food Truck Festival" })).toBe("event");
+    expect(entry({ title: "Food Truck Festival", agenda_url: "https://a.gov/1.pdf" })).toBeNull();
+    expect(entry({ title: "Council Meeting" })).toBeNull();
+    expect(V1_MEETINGS.columns.at(-1)?.name).toBe("entry");
+  });
+
   it("refuses a non-http URL, user info and a non-integer id", () => {
     const base = {
       meeting_id: 1,
@@ -617,6 +628,13 @@ describe("release/v1 documents do not drift", () => {
     const have = readFileSync(repo("release/v1/DATA-DICTIONARY.md"), "utf8");
     // Regenerate with: node projects/gap-map/scripts/release-v1-docs.mjs
     expect(have).toBe(want);
+  });
+
+  it("stored-columns.ts is what the generator writes", async () => {
+    const { readFileSync } = await fs();
+    const want = renderStoredColumns(parseMigrations(await migrationFiles()));
+    // Regenerate with: node projects/gap-map/scripts/release-v1-docs.mjs
+    expect(readFileSync(repo("projects/gap-map/core/src/stored-columns.ts"), "utf8")).toBe(want);
   });
 
   it("describes the directory answer columns by their own values, not a source column's", async () => {

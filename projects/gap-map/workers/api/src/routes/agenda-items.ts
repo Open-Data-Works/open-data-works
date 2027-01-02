@@ -73,6 +73,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 //   [&parser=agenda-pdf/<version>] — with pending=1: also leave out AgendaCenter PDFs already read,
 //   or already refused by this parser (AgendaMeetingsQuery.pdfParser)
 //   [&max_population=9999] [&without_items=1] — only governments this small; with no agenda item yet
+//   [&never_asked=1] — only meetings with an agenda link that no run has asked about yet
 //   [&span=50000] — look at this many meeting ids at most: a page can be empty with a next_after_id
 agendaItems.get("/meetings", async (c) => {
   const since = c.req.query("since") ?? "";
@@ -107,6 +108,9 @@ agendaItems.get("/meetings", async (c) => {
   const withoutItems = c.req.query("without_items") ?? "0";
   if (withoutItems !== "0" && withoutItems !== "1")
     return c.json({ error: "without_items must be 1 or 0" }, 400);
+  const neverAsked = c.req.query("never_asked") ?? "0";
+  if (neverAsked !== "0" && neverAsked !== "1")
+    return c.json({ error: "never_asked must be 1 or 0" }, 400);
   const span = c.req.query("span");
   if (span !== undefined && !/^[1-9]\d{0,6}$/.test(span))
     return c.json({ error: "span must be a positive integer" }, 400);
@@ -123,6 +127,7 @@ agendaItems.get("/meetings", async (c) => {
     ...(parser === undefined ? {} : { pdfParser: { version: parser, now: new Date() } }),
     ...(maxPopulation === undefined ? {} : { maxPopulation: Number(maxPopulation) }),
     ...(withoutItems === "1" ? { withoutItems: true } : {}),
+    ...(neverAsked === "1" ? { neverAsked: true } : {}),
     ...(throughId === undefined ? {} : { throughId }),
   });
   let next = items.length === limit ? items[items.length - 1]!.meetingId : null;

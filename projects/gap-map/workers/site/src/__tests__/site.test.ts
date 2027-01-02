@@ -6,6 +6,7 @@ import {
   EXPORT_KINDS,
   NIGHTLY_FILE_NAMES,
   NUMBER_DATASETS,
+  PLACEHOLDER_TIMES,
   REPORT_HONEYPOT_FIELD,
   REPORT_KINDS,
   REPORT_KIND_LABELS,
@@ -550,7 +551,8 @@ describe("the Report sheet (public/report.js)", () => {
       clockText: (t: string | null) => string;
     };
     expect(["09:05", "12:30", "17:30"].map(clockText)).toEqual(["9:05 AM", "12:30 PM", "5:30 PM"]);
-    expect(["00:00", "23:59", null, "7pm"].map(clockText)).toEqual(["", "", "", ""]);
+    expect([null, "7pm"].map(clockText)).toEqual(["", ""]);
+    for (const t of PLACEHOLDER_TIMES) expect(clockText(t), t).toBe("");
   });
 
   it("the town page has no mailto report link left, and writes no reporter text into the page", () => {

@@ -44,15 +44,18 @@ lower-case text such as `matter_key` entirely. The comment rule is a floor too: 
 wordings only, and reads columns that hold a quote or title. A person still reads new quotes.
 `officials-roster/` tables list seat holders from public rosters, so their names are not screened.
 The pre-commit hook runs the same check when a file there changes.
-A phone number, email or comment has no exception; an official text that cites residents
-("WHEREAS, residents ...") is not a comment.
+A phone number or email has no exception; an official text that cites residents
+("WHEREAS, residents ...") is not a comment. A comment has one exception: a row of
+`trackers/<topic>/rows.json` marked `resident_words: true`. The name screen misses many speakers, so in
+such a row every run of capitalised words is a `name` until somebody has read it and run `--review`.
 
 ## Export rule numbers
 
 `scripts/export-rule-numbers.mjs` fails when a pack's public files change under rule numbers `main`
 already uses (`export-rules.lock.json`). Two open pull requests can both take the next number, and
 the nightly job compares numbers, so it would keep the old files. Fix: bring `main` in and move the
-pack in `NIGHTLY_EXPORT_RULES` to the next free number.
+pack in `NIGHTLY_EXPORT_RULES` to the next free number. The meetings and links packs have no
+number: they are built every night.
 
 ## A deliberate exception
 
@@ -90,6 +93,7 @@ Some files hold public names the screen takes for private people, and cannot car
 | `libraries.json` (library names, some named after a person)                   | a library                                       |
 | `essentials-verify-pilot.json` (text of government pages)                     | an official, a place, an agency, ordinary words |
 | `city-electric.json` (names of electric utilities)                            | a utility                                       |
+| `city-transit.json` (names of transit agencies, some named after a place)     | a transit agency                                |
 | `pensions.json`, `census-pensions.json` (names of governments' pension plans) | a place                                         |
 
 - A text passes as a whole string only. An entry marked `inside` may stand in a longer string: the

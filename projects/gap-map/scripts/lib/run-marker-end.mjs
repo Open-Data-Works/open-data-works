@@ -4,10 +4,14 @@ import { adminClient } from "./admin.mjs";
 
 const [script, ...args] = process.argv.slice(2);
 try {
-  await adminClient(args, { timeoutMs: 10_000 })("POST", "/admin/run-marker/end", {
-    runId: process.env.GAPMAP_RUN_MARKER,
-    script,
-  });
+  await adminClient(args, { timeoutMs: 10_000, waitExport: false })(
+    "POST",
+    "/admin/run-marker/end",
+    {
+      runId: process.env.GAPMAP_RUN_MARKER,
+      script,
+    },
+  );
 } catch (err) {
   process.stderr.write(`${err.message}\n`);
   process.exit(1);

@@ -2,35 +2,36 @@ item_id,title_key,hash,decision,category,by,reason
 819,225193318a2e6cf7,404a67fda559,keep,allocation,pilot,
 2960,a9da1a98015b5bfd,39ae6a55ab27,keep,participation,pilot,
 2965,eb7695ccb4234518,5ba64be6ed50,drop,,pilot,read and left out by the pilot
-5284,,,keep,participation,pilot,
-10418,,,keep,participation,pilot,
+5284,dce65eb3a05eb725,784e547ef507,keep,participation,hand,
+10418,ae0f44094c99e7f2,36955b5ff61b,keep,participation,hand,
 14751,564440a8b30ae9f2,83a3a5c72952,keep,participation,pilot,
 14752,702fe8b2dc5b4cdb,7808904bc898,keep,funds_in,hand,
 16045,0b8bc1fc384658a7,5269de514fd3,drop,,rule,title does not say the money is settlement money
-16230,,,keep,funds_in,pilot,
-17372,,,keep,funds_in,pilot,
-17373,,,keep,allocation,pilot,
-18094,,,keep,participation,pilot,
+16230,334ead86c30900ad,04bb6a60b1fb,keep,funds_in,hand,
+17372,66d003471c43e6c1,97b09b59feb2,keep,funds_in,hand,
+17373,9f681193c162310e,01c075e77f21,keep,allocation,hand,
+18094,16d564461e0052e7,4c48e3c1ef91,keep,participation,hand,
 18177,c5cf92d13ea15457,c748dea2e422,keep,allocation,pilot,
 18313,510963ed3bf69480,7247619ffbee,keep,allocation,pilot,
 18431,b37fb32df6f2e7f2,c680c86b99fd,keep,allocation,pilot,
-18462,,,keep,allocation,pilot,
-18463,,,keep,allocation,pilot,
-18464,,,keep,allocation,pilot,
+18462,060fefbb9fbf420a,bb80b8106cf2,keep,allocation,hand,
+18463,5bdc6d0ad61e3d2c,03ce0aec672c,keep,allocation,hand,
+18464,01dae9d597715445,a82832092f6c,keep,allocation,hand,
 18630,145a2ca198ec8be4,a46169acbbe2,drop,,pilot,read and left out by the pilot
 18726,cdfa56a29f4e7620,e6f69f8f8139,keep,allocation,pilot,
 19007,6adb0a687049b79b,ae2aa1b2f5d4,keep,participation,pilot,
-20338,,,keep,report,pilot,
+20338,8f29398f0d634955,5f2a9416dd38,keep,report,hand,
+22602,fecad89321ff46b2,4f1f6fc1a0e7,drop,,rule,title does not say the money is settlement money
 22846,3a151ed07e87e8c8,bbdebbede6f9,keep,plan,pilot,
-23269,,,keep,committee,pilot,
+23269,89c1edfc069af891,9d6b3d1a9c89,keep,committee,hand,
 24218,b192198510cf8086,77f443abbfcd,drop,,hand,title does not say the money is settlement money
 24336,e1ac09d8e9702c5f,1aaef75adba9,drop,,rule,title does not say the money is settlement money
 27206,e1ac09d8e9702c5f,38ccbee100ec,drop,,rule,title does not say the money is settlement money
 31844,b6791cd6d851f43f,19df4fd8c1fe,keep,report,pilot,
 32763,69570a6361a63983,4484393d5d77,keep,litigation,hand,
 37085,7f20a7b04c957405,8f6ccaae1676,keep,participation,pilot,
-38579,,,keep,participation,pilot,
-41086,,,keep,participation,pilot,
+38579,48019188d695ad35,e90b7e766229,keep,participation,hand,
+41086,89f8ae0adecc14d3,132362792d5c,keep,participation,hand,
 44910,12e2f9d2a81086d2,d31499d69e09,keep,plan,hand,
 45029,bc3119ce0d3d8d7c,47b34d9bed4c,keep,plan,pilot,
 45395,005ae210212b7d5f,0970fcf2b025,keep,allocation,hand,
@@ -41,7 +42,7 @@ item_id,title_key,hash,decision,category,by,reason
 56112,d9ab93104ede4800,032fbea90c14,keep,participation,pilot,
 56629,d58dcc9df3297476,789a2b0ef009,keep,participation,pilot,
 58034,df9c1ca168a76d6c,5e6fd7f861bb,keep,funds_in,pilot,
-59364,,,keep,participation,pilot,
+59364,1e84fc88383b0bde,e8ae98a0e8ba,keep,participation,hand,
 62791,b6e47cbf25e2c420,7a1dd594f9cb,drop,,rule,title does not say the money is settlement money
 64094,7671174cd9528d6e,deca9eec9a1e,drop,,rule,title does not say the money is settlement money
 64161,6e40b95bccc39997,5e150cf68b3e,keep,funds_in,hand,
@@ -79,7 +80,7 @@ item_id,title_key,hash,decision,category,by,reason
 83026,ffd4d4317ddda5de,bdc9cca29425,drop,,rule,title does not say the money is settlement money
 83394,01c5e02649f34ee8,2598795843d5,keep,plan,pilot,
 84861,75b4a74f1b07c6b6,5423303c76b9,drop,,pilot,read and left out by the pilot
-85327,528c6feb33f0cdbf,357f6a1e32a8,keep,litigation,hand,
+85327,84aad5ccde813f63,23df3ff3171a,keep,litigation,hand,
 86546,32f4d86544541b8e,c5116a9a855c,keep,allocation,pilot,
 86567,32f4d86544541b8e,68909942fb7c,keep,allocation,pilot,
 88492,092074043bcaa8b3,a18c7e59195a,keep,funds_in,hand,
@@ -121,38 +122,44 @@ item_id,title_key,hash,decision,category,by,reason
 159855,3fd37516cc8ef238,76834c54f482,keep,participation,hand,
 220540,dd22f2d23f474e78,df8df49c500d,keep,allocation,pilot,
 221076,30815ecef5b0145f,0dd79927f7ea,drop,,rule,title does not say the money is settlement money
-221968,,,keep,participation,pilot,
-222313,,,keep,allocation,pilot,
+221968,0eabe7a68d33a211,905074866d24,keep,participation,hand,
+222313,502f48a940b0a180,ed7508bbc3d8,keep,allocation,hand,
 223289,1bf858a94d24fac6,bc10516a839a,keep,participation,pilot,
-223569,,,keep,participation,pilot,
+223569,e2e8c3564c6d0365,4409950031a0,drop,,rule,title does not say the money is settlement money
 225152,93ed1bd1403d99a5,7d1834b5ce3e,drop,,pilot,read and left out by the pilot
 225627,ff1772c0f5652f10,b92fd645b70f,drop,,pilot,read and left out by the pilot
-226206,,,keep,plan,pilot,
+226206,9df795bb99736414,fe39991dc40e,keep,plan,hand,
 228012,def1ebe1a96eee67,64b9485ee65d,keep,committee,pilot,
 228265,f9baed787d2a900f,90a42a222a79,keep,committee,pilot,
 228266,d2c398b0a33eb381,16bbbd0883a4,keep,allocation,pilot,
 228299,e35cf095573bfeac,9ea40571089d,keep,allocation,pilot,
-228867,,,keep,participation,pilot,
+228867,e44d3e8fff279c15,25a633e37144,keep,participation,hand,
 230499,b3593854279e3d23,ed8149267a3c,keep,participation,pilot,
-230651,,,keep,funds_in,pilot,
+230565,8770fd41cd4a931b,b9423b615990,drop,,rule,title does not say the money is settlement money
+230651,ab3fa1c23fc43991,a7902f88e297,keep,funds_in,hand,
 231557,82b28d42e5636097,b9ff4d246bda,keep,participation,pilot,
 231706,b77ab9a72dca7797,01d8b3304cd2,keep,participation,pilot,
-232155,,,keep,allocation,pilot,
+232155,95e17af6b4ebb342,390f062a0466,keep,allocation,hand,
 232286,36f2a58aa08ded93,d22480efaa0a,keep,plan,pilot,
-232947,,,keep,allocation,pilot,
-233253,,,keep,allocation,pilot,
-233257,,,keep,allocation,pilot,
+232947,7ff107f12d31b231,17255b333fce,keep,allocation,hand,
+233253,0bb8443692c05969,2a159911be91,keep,allocation,hand,
+233255,f15303637f227dcc,74319ffd5561,drop,,rule,title does not say the money is settlement money
+233257,c7c9c175918cca5b,92b3854b8bbf,keep,allocation,hand,
 233479,6af90ca646f10a7b,6f61ce99748f,keep,participation,pilot,
-234659,,,keep,participation,pilot,
+233577,ab13c8746d545f33,bad26c2aee7e,drop,,rule,title does not say the money is settlement money
+233579,5da3a8447a40928e,73685b343128,drop,,rule,title does not say the money is settlement money
+234238,d9f429a524914d36,67e4574267a3,keep,litigation,hand,
+234659,6f7d543a66e97ee5,bac7ba84f83e,keep,participation,hand,
 235028,8a257b9482c8efa9,b37d68e6de47,keep,funds_in,pilot,
 235460,a14d25848bbc57b6,4f6bbfc2c8d8,drop,,rule,title does not say the money is settlement money
 235464,0c55c7f202ba3896,fe0d5081d67b,drop,,pilot,read and left out by the pilot
 235714,574cc3b253c39167,022ba95f41ab,keep,allocation,pilot,
-236225,,,keep,report,pilot,
+236224,46b0aa6b2c0e5045,36a71e205b9e,drop,,rule,title does not say the money is settlement money
+236225,8021944f1b7e3424,b09f9e7292fa,keep,report,hand,
 236466,556e3782c66afc6e,2cbdd70d9cae,drop,,pilot,read and left out by the pilot
 237385,1730a99f00b1f368,8626075f1969,keep,participation,pilot,
-237596,,,keep,participation,pilot,
-237626,,,keep,participation,pilot,
+237596,854a25375e9fac73,0de783113ac0,keep,participation,hand,
+237626,854a25375e9fac73,a9a1f5fafec3,keep,participation,hand,
 458686,628dc20a28d5281f,3c6ca90e2faf,drop,,pilot,read and left out by the pilot
 459334,ca5e1d7dae6dff41,c920e73adb25,keep,participation,pilot,
 459759,868552ca8aa97653,5c32e150c7d6,drop,,rule,title does not say the money is settlement money
@@ -178,7 +185,7 @@ item_id,title_key,hash,decision,category,by,reason
 473215,c4d617d257140f68,0ae8198eecab,keep,allocation,hand,
 473217,dc8faef3e8da48e9,0f336cb38f3b,keep,allocation,hand,
 474399,05b3ccf6822feb30,07c92e9ef780,drop,,hand,title does not say the money is settlement money
-475131,6c03e3ae32acc165,3a3619a36c89,drop,,rule,title does not say the money is settlement money
+475131,b24ca5b7bf4dfdaf,3aa1ecd63add,drop,,rule,title does not say the money is settlement money
 475217,e554652793e0d4e4,9303faa4e955,keep,allocation,hand,
 476589,b6298bda5298a5da,a0f3b7d0dfc9,keep,allocation,hand,
 476879,c5ad9dbdce6341e5,30d9dc26990d,keep,allocation,hand,
@@ -419,10 +426,10 @@ item_id,title_key,hash,decision,category,by,reason
 563044,8dad2c5601abb7db,7c92a242a665,keep,allocation,hand,
 563055,bd49e7e5c14d7e6f,08cf2b283b86,keep,plan,pilot,
 563056,bd49e7e5c14d7e6f,08cf2b283b86,keep,plan,pilot,
-564376,8256d8081e90c4f9,e93d0760b5d4,keep,litigation,pilot,
+564376,f9c73e711ce05f10,1734306e8d31,keep,litigation,hand,
 565117,3cc9f8e4016da395,09837d5b250f,keep,litigation,hand,
-565818,a6861ce6ef9ccfb6,c28ddc7fb629,keep,participation,pilot,
-565845,a6861ce6ef9ccfb6,016ab3f23668,keep,participation,pilot,
+565818,a0b2a3edd4566560,81cbe12574fb,keep,participation,hand,
+565845,a0b2a3edd4566560,0de53cc6eaef,keep,participation,hand,
 569202,667c6df1d46a0d37,88978b55c908,keep,allocation,same_title,
 569226,667c6df1d46a0d37,8ab96a4b7ebe,keep,allocation,pilot,
 569253,667c6df1d46a0d37,a326785715f5,keep,allocation,pilot,
@@ -436,15 +443,17 @@ item_id,title_key,hash,decision,category,by,reason
 584563,1e7883a275eb6f09,733d12e36894,keep,allocation,pilot,
 589009,fe2e05ddb8707083,8fdd3bb4774f,keep,allocation,pilot,
 589861,5dd909de17daced6,9199486082d7,keep,participation,pilot,
+590153,83323f90b5a1a952,adcb3dab623f,drop,,rule,title does not say the money is settlement money
 591089,59803bfea0868e15,9e58910dd5d9,keep,participation,hand,
+591168,62777277e63c1317,2d6ec97fb6bb,drop,,rule,title does not say the money is settlement money
 591491,374a5c6a39d6c2f5,0b22572a8a4d,keep,participation,pilot,
 591595,3734141696d3cbaa,317d9c65879d,keep,plan,pilot,
 594894,c7180c3e0ff540b3,ad1bfd03f149,keep,litigation,pilot,
 594993,15a27b390cd6c7b9,95cce8c6bdf7,keep,participation,pilot,
-596841,,,keep,allocation,pilot,
-598041,,,keep,allocation,pilot,
-598431,,,keep,allocation,pilot,
-604412,,,keep,participation,pilot,
+596841,1a10cf3e5dac7ffb,fc365fe6bd22,keep,allocation,hand,
+598041,25bd94f1c7e758f1,7462af3f7700,keep,allocation,hand,
+598431,ebad6d6ba8a6e5ad,db21b7dbf90a,keep,allocation,hand,
+604412,2586b626cfb90aa0,689b668d7625,keep,participation,hand,
 605313,a275d4d07b6ad39e,0c58daf5378d,drop,,rule,title does not say the money is settlement money
 607490,fd05c416b9f8e2c8,549a0d4cb180,keep,participation,pilot,
 610147,54b9c29b90c89d0a,f132d4d5fa20,keep,allocation,pilot,
@@ -457,30 +466,31 @@ item_id,title_key,hash,decision,category,by,reason
 615893,cb1f047973516d57,5852b19d1265,keep,funds_in,hand,
 620459,2f4ef314dcae5379,bc99a4390143,keep,participation,pilot,
 620729,7925b2ab56e62be0,147e4fc74d3c,keep,participation,pilot,
-621745,,,keep,funds_in,pilot,
-621746,,,keep,allocation,pilot,
-622567,,,keep,funds_in,pilot,
-622568,,,keep,allocation,pilot,
+621745,06a27c8cab8ce849,025491b7ba96,keep,funds_in,hand,
+621746,836f39be0f5d7c45,1999932e8cba,keep,allocation,hand,
+622567,06a27c8cab8ce849,820d6d87f4c1,keep,funds_in,hand,
+622568,836f39be0f5d7c45,b6ade995d657,keep,allocation,hand,
 623664,1d5ef6b590380973,b6eafcae7dc2,drop,,pilot,read and left out by the pilot
 623855,f8a241db4f377899,8c8a6d6e9014,drop,,pilot,read and left out by the pilot
 623856,ee7c1017a3f0d8be,c8579d777ed5,keep,allocation,pilot,
 623857,e855706f1c7adc90,300f62e24675,keep,allocation,pilot,
 624105,b5ce1b98a07b5cb1,84acc1afeaec,drop,,pilot,read and left out by the pilot
 626037,ae465f270a435cc2,b4eb5681d0fd,keep,report,pilot,
-631169,,,keep,participation,pilot,
-631932,,,keep,participation,pilot,
-632023,,,keep,participation,pilot,
+631169,b700dafdcbf82622,140973569df6,keep,participation,hand,
+631932,b700dafdcbf82622,61e0568f10e6,keep,participation,hand,
+632023,f495688559f63fd3,8d189f8d611a,keep,participation,hand,
 633171,9b8ff7169af39a88,e196ed606750,keep,report,pilot,
 634054,e4cb0315a93c7dad,928712ce6257,drop,,rule,title does not say the money is settlement money
 634057,9c18c518c75c8f2c,6ac720b723be,drop,,pilot,read and left out by the pilot
+634910,b16ee99803a2a164,1913c90d59b4,drop,,hand,title does not say the money is settlement money
 637521,9e131f00cd18d492,518ce84b6c54,keep,allocation,pilot,
-638013,,,keep,allocation,pilot,
+638013,9a0e1e66fe516d75,a1b5be682500,keep,allocation,hand,
 638268,0c23d68931a2dfc2,7c3d8ce2ad3f,keep,funds_in,pilot,
 638269,e6ea242b9a5a3ee8,8bbe2bc48512,keep,funds_in,pilot,
 638367,0c23d68931a2dfc2,2cadf09ce3c4,keep,funds_in,pilot,
 640211,cee6c2aea4114170,493a96c68a8b,keep,allocation,pilot,
 640278,cee6c2aea4114170,cb2bce0482bb,keep,allocation,pilot,
-641121,,,keep,allocation,pilot,
+641121,cee6c2aea4114170,493a96c68a8b,keep,allocation,same_title,
 644095,09f9927f8234fc75,54f6c93ff5d0,keep,participation,hand,
 644140,09f9927f8234fc75,9fc76fe4ada5,keep,participation,hand,
 645036,7ad1fd8d6f556ac9,f1dd21003d12,keep,participation,pilot,
@@ -491,45 +501,47 @@ item_id,title_key,hash,decision,category,by,reason
 667691,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
 668076,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
 668527,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
+668701,c48701aeb48aec96,7bb6ef5ae6c1,drop,,rule,title does not say the money is settlement money
 669478,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
 670376,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
 670718,e9accba68612a00c,b8487e6b32fc,drop,,pilot,read and left out by the pilot
 671451,b9e234dcc2a93b6d,f70ca2f003e1,keep,funds_in,pilot,
-671893,,,keep,participation,pilot,
+671893,b565c09c80887262,693d7a985495,keep,participation,hand,
 671923,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
 672523,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
 673357,d5fb7b96c5c7dc9f,e7a5b9f21403,keep,funds_in,pilot,
 673774,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
-674985,,,keep,allocation,pilot,
-674986,,,keep,allocation,pilot,
+674985,6522fa2d5c9d5b6d,00d7df7dccf4,keep,allocation,hand,
+674986,0149e36af867f24e,73a0d566a72b,keep,allocation,hand,
 675357,e9accba68612a00c,b8487e6b32fc,drop,,pilot,read and left out by the pilot
 675536,e9accba68612a00c,d8d1f0de21cd,keep,report,same_title,
 675546,e9accba68612a00c,d8d1f0de21cd,drop,,pilot,read and left out by the pilot
 675787,e9accba68612a00c,b8487e6b32fc,drop,,pilot,read and left out by the pilot
 676537,a4bf9dc9f34d5153,258329bf14dd,keep,litigation,pilot,
-676992,9548bdb4254625df,f1d970cd994c,keep,litigation,pilot,
-677503,,,keep,participation,pilot,
-677716,,,keep,allocation,pilot,
-677717,,,keep,allocation,pilot,
+676992,b6bf2e710dcba856,68259222ff4c,keep,litigation,hand,
+677503,1607dca0e35c24a1,bb3e46a520d3,keep,participation,hand,
+677716,5e4dd969d14dac5f,486eb3d69a5b,keep,allocation,hand,
+677717,fdabd0defabe2c6d,d9ead2c625f5,keep,allocation,hand,
 677824,f89bf612e61dd348,8742210e2135,keep,report,pilot,
 677934,844abaeb397396a9,8798e034eaf2,drop,,pilot,read and left out by the pilot
 678870,0549a868323950e7,46597485f553,keep,committee,pilot,
 681395,e1f38d21fc20463a,564c40ce42f5,keep,litigation,hand,
-683088,,,keep,allocation,pilot,
+683088,dfeb851343c6c3f8,47246e242639,keep,allocation,hand,
 684322,22804e86fce8e891,ee80c54e97cb,drop,,pilot,read and left out by the pilot
 684484,cd498026458e04a8,d263d9b87c52,keep,allocation,pilot,
 685372,48be8a78954dc5e2,708e08ec9dbe,keep,allocation,pilot,
 687856,c4d07323d41059d7,8f17666e13ff,keep,litigation,hand,
 687973,485def4ca53b75c9,ce115c8e4953,drop,,rule,title does not say the money is settlement money
-688037,,,keep,allocation,pilot,
+688037,b4ea03399c40bad8,4abf61510d1e,keep,allocation,hand,
 688471,f7ea95e4cbe1eb1d,9a1488bfcc81,keep,plan,pilot,
+690029,6c511bf0d361ce9e,34f8699414f5,keep,litigation,hand,
 691139,cce91bf406928b6b,d306abc76fb0,keep,allocation,pilot,
 691140,b0fefeb703c33415,7fe00901be7e,keep,allocation,pilot,
 691141,795162dca27a4c39,54912a49acc4,keep,allocation,pilot,
 691143,266e4196f999622e,7b1dba9fa51d,keep,allocation,pilot,
-692883,,,keep,litigation,pilot,
-692912,,,keep,litigation,pilot,
-693690,6e586111d9b6c4b8,33595607da61,keep,participation,pilot,
+692883,0226aea03214f55c,c60a61cb1101,keep,litigation,hand,
+692912,0226aea03214f55c,c60a61cb1101,keep,litigation,hand,
+693690,988ed51d9c396e71,bb7cd83474b8,keep,participation,hand,
 693729,dea044141d35d46d,de89d03c2b64,keep,litigation,hand,
 694542,172d23b604cbd8cc,6a9fe334b24f,drop,,rule,title does not say the money is settlement money
 694543,188af097b475aed7,ce91ebf63d9a,drop,,rule,title does not say the money is settlement money
@@ -543,36 +555,39 @@ item_id,title_key,hash,decision,category,by,reason
 694672,969fd8c66457be25,51d33f67a7ef,drop,,rule,title does not say the money is settlement money
 694673,6412f57ec440b7e5,4b42a9344a3a,drop,,rule,title does not say the money is settlement money
 694674,aa7f5df588bed014,d260b4fafe9b,drop,,rule,title does not say the money is settlement money
-695898,,,keep,committee,pilot,
+695898,b334c9f6aa1ab79f,14b214940148,keep,committee,hand,
 695995,425da03f899f9db4,4501a593cd2c,keep,participation,pilot,
-696910,,,keep,funds_in,pilot,
-697685,,,keep,allocation,pilot,
+696910,d51355ce0f353b5b,3c84f88fd6d0,keep,funds_in,hand,
+697685,71aaf27ff1187d79,e6d443ad5823,keep,allocation,hand,
+698413,0eab3aef0013fa58,b278e588769f,drop,,rule,title does not say the money is settlement money
 698538,a718210c9eca3de2,1c7d21a4267c,keep,allocation,pilot,
 699209,11782ca5e337b004,7e7fe3d73258,keep,allocation,pilot,
+699322,43b42869013cbfc5,3640746c05c6,keep,litigation,hand,
 701145,4c44908a6d814829,a61bcd3e51f8,keep,participation,pilot,
 701312,4a799e10fd873c8a,a13316efacd9,keep,litigation,hand,
-703094,,,keep,allocation,pilot,
+703013,5556a30953c5ee04,148e51795219,drop,,hand,title does not say the money is settlement money
+703094,da5935c2187dcdea,c0b130307086,keep,allocation,hand,
 703247,3cb046c9e4d52868,91423b830d62,keep,plan,pilot,
 704106,20bae391a13fed03,4485bceaf202,keep,report,pilot,
 704110,0292ed3c68d24dce,b2d7ce2ba667,keep,allocation,pilot,
-704545,,,keep,committee,pilot,
+704545,5dca26ac70696957,a7bda1451b04,keep,committee,hand,
 705204,ea035b2bc23b1a5e,21747805bce3,keep,allocation,pilot,
-706210,,,keep,report,pilot,
+706210,09bee96fa8caceeb,30a6f0406aaf,keep,report,hand,
 708204,f2550aea446b2c57,bdd8177f8a88,keep,participation,pilot,
 708766,a471fe1f6f69cb05,b43c223adbac,drop,,pilot,read and left out by the pilot
-709707,,,keep,allocation,pilot,
-711217,,,keep,allocation,pilot,
-711858,,,keep,report,pilot,
+709707,0eb1cf7ed664c396,c301db2eac68,keep,allocation,hand,
+711217,4e0f701ea29c64cd,762b007d108a,keep,allocation,hand,
+711858,8d614b4df2518d63,8ca7ed945104,keep,report,hand,
 712028,6cbcbb8434a0765f,a6885c85267e,keep,allocation,pilot,
-712056,,,keep,allocation,pilot,
-712057,,,keep,allocation,pilot,
+712056,152d8bb511aa0286,c09203ed834e,drop,,rule,title does not say the money is settlement money
+712057,5a47988422c46095,82ded8d4f313,drop,,rule,title does not say the money is settlement money
 712491,e86731a76be1d358,cfaf697d6d77,keep,allocation,pilot,
-713182,,,keep,allocation,pilot,
-713199,,,keep,allocation,pilot,
-713877,,,keep,participation,pilot,
+713182,4f9ae5e3d774f356,e7ab9048fd16,keep,allocation,hand,
+713199,31737456d9c4de11,ee268150cf7d,keep,allocation,hand,
+713877,941b414f5e85a790,d195ea03ba57,keep,participation,hand,
 720544,465136829efa6068,680fd5eac9f7,keep,allocation,pilot,
 720879,48f92bf19bf1c8d1,67981294d4bb,keep,allocation,pilot,
-721483,,,keep,committee,pilot,
+721483,fed1b821d23004e3,7df637fa24f5,keep,committee,hand,
 721666,74a991ad43a4bbe3,4e116da9fbcd,keep,participation,pilot,
 722100,587334d573b7021f,763984275489,drop,,rule,title does not say the money is settlement money
 722101,01b5e006b6b1826f,5a8b38c79bd7,drop,,rule,title does not say the money is settlement money
@@ -583,19 +598,22 @@ item_id,title_key,hash,decision,category,by,reason
 723152,b2ec3ade6e15dcdb,998feffa7e18,keep,committee,pilot,
 723169,d8fba7d283e90c08,473877ff73f3,keep,plan,pilot,
 723566,d69919f410d68316,b07c35c6d3c6,keep,allocation,pilot,
-723673,,,keep,allocation,pilot,
+723673,4b26d0797d810ee2,d2e0efd3ce23,keep,allocation,hand,
 723719,0bbb8807c27e6c97,4df74fb052c4,keep,participation,pilot,
-724297,,,keep,participation,pilot,
-724333,,,keep,participation,pilot,
+724297,f7c1f51cb4c52895,320966b8aee2,keep,participation,hand,
+724333,b3bba02904f70677,9ccf734104ee,keep,participation,hand,
+724474,6c0a1916a88e8199,5ac6925d5de2,drop,,rule,title does not say the money is settlement money
 724655,b226935c7fcc953c,63a1770534c8,keep,participation,pilot,
-724907,,,keep,committee,pilot,
+724907,4e2cb5777e9aef54,dc3c7edf47e6,keep,committee,hand,
 725151,0aea866a2a934b44,a0eb9a78c070,keep,report,pilot,
 726086,f8a6a12a81349b05,c95b6a1f951d,keep,funds_in,pilot,
 726165,ef88c9349fbe75c9,75e2d7e3db87,keep,allocation,pilot,
+726638,ad5d6f27e962abd7,a42c676ee914,drop,,rule,title does not say the money is settlement money
 726711,b46c3204f3be006b,5e31de7a339c,drop,,pilot,read and left out by the pilot
 727937,990be9c57f4d0992,cab4c88e6eb8,drop,,pilot,read and left out by the pilot
 729296,cf886b18cbd1f592,c8930bf00e36,keep,funds_in,pilot,
-738577,f448632fd394e93e,9acaf84011ab,drop,,rule,title does not say the money is settlement money
+730505,ffa17b549e1a7191,80f6161e85d5,drop,,hand,title does not say the money is settlement money
+738577,f448632fd394e93e,ce45bd141fbd,drop,,rule,title does not say the money is settlement money
 739575,4dbcc3dcff66bf8b,930f592def30,keep,allocation,pilot,
 740233,4dbcc3dcff66bf8b,a886b249bc50,keep,allocation,pilot,
 741600,e8df3a3aa293b0c5,3734d670a3d4,keep,participation,pilot,
@@ -604,24 +622,27 @@ item_id,title_key,hash,decision,category,by,reason
 747116,f73f5c8e8353f078,953c552e9e7c,keep,allocation,pilot,
 747748,f73f5c8e8353f078,953c552e9e7c,keep,allocation,pilot,
 748511,f3185049507a3621,534ed1534186,keep,participation,pilot,
-749228,,,keep,participation,pilot,
+749228,1ff282f0ec9c86dd,8c3bea12e2c1,keep,participation,hand,
 751165,3f9522ff912b191b,6c8a2f48ec82,keep,allocation,pilot,
-752052,,,keep,report,pilot,
+751288,1c49c94b71a8dced,cff95b45b52b,drop,,rule,title does not say the money is settlement money
+752052,3aa8c31cd454c23d,5010e473ea0e,keep,report,hand,
 752163,b13ff5af23a21b67,9129e00df51c,keep,participation,pilot,
 752297,241d5a78b7fd0f72,e47998cc09e9,keep,allocation,pilot,
 753001,3e0e7c82cc46d6ba,229d8062a6c6,keep,allocation,pilot,
-753183,,,keep,report,pilot,
+753183,3803bee08f1b8527,1cff1760cb02,keep,report,hand,
 756907,dd7101e6af486868,1f2eba0e20b3,keep,report,pilot,
-758298,,,keep,allocation,pilot,
-758299,,,keep,plan,pilot,
+757271,46990b143f62d114,668f223e19fb,drop,,hand,title does not say the money is settlement money
+758298,bf7255199574e769,bc8de4fa55a3,keep,allocation,hand,
+758299,16de6633c4c05fbf,66319b9516fb,keep,plan,hand,
 758397,9cc2f7c635da45a4,0de5fc928cfe,keep,committee,pilot,
 758417,8802fb071d6ea77c,d39b223bd551,keep,allocation,pilot,
-758658,,,keep,committee,pilot,
-758659,,,keep,allocation,pilot,
+758658,f305588739af8a2d,40f17226e044,keep,committee,hand,
+758659,63fa5f1e06c863cd,3f4afe4ce9a1,keep,allocation,hand,
 760008,61c6de945a8751a5,463166b36707,keep,litigation,hand,
 760520,043f98bc7a50489f,ef40e935ec28,drop,,rule,title does not say the money is settlement money
-767249,,,keep,participation,pilot,
+767249,974c8b8faf9e6091,3f99d0ed0e4c,keep,participation,hand,
 769327,75c17b73d77a572c,2b18f9e234f1,drop,,rule,title does not say the money is settlement money
+780129,245f2fc9c9ba0ebe,770335af7b9e,drop,,rule,title does not say the money is settlement money
 780456,f3d9c1eb4f40eca9,75b21bdcc31e,drop,,rule,title does not say the money is settlement money
 780658,4e4ccea181416bad,4c5f3e393656,drop,,rule,title does not say the money is settlement money
 781606,9bf95ea4ce9d42e4,eb5ba49813a3,keep,participation,hand,
@@ -630,24 +651,24 @@ item_id,title_key,hash,decision,category,by,reason
 783921,41619b3a44365e83,b2ce2e7467a8,keep,allocation,pilot,
 783922,31a2da6cdf626bd0,7aec1b65dc7d,keep,allocation,pilot,
 783923,f86fb905ef60009a,c679eee8158f,keep,allocation,pilot,
-784280,,,keep,allocation,pilot,
-784281,,,keep,allocation,pilot,
-784282,,,keep,allocation,pilot,
-784750,,,keep,allocation,pilot,
-784751,,,keep,allocation,pilot,
-784752,,,keep,allocation,pilot,
+784280,41619b3a44365e83,b2ce2e7467a8,keep,allocation,same_title,
+784281,31a2da6cdf626bd0,7aec1b65dc7d,keep,allocation,same_title,
+784282,f86fb905ef60009a,c679eee8158f,keep,allocation,same_title,
+784750,42ebc89c9a946f1c,2db49b293b54,keep,allocation,hand,
+784751,31a2da6cdf626bd0,ce5e3156a929,keep,allocation,same_title,
+784752,f86fb905ef60009a,9c662bc9d73b,keep,allocation,same_title,
 785826,080af37ced867022,21ea0699de31,keep,plan,pilot,
 785827,5a67eeb4f2eef91d,38010faf4ae2,keep,plan,pilot,
 786509,df922f154e88974f,26e21a708f2f,keep,committee,pilot,
 786746,45d0672a9ae25078,0ca873db9838,keep,committee,pilot,
-787430,,,keep,report,pilot,
+787430,1c85e496c6452f41,ad029625c9e2,keep,report,hand,
 787628,ba28cb6b86df62b0,3ee5567f4ddc,keep,report,pilot,
-787832,,,keep,participation,pilot,
+787832,18ded268859ee207,ad8f9dc3c046,keep,participation,hand,
 788100,4b8f6889ef38ad12,4ca97835dc97,keep,plan,pilot,
 788747,4b8f6889ef38ad12,4ca97835dc97,keep,plan,pilot,
 788896,4b8f6889ef38ad12,ebac1d7a2287,keep,plan,pilot,
-789650,,,keep,participation,pilot,
-789904,,,keep,participation,pilot,
+789650,e1945002c11b34cc,ec8073ca8067,keep,participation,hand,
+789904,e1945002c11b34cc,8c486b815db4,keep,participation,hand,
 790164,3ae1a5b6fdaff1ef,17aabb0c06ad,keep,participation,hand,
 790166,67bdf486e7011110,49bcc481686d,keep,participation,hand,
 790278,bc171e99458677d6,82dec7f434b3,drop,,rule,title does not say the money is settlement money
@@ -662,15 +683,18 @@ item_id,title_key,hash,decision,category,by,reason
 793684,33b0366552d6a3af,d1fbe6b75e0f,keep,plan,pilot,
 796611,91e453181f587822,a2ee601c23ce,keep,participation,pilot,
 796691,04dad54c08ec01fd,7cb6b35f4ad5,keep,participation,pilot,
-806525,,,keep,allocation,pilot,
+806525,7ae7bf7efe762c6a,e05e0fdd054a,keep,allocation,hand,
 807676,c8f90463c5e278b5,a7d7f89a0a11,keep,participation,pilot,
-807975,,,keep,plan,pilot,
-808561,,,keep,allocation,pilot,
-808797,,,keep,participation,pilot,
-810026,,,keep,allocation,pilot,
-810286,,,keep,participation,pilot,
-810507,,,keep,allocation,pilot,
-811649,,,keep,participation,pilot,
+807975,7709ce18bebdd3d1,dc604a77305c,keep,plan,hand,
+808561,6176c353fb26c740,18ec4db0e6e4,keep,allocation,hand,
+808797,ee333cb9c2dfc368,317af309f827,keep,participation,hand,
+809002,4a1898114aebfa27,ef58c306594f,drop,,hand,another subject
+810026,50812e62d4ff992e,949a708221ba,keep,allocation,hand,
+810286,da84b8396886717f,9df503cfb769,keep,participation,hand,
+810507,e3a830a1a6ed34f9,83fc262df6bf,keep,allocation,hand,
+811567,b174f682a6bfb1da,63135c07fd6a,drop,,hand,title does not say the money is settlement money
+811649,4ae85d9647a4298e,8d111362b296,keep,participation,hand,
+811775,532c3c483ece5e30,5bea585f9232,drop,,hand,another subject
 816870,3b91bc7d7c8c4c5c,0378a2d45569,drop,,pilot,read and left out by the pilot
 817851,52bad110b043589f,73d80cde0260,keep,participation,pilot,
 818412,c474e93a4d508f90,b09c4c91e4bb,keep,plan,pilot,
@@ -678,6 +702,7 @@ item_id,title_key,hash,decision,category,by,reason
 818481,fe2b31f01c30943b,1fe341a9bcd8,keep,report,pilot,
 818551,ba4fa5753b6938b8,3cfde29f98ac,keep,allocation,pilot,
 818709,9211eb2f5f88436d,26724c41d3af,keep,report,pilot,
+818725,23fb2d553954a62e,f53668f50064,keep,participation,hand,
 819108,df9252a30b256a4a,57826aaac648,keep,allocation,pilot,
 819204,df9252a30b256a4a,5355019af698,keep,allocation,pilot,
 819490,df9252a30b256a4a,c191d7bc64d9,keep,allocation,pilot,
@@ -687,21 +712,25 @@ item_id,title_key,hash,decision,category,by,reason
 820031,d6a398470be27b88,a6f8fc37f2d7,keep,allocation,pilot,
 820128,d6a398470be27b88,c48a0918862a,keep,allocation,pilot,
 820134,8633a97ee4e52dbd,43fa2f4297c5,keep,report,pilot,
-820745,,,keep,participation,pilot,
+820745,738877cbd49e4d41,5fafeda9c4ac,keep,participation,hand,
 821097,84448458aa7b6199,e49148a83a04,keep,allocation,pilot,
 824445,669c5d4a1602b12f,5e3ee9335f1c,keep,funds_in,hand,
 825157,29c155355867916f,890e41be0aa7,drop,,pilot,read and left out by the pilot
 825309,76707cc61373bb1c,858a7e8bdcf6,drop,,pilot,read and left out by the pilot
 825454,ad420332fda116b1,c37233e69bdb,keep,allocation,pilot,
+825556,5a4ddf3804d5c202,86ecb7ba24dd,drop,,rule,title does not say the money is settlement money
 825726,5f93e4b1a1fe3099,3aa61b277ea0,drop,,rule,title does not say the money is settlement money
 825875,142085f7d93d6a22,11cce8a79409,keep,allocation,pilot,
 827303,9706aa41fce1b8e4,9c3e290fff54,drop,,pilot,read and left out by the pilot
 827304,efd3322645bd40dc,ea348d07802e,keep,funds_in,pilot,
 827305,85a26e7c4b2e9320,e9d18c73e85c,drop,,pilot,read and left out by the pilot
-829890,,,keep,allocation,pilot,
+828929,219f76492806c281,682cf9251810,keep,allocation,hand,
+828930,af778f621ae57f41,defc7514e511,keep,allocation,hand,
+829890,7d3e4b3556111649,9f1304e42763,keep,allocation,hand,
 830352,26e709d64cff3772,950bbde8f090,keep,funds_in,pilot,
 830353,69fdd6c0e1cba47c,99752bf40bca,drop,,pilot,read and left out by the pilot
-831535,2edeaa09caf5e524,09df5e6db3bf,keep,participation,pilot,
+831492,314b6c75a5d06d90,6ae86db51256,drop,,rule,title does not say the money is settlement money
+831535,9d3f9a875375b539,f590634cd646,keep,participation,hand,
 832973,73ff7c2667161e22,c2dc806c8139,keep,allocation,pilot,
 839058,bd1025bff8ecae2d,e6f08ca7bda1,keep,participation,pilot,
 842357,3a00e53e0bc1aa59,6d1d59d3d845,keep,allocation,pilot,
@@ -714,20 +743,20 @@ item_id,title_key,hash,decision,category,by,reason
 845515,d3c19b5d28318c5d,76b031a3aac4,keep,participation,pilot,
 846024,9a25054f48f95541,163572d7773a,drop,,pilot,read and left out by the pilot
 846557,8c7d965275a0de10,9e342c9aab9a,keep,participation,pilot,
-846710,,,keep,funds_in,pilot,
+846710,e5db4aa82347a796,dfcc13c0094e,keep,funds_in,hand,
 847051,1b280b9f1ed41f5b,a29219bec152,keep,participation,pilot,
 847144,de7e435f86d5036d,dc048e5e9516,keep,participation,pilot,
-848554,,,keep,participation,pilot,
-849141,,,keep,litigation,pilot,
-849175,,,keep,allocation,pilot,
+848554,85b92567b8cd640d,3a9b67c4a335,keep,participation,hand,
+849141,ad85bb9fb18bb590,a44d6a3a4c54,keep,litigation,hand,
+849175,bc27e190eb0470d7,0ebeb7d1935c,keep,allocation,hand,
 849209,18d0d59e571ee57c,d0ed97446abe,keep,funds_in,pilot,
-849326,,,keep,participation,pilot,
+849326,4660441404d46c71,9a899e269d75,keep,participation,hand,
 849382,54db304cb7c15b88,bc486a722995,keep,allocation,pilot,
-850391,,,keep,plan,pilot,
-850392,,,keep,allocation,pilot,
+850391,9e76886448edbc2d,7aea272b5aa1,keep,plan,hand,
+850392,c421428368a51951,afdf8d76151b,keep,allocation,hand,
 850959,4793608834a88896,ee6b0489cbae,keep,participation,pilot,
 851099,842d0b9fac0145c5,5ab4faaa5abc,keep,participation,pilot,
-852002,,,keep,allocation,pilot,
+852002,795294d665c750db,a4e02569f4a1,keep,allocation,hand,
 852104,4361ef22ada74145,f6ed22d9e1bb,keep,funds_in,hand,
 853988,a706c418ff070a23,a7271158792d,keep,report,pilot,
 855400,9b87c2a5c9207f36,0a9447af2b25,keep,participation,pilot,
@@ -738,9 +767,12 @@ item_id,title_key,hash,decision,category,by,reason
 861853,f0e2200b4d9fc05a,c442d5e1dec6,drop,,rule,payment warrant
 861891,819ce53ac7fd394f,c51af12d16c4,drop,,rule,payment warrant
 861987,3c7a595fdaa22502,cbeca4e0ecb7,drop,,rule,title does not say the money is settlement money
-862204,,,keep,report,pilot,
-862232,,,keep,allocation,pilot,
-862988,f042d01773db66cb,0ed2e61b3a75,keep,litigation,hand,
+862016,b9825f5bad043b1f,8af1fb2b041d,drop,,rule,title does not say the money is settlement money
+862049,d6fff86d957e8acc,fe01df6e53bb,drop,,rule,title does not say the money is settlement money
+862079,a94f64f72584657b,06a59e5a91bf,drop,,rule,title does not say the money is settlement money
+862204,9f7d3cf245ae411b,5395c089b935,keep,report,hand,
+862232,0207a011367140e7,c6b581753052,keep,allocation,hand,
+862988,c9dedbe3baecefcd,cd8c66490828,keep,litigation,hand,
 865722,16502123126addb0,5e4b376576a0,keep,participation,pilot,
 866063,a020e211bfc4ac80,20036a4446dd,drop,,pilot,read and left out by the pilot
 868022,b579fc53f2529890,def9f76024d5,drop,,rule,title does not say the money is settlement money
@@ -751,34 +783,39 @@ item_id,title_key,hash,decision,category,by,reason
 869876,0788513fbe6e7ea1,e8451abdc026,keep,allocation,pilot,
 869925,d8b395dfe2a2e46f,1ef283c8b685,drop,,pilot,read and left out by the pilot
 870763,a4099382ddd65013,fe82b6da4683,drop,,pilot,read and left out by the pilot
-873972,,,keep,participation,pilot,
-873973,,,keep,participation,pilot,
+873972,1df03a7f311f561a,216d1e591c17,keep,participation,hand,
+873973,99d53418fd6ebf25,46dc849f85a2,keep,participation,hand,
+885111,c9ce5c6be68e9482,27446a002b6b,keep,allocation,hand,
+885507,1685090175e1aa89,9eecf7cf015c,drop,,hand,title does not say the money is settlement money
+885508,6d8e5715ae7af2b0,825293602abf,keep,allocation,hand,
 885998,53fe471c1e6dc477,a75a110f0ecc,keep,allocation,pilot,
-889257,,,keep,plan,pilot,
-892703,,,keep,allocation,pilot,
+886729,032007fbb537fcb2,5b055ecad728,keep,allocation,hand,
+889257,6c34e9e3599be74f,fb655a4feaa0,keep,plan,hand,
+889461,ea17b4aa9b78c28d,61d21e3e9890,keep,allocation,hand,
+892703,4514be6e0a1da67c,07348b33e011,keep,allocation,hand,
 893177,d942f2191634f5f5,90bf5c430ad5,keep,participation,pilot,
 894110,08f8e6d75c2c1fb3,93ab66fa053f,keep,committee,pilot,
 894133,145cb09045a62671,eb23ea5017b1,drop,,rule,title does not say the money is settlement money
 894183,08f8e6d75c2c1fb3,a363f079c4e1,keep,committee,pilot,
 894186,145cb09045a62671,f9b63118c18d,drop,,rule,title does not say the money is settlement money
 894199,ebac09df44d73f8a,3d2bc8df2420,keep,committee,pilot,
-894200,f6ea4dcf35613467,c0d9c96859d9,keep,committee,pilot,
+894200,9eec6abbe9053ba4,12dd86762184,keep,committee,hand,
 894201,4f8702c12d2eb3c5,b5cb1258f867,keep,committee,pilot,
 894202,766867e5144e9059,fd6c97677ead,keep,committee,pilot,
 894203,367a7f2821e311a1,4f4b1cd30c1c,keep,committee,pilot,
 894204,d394e03d29c0c83b,725091eb8d3d,keep,committee,pilot,
 894205,89cba500788bb5ed,e1ada6438b3a,keep,committee,pilot,
-894206,1602aae854ed689d,de554838996b,keep,committee,pilot,
+894206,564f7791d6abdfc6,fe58768add06,keep,committee,hand,
 894228,f236439fa5480257,cf50741ed990,keep,committee,pilot,
 894229,19713de1e5b5e00d,56f5de878f7b,keep,committee,pilot,
-894254,10954fd481047f9b,87a604e5fa8f,keep,committee,pilot,
+894254,2108bd74a94cc7b8,c12ddce70995,keep,committee,hand,
 894255,cc86e78af1764b71,cc1d58bea6e4,keep,committee,pilot,
-894699,b4491364e36bf218,2883d3d97062,keep,committee,pilot,
-894748,,,keep,report,pilot,
+894699,f749622b18f40c00,aaa933010753,keep,committee,hand,
+894748,07a1ad2fc0389cf2,044760d47942,keep,report,hand,
 894987,3ec19d5cdbfc8229,7387b7f4f338,drop,,hand,names a private person
-895444,,,keep,report,pilot,
-895568,,,keep,report,pilot,
-895741,4e20c2c2e383b256,fcb84588caad,keep,allocation,pilot,
+895444,b3225cf6a38c38e2,d23d5538d68b,keep,report,hand,
+895568,b3225cf6a38c38e2,d23d5538d68b,keep,report,hand,
+895741,6d90d7753ca1f0fa,6c9f0e3e010e,keep,allocation,hand,
 895811,6c0c08a072f3cc63,a0bec3d9b5b5,keep,participation,pilot,
 895901,b9c50b8174ea0c77,a5e0d9f1fb06,keep,participation,pilot,
 895973,b1c3d44ea7650577,74cf0a175796,keep,committee,pilot,
@@ -804,7 +841,7 @@ item_id,title_key,hash,decision,category,by,reason
 907675,e34a954bbad7be9b,afeea06d5818,drop,,pilot,read and left out by the pilot
 907727,fcd93aca0681a6af,7ebf99bd5638,keep,funds_in,pilot,
 908190,8b505ebd035338b7,c731b0490232,keep,funds_in,pilot,
-908278,,,keep,participation,pilot,
+908278,ba72f651a798b55b,010014f23a7c,keep,participation,hand,
 908360,d3a15b9c5459e99b,dc8bf4b332d1,keep,funds_in,pilot,
 909874,67d98bafe66f1979,34d37a4bf73e,keep,allocation,pilot,
 909875,a2b0e912db2d570f,bf0a79a6fab6,keep,allocation,pilot,
@@ -823,13 +860,44 @@ item_id,title_key,hash,decision,category,by,reason
 910531,91a644a009e13f76,e0b9b4c78640,keep,allocation,pilot,
 912552,19dc5b8a2b557558,9b75d5cf5b83,keep,funds_in,pilot,
 912822,c30b7432d70c4336,223b732ff483,keep,participation,hand,
+913754,b1befcc1b719c1b4,6c07587aee73,drop,,rule,title does not say the money is settlement money
 915157,1ebb64146aaeba43,917f0b417424,keep,participation,pilot,
 915935,74d882e855a6dcc8,b0916a6a1ff1,keep,participation,hand,
 918247,7f7ad297ee8ff8b6,a836da87e059,keep,report,pilot,
 918268,7f7ad297ee8ff8b6,223b6dff070c,keep,report,pilot,
-921047,,,keep,allocation,pilot,
-921167,,,keep,allocation,pilot,
+921047,0e233ad16a1ca1fd,c8afdcbc2b72,keep,allocation,hand,
+921167,80bda1b53e88cb44,c41430795b82,keep,allocation,hand,
 1007857,febc77525a0bc0d2,4c4dafe12faa,drop,,hand,title does not say the money is settlement money
+1024009,6a4f5e4346364efe,1f5e480fdc26,keep,participation,hand,
+1026657,91a3199c1d23903c,68a7ecfab972,keep,allocation,hand,
+1026658,d4548a7c7c2d47ff,dd3d02753536,keep,allocation,hand,
+1027177,8eec10e86d242210,ac6ad955b12b,keep,participation,hand,
+1027314,146beba193729562,04255224f47d,drop,,rule,title does not say the money is settlement money
+1027315,52ad8f2c4d52f141,2a0311cc782e,drop,,rule,title does not say the money is settlement money
+1027316,de3afb9a72c164dd,945488eef917,drop,,rule,title does not say the money is settlement money
+1027317,14b22b866710e86f,d7d6eddc9382,drop,,rule,title does not say the money is settlement money
+1027318,16f7e73517d0d6e0,f3fe576385ff,drop,,rule,title does not say the money is settlement money
+1027319,13736460779905a9,8fa6a3f5d675,drop,,rule,title does not say the money is settlement money
+1027320,c4e350597e0bde64,c5a7278080db,drop,,rule,title does not say the money is settlement money
+1027605,bd2749348152780a,d6f0415f351b,keep,litigation,hand,
+1028246,8f29398f0d634955,5f2a9416dd38,keep,report,same_title,
+1030053,bf1fd54bce121b13,0bae7afa24d0,keep,participation,hand,
+1030756,1f7c4786df25cf63,1f3af125c29b,keep,plan,hand,
+1032948,0d10a24293f88816,f0614d01a697,keep,participation,hand,
+1033480,c61ede20aa899fb9,bd545803ee36,keep,participation,hand,
+1033871,8eb3dd66e705dcf9,879ffb0ecdd1,keep,participation,hand,
+1034134,aa4c05fad6188903,723abadb911f,keep,participation,hand,
+1034636,8bb20818e5218d57,576ece00e18b,keep,participation,hand,
+1034907,a8416a6392d039b0,11edbd7e7a7c,keep,participation,hand,
+1034964,4427e07c53662447,6af314564e73,keep,participation,hand,
+1035282,1686d29a67bc849c,624c40a8f7e1,keep,participation,hand,
+1036377,4f9036a368dc3009,b4ba97d48c22,drop,,hand,another subject
+1038602,05223f738b70b79e,e4ec126c917c,drop,,rule,title does not say the money is settlement money
+1038697,c0d4360c91ec2ba0,e3bed0aa504a,keep,participation,hand,
+1038698,b1b673d44eacf2b8,6cf286f8dd7a,drop,,hand,title does not say the money is settlement money
+1041840,cd286f2a9876ed60,0d06810bde9c,keep,funds_in,hand,
+1042048,d9b5b7e291c82729,86dc05dfc10e,keep,allocation,hand,
+1043721,6752e3c4a1ebaccf,f53a2ca5d8f4,keep,committee,hand,
 1045780,7b199c33b0f46898,54b03cfe9dbc,keep,allocation,hand,
 1045784,63afbfafab3d1a90,dc266b644055,keep,allocation,hand,
 1057435,6f7eda4cb3b41100,86dbf75759ed,keep,participation,hand,
@@ -843,8 +911,16 @@ item_id,title_key,hash,decision,category,by,reason
 1061825,2cd7cec11a66e63f,8ae1728d8870,keep,participation,hand,
 1062312,3cc9f8e4016da395,09837d5b250f,keep,litigation,hand,
 1062592,23029a813c6d2e17,1fbcebf3308a,keep,participation,hand,
-1064520,29342432a8bacf2b,02193263bf27,keep,participation,hand,
+1064520,29342432a8bacf2b,e50b9ebf9804,keep,participation,hand,
 1064675,7bfebd6130867e21,b37c83c83309,keep,committee,hand,
+1070752,0cc10d5ce08b4799,5cab8bda6ef9,keep,participation,hand,
+1076835,71cdeb347e764a77,f1f2675fdafd,keep,participation,hand,
+1078760,ab3fa1c23fc43991,a7902f88e297,keep,funds_in,same_title,
+1078926,f6af94a97a5fd254,a14de74cf43f,keep,funds_in,hand,
+1081513,dc62ea755ac4d24e,7fa31c0876a2,drop,,rule,title does not say the money is settlement money
+1096137,807fb9308cb8326b,40b6a0f576af,drop,,rule,title does not say the money is settlement money
+1096266,9383929cd5998a46,42da79f04cf3,keep,allocation,hand,
+1096697,a71f48a80f2ae85e,60ca1acef4b0,keep,litigation,hand,
 1097006,e7b2d8031497daea,3b0c33095a39,keep,allocation,hand,
 1097050,9f5b2d646b08a977,16f1bbe68311,drop,,hand,title does not say the money is settlement money
 1097109,e7b2d8031497daea,b4721cb9e2e2,keep,allocation,hand,
@@ -866,7 +942,18 @@ item_id,title_key,hash,decision,category,by,reason
 1100252,9e807b9295887702,92f4eb52c77a,keep,participation,hand,
 1100488,efbd1e920251204f,5ae1e949ecf6,drop,,hand,title does not say the money is settlement money
 1100646,b47185fbd40f100b,5efaf709fada,drop,,hand,title does not say the money is settlement money
+1101940,d075f6aa5b893e2e,1dbdb10c6b56,keep,participation,hand,
+1102108,44841d40759bfb2d,3e793da81785,keep,participation,hand,
+1102231,ea0ee7b8b0bc1868,776b980efb58,keep,funds_in,hand,
+1103453,cea33a58a70fabb6,028bce85375e,keep,participation,hand,
+1104615,5abec176d7cf0ce3,9ce549665ef8,keep,funds_in,hand,
+1105412,55f02e9da3c3540c,6c2bf26a587e,keep,participation,hand,
 1106837,26eb519dd4f8e2c1,b4096e63c9b0,drop,,hand,title does not say the money is settlement money
+1107183,bc95d76b92e01682,44500d07a91b,keep,participation,hand,
+1107184,d9f0d0eba444cb8a,922b7eaf047b,keep,participation,hand,
+1107888,fcf4a7a8e1fabb38,cb67ebe97cda,keep,allocation,hand,
+1108848,5de6773fcb28cd97,af37c4c4fb33,keep,participation,hand,
+1109794,01a16cd9560934f4,3860199ff0a1,keep,funds_in,hand,
 1110534,dfbb1e922c761b88,3d18038febff,keep,participation,hand,
 1110767,3737a123b7b7a1e1,9f5aae95f348,keep,participation,hand,
 1113130,711ef301fd22b020,064afb499a07,drop,,hand,title does not say the money is settlement money
@@ -882,3 +969,25 @@ item_id,title_key,hash,decision,category,by,reason
 1123611,3813b26e6db4f4f8,549f9064f3e5,drop,,hand,title does not say the money is settlement money
 1123640,c4dade06116eb282,ccf5c32965c5,keep,allocation,hand,
 1123694,72887228096d4298,9fbd9d9a79e9,keep,participation,hand,
+1123862,dbcf10c277f1895d,91296bf460a1,keep,participation,hand,
+1124559,551cc3f74949259a,58e0f4e9b0e7,keep,participation,hand,
+1124667,501165648e495a6f,6772117f76e9,keep,allocation,hand,
+1127711,d45ed038e4fe4301,4739d81bcab5,keep,participation,hand,
+1129281,6765d66c1d078592,f71be886cf1f,keep,participation,hand,
+1129947,76caf77f4c5b4fb0,b6380bd6d59c,keep,participation,hand,
+1130343,641e31eb14b844f1,b14ca02a3bf3,keep,funds_in,hand,
+1130450,828da9dceaeff331,9ec43d3a2c5e,keep,allocation,hand,
+1130669,e9fb621245313a5b,c5301c7168ac,keep,participation,hand,
+1197946,d2842693d428292f,6e86756caa01,drop,,hand,title does not say the money is settlement money
+1198241,f1ec708b357f9cc2,b7b296f5c1bb,keep,participation,hand,
+1198271,56be412c83400afb,984d184fd50a,keep,funds_in,hand,
+1198272,2a4caab104e5969d,54a9536569be,keep,funds_in,hand,
+1198281,54e717a9882498be,e2b23bd5b0bc,keep,participation,hand,
+1198719,6291272b065bd12c,cbab498e1dfc,keep,participation,hand,
+1198731,e5dbed8aef965b34,0960f7796ef7,keep,report,hand,
+1198738,5b8f2b7876fbd96e,fd1066174fc1,keep,funds_in,hand,
+1266578,e41be69585f361b2,e70ecfb4c28f,keep,allocation,hand,
+1267143,300461471cbc728a,4e4ed50271ed,keep,litigation,hand,
+1267150,c0d7f8b6a8e9c578,6fdfb15db209,keep,litigation,hand,
+1268055,d5949d52aac5bcdd,c87e6355b8cb,keep,allocation,same_title,
+1269331,0d4ae9393b5b95d2,8fc8d259be2b,keep,participation,hand,

@@ -14,13 +14,14 @@
 // votes, publishableMeeting (link checks + document text) for page meetings. Vendor meetings have
 // no stricter api gate than "listed by a source that is the government's own and not withdrawn".
 
+import { START_TIME_NOTE, startTimeSql } from "./meeting-time.js";
 import { isPrivateUrl } from "./refused-urls.js";
 import {
   PACKET_MINUTES_CHECK,
   PACKET_MINUTES_KIND,
   outdatedPacketMinutesSql,
 } from "./packet-minutes-kind.js";
-import { quorumNoticeSql } from "./meeting-notices.js";
+import { calendarEntryKind, quorumNoticeSql } from "./meeting-notices.js";
 import {
   CENSUS_FINANCE_CAUTION,
   FINANCE_BLANK_VERSION,
@@ -34,7 +35,13 @@ import {
   V1_WATER,
   datasetSql,
 } from "./release-datasets.js";
-import { AGENDA_CHECKS, agendaCheckSql, agendaItemPublishableSql } from "./agenda-crosscheck.js";
+import {
+  AGENDA_CHECKS,
+  AGENDA_PDF_CHECK,
+  AGENDA_PDF_FAULT_NOTE,
+  agendaCheckSql,
+  agendaItemPublishableSql,
+} from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
 import { PAGE_BODY_CHECK, publicPageBody, publicPageTitle } from "./page-meeting-names.js";
 import {
@@ -46,7 +53,12 @@ import {
   MEETING_SUBPAGE_CHECK,
   type PublishDecision,
 } from "./meetings-links.js";
-import { MEETINGS_PLATFORM_COLUMN, RELEASE_COLUMNS } from "./release-export.js";
+import {
+  MEETINGS_PLATFORM_COLUMN,
+  RELEASE_COLUMNS,
+  WEBSITE_CHECK_COLUMN,
+} from "./release-export.js";
+import { WEBSITE_CHECKS, WEBSITE_CHECK_MEANING } from "./website-check.js";
 import {
   DIRECTORY_PLATFORM_IDS,
   READ_PLATFORM_IDS,
@@ -135,6 +147,11 @@ const OWN_WORDS =
 const RECEIPT =
   "the row's receipt page path on the api (`/receipts/<kind>/<id>`): stored copy, checks";
 
+const CALENDAR_ENTRY_NOTE =
+  "set when the platform's calendar lists something that is not a meeting: `office_closed` (a " +
+  "holiday or closure) or `event` (a ribbon cutting, a parade). Empty for a meeting, and when the " +
+  "name does not say. Never set on a row with an agenda or minutes";
+
 export const V1_MEETINGS: V1Table = {
   name: "meetings",
   file: "odw-meetings",
@@ -144,7 +161,8 @@ export const V1_MEETINGS: V1Table = {
     "the government's current found website, from a meetings location that is still confirmed. " +
     "The platform still lists the meeting (`meeting_details.withdrawn_at` is empty). Cancelled " +
     "meetings stay, flagged by `cancelled` when the platform's listing says so; a cancellation stated " +
-    "only inside the agenda or minutes document is not flagged.",
+    "only inside the agenda or minutes document is not flagged. Closures and events of a platform's " +
+    "calendar stay too, labelled by `entry`.",
   omitted:
     "The platform's internal ids and source/tenant keys, and every column about our own loads.",
   columns: [
@@ -154,7 +172,7 @@ export const V1_MEETINGS: V1Table = {
     s("body", "meetings.body", OWN_WORDS),
     s("title", "meetings.title", OWN_WORDS),
     s("meeting_date", "meetings.meeting_date"),
-    s("meeting_time", "meetings.meeting_time"),
+    s("meeting_time", "meetings.meeting_time", START_TIME_NOTE),
     i("cancelled", "meetings.cancelled"),
     s("meeting_type", "meeting_details.meeting_type"),
     s("agenda_url", "meetings.agenda_url"),
@@ -165,6 +183,18 @@ export const V1_MEETINGS: V1Table = {
     s("source_fetched_at", "source_snapshots.fetched_at", "fetched_at of the row's snapshot"),
     s("updated_at", "meetings.updated_at"),
     s("receipt", "meetings.id", RECEIPT),
+    // Last, so a reader that counts columns still finds the older ones.
+    {
+      ...s("entry", "meetings.title", CALENDAR_ENTRY_NOTE),
+      storedAs: "worked out at export from the row's name and links",
+      compute: (raw) =>
+        calendarEntryKind({
+          body: textOrNull(raw["body"]),
+          title: textOrNull(raw["title"]),
+          agenda_url: textOrNull(raw["agenda_url"]),
+          minutes_url: textOrNull(raw["minutes_url"]),
+        }),
+    },
   ],
 };
 
@@ -305,12 +335,15 @@ const AGENDA_CHECK_NOTE =
 export const V1_AGENDA_ITEMS: V1Table = {
   name: "agenda_items",
   file: "odw-agenda-items",
-  what: "One row per agenda item a vendor platform numbers or links to a legislative file.",
+  what:
+    "One row per agenda item a vendor platform numbers or links to a legislative file, or that we " +
+    "could read from an AgendaCenter agenda PDF.",
   gate:
-    "agendaItemPublishableSql (core/src/agenda-crosscheck.ts): not superseded, never AgendaCenter " +
-    "(items read from agenda PDFs are held back until checked), and never a CivicClerk meeting that our " +
+    "agendaItemPublishableSql (core/src/agenda-crosscheck.ts): not superseded, on AgendaCenter " +
+    "only what a reader that passed its check read from the agenda PDF, and never a CivicClerk meeting that our " +
     "comparison with its agenda found to be the clerk's unedited template. `agenda_check` says how each item compares with the " +
-    "published agenda; for only the items we could match, keep `matched` and `not_needed`. The item's " +
+    "published agenda; for only the items we could match, keep `matched` and `not_needed`. `read_from_pdf` items are the ones we " +
+    "could read, and the agenda may list more. The item's " +
     "meeting must also pass the meetings gate, so every item's meeting_id is in odw-meetings.",
   omitted:
     "`topic_tag_source` (a rule tagger's label, replaced when a better one lands), superseded rows, " +
@@ -321,7 +354,12 @@ export const V1_AGENDA_ITEMS: V1Table = {
     s("government_id", "agenda_items.government_id"),
     s("platform", "agenda_items.platform"),
     s("item_number", "agenda_items.item_number"),
-    i("sequence", "agenda_items.sequence"),
+    i(
+      "sequence",
+      "agenda_items.sequence",
+      "Compare it only within one meeting. On Legistar a row that only the minutes list has none " +
+        "(null): sort those last",
+    ),
     s("section", "agenda_items.section", OWN_WORDS),
     s("title", "agenda_items.title", OWN_WORDS),
     s("matter_file", "agenda_items.matter_file", OWN_WORDS),
@@ -715,6 +753,18 @@ export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((na
       ),
       storedAs: "text path built from the run id",
     };
+  if (name === WEBSITE_CHECK_COLUMN)
+    return {
+      ...s(
+        name,
+        "website_candidates.reasons",
+        "what the check behind `website_last_verified` did; set when found. " +
+          WEBSITE_CHECKS.map((c) => `\`${c}\`: ${WEBSITE_CHECK_MEANING[c]}`).join(". ") +
+          ". For `site_blocks` and `not_opened`, the .gov registry, a directory of governments or our " +
+          "research names the address as the government's website",
+      ),
+      storedAs: "computed (website-check.ts)",
+    };
   if (name === MEETINGS_PLATFORM_COLUMN)
     return {
       ...s(
@@ -741,13 +791,19 @@ export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((na
       "when a check last accepted the website; set when found. It does " +
         "not always mean that we read the page that day: some sites block automated visits or do not open for us, and " +
         "those stand because the .gov registry, a directory of governments or our research names the " +
-        "address",
+        `address (\`${WEBSITE_CHECK_COLUMN}\` says which)`,
     );
   if (name.endsWith("_status"))
     return s(name, "government_essentials.status", "`stale` exported as `unresolved`");
   if (name.endsWith("_url"))
     return s(name, "essential_locations.url", "the confirmed location; set only when found");
-  return s(name, "essential_locations.verified_at", "the confirmed location's; set when found");
+  return s(
+    name,
+    "essential_locations.verified_at",
+    "when a check last confirmed the location; set when found. It does not always mean that we " +
+      "opened the page that day: some vendors' sites block automated visits, and a page there stands because " +
+      "the government's own website links to it",
+  );
 });
 
 export const V1_DIRECTORY: V1Table = {
@@ -809,7 +865,7 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
     where: MEETING_GATE_SQL,
     key: "m.id",
     select: `m.id meeting_id, m.government_id, m.platform, ${publicTextSql("meeting", "m", "body")} AS body, ${publicTextSql("meeting", "m", "title")} AS title, m.meeting_date,
-              m.meeting_time, m.cancelled, d.meeting_type, m.agenda_url, m.minutes_url,
+              ${startTimeSql("m")} AS meeting_time, m.cancelled, d.meeting_type, m.agenda_url, m.minutes_url,
               m.video_url, m.detail_url, m.snapshot_id, ss.fetched_at source_fetched_at,
               m.updated_at`,
   },
@@ -1067,8 +1123,8 @@ export interface MeetingPageItem {
  * The public page-meeting rows of one page of extractions, with the gate's kept links and label.
  * Under `document_not_opened` nothing but the page's own text vouches for a date, so a file the page
  * lists under several dates vouches for none of them, and a repeat of a row adds nothing. Both are
- * judged within the page handed in (500 rows, a government's rows side by side): a pair split
- * between two pages is missed. A caller that hands in only some of a government's rows gives the
+ * judged within the page handed in (500 rows): a pair split between two pages is missed. The nightly
+ * job's pages hold whole governments, except of one with more than 500 rows. A caller that hands in only some of a government's rows gives the
  * rest as `listed`. A row with a link that may not be exported (a sign-in, email address or token in it) is left out.
  */
 export function shapeMeetingPageRows(
@@ -1370,7 +1426,7 @@ export function missingSchemaColumns(schema: Schema, tables: readonly V1Table[])
 const md = (v: string) => v.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 
 /** Provenance columns, shown once for every file. */
-const PROVENANCE_COLUMNS = ["id", "source", "source_url", "sha256", "bytes", "fetched_at"];
+export const PROVENANCE_COLUMNS = ["id", "source", "source_url", "sha256", "bytes", "fetched_at"];
 
 /** What the dictionary says about names in platform text, by the setting in screen-mode.ts. */
 const TEXT_AS_PUBLISHED = [
@@ -1470,7 +1526,7 @@ export function renderDataDictionary(schema: Schema): string {
 /** One hand-checked accuracy result (a docs/benchmarks/*.json with `"kind": "accuracy"`). */
 export interface AccuracyBenchmark {
   kind: "accuracy";
-  dataset: "directory" | "meetings" | "agenda_items" | "votes";
+  dataset: "directory" | "meetings" | "agenda_items" | "votes" | "town_numbers";
   scope: string;
   measure: string;
   sample: string;
@@ -1496,7 +1552,8 @@ export function isAccuracyBenchmark(v: unknown): v is AccuracyBenchmark {
   const t = (k: string) => typeof b[k] === "string" && b[k] !== "";
   return (
     b["kind"] === "accuracy" &&
-    ["directory", "meetings", "agenda_items", "votes"].includes(b["dataset"] as string) &&
+    typeof b["dataset"] === "string" &&
+    Object.hasOwn(DATASET_TITLES, b["dataset"]) &&
     ["scope", "measure", "sample", "checked_on", "method", "source"].every(t) &&
     ["drawn", "judged", "correct"].every(n) &&
     (b["correct"] as number) <= (b["judged"] as number) &&
@@ -1602,6 +1659,7 @@ const DATASET_TITLES: Record<AccuracyBenchmark["dataset"], string> = {
   meetings: "Meetings",
   agenda_items: "Agenda items",
   votes: "Roll-call votes",
+  town_numbers: "Town page numbers",
 };
 
 /**
@@ -1743,6 +1801,11 @@ export function renderTrustPage(
     "  item and vote checks above were drawn from meetings that match. The files now hold the others",
     "  too, each with an `agenda_check` label; a first check of 160 of them asked only whether they",
     "  are on the printed agenda (156 are).",
+    `- **AgendaCenter agenda items** (\`agenda_check\` is \`read_from_pdf\`): read from agenda PDFs by our`,
+    `  own rules, and not in the table above. In a blind check of ${AGENDA_PDF_CHECK.checkedOn},`,
+    `  ${AGENDA_PDF_CHECK.itemsRight} of ${AGENDA_PDF_CHECK.items} items were right and ${AGENDA_PDF_CHECK.agendasComplete} of ${AGENDA_PDF_CHECK.agendas} agendas missed no item of business`,
+    `  ([check](../../${AGENDA_PDF_CHECK.source})). The agenda may list more than we could read.`,
+    `  ${AGENDA_PDF_FAULT_NOTE}.`,
     "- **Fields no check has covered**: agenda item section headings on the vendor-platform check,",
     "  CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403",
     "  to our crawler), meeting `title` and `meeting_type`, `matter_*`, `item_type` and `topic`.",
@@ -1814,7 +1877,7 @@ const STORED_TEXT: Partial<
   },
 };
 /** Our masks, and the one retired before "full" existed. A removal on request is not among them. */
-const OWN_MASKS = [
+export const OWN_MASKS: readonly string[] = [
   NAME_MASK,
   CONTACT_MASK,
   PLATE_MASK,

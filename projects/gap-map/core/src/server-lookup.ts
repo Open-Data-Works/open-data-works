@@ -122,16 +122,23 @@ export interface TickServers {
  */
 export function tickServers(fetchImpl?: typeof fetch): TickServers {
   const stats = { serverLookups: 0, serverLookupsFailed: 0 };
+  const lookUp = async (host: string): Promise<string> => {
+    const got = await serversOf([host], {
+      budgetMs: ONE_LOOKUP_MS,
+      ...(fetchImpl ? { fetchImpl } : {}),
+    });
+    stats.serverLookups++;
+    stats.serverLookupsFailed += got.failed;
+    return got.servers.get(host) ?? UNKNOWN_SERVER;
+  };
+  /** A failed one too: a site keeps its lane for the tick. */
+  const known = new Map<string, Promise<string>>();
   return {
     stats,
-    serverOf: async (host) => {
-      const got = await serversOf([host], {
-        budgetMs: ONE_LOOKUP_MS,
-        ...(fetchImpl ? { fetchImpl } : {}),
-      });
-      stats.serverLookups++;
-      stats.serverLookupsFailed += got.failed;
-      return got.servers.get(host) ?? UNKNOWN_SERVER;
+    serverOf: (host) => {
+      let server = known.get(host);
+      if (!server) known.set(host, (server = lookUp(host)));
+      return server;
     },
   };
 }

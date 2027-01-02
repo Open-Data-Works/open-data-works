@@ -5,6 +5,7 @@ import {
   MAX_LINK_CHECKS_POST,
   MEETINGS_LINK_CHECK_FLOW,
   classifyLinkCheck,
+  refusalMarker,
   latestLinkChecks,
   parseLinkChecks,
   publishableMeeting,
@@ -25,6 +26,18 @@ const answer = (over: Partial<LinkResponse>): LinkResponse => ({
   contentType: "application/pdf",
   bodyStart: "",
   ...over,
+});
+
+describe("refusalMarker", () => {
+  it("names what made the answer a refusal", () => {
+    const of = (status: number, body: string, wafAction: string | null = null) =>
+      refusalMarker({ status, body, wafAction });
+    expect(of(200, "<title>Just a moment...</title>")).toBe("<title>Just a moment");
+    expect(of(200, "", "challenge")).toBe("waf challenge");
+    expect(of(200, "<p>solve this captcha</p>")).toBe("captcha");
+    expect(of(200, "<title>Access Denied</title>")).toBe("<title>Access Denied");
+    expect(of(469, "no")).toBe("status 469");
+  });
 });
 
 describe("classifyLinkCheck", () => {
@@ -357,6 +370,14 @@ describe("classifyLinkCheck: bot challenges are never live (tasks/odw-meetings-s
       `<form><div class="g-recaptcha"></div><script src="https://www.google.com/recaptcha/api.js"></script></form>` +
       `</body></html>`;
     expect(html(agenda)).toEqual({ status: "live", reason: "ok" });
+  });
+
+  it("a small page that only loads Google's reCAPTCHA script is no wall", () => {
+    const loader = `<script src="https://www.google.com/recaptcha/api.js"></script>`;
+    expect(html(`<html><head>${loader}</head><body>Agenda</body></html>`).reason).not.toBe(
+      "blocked_waf",
+    );
+    expect(html(`<html><head>${loader}</head><body>Solve the captcha</body></html>`)).toEqual(WAF);
   });
 
   it("a PDF is read by its type, not its bytes", () => {

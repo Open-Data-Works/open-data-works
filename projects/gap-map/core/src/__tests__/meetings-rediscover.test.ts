@@ -166,7 +166,6 @@ describe("unreadPlatformsOn", () => {
     expect(unreadPlatformsOn(html, "https://www.rockporttx.gov/")).toEqual([
       "boarddocs",
       "granicus",
-      "iqm2",
       "primegov",
     ]);
     expect(unreadPlatformsOn(HOME, "https://www.rockporttx.gov/")).toEqual([]);

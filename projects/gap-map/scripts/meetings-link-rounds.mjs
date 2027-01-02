@@ -5,13 +5,23 @@
 //
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-link-rounds.mjs
 //       --urls FILE --work DIR [--leave-out FILE] [--stop-at ISO] [--beside-agenda-load]
-//       [--round 20000] [--per-host 700] [--concurrency 100] [--max-minutes 80]
+//       [--asked FILE] [--round 2000] [--per-site 60] [--new-sites 25] [--concurrency 100]
+//       [--max-minutes 80] [--fetch-only | --record-only]
 //
 // --urls    a JSON array of links, the most wanted first. Read once, into DIR/state.json; the same
 //           command resumes from there, and a round fetched but not recorded is recorded first.
 // --leave-out  a JSON array of hosts another run is asking now: their links stay for later.
+// --asked   a JSON array of the sites a link check asked before. All others are new to us: --new-sites
+//           of them a round, one link each, until they have answered. Read once, as --urls is.
 // --beside-agenda-load  while agenda-items-load.mjs holds the marker, record without it (the
 //           civic-essentials skill, "Link checks beside a long run"); any other run is waited for.
+//
+// --fetch-only  while another run has the marker for hours: rounds go on and their answers stay in DIR.
+// --record-only  asks no site: records what DIR holds, under the marker, and ends (exit 3 when another
+//           run has it). It may run beside a --fetch-only run of the same DIR.
+//
+// DIR/requests-<day>.jsonl has every request to another server: host, time and status. Each answer is on
+// disk as it comes: a run stopped inside a round has its answers kept, and recorded, by the next.
 //
 // Writes nothing from NIGHT_STOP_UTC to 06:45 UTC, the backup and the nightly export: a run stops
 // there whatever --stop-at says, and none starts. The database overloaded: a pause of 5 minutes, and the third time
@@ -19,7 +29,8 @@
 //
 // A server that refuses us by a second of its sites is asked no more that day (UTC); its links stay
 // pending for a run on another. A site that refuses us is left alone by the sweep and written down
-// for every reader (lib/refusing-sites.mjs). Exit 0: nothing left to ask, or out of time (the last
+// for every reader (lib/refusing-sites.mjs). When REFUSALS_STOP sites refuse in one round, the run ends
+// and none starts again that day (exit 7): someone reads DIR/refusals.jsonl first. Exit 0: nothing left to ask, or out of time (the last
 // line says how many links are left); 1: a round failed; 2: usage; 4: the database was busy three times;
 // 5: not started, it is night.
 import { spawn } from "node:child_process";
@@ -29,6 +40,7 @@ import {
   readFileSync,
   readdirSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -37,8 +49,10 @@ import { nextLinkRound, nothingNew, siteHostOf } from "../core/dist/index.js";
 import { adminClient, option } from "./lib/admin.mjs";
 import { BUSY_STOPS_AT, isOverloaded, isTransient, logUncaught, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
+import { serverUseGroup } from "./lib/shared-servers.mjs";
 
 logUncaught();
+serverUseGroup();
 /** Hour and minute, UTC. The three GAPMAP_ settings below are for the tests. */
 const NIGHT_STOP_UTC = (process.env.GAPMAP_NIGHT_STOP_UTC ?? "3:35").split(":").map(Number);
 /** From then to 06:45: the backup and the nightly files (core CROSSCHECK_QUIET_UTC). */
@@ -47,7 +61,9 @@ const BATCH = 50;
 const SLOW_MS = 5_000;
 const BUSY_PAUSE_MS = Number(process.env.GAPMAP_BUSY_PAUSE_MS) || 5 * 60_000;
 const MARKER_WAIT_MS = Number(process.env.GAPMAP_MARKER_WAIT_MS) || 30_000;
-const EXIT = { held: 3, busy: 4, late: 5, slow: 6 };
+const EXIT = { held: 3, busy: 4, late: 5, slow: 6, refused: 7 };
+/** Sites that refuse us in one round before the run ends (chief, 2026-12-24). */
+const REFUSALS_STOP = 5;
 /** A round is not started with less time than this left: its hosts' deadline, then the posting. */
 const HOST_DEADLINE_S = 1500;
 const ROUND_MS = HOST_DEADLINE_S * 1000 + 10 * 60_000;
@@ -62,11 +78,19 @@ const number = (name, fallback) => {
   process.stderr.write(`--${name} must be a whole number above 0\n`);
   process.exit(2);
 };
-const roundSize = number("round", 20_000);
-const perHost = number("per-host", 700);
+// About ten minutes at the sweep's 200 requests a minute and 10 s between two to one site.
+const roundSize = number("round", 2_000);
+const perSite = number("per-site", 60);
+const newSites = number("new-sites", 25);
 const concurrency = number("concurrency", 100);
 const maxMinutes = number("max-minutes", 80);
 const stopAt = option(args, "stop-at", undefined);
+const fetchOnly = args.includes("--fetch-only");
+const recordOnly = args.includes("--record-only");
+if (fetchOnly && recordOnly) {
+  process.stderr.write("give --fetch-only or --record-only, not both\n");
+  process.exit(2);
+}
 if (!work || (!postFile && !urlsFile) || (stopAt && Number.isNaN(Date.parse(stopAt)))) {
   process.stderr.write("give --urls FILE and --work DIR; --stop-at is an ISO time\n");
   process.exit(2);
@@ -162,7 +186,10 @@ const run = (script, childArgs) =>
 let beside = args.includes("--beside-agenda-load");
 const stateFile = join(work, "state.json");
 if (!existsSync(stateFile))
-  write(stateFile, { pending: JSON.parse(readFileSync(urlsFile, "utf8")) });
+  write(stateFile, {
+    pending: JSON.parse(readFileSync(urlsFile, "utf8")),
+    asked: read(option(args, "asked", ""), []).map(siteHostOf),
+  });
 const leaveOutFile = option(args, "leave-out", undefined);
 const leaveOut = new Set(
   leaveOutFile ? JSON.parse(readFileSync(leaveOutFile, "utf8")).map(siteHostOf) : [],
@@ -170,6 +197,7 @@ const leaveOut = new Set(
 
 /** Records every round fetched and not yet recorded; false when the run has to end. */
 async function record() {
+  if (fetchOnly) return true;
   const rounds = readdirSync(work).filter((f) => /^round-\d+\.json$/.test(f));
   for (const name of rounds.sort()) {
     const file = join(work, name);
@@ -190,6 +218,10 @@ async function record() {
         }
       }
       if (code === 0) break;
+      if (code === EXIT.held && recordOnly) {
+        process.exitCode = EXIT.held;
+        return false;
+      }
       if (code === EXIT.held) {
         await sleep(MARKER_WAIT_MS);
         continue;
@@ -203,16 +235,48 @@ async function record() {
   return true;
 }
 
+/** The answers of a round that was stopped: they become a round, and only its other links are asked again. */
+function keepStoppedRounds() {
+  for (const name of readdirSync(work).filter((f) => /^round-\d+\.json\.part\.jsonl$/.test(f))) {
+    const file = join(work, name.replace(/\.part\.jsonl$/, ""));
+    const answers = readFileSync(join(work, name), "utf8")
+      .split("\n")
+      .slice(0, -1) // what follows the last line break is empty, or a line cut short
+      .map((line) => JSON.parse(line));
+    if (answers.length > 0) {
+      const state = read(stateFile);
+      const have = new Set(answers.map((a) => a.url));
+      const sites = answers.filter((a) => a.reason !== "no_answer").map((a) => siteHostOf(a.url));
+      // The round first: stopped between the two, its links are asked again, and nothing is lost.
+      write(file, answers);
+      write(stateFile, {
+        pending: state.pending.filter((u) => !have.has(u)),
+        asked: [...new Set([...(state.asked ?? []), ...sites])],
+      });
+      log(`kept ${answers.length} answers of a round that was stopped`);
+    }
+    for (const left of [".part.jsonl", ".part"]) rmSync(`${file}${left}`, { force: true });
+  }
+}
+
 const t0 = Date.now();
-let going = await record();
+if (!recordOnly) keepStoppedRounds(); // --record-only may run beside the run whose round this is
+let going = (await record()) && !recordOnly;
 while (going) {
   const state = read(stateFile);
   if (Date.now() > STOP - ROUND_MS || Date.now() - t0 > maxMinutes * 60_000) break;
   const serversFile = join(work, `servers-${new Date(t0).toISOString().slice(0, 10)}.json`);
-  const later = new Set(read(serversFile, { links: [] }).links);
+  const today = read(serversFile, { links: [] });
+  if (today.stopped) {
+    log(`stopped: ${REFUSALS_STOP} sites refused us in one round today; read refusals.jsonl`);
+    process.exitCode = EXIT.refused;
+    break;
+  }
+  const later = new Set(today.links);
+  const asked = new Set(state.asked ?? []);
   const { take, rest } = nextLinkRound(
     state.pending.filter((u) => !later.has(u)),
-    { size: roundSize, perHost, leaveOut },
+    { size: roundSize, perSite, newSites, asked, leaveOut },
   );
   if (take.length === 0) break;
   log(`round of ${take.length} links; ${rest.length} wait`);
@@ -226,10 +290,16 @@ while (going) {
       `${file}.unreached`,
       "--servers",
       serversFile,
+      "--refusals",
+      join(work, "refusals.jsonl"),
+      "--requests",
+      join(work, `requests-${new Date().toISOString().slice(0, 10)}.jsonl`),
       "--concurrency",
       String(concurrency),
       "--host-deadline",
       String(HOST_DEADLINE_S),
+      "--refusals-stop",
+      String(REFUSALS_STOP),
     ],
   ]);
   if (!existsSync(`${file}.part`)) {
@@ -238,11 +308,19 @@ while (going) {
   }
   if (code !== 0) process.exitCode = 1; // a refusal not written down: the sweep said which
   // A link that got no turn waits for another round; one whose site refused us does not.
-  const none = read(`${file}.part`).length === 0;
+  const answers = read(`${file}.part`);
+  const none = answers.length === 0;
+  // A site that gave no answer at all is still new to us.
+  for (const a of answers) if (a.reason !== "no_answer") asked.add(siteHostOf(a.url));
   // Nor does one whose server refused us: it stays pending, for another day.
   const stopped = read(serversFile).links;
-  write(stateFile, { pending: [...rest, ...read(`${file}.unreached`), ...stopped] });
+  write(stateFile, {
+    pending: [...rest, ...read(`${file}.unreached`), ...stopped],
+    asked: [...asked],
+  });
   renameSync(`${file}.part`, file);
   going = (await record()) && !(none && read(`${file}.unreached`).length > 0);
 }
-log(`done; ${read(stateFile).pending.length} links left`);
+log(
+  `done; ${read(stateFile).pending.length} links left${fetchOnly ? "; the answers wait in DIR for --record-only" : ""}`,
+);

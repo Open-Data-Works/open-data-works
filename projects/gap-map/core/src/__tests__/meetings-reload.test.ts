@@ -307,6 +307,24 @@ describe("reloadReport", () => {
     expect(r.problem).toBe(false);
   });
 
+  it("counts the towns whose own site refused another reader of ours, as no problem", () => {
+    const r = report({ ...ok, closedSites: 119 });
+    expect(r.line).toContain(
+      "no answer 2 | not asked, the town's own site refused another of our readers: 119 | not read",
+    );
+    expect(r.problem).toBe(false);
+  });
+
+  it("names the meetings that may show twice after a site moved, as no problem", () => {
+    const r = report({ ...ok, maybeTwice: ["source 868: 2026-12-08 and 2026-12-10"] });
+    expect(r.line).toContain(
+      "no answer 2 | may show twice after the site moved, look at both: " +
+        "source 868: 2026-12-08 and 2026-12-10 | not read",
+    );
+    expect(r.problem).toBe(false);
+    expect(report({ ...ok, maybeTwice: [] }).line).toBe(report(ok).line);
+  });
+
   it("says PROBLEM and why", () => {
     for (const [over, why] of [
       [{ refusedBy: ["legistar"] }, "legistar refused us; stopped asking"],

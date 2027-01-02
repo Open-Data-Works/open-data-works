@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import {
   EXPLORE_INSTANT_MAX,
   countMatches,
@@ -11,9 +11,11 @@ import {
   normalizeEmail,
   parseExploreFilters,
   renderExploreRows,
+  type ExploreFilters,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
 import type { Env } from "../index.js";
+import { SHARED_ANSWER_CACHE_CONTROL, SharedAnswers } from "../shared-answers.js";
 import { publicLimit } from "../middleware/public-limit.js";
 
 const log = createLogger({ service: "gap-map-api" });
@@ -23,9 +25,10 @@ const log = createLogger({ service: "gap-map-api" });
  * result, and a request for a big one by emailed link. Logic lives in core/src/explore.ts and
  * explore-requests.ts. Public, no key, every route rate-limited and bounded.
  *
- * Limits per client per minute: count 120, instant download 10 (the export limiter), request 3.
+ * Limits per client per minute: count 40 (the page asks once per change of
+ * the form, 250 ms after the last), instant download 10 (the export limiter), request 3.
  */
-export const EXPLORE_COUNT_PER_MINUTE = 120;
+export const EXPLORE_COUNT_PER_MINUTE = 40;
 export const EXPLORE_EXPORT_PER_MINUTE = 10;
 export const EXPLORE_REQUEST_PER_MINUTE = 3;
 export const EXPLORE_OPTIONS_PER_MINUTE = 30;
@@ -40,6 +43,19 @@ export function emailedExportsAvailable(env: Pick<Env, "EXPORTS" | "EMAIL">): bo
 
 const exploreRoute = new Hono<{ Bindings: Env }>();
 
+const counts = new SharedAnswers<number>();
+/** The count of these filters, shared by the requests that ask for the same governments. */
+function sharedCount(c: Context<{ Bindings: Env }>, f: ExploreFilters): Promise<number> {
+  // What the file holds does not change how many match; nor does the order of a filter's values.
+  const key = JSON.stringify(
+    Object.entries({ ...f, sections: null, format: null }).map(([k, v]) => [
+      k,
+      Array.isArray(v) ? [...v].sort() : v,
+    ]),
+  );
+  return counts.get(c, key, () => countMatches(c.env.GAPMAP_DB, f));
+}
+
 exploreRoute.get("/options", publicLimit("explore-options", EXPLORE_OPTIONS_PER_MINUTE), (c) => {
   c.header("Cache-Control", "public, max-age=300");
   return c.json({ ...exploreOptions(), emailed_exports: emailedExportsAvailable(c.env) });
@@ -51,8 +67,8 @@ exploreRoute.get(
   async (c) => {
     const parsed = parseExploreFilters(new URL(c.req.url).searchParams);
     if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-    const count = await countMatches(c.env.GAPMAP_DB, parsed.filters);
-    c.header("Cache-Control", "public, max-age=60");
+    const count = await sharedCount(c, parsed.filters);
+    c.header("Cache-Control", SHARED_ANSWER_CACHE_CONTROL);
     return c.json({
       count,
       instant: count <= EXPLORE_INSTANT_MAX,
@@ -70,7 +86,7 @@ exploreRoute.get(
     const f = parsed.filters;
     const rows = await fetchExploreRows(c.env.GAPMAP_DB, f, { limit: EXPLORE_INSTANT_MAX + 1 });
     if (rows.length > EXPLORE_INSTANT_MAX) {
-      const count = await countMatches(c.env.GAPMAP_DB, f);
+      const count = await sharedCount(c, f);
       return c.json(
         {
           error: `More than ${EXPLORE_INSTANT_MAX} rows match. Narrow the filters, or ask for an emailed link.`,

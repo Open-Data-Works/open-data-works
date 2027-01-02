@@ -77,6 +77,12 @@ held only items of meetings that matched as a whole. In a seeded check of items 
 68 `matched`, 29 of 32 `not_matched` and 59 of 60 `not_checked` were on the printed agenda
 ([check](audits/agenda-check-label-2026-12-23.md)).
 
+`read_from_pdf` items come from AgendaCenter agenda PDFs, read by our own rules. They are the items we
+could read; the agenda may list more, and a meeting with none can still have an agenda. In a blind
+check, 99 of 100 items were right and 48 of 50 agendas missed no item of business
+([check](audits/agendacenter-rules-2026-12-23/README.md)). Of the first 456 agendas we read, we found 4
+that were a list of the meeting's files, not its agenda. We now refuse such lists.
+
 ## Document links
 
 From the 2026-12-25 build, the nightly files have two tables of links: the documents and recordings a
@@ -92,7 +98,8 @@ From the 2026-12-25 build, four more nightly files hold a dataset each: `odw-job
 empty `government_id`, so no total is short because of our matching. Three
 files need care before adding rows up: jobs has a total row per unit (`function_code` 000), permits
 has county rows that already include their places, and opioid payments has `projected` rows, which are
-not money received. Names are as the source
+not money received. In permits, an area outside any city or town is linked to its county. In water, an
+empty `government_id` does not mean that no government owns the system. Names are as the source
 publishes them, and the name of a privately owned water system can be a person's. Only finished loads
 are exported, and only the newest load of each source file. The dictionary inside each zip says how to
 read the columns and quotes the Census Bureau's cautions.

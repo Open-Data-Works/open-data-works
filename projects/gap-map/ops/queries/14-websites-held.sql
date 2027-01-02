@@ -3,6 +3,7 @@
 -- reason is a rule's mistake: fix the rule. Read each page. Wrong site: scripts/reject.mjs.
 -- Right site (after the rule is fixed): POST /admin/websites/verify {candidate_ids} takes it off the
 -- list; with method container it needs nothing and stays listed until its next 90-day re-check.
+-- Reason peer_government_site:<id>: it now forwards to that government's website; held whatever the cap.
 -- Params: ?1 limit. Cost: this flow's own rows only (idx_flow_runs_subject) and two lookups each.
 WITH held AS (
   SELECT subject_id AS day, failure_reason AS reason, method,

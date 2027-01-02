@@ -125,7 +125,8 @@ included; a person's name is removed on request ([content policy](CONTENT-POLICY
 - Meetings from governments' own pages: 3,955 rows in v1, only those whose agenda or minutes names
   the exact date; the set grows as more documents are read.
 - Agenda items cover 550 governments, all on vendor portals. Items read from AgendaCenter agenda
-  PDFs are not loaded: a 100-item check scored 92%, below the bar.
+  PDFs are being added since 2026-12-23, with their own label: they are the items we could read, and
+  the agenda may list more. Only about one agenda in six is read; the rest are left out, not guessed.
 - Samples are about 100 rows per stratum, so intervals are wide.
 - One maintainer, who works with AI tools.
 

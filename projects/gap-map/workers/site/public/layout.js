@@ -34,6 +34,8 @@ export async function api(path) {
     );
     const err = new Error(String(res.status));
     err.status = res.status;
+    // The daily backup: the database answers nobody for a few minutes.
+    err.backup = (await res.json().catch(() => null))?.error_kind === "db_exporting";
     throw err;
   }
   return res.json();
@@ -64,6 +66,7 @@ export const REPO_URL = "https://github.com/Open-Data-Works/open-data-works";
 const NAV = [
   ["/explore", "Explore", "Filter all governments, export a list"],
   ["/data", "Data", "Free bulk files and API"],
+  ["/topics", "Topics", "Data centers, tax breaks, opioid money, more"],
   ["/findings", "Findings", "Questions answered from the data"],
   ["/accuracy", "Accuracy", "How we check, misses included"],
   ["/about", "About", ""],
@@ -185,7 +188,7 @@ export function renderChrome() {
 
 /**
  * "17:30" as "5:30 PM"; "" when there is none. Midnight and 23:59 are what a meeting site stores when
- * nobody typed a time (497 and 20 meetings on 2026-12-23), so they are not shown as start times.
+ * nobody typed a time (core/src/meeting-time.ts), so they are not shown as start times.
  */
 export function clockText(t) {
   const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(t || "");

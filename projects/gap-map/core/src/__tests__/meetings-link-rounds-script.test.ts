@@ -23,21 +23,28 @@ import { runNode, scriptRig } from "./script-run.js";
 const { SCRIPTS, answersRunMarker, markers } = scriptRig();
 
 describe("nextLinkRound", () => {
-  const pending = ["a/1", "a/2", "www.a/3", "b/1", "c/1", "b/1"].map((u) => `https://${u}`);
-  it("takes links in order, few of one site, and keeps the order of the rest", () => {
-    expect(nextLinkRound(pending, { size: 3, perHost: 2 })).toEqual({
-      take: ["https://a/1", "https://a/2", "https://b/1"],
-      rest: ["https://www.a/3", "https://c/1"],
+  const urls = (...links: string[]) => links.map((u) => `https://${u}`);
+  const pending = urls("a/1", "a/2", "www.a/3", "b/1", "c/1", "b/1");
+  const asked = new Set(["a", "b", "c"]);
+  const o = { size: 9, perSite: 9, newSites: 2, asked };
+  it("takes one link of each site first, few of one, and keeps the order of the rest", () => {
+    expect(nextLinkRound(pending, { ...o, perSite: 2 })).toEqual({
+      take: urls("a/1", "b/1", "c/1", "a/2"),
+      rest: urls("www.a/3"),
     });
+    expect(nextLinkRound(pending, { ...o, size: 2 }).take).toEqual(urls("a/1", "b/1"));
   });
   it("leaves out the sites another run is asking", () => {
-    const { take, rest } = nextLinkRound(pending, {
-      size: 9,
-      perHost: 9,
-      leaveOut: new Set(["a"]),
-    });
-    expect(take).toEqual(["https://b/1", "https://c/1"]);
+    const { take, rest } = nextLinkRound(pending, { ...o, leaveOut: new Set(["a"]) });
+    expect(take).toEqual(urls("b/1", "c/1"));
     expect(rest).toHaveLength(3);
+  });
+  it("spreads a few sites never asked before over the round, one link each", () => {
+    const more = [...urls("n/1", "n/2", "m/1", "o/1"), ...pending];
+    const { take, rest } = nextLinkRound(more, { ...o, size: 6 });
+    expect(take).toEqual(urls("n/1", "a/1", "b/1", "m/1", "c/1", "a/2"));
+    expect(rest).toEqual(urls("n/2", "o/1", "www.a/3"));
+    expect(nextLinkRound(more, { ...o, asked: new Set() }).take).toEqual(urls("n/1", "m/1"));
   });
 });
 
@@ -74,7 +81,12 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
       if (req.url === "/robots.txt") res.statusCode = 404;
       else if (req.url === "/refused") res.statusCode = 403;
       else if (req.url === "/none") res.statusCode = 500;
-      else res.setHeader("content-type", "application/pdf");
+      else if (req.url === "/challenge.pdf") {
+        res.setHeader("content-type", "text/html");
+        res.setHeader("cf-mitigated", "challenge");
+        res.end("<title>One moment</title>");
+        return;
+      } else res.setHeader("content-type", "application/pdf");
       res.end();
     });
     await new Promise<void>((r) => server.listen(0, "0.0.0.0", r));
@@ -138,6 +150,27 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
     expect(await other("another.mjs")).toMatchObject({ held: true });
   });
 
+  it("keeps the proof of each refusal: marker, size, WAF header and page", async () => {
+    const r = await start([link(20, "/challenge.pdf"), link(21, "/refused"), link(22)]);
+    expect(r.code, r.stderr).toBe(0);
+    const proof = readFileSync(join(dir, "work/refusals.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .sort((a, b) => String(a.url).localeCompare(String(b.url)));
+    expect(proof).toMatchObject([
+      {
+        url: link(20, "/challenge.pdf"),
+        http_status: 200,
+        waf_action: "challenge",
+        marker: "waf challenge",
+        chars: 25,
+        body: "<title>One moment</title>",
+      },
+      { url: link(21, "/refused"), http_status: 403, waf_action: null, marker: "status 403" },
+    ]);
+  });
+
   it("waits for another run's marker to record, and resumes a round that was not recorded", async () => {
     await other("meetings-load.mjs");
     const soon = new Date(Date.now() + 61_500).toISOString(); // no time for a round, some to record
@@ -182,6 +215,63 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
     if (rounds === 1) expect(await other("x.mjs")).toMatchObject({ held: true });
   });
 
+  it("only fetches while another run has the marker for hours, and records later in one go", async () => {
+    await other("agenda-items-load.mjs");
+    const rounds = () =>
+      readdirSync(join(dir, "work")).filter((f) => /^round-\d+\.json(\.recorded)?$/.test(f));
+    const urls = [link(10), link(11), link(12)];
+    const fetched = await start(urls, ["--fetch-only", "--round", "2"]);
+    expect(fetched.code).toBe(0);
+    expect(fetched.stdout).toContain("0 links left; the answers wait");
+    expect(rounds()).toHaveLength(2);
+    const held = await start(urls, ["--record-only"]);
+    expect(held.code).toBe(3);
+    expect(posts).toEqual([]);
+    await endRunMarker(markers().db, otherRun, new Date());
+    asked = [];
+    expect((await start(urls, ["--record-only"])).code).toBe(0);
+    expect(asked).toEqual([]);
+    expect(recorded().sort()).toEqual(urls);
+    expect(rounds().every((f) => f.endsWith(".recorded"))).toBe(true);
+    expect((await start(urls, ["--fetch-only", "--record-only"])).code).toBe(2);
+  });
+
+  it("logs every request by host, time and status, and nothing of the page or its address", async () => {
+    const r = await start([link(23, "/a.pdf?name=Voss"), link(24, "/refused")]);
+    expect(r.code, r.stderr).toBe(0);
+    const day = new Date().toISOString().slice(0, 10);
+    const text = readFileSync(join(dir, `work/requests-${day}.jsonl`), "utf8");
+    const lines = text
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as { n: string; host?: string; robots?: boolean; status?: number });
+    const got = lines
+      .filter((l) => l.host)
+      .map((l) => [l.host, l.robots, lines.find((a) => a.n === l.n && !a.host)?.status]);
+    expect(got.sort()).toEqual([
+      [`127.0.0.23:${port}`, false, 200],
+      [`127.0.0.23:${port}`, true, 404],
+      [`127.0.0.24:${port}`, false, 403],
+      [`127.0.0.24:${port}`, true, 404],
+    ]);
+    expect(got).toHaveLength(asked.length);
+    expect(text).not.toMatch(/Voss|a\.pdf|admin/);
+  });
+
+  it("keeps the answers of a round that was stopped, and asks only its other links", async () => {
+    mkdirSync(join(dir, "work"));
+    const part = join(dir, "work/round-5.json.part.jsonl");
+    const answer = { url: link(25), status: "live", reason: "ok", http_status: 200 };
+    const full = { ...answer, final_url: link(25), content_type: null, checked_at: "2026-12-25" };
+    writeFileSync(part, `${JSON.stringify(full)}\n{"url":"http://127.0.0.26`);
+    const r = await start([link(25), link(26)]);
+    expect(r.code, r.stderr).toBe(0);
+    expect(asked.filter((a) => a.startsWith("127.0.0.25"))).toEqual([]);
+    expect(recorded()).toEqual([link(25), link(26)]);
+    expect(left()).toEqual([]);
+    expect(readdirSync(join(dir, "work")).filter((f) => f.includes(".part"))).toEqual([]);
+  });
+
   it("pauses while the database is busy and ends at the third time, losing nothing", async () => {
     busy = 2;
     expect((await start([link(16)])).code).toBe(0);
@@ -220,6 +310,39 @@ describe("meetings-link-rounds.mjs", { timeout: 30_000 }, () => {
     await start([]); // the same day: not asked again
     expect(asked).toEqual([]);
     expect(left()).toEqual([urls[0]]);
+  });
+
+  it("ends for the day when five sites refuse in one round", async () => {
+    const urls = [41, 42, 43, 44, 45].map((n) => link(n, "/refused"));
+    const more = [...urls, link(46), link(46, "/b.pdf")];
+    const r = await start(more, ["--concurrency", "1"]);
+    expect(r.code, r.stderr).toBe(7);
+    expect(r.stderr).toContain("stopped: 5 sites refused us");
+    expect(asked.filter((a) => a.startsWith("127.0.0.46"))).toEqual([]);
+    expect(left().sort()).toEqual([link(46), link(46, "/b.pdf")]);
+    asked = [];
+    expect((await start([])).code).toBe(7);
+    expect(asked).toEqual([]);
+  });
+
+  it("asks a site it never asked for one link, and for more once it has answered", async () => {
+    const urls = [link(47), link(47, "/b.pdf"), link(48), link(48, "/b.pdf")];
+    writeFileSync(join(dir, "asked.json"), JSON.stringify(["127.0.0.48"]));
+    const r = await start(urls, ["--asked", join(dir, "asked.json")]);
+    expect(r.code, r.stderr).toBe(0);
+    expect(posts.map((p) => p.map((c) => c.url).sort())).toEqual([
+      [link(47), link(48), link(48, "/b.pdf")],
+      [link(47, "/b.pdf")],
+    ]);
+  });
+
+  it("keeps the site's own time between two requests to it", async () => {
+    const r = await start([link(49), link(49, "/b.pdf")], ["--new-sites", "1"], {
+      GAPMAP_LINK_SITE_DELAY_MS: "4000",
+    });
+    expect(r.code, r.stderr).toBe(0);
+    // Two rounds, each robots.txt and one link: 4 s in each, where the server's pace alone asks 2.
+    expect(r.ms).toBeGreaterThan(8_000);
   });
 
   it("starts no round shortly before the night stop, whatever --stop-at says", async () => {

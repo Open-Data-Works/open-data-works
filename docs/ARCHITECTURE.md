@@ -39,14 +39,14 @@ docs/                data card, audits, benchmarks, research pilots, decisions (
    permits, public records and notices live on each found website; a validator confirms each
    page, and the page is kept as evidence.
 5. **Meetings index.** Meeting listings, agenda items and roll-call votes are read from the
-   platforms a government's website links to (Legistar, CivicClerk, eScribe, AgendaCenter, Municode Meetings) and
+   platforms a government's website links to (Legistar, CivicClerk, eScribe, AgendaCenter, Municode Meetings, iQM2) and
    from governments' own meetings pages. Documents are linked, never copied.
 6. **Publishing gates.** Exports and the public api apply the same gates (for example, a meeting
    from a platform account shared with another government is withheld). Accuracy is measured on
    seeded random samples checked by hand (`docs/benchmarks/`, summarised in
    `release/v1/TRUST.md`).
-7. **Run log.** Every job writes an append-only `flow_runs` row (a `run_marker` row alone is updated,
-   while its run is on).
+7. **Run log.** Every job writes an append-only `flow_runs` row (`run_marker` and `server_use` rows
+   alone are updated, while their run is on).
 
 The schema is in `projects/gap-map/migrations/`; the v1 columns are described in
 `release/v1/DATA-DICTIONARY.md`.

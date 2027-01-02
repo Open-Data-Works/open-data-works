@@ -43,13 +43,14 @@ describe("the registry is complete", () => {
     const inCheck = MEETING_PLATFORM_REGISTRY.filter((p) => p.status === "in_check");
     expect(inCheck.map((p) => p.id).sort()).toEqual([...UNCHECKED_MEETING_PLATFORMS].sort());
   });
-  it("lists each once, by name, with known statuses, all of them in use", () => {
+  it("lists each once, by name, with known statuses, all in use but the one for a platform in check", () => {
     expect(new Set(ids).size).toBe(ids.length);
     const names = MEETING_PLATFORM_REGISTRY.map((p) => p.name.toLowerCase());
     expect(names).toEqual([...names].sort());
-    expect(new Set(MEETING_PLATFORM_REGISTRY.map((p) => p.status))).toEqual(
-      new Set(MEETING_PLATFORM_STATUSES),
-    );
+    const used = new Set<string>(MEETING_PLATFORM_REGISTRY.map((p) => p.status));
+    // No platform is in check while UNCHECKED_MEETING_PLATFORMS is empty.
+    if (UNCHECKED_MEETING_PLATFORMS.length === 0) used.add("in_check");
+    expect(used).toEqual(new Set(MEETING_PLATFORM_STATUSES));
   });
 });
 
@@ -158,10 +159,6 @@ describe("platformPortal: the portal, never one item or someone else's", () => {
     ["https://portal-x.primegov.com/", "https://portal-x.primegov.com/"],
     ["https://x.primegov.com/portal/search#tabs", "https://x.primegov.com/public/portal"],
     [
-      "https://x.iqm2.com/Citizens/calendar.aspx?From=1/1/2025",
-      "https://x.iqm2.com/Citizens/Default.aspx",
-    ],
-    [
       "https://x.diligent.community/Portal/DocumentLibrary.aspx?id=1",
       "https://x.diligent.community/Portal/",
     ],
@@ -175,10 +172,6 @@ describe("platformPortal: the portal, never one item or someone else's", () => {
   });
   it.each([
     ["https://x.civicweb.net/document/12345", "https://elmwoodtx.civicweb.net/document/12345"],
-    [
-      "https://x.iqm2.com/Citizens/Detail_Meeting.aspx?ID=1",
-      "https://elmwoodtx.iqm2.com/Citizens/Detail_Meeting.aspx?ID=1",
-    ],
     [
       "https://x.novusagenda.com/agendapublic/DisplayAgendaPDF.ashx?MeetingID=12",
       "https://elmwood.novusagenda.com/agendapublic/DisplayAgendaPDF.ashx?MeetingID=12",
@@ -199,7 +192,7 @@ describe("platformPortal: the portal, never one item or someone else's", () => {
   ])("one item: %s gives nothing, the government's own portal its front page", (other, own) => {
     expect(at(other)).toBeNull();
     expect(at(own)).toMatch(
-      /^https:\/\/elmwood[^/]*\/(?:Portal\/|Citizens\/Default\.aspx|public\/portal|agendapublic\/)?$/,
+      /^https:\/\/elmwood[^/]*\/(?:Portal\/|public\/portal|agendapublic\/)?$/,
     );
   });
   it("gives nothing for a platform held back from place pages", () => {

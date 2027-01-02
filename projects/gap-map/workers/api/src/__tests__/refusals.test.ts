@@ -78,6 +78,65 @@ describe("POST /admin/sites/refused", () => {
   });
 });
 
+describe("a refusal's page, and POST /admin/sites/misread-refusal", () => {
+  const PATH = "/admin/sites/misread-refusal";
+  const ok = { host: "a.example", reader: "outside", reason: "captcha-loader" };
+  const page = { url: "https://a.example/x", status: 200, at: "2026-12-24T08:00:00Z", body: "x" };
+  const withBucket = () => {
+    const e = env();
+    const kept: string[] = [];
+    const SOURCES = { put: (k: string) => Promise.resolve(void kept.push(k)) };
+    return { ...e, kept, env: { ...e.env, SOURCES } as unknown as Env };
+  };
+
+  it("keeps the page of a refusal that came with status 200, not of a 403", async () => {
+    const e = withBucket();
+    const send = (more: object) =>
+      post("/admin/sites/refused", { url: "https://a.example/x", ...more }, e.env);
+    const no = [
+      { status: "200" },
+      { status: 0 },
+      { status: 200, body: 5 },
+      { challenge_header: 1 },
+    ];
+    for (const bad of no) expect((await send(bad)).status).toBe(400);
+    await send({ status: 403, body: "<p>no</p>" });
+    await send({ status: 200, body: "<p>Welcome</p>", challenge_header: true });
+    expect(e.kept).toEqual([]);
+    await send({ status: 200, body: "<p>captcha</p>" });
+    expect(e.kept).toEqual([expect.stringMatching(/^site-refusals\/a\.example\/\d{8}T\d{6}Z-/)]);
+  });
+
+  it("writes the refusal down when its page cannot be kept", async () => {
+    const e = withBucket();
+    const SOURCES = { put: () => Promise.reject(new Error("r2")) };
+    const broken = { ...e.env, SOURCES } as unknown as Env;
+    const body = { url: "https://a.example/x", status: 200, body: "<p>captcha</p>" };
+    expect((await post("/admin/sites/refused", body, broken)).status).toBe(200);
+    expect((await post("/admin/sites/refused", { ...body, status: 999 }, broken)).status).toBe(200);
+    expect(e.writes).toHaveLength(2);
+  });
+
+  it("needs the key, one host, a reader, a reason and a whole page; refuses what it cannot prove", async () => {
+    const e = withBucket();
+    expect((await post(PATH, ok, e.env, "no")).status).toBe(401);
+    for (const bad of [
+      { host: undefined },
+      { host: "www.a.example" },
+      { host: "a.example/x" },
+      { host: ["a.example"] },
+      { reader: "cron" },
+      { reason: undefined },
+      { reason: "two words" },
+      { apply: "yes" },
+      { page: { ...page, body: undefined } },
+    ])
+      expect((await post(PATH, { ...ok, ...bad }, e.env)).status, JSON.stringify(bad)).toBe(400);
+    expect((await post(PATH, { ...ok, page, apply: true }, e.env)).status).toBe(409);
+    expect([e.writes, e.kept]).toEqual([[], []]);
+  });
+});
+
 describe("POST /admin/websites/refusal-marks", () => {
   it("is a dry run unless told to apply", async () => {
     const e = env();

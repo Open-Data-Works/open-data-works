@@ -304,6 +304,20 @@ describe("POST /admin/essentials/reject", () => {
   });
 });
 
+describe("GET /admin/essentials/owner-portals", () => {
+  it("lists read-only, paged, behind the admin key", async () => {
+    const get = (query: string, e = env(), headers: Record<string, string> = AUTH) =>
+      app.request(`/admin/essentials/owner-portals${query}`, { headers }, e.env);
+    expect((await get("", env(), {})).status).toBe(401);
+    expect((await get("?after=x'")).status).toBe(400);
+    const e = env();
+    const res = await get("?after=106742", e);
+    expect(await res.json()).toEqual({ locations: [], sites: 0, next: null });
+    expect(e.sql[0]!.text).toMatch(/^\s*SELECT/);
+    expect(e.sql[0]!.binds).toEqual(["106742"]);
+  });
+});
+
 describe("GET /admin/essentials/held and POST /admin/essentials/release", () => {
   it("lists held locations read-only, paged, behind the admin key", async () => {
     expect((await app.request("/admin/essentials/held", {}, env().env)).status).toBe(401);

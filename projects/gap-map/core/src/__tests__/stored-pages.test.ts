@@ -55,10 +55,11 @@ describe("stored pages (real SQL)", () => {
     expect((await listStoredPages(db, 6, 1)).items).toEqual([]);
   });
 
-  it("reads only a page the list names", async () => {
+  it("reads only a page the list names, or an accepted address's", async () => {
     const { db } = await setup();
     expect(await readStoredPage(db, bucket, 3)).toBe("page k3");
-    for (const id of [2, 4, 5, 99]) expect(await readStoredPage(db, bucket, id)).toBeNull();
+    expect(await readStoredPage(db, bucket, 2)).toBe("page k2");
+    for (const id of [4, 5, 99]) expect(await readStoredPage(db, bucket, id)).toBeNull();
   });
 
   it("reads each page of the list by id, never sorting every candidate", async () => {

@@ -7,7 +7,8 @@
 //   node projects/gap-map/scripts/essentials-crawl.mjs [--state OH] [--limit 50] [--random] [--retry-partial | --recrawl]
 //       [--concurrency 6] [--via container] [--api URL] [--secret-file PATH]
 //   node projects/gap-map/scripts/essentials-crawl.mjs --sites sites.tsv --out crawl.json
-//       (dry run, no admin key: tab-separated id, website_candidate_id, website_url per line)
+//       (dry run: tab-separated id, website_candidate_id, website_url per line. No result is posted,
+//        but a site that refuses it is written down, for all our readers)
 //
 // Etiquette, never relaxed: our real User-Agent; robots.txt honoured (the most specific group
 // for our token, else `*`; Allow/Disallow with wildcards; Crawl-delay, at least 2 s between
@@ -18,7 +19,7 @@
 // once two of its sites refuse us, its others are not asked in this run: they stay queued.
 import { writeFileSync, readFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
-import { withoutRefusing } from "./lib/refusing-sites.mjs";
+import { dryRunWrote, withoutRefusing } from "./lib/refusing-sites.mjs";
 import { logUncaught, retryStats, runState, startHeartbeat, withRetry } from "./lib/retry.mjs";
 import {
   allowed,
@@ -33,6 +34,7 @@ import {
   NO_ROBOTS,
 } from "./lib/polite.mjs";
 import { serverQueue } from "./lib/server-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import {
   MAX_CRAWL_PAGES,
   MAX_CRAWL_REPORTS,
@@ -70,7 +72,7 @@ const OUTAGE_SHARE = 0.8;
 const OUTAGE_MIN = 10;
 const SITE_DEADLINE_MS = Number(option(args, "site-deadline", "120")) * 1000;
 
-const pace = paceByServer();
+const pace = paceByServer({ share: await shareServers(args) });
 
 async function crawl(site) {
   const crawledAt = new Date().toISOString();
@@ -389,7 +391,7 @@ process.stderr.write(
 
 if (dry) {
   writeFileSync(outFile ?? "essentials-crawl.json", JSON.stringify({ via, reports }));
-  process.stderr.write(`wrote ${outFile ?? "essentials-crawl.json"} (dry run: nothing posted)\n`);
+  process.stderr.write(`wrote ${outFile ?? "essentials-crawl.json"} (${await dryRunWrote()})\n`);
 } else {
   while (buffer.length > 0) enqueuePost(buffer.splice(0, MAX_CRAWL_REPORTS));
   await flushChain;

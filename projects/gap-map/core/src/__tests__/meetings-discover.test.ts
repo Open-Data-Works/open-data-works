@@ -81,6 +81,7 @@ describe("addUnreadTally", () => {
 describe("unreadSources", () => {
   const row = (id: number, last: string | null, status = "active") => ({
     id,
+    government_id: `g${id}`,
     platform: "civicclerk",
     tenant: `t${id}`,
     status,
@@ -90,7 +91,10 @@ describe("unreadSources", () => {
     const out = unreadSources([row(1, null), row(2, null), row(3, "2026-12-01"), row(4, null)]);
     expect(out.sources.map((s) => s.id)).toEqual([1, 2]);
     expect(out.more).toBe(false);
-    expect(out.sources[0]).toEqual({ id: 1, platform: "civicclerk", tenant: "t1" });
+    expect(out.sources[0]).toEqual({
+      ...{ id: 1, platform: "civicclerk", tenant: "t1" },
+      governmentId: "g1",
+    });
   });
   it("says more may follow when every row was unread, and none on an empty page", () => {
     expect(unreadSources([row(1, null)]).more).toBe(true);
@@ -128,6 +132,14 @@ describe("parseSourcesTsv", () => {
     const read = parseSourcesTsv(`# chunk 9\n${sourcesTsv(many)}\n`);
     expect(read).toHaveLength(132);
     expect(read[131]).toEqual({ id: 1131, platform: "civicclerk", tenant: "t131" });
+  });
+
+  it("keeps the government of a source whose line names it", () => {
+    const listed = [
+      { id: 1, platform: "agendacenter", tenant: "https://x.gov", governmentId: "162261" },
+      { id: 2, platform: "legistar", tenant: "y" },
+    ];
+    expect(parseSourcesTsv(sourcesTsv(listed))).toEqual(listed);
   });
 
   it("keeps one platform's, and cuts to a limit only when one is given", () => {

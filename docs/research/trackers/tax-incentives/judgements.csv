@@ -8,38 +8,57 @@ item_id,title_key,hash,decision,category,by,reason
 2010,168263b2916f8af2,734945e2aaba,drop,,hand,another subject
 2273,3fe2fdee6e763735,10c37a2a80f2,drop,,pilot,read and left out by the pilot
 2317,3fe2fdee6e763735,90e0ee820433,drop,,same_title,read and left out by the pilot
+3671,06aef5b9164786e8,8b17d0e12158,drop,,hand,"public project, fund transfer or budget"
+3672,d8ae868cafe29649,a83378e1542f,drop,,hand,"public project, fund transfer or budget"
+3673,904ba76f3dfbf478,66175918f7ec,drop,,hand,report or forecast
 4023,8b4515d488490f7d,34231c505b9d,drop,,pilot,read and left out by the pilot
 4024,04dd2e6f0911b7d9,e41732265697,drop,,pilot,read and left out by the pilot
 4276,8f097e51b1d6f757,fb72a692da5b,drop,,rule,approval of minutes
 4277,fc08fcf42efe15e2,f36e861f915c,drop,,pilot,read and left out by the pilot
 4644,48b23eb0dd9497e9,c647e4e988aa,drop,,hand,closed session notice that names no incentive or no project
+5278,e970528e0b2d2a13,a6e421cf7880,drop,,hand,"relief for a homeowner, veteran or other private person"
 5497,740996f901145f70,ef2da05a6040,drop,,hand,closed session notice that names no incentive or no project
 5676,48b23eb0dd9497e9,c647e4e988aa,drop,,hand,closed session notice that names no incentive or no project
 5759,62f295aff6d316b0,0fb086a813bc,drop,,pilot,read and left out by the pilot
-6144,,,keep,deal,pilot,
-6145,,,keep,deal,pilot,
-6519,,,keep,district,pilot,
-6961,,,keep,deal,pilot,
-7017,,,keep,deal,pilot,
+6144,d121a2af40f006ac,68506fe2cbe9,keep,deal,hand,
+6145,1a1e7d039eba815b,4a7a22a658e8,keep,deal,hand,
+6304,0e427a99847efd1c,7127b2adeb0b,drop,,rule,approval of minutes
+6305,3fb657d43dc314b5,db8a857830f6,drop,,hand,staff or consultant contract
+6306,bbb9a8938d904f16,89e1bd313e22,drop,,hand,board procedure
+6307,6c1b94128e0bcc6e,06077330d0bf,drop,,hand,report or forecast
+6484,48b23eb0dd9497e9,c647e4e988aa,drop,,same_title,closed session notice that names no incentive or no project
+6519,6da51f9b46df6867,e32119ceb3c8,keep,district,hand,
+6798,2da5daa5af981645,7a6ce967fa8f,drop,,hand,closed session notice that names no incentive
+6801,37bdc67c25f9a174,02dc5b334350,drop,,hand,another subject
+6961,29eb4237df6b054d,ef8b6e1b4ec3,keep,deal,same_title,
+7017,29eb4237df6b054d,e831578d84bd,keep,deal,hand,
 7221,bfe9bb5c8a8e1668,a792c2af843a,drop,,pilot,read and left out by the pilot
 7229,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 7230,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 7231,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 7232,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 7233,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
+7242,5f08c8c4ccd7d180,c84c33d38124,keep,deal,hand,
 7572,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
-7574,,,keep,deal,pilot,
+7574,78b0b4e3e89cd306,2a1f65c589fc,keep,deal,hand,
+8325,57c15a53292301c8,a5e08eec7262,drop,,rule,traffic impact fee
 8350,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 8351,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 8512,caf7574346bfbd5c,2b6aa7c1e7a7,keep,terminated,pilot,
+8621,e5b072dc353f3877,e3c8f1289a43,drop,,same_title,read and left out by the pilot
 8884,7f936e26bf218a40,3aeb114bdfb3,keep,policy,hand,
 8936,80237cb15d5b4807,e475d44c2d5b,drop,,pilot,read and left out by the pilot
 8944,cec863a884de80aa,396c06be380a,drop,,rule,trial program
-9313,,,keep,terminated,pilot,
-9961,,,keep,district,pilot,
-9997,,,keep,district,pilot,
+9002,d0a0d2d779672c93,5f7560b6f163,drop,,rule,traffic impact fee
+9313,90708b93bbfee6a7,f63ab0f840ed,keep,terminated,hand,
+9961,75c16f9e096fce6f,b9e64e7051fa,keep,district,hand,
+9997,d15c65878d196c8f,101f4c5c8bbc,keep,district,hand,
+10424,572089b21cd6b184,acf694d6fb46,drop,,hand,staff or consultant contract
 10637,5e1d212c6e8fe577,971a2cd3298b,drop,,pilot,read and left out by the pilot
 10638,b6fe4592d4b750c6,c1fd41f43514,drop,,rule,report or calendar
+10683,fecf770aeaf9b6eb,c7d6b2d88799,drop,,hand,another subject
+11453,bfe476bb8ad444e9,657106358a9a,drop,,hand,"public project, fund transfer or budget"
+11477,b6fe4592d4b750c6,c1fd41f43514,drop,,rule,report or calendar
 12488,0f2bb64a111ed96e,1aff2033dff5,drop,,hand,another subject
 13262,8d6a93ee2515bb5f,74121a123e03,drop,,pilot,read and left out by the pilot
 13479,75637b39906225f0,f3ab46a78ed4,drop,,hand,"public project, fund transfer or budget"
@@ -51,6 +70,13 @@ item_id,title_key,hash,decision,category,by,reason
 17077,5cabf3482e1b0323,6596691e081c,drop,,pilot,read and left out by the pilot
 17191,8f88279cef4f93ba,6bb9f8f1bc48,keep,deal,hand,
 17195,e142e03120f541d9,d84c4ec68842,keep,deal,hand,
+17257,dc1e32b9afeefd91,e87df06c2a95,drop,,hand,approval of minutes
+17258,700d49d6c6546c64,af723c9c25c4,drop,,hand,approval of minutes
+17259,14b3083da0f9da58,50edfaab2a04,drop,,hand,approval of minutes
+17260,a44bd1a54be8ae68,c784756d37b2,drop,,hand,approval of minutes
+17261,00cac7fc74f4dfc4,e633561df628,drop,,hand,report or forecast
+17262,768b3b8d41c34d3d,1ab13efbd768,drop,,hand,report or forecast
+17263,df8574f0922ee6a1,74825b11ebe8,drop,,hand,report or forecast
 17308,7c3ea10cc563a647,b6f007eb39d3,keep,deal,pilot,
 17309,4119306edac489f7,27e7c0a996f2,keep,deal,pilot,
 17310,f903804bf104073b,877ac70961cf,keep,deal,pilot,
@@ -75,12 +101,14 @@ item_id,title_key,hash,decision,category,by,reason
 20670,b2b006c760858ae0,52b8483dd7c3,drop,,pilot,read and left out by the pilot
 20692,194e265c6e6d3e47,a3592c13dd26,keep,deal,pilot,
 20887,c12f2246fb37f8f6,4b03a44e3cd8,drop,,hand,closed session notice that names no incentive or no project
+23293,ec3c6f1ec15421af,965f53b6a95b,keep,deal,hand,
+23494,3d92ac2611d5fad6,291ab3bf62d3,keep,district,hand,
 23954,12d6bbaac7a7115a,0bbcd0d8ab11,drop,,hand,"relief for a homeowner, veteran or other private person"
 24056,b5521c37d260e3ab,2992dd8658cf,keep,policy,pilot,
 24057,056955eb55aa7037,699f4d340731,keep,deal,pilot,
 24273,f15d591765594f87,7f163cc23cd4,drop,,rule,board appointment
 24274,61a0601e5d79a27f,98f8f6e7f6ea,drop,,rule,board appointment
-24842,565f92fb06316b67,f0966d599651,drop,,pilot,read and left out by the pilot
+24842,65a4423a5195c231,a216670c0b12,drop,,hand,report or forecast
 24959,38c00ed1568f21de,66056e1fad8a,drop,,pilot,read and left out by the pilot
 24960,fff035d0b60dee38,d320aeb3aa62,drop,,pilot,read and left out by the pilot
 25223,efa914a88b299fa1,1add6032d8ce,drop,,rule,report or calendar
@@ -90,42 +118,52 @@ item_id,title_key,hash,decision,category,by,reason
 25407,12fb50414faba7a2,46cec4a656b5,keep,policy,pilot,
 25408,2676875634e2d194,6fff9b09107c,keep,deal,pilot,
 25511,ca4d148ea53698fc,e5d53f69b1b6,keep,policy,pilot,
-26017,,,keep,deal,pilot,
+26017,eb4e09cfb3714084,b0a1af59dc4d,keep,deal,hand,
 26402,ea9ca306e5c30512,b86543f2f5c6,keep,deal,pilot,
 26804,bd4f757b547aa60c,a1fdc88e790f,keep,deal,pilot,
 26806,014f37f7b966b1e8,e68df098b869,keep,deal,pilot,
 26964,9c9e07d5633016d6,7791f0f7fbd4,keep,deal,pilot,
 26966,76e665f2377a99e4,360b26bddf2c,keep,deal,hand,
 26977,5f5833f5d2f156d1,1d88d617a0a8,keep,deal,pilot,
-27250,,,keep,district,pilot,
+27250,1d9112769908703a,6226c0d99196,keep,district,same_title,
 27377,2ffe7ebf66b5bb8b,400032ec660d,keep,deal,pilot,
 27389,3c20a1a5de033fb7,6fbc6d332442,keep,district,pilot,
-27556,,,keep,district,pilot,
+27556,1d9112769908703a,a71ba899a475,keep,district,hand,
 27572,2ffe7ebf66b5bb8b,400032ec660d,keep,deal,pilot,
 27740,92c7fead8ab8120b,48252a92fd9b,drop,,pilot,read and left out by the pilot
 27786,aa7e44f9923f3988,08335b4ea921,drop,,pilot,read and left out by the pilot
 27888,2ffe7ebf66b5bb8b,400032ec660d,keep,deal,pilot,
 28070,d96dcd447200759e,48d34d816ecd,keep,district,pilot,
+28118,36a02a3717d582b6,5c0e868133d1,keep,district,hand,
 28892,10891ed131e9515f,9ab5a1eaf324,drop,,pilot,read and left out by the pilot
 28895,c8343f490119655c,b1ddb83edb1a,drop,,pilot,read and left out by the pilot
 28898,36a6439ecd326c7b,bb274491941c,drop,,pilot,read and left out by the pilot
+29301,b4b955eebd023bec,73b6958d5930,drop,,hand,"public project, fund transfer or budget"
 29603,135bcd8a591a9b39,c9080d7e4ae6,drop,,pilot,read and left out by the pilot
+30098,7b65e51017ed315f,f06e07ffd745,keep,district,hand,
+30173,2074506dcb84bd46,aa8b0e0fefbe,drop,,hand,report or forecast
 30415,656ce3d816644614,f0e119fd8ed2,drop,,rule,federal infrastructure grant
 30496,c8cba5e25aa277d9,17f858ab7961,keep,deal,pilot,
-30882,,,keep,deal,pilot,
-30883,,,keep,deal,pilot,
-30884,,,keep,deal,pilot,
-30885,,,keep,deal,pilot,
-30886,,,keep,deal,pilot,
-31315,,,keep,deal,pilot,
-31316,,,keep,deal,pilot,
-31618,,,keep,deal,pilot,
+30873,a5e650d3740a9d85,826bd92fc783,keep,deal,hand,
+30882,ffb8ec7fe61298dd,06b985cd853a,keep,deal,hand,
+30883,e0014ea58930e1a2,e7ad93c8f9eb,keep,deal,hand,
+30884,48a3d60e5b2ff36b,2fc15564974c,keep,deal,hand,
+30885,b52c3ef15636815d,7bb471abb09c,keep,deal,hand,
+30886,04951b28b1fef34a,e34348576ec9,keep,deal,hand,
+30975,db26ba66fc1b96bd,1cd2407bc972,drop,,hand,another subject
+31315,41e6b14f52001fa7,233ace2d8700,keep,deal,hand,
+31316,738f4d18954efdfa,990a541426d6,keep,deal,hand,
+31618,1a4615f7c8b188a5,9407074a1007,keep,deal,hand,
 31845,8a112a7cd13aa3ea,5ac1f1bb29a8,keep,deal,pilot,
+32044,d97dbaaf66ab7fb1,06dab4e5458e,keep,deal,hand,
+32799,d3b59d066dec2460,6a93b50ccf87,keep,terminated,hand,
+32800,8c04ab000619806b,3aaa8ca933cb,keep,terminated,hand,
 34381,50b53971f35f992e,5c7e74853deb,drop,,pilot,read and left out by the pilot
 35826,13a7b5a894706747,6a64973d8564,drop,,pilot,read and left out by the pilot
 36158,19dac85a57be454d,35d2bc8afbe8,drop,,pilot,read and left out by the pilot
 36168,06293dd7c594bce5,312d61e88bc9,keep,deal,pilot,
 36169,8ff7b6b412f2245a,06faf1712f19,keep,deal,pilot,
+36327,af31f2c089292e36,c5088f216e68,keep,deal,hand,
 36482,a00e51a244ae5bd2,6c84a59f938f,keep,closed_or_code_name,pilot,
 36483,02c7ede724589d48,c3c3d890052c,keep,closed_or_code_name,pilot,
 36499,33b7a49c48710d0d,729cfef72fda,keep,deal,pilot,
@@ -137,12 +175,14 @@ item_id,title_key,hash,decision,category,by,reason
 37092,21ded396bbf90953,3e2dbb91a00a,drop,,hand,closed session notice that names no incentive or no project
 37242,9888203cfcb9f3a0,536fa05523fa,drop,,pilot,read and left out by the pilot
 37392,452bde3971515f90,fd6a2a180619,drop,,pilot,read and left out by the pilot
-38096,,,keep,deal,pilot,
+37969,a4c25ea94313ddae,1544b2f392cc,drop,,rule,closed session notice that names no incentive
+38096,af8753549e697fbd,5b83556a0668,keep,deal,hand,
 38230,dba80847bfb2b669,28ae73191d21,drop,,pilot,read and left out by the pilot
 38231,7b7c5ede53fec432,a99a9df51e80,drop,,pilot,read and left out by the pilot
-38376,,,keep,district,pilot,
-39737,,,keep,deal,pilot,
+38376,382f3ef49c1edf0c,92ab6ef61011,keep,district,hand,
+39737,d5b8ddefb25866b8,df0fbb23697e,keep,deal,hand,
 40612,b1ed9d72cacecc4c,90ac8474a526,drop,,pilot,read and left out by the pilot
+41091,5b8d82fab637c63c,33cf24e5ef42,drop,,hand,"relief for a homeowner, veteran or other private person"
 41435,d46f19bcb7adc0a7,81c6db4dbfe8,drop,,pilot,read and left out by the pilot
 41486,ba4d296473f53399,a40caa744a6e,keep,deal,pilot,
 41791,bd28b434589e033a,6ddca518b009,drop,,pilot,read and left out by the pilot
@@ -151,26 +191,36 @@ item_id,title_key,hash,decision,category,by,reason
 42434,699b51f8d80e002b,6370b02bbba4,keep,deal,pilot,
 42435,f1edce4f3d905566,1e9194a8f393,keep,deal,pilot,
 42900,0b34cfc4605e13b3,ced058a857ac,keep,deal,pilot,
-43020,,,keep,deal,pilot,
+43020,b3af28754edb33f5,f51d6af98cd2,keep,deal,hand,
 43792,d4d724987ab3cee3,397b1277e188,keep,deal,hand,
 44022,8e749df71b0ab3a1,e50eaa140a2f,drop,,pilot,read and left out by the pilot
 44306,8e441c3b17263322,a71a22ae7108,drop,,pilot,read and left out by the pilot
 44414,ee5111125d84f415,dc0071260e5f,drop,,hand,closed session notice that names no incentive or no project
 44748,afb9d6485c63dd1e,8c78eed1da45,drop,,pilot,read and left out by the pilot
+44782,17c1662d379cf1d8,53ea60c277ae,drop,,hand,payment warrant
 44853,3e0ef085c3f1803a,62522a5b741d,keep,policy,pilot,
 44870,ee5111125d84f415,a373c3615415,drop,,hand,closed session notice that names no incentive or no project
-45017,,,keep,deal,pilot,
+45017,ab32fdc8ebc13df9,0314c083e16e,keep,deal,hand,
+45212,57260236d0226ac7,ee87cbc34b5c,drop,,rule,closed session notice that names no incentive
+46353,6b326d7376f8358f,7546a04d6ab2,drop,,hand,staff or consultant contract
+47323,e156107def28806b,e4e28b972f13,keep,terminated,hand,
+48222,3510c3f486a67096,246f285808d1,drop,,hand,"relief for a homeowner, veteran or other private person"
+48471,e97b9e2647150e2b,c6d4ca6ec5cb,drop,,hand,staff or consultant contract
 49641,4e28c05529e27625,54cfee0b69a3,keep,closed_or_code_name,hand,
 49919,292bcde7800c15e2,452659baf834,drop,,hand,closed session notice that names no incentive or no project
 49970,ae283a6358df8f1f,a348f8b8daf9,drop,,hand,closed session notice that names no incentive or no project
+50101,13f905311690449c,23b392772e38,keep,deal,hand,
+50102,0ff1358b37b2c125,10c59dfe7297,keep,deal,hand,
 50207,2dfa0cea056eea52,75bc21d7deb8,drop,,hand,closed session notice that names no incentive or no project
 50252,2dfa0cea056eea52,75bc21d7deb8,drop,,hand,closed session notice that names no incentive or no project
-50525,,,keep,deal,pilot,
-50527,,,keep,deal,pilot,
-50528,,,keep,deal,pilot,
+50525,e2727787870b48bf,33e9af7a6e46,keep,deal,hand,
+50527,1a109c68d53ce30b,34a870fb9299,keep,deal,hand,
+50528,1fce53bd601e25c7,b80c99d7de19,keep,deal,hand,
+50698,a714bdbaa0e440a1,24be81b9d8c3,drop,,hand,closed session notice that names no incentive
 50859,076251c2a665894a,2e5a38801bac,drop,,pilot,read and left out by the pilot
 50865,e121309d282281df,9295ba42c20a,drop,,pilot,read and left out by the pilot
 50870,fed0e06953284999,83ab72160245,keep,policy,hand,
+50890,2dfa0cea056eea52,75bc21d7deb8,drop,,same_title,closed session notice that names no incentive or no project
 51367,f8e2d2cc8dd13ec1,409a1662ba93,drop,,pilot,read and left out by the pilot
 51375,e84877f64da58c28,71d62c47d947,drop,,pilot,read and left out by the pilot
 51488,8df3f2b577eef92a,905495fed6ce,keep,policy,pilot,
@@ -186,14 +236,17 @@ item_id,title_key,hash,decision,category,by,reason
 53423,6be614672dfeb35d,ba7872d7e150,drop,,pilot,read and left out by the pilot
 53615,3ee8306c0ae5606b,fc0d5ecb0dd0,drop,,pilot,read and left out by the pilot
 53659,0dd0e653aeed13b0,dd503b1a89f0,drop,,pilot,read and left out by the pilot
+53848,0a209c4ba540705f,0f2acce0f5ca,drop,,hand,"relief for a homeowner, veteran or other private person"
 54337,c8081175813c212a,9684cf6c464c,keep,deal,pilot,
 54479,e68cdfaf30d6d917,36611f939eac,drop,,pilot,read and left out by the pilot
 54481,ecf0cf4e3612cd5b,e8fdf0922c9b,keep,deal,pilot,
 54702,fbaf700ed68e1b6a,681609cf3639,drop,,pilot,read and left out by the pilot
+54789,0243ddb2ecbff9c8,e0e8e57b7b34,keep,closed_or_code_name,hand,
 54894,f7e84af215da912b,26f08ed8279f,keep,district,pilot,
 54895,98bb3ce2c951d979,1fd9e8432c4a,keep,district,pilot,
 54896,028fda284d6928f7,1c4cd610cf9b,keep,deal,pilot,
 54897,ec6d0d6d94b6f0ec,b00b15123916,keep,deal,pilot,
+56733,44062b88d24ed100,aba71da95413,keep,deal,hand,
 57157,1e04218ca9034369,e7ef24a7bbfa,drop,,pilot,read and left out by the pilot
 57187,32ba33715cbb799d,7d72b26006d3,keep,deal,pilot,
 57188,3873b2000e378abe,7df9f4587adb,keep,deal,pilot,
@@ -205,25 +258,35 @@ item_id,title_key,hash,decision,category,by,reason
 57635,7cec764fbce44520,c1ada3558f11,drop,,pilot,read and left out by the pilot
 57636,82af09a2e6512d4a,3c28982bca4f,drop,,pilot,read and left out by the pilot
 57637,b32fcd0a51933599,161b8dca5b61,drop,,pilot,read and left out by the pilot
+57870,5798ad1674f95d56,736b24364a3f,keep,district,hand,
+57871,a410184e448c772e,1bbf00b6e159,drop,,hand,"public project, fund transfer or budget"
 58105,75e07dccee671826,56d979d4d142,drop,,pilot,read and left out by the pilot
 58106,6cc37da541232f06,856a6c7686de,drop,,pilot,read and left out by the pilot
+58426,8eb569a09c836704,11031e86f609,drop,,hand,"relief for a homeowner, veteran or other private person"
+58432,350283dfc9711e7c,c606f5ee9b72,drop,,hand,report or forecast
+58671,4653d911fc0a6c68,311e452cdf76,keep,district,hand,
 58953,c39b54f20338cb42,41d4c6c3d4ed,drop,,hand,closed session notice that names no incentive or no project
+59298,153b6902fb914bdf,f8c09bc7b23f,keep,district,hand,
+59534,10d48d0eb3bb9993,47b5db349a1e,drop,,rule,closed session notice that names no incentive
+59665,1e3e7008151ca854,922aa1f17ac0,drop,,same_title,read and left out by the pilot
 59713,42c279d7590f3bbe,385c4d9aa2ff,drop,,pilot,read and left out by the pilot
+60052,1e3e7008151ca854,922aa1f17ac0,drop,,same_title,read and left out by the pilot
 60428,870399757d7d4878,5e34db0b8069,drop,,pilot,read and left out by the pilot
 60859,bb89eb513b50d5cd,0f887afb0865,keep,deal,pilot,
+61515,10fabc79f934e8bf,f12d29073664,drop,,hand,approval of minutes
 63610,005bee5379887dfe,b951ae8452b9,keep,closed_or_code_name,hand,
 65308,761f0510d257af75,4f9e57e3fd77,keep,policy,hand,
-66541,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-66715,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-66843,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-67058,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
+66541,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+66715,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+66843,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+67058,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
 67593,1c0d5888697ac825,f6c76ef11853,drop,,hand,another subject
 67794,1c0d5888697ac825,573d78a4fe00,drop,,hand,another subject
 67865,1c0d5888697ac825,d424543da3ab,drop,,hand,another subject
 67899,6f29893777697889,7ca226000481,drop,,pilot,read and left out by the pilot
 68034,1c0d5888697ac825,145481d5eebe,drop,,hand,another subject
 68234,a06182bcce85267b,fb863e8044e4,drop,,rule,report or calendar
-68236,8d8dafe55150250a,d1e5f2f957df,drop,,pilot,read and left out by the pilot
+68236,d18b47d939be0965,08ec9694f0ad,drop,,hand,report or forecast
 68298,64eba111a060a4b7,242646f56244,drop,,hand,closed session notice that names no incentive or no project
 68322,f6be8cf80650068f,ce88d772c6e6,keep,deal,pilot,
 68329,a596ee4fd247ef06,9dc4faa10ec4,keep,deal,pilot,
@@ -535,9 +598,11 @@ item_id,title_key,hash,decision,category,by,reason
 159877,dee7c9943e7e8382,5c156b2870ac,drop,,hand,"jobs or infrastructure grant, not an incentive"
 160019,8a191fe75feada06,a38bc1433b34,drop,,hand,"public project, fund transfer or budget"
 160108,7fa132e1280b60cc,422885bc0404,keep,nda_rule,same_title,
-220292,,,keep,deal,pilot,
+220292,1b5163d79b9ff38a,f91c00def921,keep,deal,hand,
+220813,fc3a4bb4928d9709,e6e634b2e45e,keep,district,hand,
 220917,82f673dab58193cc,a9bb14e9cb0b,drop,,hand,"relief for a homeowner, veteran or other private person"
 221483,5d6ff3fdc27c839c,0a0d19eac90d,keep,district,pilot,
+221972,5b4b694ce7d78647,c2086f29d313,drop,,rule,report or calendar
 222182,82f673dab58193cc,a9bb14e9cb0b,drop,,hand,"relief for a homeowner, veteran or other private person"
 222401,e2548a57b1c5a805,6d482a24b1c2,drop,,hand,closed session notice that names no incentive or no project
 222403,ba6e5a93573a1a4c,fc6f028e31a7,drop,,hand,closed session notice that names no incentive or no project
@@ -545,47 +610,87 @@ item_id,title_key,hash,decision,category,by,reason
 222479,e2548a57b1c5a805,6d482a24b1c2,drop,,hand,closed session notice that names no incentive or no project
 222482,ba6e5a93573a1a4c,fc6f028e31a7,drop,,hand,closed session notice that names no incentive or no project
 222483,65b7576fbed82de4,3a6cc9945ba6,drop,,hand,closed session notice that names no incentive or no project
+222625,904e598e7a2b34a9,ff107dd5cc3c,keep,district,hand,
+222632,51d23d71f6a66ee0,e656b1a9e5bf,keep,district,hand,
+222651,6417f8574fcd0cd3,68e2804d5c78,drop,,rule,board appointment
+222653,15c51200a8adf4a8,e25fea3c7f2c,drop,,rule,closed session notice that names no incentive
 222712,e2548a57b1c5a805,6d482a24b1c2,drop,,hand,closed session notice that names no incentive or no project
 222714,ba6e5a93573a1a4c,fc6f028e31a7,drop,,hand,closed session notice that names no incentive or no project
 222715,4e5ca0228cc479e3,ad3d744a01a6,drop,,hand,closed session notice that names no incentive or no project
 222859,e2548a57b1c5a805,6d482a24b1c2,drop,,hand,closed session notice that names no incentive or no project
 222862,d2795c13743cd8d0,7e07aec9b55c,drop,,hand,closed session notice that names no incentive or no project
-222888,,,keep,district,pilot,
-223089,,,keep,deal,pilot,
-223415,,,keep,closed_or_code_name,pilot,
-223573,,,keep,nda_rule,pilot,
+222888,e27e545a560d7372,87981d2ec221,keep,district,hand,
+222917,d577df618e791fc1,e4fe61becde3,drop,,rule,board appointment
+222919,e55be4066b4fdfd6,b2cf27d16672,drop,,rule,closed session notice that names no incentive
+223064,d577df618e791fc1,697fe0b43746,drop,,rule,board appointment
+223066,cbd54d7ba1f028d0,fe4912355a54,keep,deal,hand,
+223089,4414e6bad652e3fe,37756025323a,keep,deal,hand,
+223091,e2548a57b1c5a805,6d482a24b1c2,drop,,same_title,closed session notice that names no incentive or no project
+223094,80cc056541f7e635,69d2e008243f,drop,,rule,closed session notice that names no incentive
+223109,2f14980d6af9c384,bffd762645fe,keep,deal,hand,
+223413,c81241258444f2f0,9353d4cab414,drop,,rule,board appointment
+223415,15fc46796ce88d90,01f65f5efdbe,drop,,rule,closed session notice that names no incentive
+223573,0aab991d674432c4,3f986301974c,keep,nda_rule,hand,
+223732,859f4ceb3d87e465,932a3830de51,drop,,rule,board appointment
 224267,5649bf315894ab66,a90a199aad45,drop,,pilot,read and left out by the pilot
 224746,917d21d1ca1e6149,fc98e8af8386,drop,,pilot,read and left out by the pilot
+225788,40ceffc8cc4b2bbe,dd290d8b9535,drop,,hand,title does not name an incentive
 225849,7612703e9503317d,bda305e6e406,keep,deal,pilot,
 225850,c0b2c49ce18d207b,ec96ae4917b7,keep,deal,pilot,
 225857,50108b96453a9d0b,e262deecbd96,keep,deal,pilot,
 225991,66fca12942fbaf9b,b2a00614587b,keep,deal,pilot,
+226038,8f87abaf5c33dc17,f63f8d7498fd,drop,,rule,trial program
 226138,7cc436e91e727601,d6cd56f1ae03,keep,deal,pilot,
 226140,f45f3351c9a9e6b1,819e569ee1e7,keep,deal,pilot,
 226144,82641170c85c6bd6,ebcb16fe8b70,keep,deal,pilot,
+226679,bec9324ce0da0cb8,4ff20a6e407d,drop,,same_title,closed session notice that names no incentive or no project
 226693,46323720d56b0576,837c25ca2f41,keep,deal,pilot,
 226694,f581d697bbeb24a4,3e6e6384ef8d,keep,deal,pilot,
 226697,8fa65d0eddad6ac9,7bb74a573045,keep,deal,pilot,
+226753,2b31b41c159ff81a,0b6700f14de2,drop,,hand,title does not name an incentive
+226922,bec9324ce0da0cb8,4ff20a6e407d,drop,,same_title,closed session notice that names no incentive or no project
 227015,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
 227095,c8d43874008dcd3e,8931c486bdf3,drop,,rule,trial program
 227216,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
-227894,,,keep,policy,pilot,
-228138,,,keep,deal,pilot,
+227473,bec9324ce0da0cb8,4ff20a6e407d,drop,,same_title,closed session notice that names no incentive or no project
+227588,003e0d3b5cf44f07,e1adc8d4a690,keep,policy,hand,
+227871,08ede4a3b4ef8781,4bbebbffc3df,drop,,hand,title does not name an incentive
+227894,534adfdef8c44a58,84f4044ed6b4,keep,policy,hand,
+228137,db4e7c385a513521,ef16d5770910,keep,district,hand,
+228138,7d4bb7c1d30ca8b9,5ec7b37a9398,keep,deal,hand,
 228218,6eebc113fabf8e8c,efb42408a98d,drop,,rule,trial program
+228623,c169905a9d1cd925,184c5eeb2522,drop,,hand,staff or consultant contract
+228660,0d9cfe056afe76ca,853879d3a452,keep,policy,hand,
+228696,f5fb2ed5b6defeeb,2c035c777f05,drop,,hand,title does not name an incentive
 228978,f80d85e79436f4c9,819171b2c350,drop,,rule,trial program
 229100,58721e265db67d8e,979569b39bd2,keep,deal,pilot,
 229110,0ef18642c0275170,6f74f996dd35,drop,,hand,closed session notice that names no incentive or no project
-229149,,,keep,policy,pilot,
-229219,,,keep,deal,pilot,
-229225,,,keep,deal,pilot,
-230691,,,keep,deal,pilot,
+229142,7ccaf4adc0b4087a,0ae827a4ff8b,keep,policy,hand,
+229149,bff9cee0624f7902,a06c2e3b4464,keep,policy,hand,
+229219,77a227e20e097df9,25256ccd6f99,keep,deal,hand,
+229222,10e0eef36ed17329,5d6f9233c6ad,drop,,rule,closed session notice that names no incentive
+229225,e9db68ddadf6a499,04f7dfe251ea,keep,deal,hand,
+229477,c40a1d8acc81e479,91eab2db6e72,keep,policy,hand,
+229513,8087de45621c3815,38448ef6ebd5,drop,,hand,title does not name an incentive
+229819,3bcc83051d2372cb,e45999850d5d,drop,,rule,trial program
+230204,378ebd2c58e2f4ec,f9b524b04438,drop,,rule,closed session notice that names no incentive
+230322,1227f2dd5ddf49b8,4f34a1c70fb4,drop,,rule,closed session notice that names no incentive
+230691,674d53444674ee6f,91c3be33d989,keep,deal,hand,
 231207,571d5c45aa2450c0,d2d17940d638,drop,,pilot,read and left out by the pilot
-231287,,,keep,deal,pilot,
-231288,,,keep,deal,pilot,
-231620,,,keep,district,pilot,
-231681,,,keep,deal,pilot,
+231287,9110cb8f1b065ebe,3439216663db,keep,deal,hand,
+231288,7da327b3fcfa50de,de4cfe873a08,keep,deal,hand,
+231535,937caacbe522ddd5,9394a7e4e13b,keep,district,hand,
+231620,8f21d4242b6e6cae,1574d81f0a5b,keep,district,hand,
+231681,cbb6825bfbb67a25,ad927315fb52,keep,deal,hand,
 231755,b3f5c32ac542f9f3,81eb9228c290,drop,,pilot,read and left out by the pilot
+231895,571d5c45aa2450c0,d2d17940d638,drop,,same_title,read and left out by the pilot
 232269,52232aedf46253b8,d0b4d4786ca3,keep,policy,pilot,
+233847,cbb2c99da107bbcf,58a1ad4931c2,keep,deal,hand,
+233988,5c1bb5d6518cc535,6cce6b8845b7,drop,,hand,"public project, fund transfer or budget"
+233989,0ded662246db29ab,96810b21dd29,drop,,hand,"public project, fund transfer or budget"
+234174,7ad360ae3f0e2452,5eb05ed6c47c,drop,,hand,"public project, fund transfer or budget"
+234176,34de078566c74d8d,c1f2220269db,keep,district,hand,
+234177,8b1a1611516c60bd,a3df7c0aef5e,drop,,hand,"public project, fund transfer or budget"
 235200,9ace4b358e9012bd,8eef2826f5f8,drop,,pilot,read and left out by the pilot
 235204,1837f7f80df34257,4f413abaeeb3,drop,,rule,report or calendar
 235208,4df48a22dc946059,7b6101c81773,keep,district,pilot,
@@ -598,10 +703,15 @@ item_id,title_key,hash,decision,category,by,reason
 235678,e3090934bfb96db2,adf475e82224,drop,,pilot,read and left out by the pilot
 235679,3964f6c631f8d518,9b8fe5badf3f,drop,,pilot,read and left out by the pilot
 235680,5ab8391a67b76e32,68ea0f10e9e0,drop,,pilot,read and left out by the pilot
-236100,,,keep,deal,pilot,
+236100,047aed298299e6f3,197a2b9a3062,keep,deal,hand,
 237078,f6158f3de9ad1db5,6e570032abb4,drop,,pilot,read and left out by the pilot
 237394,5c2ba2594373ed86,c6d6d17acb1d,keep,deal,pilot,
+237480,098343c67570517a,c763173064a4,drop,,hand,"public project, fund transfer or budget"
 237565,9a45df6c05a44ca2,770eef81d595,drop,,pilot,read and left out by the pilot
+237787,85ccb89405144f1c,ac8393d01cbe,drop,,rule,closed session notice that names no incentive
+360653,fa7d71dfd619e98b,5b2e3c26a5e4,keep,deal,hand,
+360654,73525514d557eefd,a218903c1b6d,keep,deal,hand,
+372364,ab498bf9732648ab,308a56178779,keep,deal,hand,
 457070,7408091d0a153bab,ed88d94c7607,drop,,rule,board appointment
 457071,7dc6d41b3eb73ff9,6dd0a6b9ed38,drop,,pilot,read and left out by the pilot
 457072,2b176950c9e3e88f,2efcb41e445d,drop,,hand,another subject
@@ -657,7 +767,7 @@ item_id,title_key,hash,decision,category,by,reason
 463426,ff5888d7ffcc82dc,01378f4dfaa4,keep,deal,hand,
 463649,ff5888d7ffcc82dc,6452f1c55116,keep,deal,hand,
 464193,1c8771f4b3a60dfe,12367c2a577b,drop,,rule,board appointment
-464194,4d6820ab49eb8d6e,f489047fa9ad,drop,,rule,board appointment
+464194,7944b3c900e9155f,0b383a56e16f,drop,,rule,board appointment
 464199,25a4cd1ed860c02c,9becdfc0417c,drop,,rule,board appointment
 464200,e6a5fb9ba65d21a4,7b92d1b165af,drop,,rule,board appointment
 464201,6628c0465ac57a8b,ec316f305839,drop,,rule,board appointment
@@ -687,7 +797,7 @@ item_id,title_key,hash,decision,category,by,reason
 466200,2454928a573244fe,0fec61aa858b,drop,,pilot,read and left out by the pilot
 466401,7b135530577a43f0,98641514c0cc,drop,,pilot,read and left out by the pilot
 466631,744063b64c6a4d12,dd6e0fe07553,keep,deal,pilot,
-466632,5589653802725246,2c2a37c59b4a,keep,deal,pilot,
+466632,8ae96a2f18905bbc,6d78da88ba52,keep,deal,hand,
 466644,92aad88631151c3f,6b853b5b0a29,drop,,pilot,read and left out by the pilot
 466774,26833da9b2dc05c5,6ef229c2b712,drop,,pilot,read and left out by the pilot
 466961,b85f43cd1fdc199f,dfde20a78289,drop,,rule,board appointment
@@ -811,6 +921,7 @@ item_id,title_key,hash,decision,category,by,reason
 471340,6850a959aad26f5d,11e7f9889999,keep,deal,pilot,
 471341,b284c59e7dc24fa9,ef3b5766784c,drop,,pilot,read and left out by the pilot
 471342,aa5a405449387cee,9550962fedf7,drop,,pilot,read and left out by the pilot
+479589,939eae2c941c5bab,f7e2096054d9,drop,,hand,another subject
 480002,3e2d1afdd86ae591,c042a924d956,drop,,pilot,read and left out by the pilot
 480156,39144d171be11721,9b816fb0d7fe,drop,,pilot,read and left out by the pilot
 480401,7cb952991ee981c6,92e9160cf616,keep,terminated,pilot,
@@ -821,26 +932,26 @@ item_id,title_key,hash,decision,category,by,reason
 480656,932f25f990ccd533,52b59456b16b,drop,,hand,"historic or home improvement relief, property named only by its address"
 481594,85ea31b6d367ba5c,28007d835d4c,drop,,hand,"jobs or infrastructure grant, not an incentive"
 481723,36a945f022684d21,8b2ccdedb33f,drop,,hand,"jobs or infrastructure grant, not an incentive"
-485180,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-485424,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-485476,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-485648,e95fe4c422082667,9b64b65ccd12,drop,,pilot,read and left out by the pilot
-485766,e95fe4c422082667,9b64b65ccd12,drop,,pilot,read and left out by the pilot
+485180,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+485424,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+485476,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+485648,2ec368ec58b55959,9b57333e58e9,drop,,hand,"public project, fund transfer or budget"
+485766,2ec368ec58b55959,9b57333e58e9,drop,,hand,"public project, fund transfer or budget"
 485929,6954a30d3daa0e0a,68276e311296,drop,,pilot,read and left out by the pilot
-486094,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-486270,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-486509,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-486710,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-487138,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
+486094,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+486270,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+486509,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+486710,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+487138,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
 487176,5a44ac57261a12f3,24b36b81c28e,keep,deal,pilot,
-487283,e95fe4c422082667,9b64b65ccd12,drop,,pilot,read and left out by the pilot
-487692,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-487920,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-488083,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-488182,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-488408,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-488558,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
-488749,e95fe4c422082667,1736d75fe9de,drop,,pilot,read and left out by the pilot
+487283,2ec368ec58b55959,9b57333e58e9,drop,,hand,"public project, fund transfer or budget"
+487692,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+487920,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+488083,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+488182,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+488408,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+488558,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
+488749,2ec368ec58b55959,d23f6b692e0e,drop,,hand,"public project, fund transfer or budget"
 489558,726c1d9334a6967e,1b496573ce1e,drop,,hand,another subject
 489563,6d2d808b01556c6a,96cfcef62312,drop,,pilot,read and left out by the pilot
 489636,6d2d808b01556c6a,6f8204486dc1,drop,,pilot,read and left out by the pilot
@@ -854,7 +965,7 @@ item_id,title_key,hash,decision,category,by,reason
 490786,37d8c8325cde7161,92393a4d118b,keep,deal,pilot,
 490788,ec83f464d50eb8af,2e27c156de3c,keep,deal,pilot,
 490893,9b5f7607d713ea78,f8fb5074c7de,drop,,pilot,read and left out by the pilot
-492455,a442a4dcd1b374f9,27c564ed604b,drop,,rule,report or calendar
+492455,8b9c81b055782e50,e6110faff67d,drop,,rule,report or calendar
 492456,6217214317bb213e,f1f67a699d6a,drop,,pilot,read and left out by the pilot
 492457,483d56edd7442796,58b4a5990de2,drop,,pilot,read and left out by the pilot
 492564,09d2405f635fba30,ec748c9b7f7b,drop,,pilot,read and left out by the pilot
@@ -874,8 +985,8 @@ item_id,title_key,hash,decision,category,by,reason
 493005,8efee8bac3eb026b,6caa3f65ff7a,keep,closed_or_code_name,pilot,
 493157,68e32b65337a3b1f,69fba02ddf35,drop,,pilot,read and left out by the pilot
 493179,ba6a67ceca0dec9b,ea1ab9cd4d8e,keep,deal,pilot,
-493182,f2bb494f68dc17fb,2e4e775e7b48,drop,,pilot,read and left out by the pilot
-493194,fd89f6a152da655f,79443c8c2a0d,drop,,pilot,read and left out by the pilot
+493182,68e32b65337a3b1f,69fba02ddf35,drop,,same_title,read and left out by the pilot
+493194,68e32b65337a3b1f,69fba02ddf35,drop,,same_title,read and left out by the pilot
 493198,0685162244f055a2,ab426a7f0b2f,drop,,pilot,read and left out by the pilot
 493207,912e387a932a25a9,ab3675a802bc,drop,,rule,report or calendar
 493208,ff7206158840235c,9848334c8feb,drop,,pilot,read and left out by the pilot
@@ -1033,7 +1144,7 @@ item_id,title_key,hash,decision,category,by,reason
 542100,6476ebd968df0e33,7353657b9b0b,drop,,pilot,read and left out by the pilot
 542103,6476ebd968df0e33,7353657b9b0b,drop,,pilot,read and left out by the pilot
 542107,6d9e4199adf10b1c,0d0d43753b88,drop,,pilot,read and left out by the pilot
-542110,2649230ed79f3d81,56ae9e5f1d5f,drop,,pilot,read and left out by the pilot
+542110,6476ebd968df0e33,7353657b9b0b,drop,,same_title,read and left out by the pilot
 542460,0394d21b6daed4ad,dd9e01f6bee9,keep,deal,pilot,
 543347,c5cc68ef5833dfa5,898bc2a22455,keep,deal,pilot,
 543710,cf4181a5bc7236ce,4e9ba8ed1061,drop,,hand,another subject
@@ -1258,11 +1369,11 @@ item_id,title_key,hash,decision,category,by,reason
 587758,fbe36afa6ab22d87,4e017d3a97d9,drop,,rule,trial program
 588184,04ece63cc86d9366,70fd0484a8f8,drop,,pilot,read and left out by the pilot
 588670,04ece63cc86d9366,4b412c68da33,drop,,pilot,read and left out by the pilot
-589894,,,keep,deal,pilot,
+589894,6c28cda261a0ada0,0380e954b5b9,keep,deal,hand,
 590050,a9e0699e2b273550,e648e183588f,drop,,pilot,read and left out by the pilot
 590054,3349d89650d1da54,fc4088ca8877,drop,,pilot,read and left out by the pilot
-590090,,,keep,policy,pilot,
-590111,,,keep,policy,pilot,
+590090,583712593c83f2d0,7e6a091a71c7,keep,policy,hand,
+590111,8e1f3b68d892cffc,f677fe474782,keep,policy,hand,
 590163,cb688f7f170cbb09,2c9b7b7b4d75,drop,,pilot,read and left out by the pilot
 590165,db62272ea7326192,9d879172924e,keep,deal,pilot,
 590381,d98eb8b644d95171,3a020f69fa54,drop,,rule,trial program
@@ -1272,14 +1383,16 @@ item_id,title_key,hash,decision,category,by,reason
 590534,f1e8feda1a5da437,437f38a72a03,keep,closed_or_code_name,pilot,
 590550,e42832f3d201ed4c,f80b5188ae99,keep,deal,pilot,
 590567,2d20ac96d940ef23,8262912f999e,keep,deal,pilot,
-590651,,,keep,district,pilot,
-590668,,,keep,policy,pilot,
-590822,,,keep,district,pilot,
+590651,4e3111ba51e65a4c,b686baf71b1c,keep,district,hand,
+590668,bb218b3462faeedc,473cd4cfe144,keep,policy,hand,
+590669,2f14702bff2e87a0,30c9f0013da0,keep,deal,hand,
+590822,41230fd88423b7fa,63395e38b986,keep,district,hand,
 590880,f35694ddd1f5e32b,2214221fb4c7,keep,closed_or_code_name,hand,
-591028,,,keep,district,pilot,
-591184,,,keep,district,pilot,
+591028,85be6ec37091659d,9f4843202312,keep,district,hand,
+591184,6c11142c5793e5fc,c733c717fe72,keep,district,hand,
+591185,b3ff70b2ddd8eb6e,fbbdfb57ac96,drop,,hand,board appointment
 591215,e429b368b248dc4c,b1135d485c0b,drop,,pilot,read and left out by the pilot
-591301,,,keep,deal,pilot,
+591301,3164eeb4595b4d60,389787dd8473,keep,deal,hand,
 591920,b14d7f854d98c753,9f7891ebee4c,drop,,pilot,read and left out by the pilot
 592206,651fde792a01c84b,0f647b328d08,drop,,rule,board appointment
 592355,146ed6c6ec3ae757,ce7792d83166,keep,deal,pilot,
@@ -1291,21 +1404,24 @@ item_id,title_key,hash,decision,category,by,reason
 592716,1366de46b7f96146,70a13dba095e,keep,district,pilot,
 592717,f7a5d2469de2c731,144bc70b77df,keep,district,pilot,
 592718,2caf114f50acec7d,ed6e196dd4e3,keep,district,pilot,
-592739,,,keep,deal,pilot,
+592739,420104bb805f8594,15d914e13a8f,keep,deal,hand,
 592844,b3ca3d9c7682fae1,434e9b9bd3e8,drop,,hand,closed session notice that names no incentive or no project
 592870,d28858781e17e2b3,93303a6fbe2e,drop,,pilot,read and left out by the pilot
-592957,,,keep,policy,pilot,
-592958,,,keep,district,pilot,
-592959,,,keep,deal,pilot,
-593103,,,keep,policy,pilot,
-593104,,,keep,district,pilot,
-593105,,,keep,deal,pilot,
+592955,258f2f3800ac3ffc,17ab4c14ac30,drop,,hand,another subject
+592957,98e2ddd565695999,dfdf56b081e1,keep,policy,same_title,
+592958,cb81e417c79597de,2d18bd10f2e9,keep,district,same_title,
+592959,bd1d70f95638db41,ba5406dd053e,keep,deal,hand,
+593101,258f2f3800ac3ffc,17ab4c14ac30,drop,,hand,another subject
+593103,98e2ddd565695999,dfdf56b081e1,keep,policy,hand,
+593104,cb81e417c79597de,2d18bd10f2e9,keep,district,hand,
+593105,1026cd1dc9b531b8,12763e08d535,keep,deal,hand,
 593358,d28858781e17e2b3,6869c4651f30,drop,,pilot,read and left out by the pilot
-593549,,,keep,policy,pilot,
-593563,,,keep,policy,pilot,
-593564,,,keep,district,pilot,
+593549,5e6d802daf568c51,edbda0ffe537,keep,policy,hand,
+593563,ca39d23daa973053,68bcb7d32199,keep,policy,hand,
+593564,30f318e66bed97df,ad966e65b7ce,keep,district,hand,
 593750,169001544e9ea0c5,9c22e811ce2b,keep,policy,pilot,
-593880,,,keep,policy,pilot,
+593880,4fd64bd4a5ee9111,9236cab4ce94,keep,policy,hand,
+593882,319b4ce4f9bed699,ee19fe3deae9,drop,,hand,"relief for a homeowner, veteran or other private person"
 593918,0016d345ae4e879f,4541cbe031ae,drop,,rule,approval of minutes
 593919,bee31adb4a2121d9,5576387d75e6,drop,,rule,approval of minutes
 593920,f56e455430d1bdc2,5a2f64326369,drop,,rule,approval of minutes
@@ -1318,8 +1434,10 @@ item_id,title_key,hash,decision,category,by,reason
 593961,741f97073b1860b0,b11875ceebba,keep,district,pilot,
 593962,ccc4d1765ffe1e17,4bb2acfb1460,keep,district,pilot,
 593991,57a615fb9f34d6c9,a3bd61326865,keep,deal,pilot,
+594002,bd0a6e99a866cdad,43e6ae18ba9e,drop,,hand,board procedure
 594028,2391e583fa32eab8,607c436761c8,drop,,hand,closed session notice that names no incentive or no project
 594143,470cc0dde76215c3,3f428bdfb71d,keep,deal,pilot,
+594187,9d30002fa574eca7,bc4ec49d945c,drop,,hand,"relief for a homeowner, veteran or other private person"
 594441,ccc4d1765ffe1e17,f5ded82b520a,keep,district,pilot,
 594442,741f97073b1860b0,2e9deed7c5a8,keep,district,pilot,
 594444,b2da7b90a45befa8,8dc61d62cf4d,keep,district,pilot,
@@ -1331,7 +1449,8 @@ item_id,title_key,hash,decision,category,by,reason
 594582,741f97073b1860b0,b11875ceebba,keep,district,pilot,
 594584,b2da7b90a45befa8,c0f39c95f7e6,keep,district,pilot,
 594585,825995200f210779,085c33d51bb2,keep,district,pilot,
-594632,,,keep,district,pilot,
+594632,7e944c3bea15572c,3e06f0055ae1,keep,district,hand,
+594643,e84a7992a3ad2ef0,3a0801696ece,drop,,rule,closed session notice that names no incentive
 594651,48b23eb0dd9497e9,c647e4e988aa,drop,,hand,closed session notice that names no incentive or no project
 594652,3dfade97c9c8fd11,14a6416ec003,keep,closed_or_code_name,pilot,
 594713,9d34fabd8c232dfc,36718e89bdf2,keep,district,pilot,
@@ -1341,8 +1460,9 @@ item_id,title_key,hash,decision,category,by,reason
 594759,ac0bdfb8d95dbef7,bba2c62d6f3d,keep,district,pilot,
 594792,c5b741177878eab6,8fab57257a04,keep,deal,pilot,
 594794,7da0fcbfa2cc3849,c3948f110a83,keep,deal,pilot,
-594845,,,keep,district,pilot,
-594854,,,keep,policy,pilot,
+594844,163a44131dd7373e,ece11c2b55af,drop,,hand,approval of minutes
+594845,ca5f625c7aad651c,d12f74a42308,keep,district,hand,
+594854,1e5fae0a639226bc,ec315f636a5d,keep,policy,hand,
 594913,c046c04c7c0ffe0d,0c5da364bda2,keep,closed_or_code_name,hand,
 594916,96453c2e9e9081c5,bbfa8e7b2543,keep,deal,pilot,
 594994,19c9fe5e81295c02,2df319877ad4,keep,district,pilot,
@@ -1352,7 +1472,7 @@ item_id,title_key,hash,decision,category,by,reason
 595047,c1ad9654e00ee471,ffe1c08284fe,keep,deal,pilot,
 595051,ccc4d1765ffe1e17,befc98e8c8b7,keep,district,pilot,
 595052,741f97073b1860b0,1302678414dd,keep,district,pilot,
-595061,,,keep,policy,pilot,
+595061,80213c2dfb713b3d,fcc742747f6b,keep,policy,hand,
 595094,56594c7dab61c95b,117e77abb064,drop,,pilot,read and left out by the pilot
 595120,157ad185abda7351,aef6ee1a331e,drop,,pilot,read and left out by the pilot
 595172,e5f9f7c00ce47769,c47d12002eeb,keep,deal,pilot,
@@ -1365,19 +1485,21 @@ item_id,title_key,hash,decision,category,by,reason
 595597,59557bad93a4bce3,5d9ed8c18e5c,keep,deal,pilot,
 595712,8626b039805a183d,65f8d9612f82,drop,,rule,approval of minutes
 595713,47afcea9c5a47051,77ca1367206b,drop,,rule,report or calendar
-595715,6529a016e5f1d6dc,984a2d0fc8a8,drop,,pilot,read and left out by the pilot
+595715,b8dbfce137a52078,6414e762a3ad,drop,,hand,board procedure
 595816,9a26da52257d963f,edf45feb727b,keep,district,pilot,
 595819,157ad185abda7351,76be21376a6c,drop,,pilot,read and left out by the pilot
 595879,9b2de420571fdf13,d30128314273,drop,,pilot,read and left out by the pilot
 595917,740996f901145f70,ef2da05a6040,drop,,hand,closed session notice that names no incentive or no project
 595918,c5b741177878eab6,8fab57257a04,keep,deal,pilot,
-596136,,,keep,deal,pilot,
+596114,48b23eb0dd9497e9,c647e4e988aa,drop,,same_title,closed session notice that names no incentive or no project
+596136,705d5175de2a2ea8,cb346ce865d1,keep,deal,hand,
 596226,9a26da52257d963f,3fc6b29c4e7d,keep,district,pilot,
 596244,157ad185abda7351,aef6ee1a331e,drop,,pilot,read and left out by the pilot
 596330,55e7bed890b42d59,15b7916460ac,keep,policy,pilot,
 596610,b4f0775e3e632583,f9d9fe95fdee,keep,district,pilot,
 596613,598c50d0bea3801c,59b5f1b8ea29,drop,,pilot,read and left out by the pilot
-596714,,,keep,deal,pilot,
+596714,d2dce6e495653652,7c5ca50d3f44,keep,deal,hand,
+596716,d8c3e2d7ef334ba0,1dca163a21d9,keep,district,hand,
 596825,9811e99f34ceca4d,599ac13034c0,drop,,pilot,read and left out by the pilot
 597028,4081ad48af7fe9e2,dfee14b6f80a,drop,,rule,approval of minutes
 597031,9af65432a6c54470,1de25d3de79e,drop,,pilot,read and left out by the pilot
@@ -1392,20 +1514,25 @@ item_id,title_key,hash,decision,category,by,reason
 597592,2de99068dd88765a,84f30b1059ad,drop,,pilot,read and left out by the pilot
 597593,ef3b1dd63868f633,50fa5b219fc4,drop,,pilot,read and left out by the pilot
 597656,ccac17818b5f66fa,8b7790c8c7a5,keep,district,pilot,
-597664,27d053feac8582ab,b20818c59bf9,keep,deal,pilot,
+597664,27d053feac8582ab,06b12872b270,keep,deal,hand,
 597745,51808badc106f63f,c9cb8a90348d,drop,,pilot,read and left out by the pilot
 597751,d3bcbee82b63f09d,8f771952b491,keep,closed_or_code_name,hand,
+598027,c4700ff9dbdf6bfc,02cf6360c6e9,drop,,hand,"relief for a homeowner, veteran or other private person"
 598213,2de99068dd88765a,968b19e48d1f,drop,,pilot,read and left out by the pilot
 598216,ef3b1dd63868f633,21b7d6bbe45b,drop,,pilot,read and left out by the pilot
 598217,a3d5cf60776ac7ef,aca15de5c9de,drop,,pilot,read and left out by the pilot
 598308,93b4d6c6c7a88c2d,c6dc78851613,keep,deal,pilot,
 598572,c8a79304826f1756,5db2866248e8,drop,,rule,approval of minutes
-598973,,,keep,deal,pilot,
-598974,,,keep,deal,pilot,
+598637,48b23eb0dd9497e9,c647e4e988aa,drop,,same_title,closed session notice that names no incentive or no project
+598973,8341931be152a69a,0d9168392d26,keep,deal,hand,
+598974,a8e77484d64a2b72,8178b5754c0b,keep,deal,hand,
 599022,f732d36b20d338f2,012ef4770a66,drop,,pilot,read and left out by the pilot
 599023,e07c2668054978c2,781995873d50,keep,policy,pilot,
 599052,fdc8ac36133693d6,8ae4eda8a219,keep,deal,pilot,
 599113,fdc8ac36133693d6,8ae4eda8a219,keep,deal,pilot,
+599305,d90889d2035ce8f8,e0daa5b68453,drop,,hand,board appointment
+599372,639d0bdbf248d356,0b39b98252ad,drop,,rule,closed session notice that names no incentive
+599458,639d0bdbf248d356,0b39b98252ad,drop,,rule,closed session notice that names no incentive
 599483,b6545602d1ee5ae7,0abbdee407a1,keep,deal,pilot,
 599488,78196b8855a2f277,63fe990e1e8d,keep,deal,pilot,
 599489,0d08c24ee479ea69,a7dfb754cb54,keep,deal,pilot,
@@ -1413,23 +1540,24 @@ item_id,title_key,hash,decision,category,by,reason
 599772,d1f1d4acdf7275dd,772b5e290d76,drop,,hand,closed session notice that names no incentive or no project
 599832,673d829f5df26bdd,bee5b7675643,drop,,pilot,read and left out by the pilot
 599833,d638a22a305e143f,b1a5fab32ebb,drop,,pilot,read and left out by the pilot
-599887,dd9435eb60fa87dc,e5a7ecab4b57,drop,,pilot,read and left out by the pilot
+599887,911a8714550f39fe,db657210e928,keep,deal,hand,
 599888,a284d4cbc14b53d4,0496f7f98326,keep,deal,pilot,
 599904,4c0b05bcfda4f84f,3d48c75a6c03,drop,,rule,approval of minutes
 599905,da08a7cd9f6756de,8a2c9ef34a53,drop,,rule,report or calendar
 599906,7de660924d437086,c9d1c87c1726,drop,,pilot,read and left out by the pilot
 599968,13f83873d52012a1,b18bcf2a0034,drop,,pilot,read and left out by the pilot
 600053,53b6e8bfa1c4b06f,d773a92c718c,drop,,pilot,read and left out by the pilot
-600158,2b7cef016feae297,fa9a8c5293b1,drop,,rule,board appointment
+600158,f628e0c6d34658ae,5bae65ee679b,drop,,rule,board appointment
 600159,bdf8594e97ed836f,9de9c8fa3a97,drop,,rule,board appointment
-600160,cb06e0ffc78dbec2,7489a4b166e3,drop,,rule,board appointment
+600160,4b658f63f4c9fd18,0ef3531cc4d7,drop,,rule,board appointment
 600161,6239f36dbbfc0298,d08a660282df,drop,,rule,board appointment
-600162,40ce24359cf646a7,0beb0897ae88,drop,,rule,board appointment
+600162,8b0a1788802204dc,30eaa8605d7b,drop,,rule,board appointment
 600163,3ad86952ed7b37f1,3df34b1417fa,drop,,rule,board appointment
-600164,23dec52b8d2e3ad9,dd3a811b977f,drop,,rule,board appointment
+600164,91cb9942643770cb,2fb20d69897b,drop,,rule,board appointment
 600165,1729fb83934fe7b0,783359694db8,drop,,rule,board appointment
-600233,,,keep,policy,pilot,
-600234,,,keep,policy,pilot,
+600233,727547aae65aa97a,a6061ff2d05e,keep,policy,hand,
+600234,33c69605783c1617,adfd29f23693,keep,policy,hand,
+600305,f78b4c7c79eb988a,ed3abf410bc6,drop,,rule,closed session notice that names no incentive
 600341,4708a8c57077fde7,8446399283b0,drop,,rule,approval of minutes
 600342,3444165049906dcb,1bac9b7c9f1f,drop,,rule,report or calendar
 600343,3d7e0dbeeed101bc,5815b6617fa9,drop,,pilot,read and left out by the pilot
@@ -1462,25 +1590,33 @@ item_id,title_key,hash,decision,category,by,reason
 600769,f8ee30d9d56927ad,f5a3f9cd454c,drop,,rule,report or calendar
 600770,fff132afb9d5c34c,cdab5b5f9e79,drop,,pilot,read and left out by the pilot
 600771,1d8a54c497525d8f,4c6995d6d57c,drop,,rule,board appointment
-600985,,,keep,deal,pilot,
-600986,,,keep,deal,pilot,
+600985,ad3ae4ffb19be50c,816aa61565d7,keep,deal,hand,
+600986,0f4b47244a6c15b1,9b666d78c96e,keep,deal,hand,
 601325,9f2eb395231c521b,b063c4adf253,drop,,rule,approval of minutes
-601357,,,keep,policy,pilot,
-601358,,,keep,deal,pilot,
+601348,bf69fc6f79a59e96,190093eb957d,drop,,hand,closed session notice that names no incentive
+601357,fc5a135e38788095,c691b65ca8d2,keep,policy,hand,
+601358,1c8aea0fec0801c2,34f4c8e9bf06,keep,deal,hand,
+601362,4a3e88255d2f4e6d,6c2033603258,drop,,rule,closed session notice that names no incentive
 601402,ee5111125d84f415,dc0071260e5f,drop,,hand,closed session notice that names no incentive or no project
 601542,13b4e7fd887969ad,2d6ba9c767d5,drop,,rule,approval of minutes
 601543,f1dde4394258e5c8,4cc287b5510f,drop,,rule,approval of minutes
 601544,541d365b445bea7c,ed4e88fb68e4,drop,,rule,report or calendar
 601545,f81854f87cb28472,fc7e695a1e41,drop,,pilot,read and left out by the pilot
 601546,0e57a7cef6c60638,570ba5570476,drop,,pilot,read and left out by the pilot
+601605,829428dd044d05fb,1348821d619d,drop,,hand,"public project, fund transfer or budget"
 601634,85044155fa5422fc,db3cae10dc53,drop,,pilot,read and left out by the pilot
 601652,ee5111125d84f415,dc0071260e5f,drop,,hand,closed session notice that names no incentive or no project
-601677,,,keep,deal,pilot,
-601770,,,keep,district,pilot,
+601677,935d125ed2f77432,bf20c69b7ad6,keep,deal,hand,
+601709,4a3e88255d2f4e6d,6c2033603258,drop,,rule,closed session notice that names no incentive
+601770,0d8af12c5bea3058,28b9062f71aa,keep,district,hand,
+601784,ee5111125d84f415,dc0071260e5f,drop,,same_title,closed session notice that names no incentive or no project
 601861,ee5111125d84f415,dc0071260e5f,drop,,hand,closed session notice that names no incentive or no project
 601866,2510e7bb5b3b720b,cd164179fd36,keep,deal,pilot,
-602035,,,keep,deal,pilot,
-602073,,,keep,deal,pilot,
+602017,bb0e7e908ae7987d,9c05e6edff0e,drop,,hand,"public project, fund transfer or budget"
+602018,d5a0047f15bb4e2c,32638174728e,drop,,hand,"public project, fund transfer or budget"
+602035,4a4becaca2e085ef,bd9b9e843d79,keep,deal,hand,
+602050,cbe63231bfb7a754,cac2f3a23ac3,drop,,hand,"public project, fund transfer or budget"
+602073,d9a192de9a214dc6,b20b7eb0f6f0,keep,deal,hand,
 602105,ebecc64e245addbc,65d8165a2057,drop,,pilot,read and left out by the pilot
 602276,ee5111125d84f415,dc0071260e5f,drop,,hand,closed session notice that names no incentive or no project
 602483,c8cfa2b5d1c6d60b,5d84ade84b66,drop,,hand,closed session notice that names no incentive or no project
@@ -1499,37 +1635,44 @@ item_id,title_key,hash,decision,category,by,reason
 603487,e5b69aa796b07777,d52dfdfd1341,drop,,rule,approval of minutes
 603488,8a61695f5e19bb1b,85979fdfe798,drop,,pilot,read and left out by the pilot
 603490,de768a39163ec45a,d186602a4c25,drop,,pilot,read and left out by the pilot
+603657,93fa6439b3f2bb03,e7e17ab7bc96,drop,,rule,closed session notice that names no incentive
+603785,4a3e88255d2f4e6d,6c2033603258,drop,,rule,closed session notice that names no incentive
 603876,7b5cf7ca74d43d85,f177f351c8f1,keep,policy,pilot,
-604151,e585651ed8e30426,7b84f051b485,drop,,hand,closed session notice that names no incentive or no project
-604210,e585651ed8e30426,7b84f051b485,drop,,hand,closed session notice that names no incentive or no project
+604151,ab8c4ca4ba6ab013,0cf0cccec933,drop,,hand,closed session notice that names no incentive
+604210,ab8c4ca4ba6ab013,0cf0cccec933,drop,,hand,closed session notice that names no incentive
 604413,292bcde7800c15e2,452659baf834,drop,,hand,closed session notice that names no incentive or no project
-604491,c1c256eec7a5da0e,417d4b8fe7fc,drop,,hand,closed session notice that names no incentive or no project
-604553,c1c256eec7a5da0e,96ddc27610e8,drop,,hand,closed session notice that names no incentive or no project
+604491,52e2ceaef5186abc,fbee2b16f42c,drop,,hand,closed session notice that names no incentive
+604553,52e2ceaef5186abc,fb179ec49f28,drop,,hand,closed session notice that names no incentive
 604742,bb6e8047f4382f15,7cfc015a832a,drop,,hand,closed session notice that names no incentive or no project
 604847,217f0939ef9da664,e7af56c5c94b,drop,,hand,closed session notice that names no incentive or no project
 604913,dc0ab104755eee00,43474e1ac3af,drop,,hand,closed session notice that names no incentive or no project
 605023,cd22f4c9aae742d5,9ec37871bfac,keep,policy,pilot,
-605060,5c796e694c34f3ff,ed851da6a2e6,drop,,hand,closed session notice that names no incentive or no project
-605112,5c796e694c34f3ff,ed851da6a2e6,drop,,hand,closed session notice that names no incentive or no project
-605211,8ecc0b8dbaa16678,7a277e86db27,drop,,hand,closed session notice that names no incentive or no project
+605060,13988cff6bcbcf97,5545ed9ad281,drop,,hand,closed session notice that names no incentive
+605112,13988cff6bcbcf97,5545ed9ad281,drop,,hand,closed session notice that names no incentive
+605199,22cf74efaeef79e8,9c95a33af8af,drop,,hand,payment by a public body
+605211,cfb46991fba4eaca,b56e6adeee7b,drop,,hand,closed session notice that names no incentive
 605262,238160fa2499dbab,0863ead97ccb,keep,deal,pilot,
-605268,8ecc0b8dbaa16678,aec64bc53a38,drop,,hand,closed session notice that names no incentive or no project
+605268,cfb46991fba4eaca,e0ff2769ee57,drop,,hand,closed session notice that names no incentive
 605509,292bcde7800c15e2,452659baf834,drop,,hand,closed session notice that names no incentive or no project
 605515,90dbd317b430105c,6dfb7ccc7cad,keep,deal,pilot,
 605605,38d0cc49d09ae635,5eb620a5044a,keep,deal,pilot,
-605638,3295c0113d2363f1,19a63c6e6de7,drop,,hand,closed session notice that names no incentive or no project
-605712,2e278768cee26e8f,41d87bf22d41,drop,,hand,closed session notice that names no incentive or no project
-605817,2e278768cee26e8f,41d87bf22d41,drop,,hand,closed session notice that names no incentive or no project
+605638,1d91214b6862b206,b478ddf90d15,drop,,hand,closed session notice that names no incentive
+605712,600755833eeb51d0,e5c460c76ed5,drop,,hand,closed session notice that names no incentive
+605817,600755833eeb51d0,e5c460c76ed5,drop,,hand,closed session notice that names no incentive
+606221,fe8568abc2b26cc4,6f24efe3495d,keep,closed_or_code_name,hand,
 606408,292bcde7800c15e2,452659baf834,drop,,hand,closed session notice that names no incentive or no project
 606430,e50a20bbaffb6999,00ced49b6cb2,drop,,pilot,read and left out by the pilot
-606498,7780980d0c0c7c9d,d2244ab2fa4a,drop,,hand,closed session notice that names no incentive or no project
+606498,7f0155d4e2bee53d,c7b12dcbc069,drop,,hand,closed session notice that names no incentive
 606524,ad5728544a9849d0,ea052ecf1ee4,drop,,hand,closed session notice that names no incentive or no project
-606730,7780980d0c0c7c9d,d2244ab2fa4a,drop,,hand,closed session notice that names no incentive or no project
+606606,fe8568abc2b26cc4,6f24efe3495d,keep,closed_or_code_name,hand,
+606622,10c492aea74c7882,cb747ae07dde,keep,closed_or_code_name,same_title,
+606730,7f0155d4e2bee53d,c7b12dcbc069,drop,,hand,closed session notice that names no incentive
 606760,10c492aea74c7882,cb747ae07dde,keep,closed_or_code_name,hand,
 606887,0929758f7295f9bf,dbc44ed63ffa,keep,closed_or_code_name,hand,
+606990,3fce320b539d5bb4,84389b85d285,keep,closed_or_code_name,hand,
 607013,292bcde7800c15e2,452659baf834,drop,,hand,closed session notice that names no incentive or no project
-607128,ed3b95394c11c87b,617d94b95020,drop,,hand,closed session notice that names no incentive or no project
-607271,ed3b95394c11c87b,617d94b95020,drop,,hand,closed session notice that names no incentive or no project
+607128,b8c75ebd2122740a,db0a2f672fb5,drop,,rule,closed session notice that names no incentive
+607271,b8c75ebd2122740a,db0a2f672fb5,drop,,rule,closed session notice that names no incentive
 607419,292bcde7800c15e2,a1e9be76417b,drop,,hand,closed session notice that names no incentive or no project
 608771,61ea53e5f63da495,f4140dbb7e33,keep,district,pilot,
 608807,ee6589027fba9135,ffb48cfe8b59,keep,district,pilot,
@@ -1544,6 +1687,7 @@ item_id,title_key,hash,decision,category,by,reason
 610816,cd316e7516fee24b,7ff35f61b3ab,drop,,hand,closed session notice that names no incentive or no project
 611001,508a828eb5a1f56b,dcb88bec2f82,drop,,hand,closed session notice that names no incentive or no project
 611002,7cce575d56868684,23e6121167d1,drop,,hand,closed session notice that names no incentive or no project
+611090,2d1ca94ae0fec9ad,6012f1fe31b6,drop,,rule,board appointment
 611335,ba6e5a93573a1a4c,fc6f028e31a7,drop,,hand,closed session notice that names no incentive or no project
 611336,508a828eb5a1f56b,dcb88bec2f82,drop,,hand,closed session notice that names no incentive or no project
 611381,6766ca49c4b064cb,87da76eecee9,keep,deal,pilot,
@@ -1555,6 +1699,7 @@ item_id,title_key,hash,decision,category,by,reason
 611573,4e5ca0228cc479e3,ad3d744a01a6,drop,,hand,closed session notice that names no incentive or no project
 611658,68cf8672159ffb17,10fd0e2caeb8,keep,district,pilot,
 611784,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
+611834,a92f18988cf807ec,8e342c4b2f8b,drop,,rule,board appointment
 611944,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
 611980,8d807174f2ef0846,be21e7ac77d9,drop,,hand,closed session notice that names no incentive or no project
 611981,4e5ca0228cc479e3,ad3d744a01a6,drop,,hand,closed session notice that names no incentive or no project
@@ -1564,11 +1709,18 @@ item_id,title_key,hash,decision,category,by,reason
 612356,8d807174f2ef0846,75fda923a900,drop,,hand,closed session notice that names no incentive or no project
 612357,4e5ca0228cc479e3,ad3d744a01a6,drop,,hand,closed session notice that names no incentive or no project
 612384,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
+612504,c61541b6af84697b,30a7f827fbeb,drop,,rule,board appointment
 612609,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
 612643,ba6e5a93573a1a4c,fc6f028e31a7,drop,,hand,closed session notice that names no incentive or no project
 612644,4e5ca0228cc479e3,ad3d744a01a6,drop,,hand,closed session notice that names no incentive or no project
+612706,e6bbf8c39d67b61d,d4c3d70e481f,drop,,same_title,closed session notice that names no incentive or no project
+612708,0820925383d260a2,a638c3c43d80,drop,,rule,closed session notice that names no incentive
+612826,bec9324ce0da0cb8,4ff20a6e407d,drop,,same_title,closed session notice that names no incentive or no project
 612983,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
-613018,,,keep,deal,pilot,
+613018,90582b0e88b37453,021434ae39f6,keep,deal,hand,
+613031,b8621d101d2792ba,5c0572253374,drop,,rule,board appointment
+613033,d4b7994c473465b5,241b51696160,drop,,rule,closed session notice that names no incentive
+613049,e6bbf8c39d67b61d,d4c3d70e481f,drop,,same_title,closed session notice that names no incentive or no project
 613077,6e76da8be43b4e46,9633751f8a7a,drop,,hand,closed session notice that names no incentive or no project
 613111,33ff6c203aa24bcf,92137eae1db2,keep,policy,pilot,
 613125,0d6ac0ef7151ecf2,00d118cd6b71,drop,,pilot,read and left out by the pilot
@@ -1578,7 +1730,10 @@ item_id,title_key,hash,decision,category,by,reason
 613335,ba6e5a93573a1a4c,fc6f028e31a7,drop,,hand,closed session notice that names no incentive or no project
 613336,c9e195dbb8e9079d,d3e1a8ad2f02,drop,,hand,closed session notice that names no incentive or no project
 613424,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
+613598,bec9324ce0da0cb8,4ff20a6e407d,drop,,same_title,closed session notice that names no incentive or no project
 613758,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
+613806,abdf7f56fad7570e,c3978a05a4a9,drop,,rule,board appointment
+613808,0b7295dceb0355c7,f1d6d4069646,drop,,rule,closed session notice that names no incentive
 613840,54ed40dfd09b4ba1,e1382fd1ea41,drop,,hand,closed session notice that names no incentive or no project
 613842,d7196d3868512363,85ee2f480227,drop,,hand,closed session notice that names no incentive or no project
 613920,97ca9773dd271a5c,96c266292aa0,keep,district,pilot,
@@ -1589,6 +1744,8 @@ item_id,title_key,hash,decision,category,by,reason
 614105,da5de2673d18a78f,9675cf99ebdb,drop,,hand,closed session notice that names no incentive or no project
 614150,42a567c0b6124ba8,9553d33e2c35,keep,district,pilot,
 614156,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
+614214,6b75999707fbd100,39ae120adc26,drop,,rule,board appointment
+614216,a3fa909896fed9ec,beb4781c40f3,drop,,rule,closed session notice that names no incentive
 614248,64006885d2ac13aa,526eb2cabd09,drop,,hand,closed session notice that names no incentive or no project
 614292,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
 614333,1e9eee4d6ae57569,d3419e763148,drop,,pilot,read and left out by the pilot
@@ -1600,7 +1757,10 @@ item_id,title_key,hash,decision,category,by,reason
 614479,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
 614565,ba6e5a93573a1a4c,fc6f028e31a7,drop,,hand,closed session notice that names no incentive or no project
 614566,5e82c2fac119af3d,7b407da5e071,drop,,hand,closed session notice that names no incentive or no project
-614634,,,keep,closed_or_code_name,pilot,
+614632,9f0efc41c3ed9ca0,2dc43c80ef9a,drop,,rule,board appointment
+614634,22d640ef0a618f91,d8062c2dc380,keep,closed_or_code_name,hand,
+614678,5fb2916ea217b35c,a2c670d06276,drop,,rule,board appointment
+614680,d89d2239454ddaed,02f2a829491b,drop,,rule,closed session notice that names no incentive
 614714,29f4e26c4af0325a,410475ceb8b8,drop,,rule,report or calendar
 614828,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
 615058,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
@@ -1608,15 +1768,21 @@ item_id,title_key,hash,decision,category,by,reason
 615082,e2548a57b1c5a805,6d482a24b1c2,drop,,hand,closed session notice that names no incentive or no project
 615084,ba6e5a93573a1a4c,fc6f028e31a7,drop,,hand,closed session notice that names no incentive or no project
 615085,4e5ca0228cc479e3,ad3d744a01a6,drop,,hand,closed session notice that names no incentive or no project
-615086,19f2a7f03ae248e7,eabcf9fe5abc,drop,,hand,closed session notice that names no incentive or no project
+615086,1839fdaad6116e60,162867bb1e42,drop,,rule,closed session notice that names no incentive
 615116,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
+615169,743dab77124339e7,0d81d400c6a4,drop,,rule,board appointment
 615204,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
 615226,604c3fa00da015d4,f51bb9b933bf,keep,closed_or_code_name,pilot,
 615368,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
 615369,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
+615429,e2548a57b1c5a805,6d482a24b1c2,drop,,same_title,closed session notice that names no incentive or no project
+615431,ba6e5a93573a1a4c,fc6f028e31a7,drop,,same_title,closed session notice that names no incentive or no project
+615432,f9855d59331ad554,81e7fbc82030,drop,,rule,closed session notice that names no incentive
 615442,80877a3eb3c27686,3d7ff84729fe,keep,deal,pilot,
 615443,1e92f6fa650db530,36ff70596285,keep,deal,pilot,
-615476,,,keep,deal,pilot,
+615476,6ff8828e237c35fe,ff40a8b00eb3,keep,deal,hand,
+615495,89de1351027bb00e,834e161b75d5,drop,,rule,closed session notice that names no incentive
+615496,51cb222449e68e07,14d365d42a8d,drop,,same_title,closed session notice that names no incentive or no project
 615611,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
 615612,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
 615783,bec9324ce0da0cb8,4ff20a6e407d,drop,,hand,closed session notice that names no incentive or no project
@@ -1629,18 +1795,27 @@ item_id,title_key,hash,decision,category,by,reason
 616105,efc2c82653e076b7,549ea9cc76af,drop,,hand,closed session notice that names no incentive or no project
 616113,72c7de15c88fcbce,3d45e65ad47d,keep,closed_or_code_name,pilot,
 616129,c8fe3a885460b0e3,eac560d58a7e,keep,deal,pilot,
+616206,22a1ad8590f22262,6fe9805dc2e5,drop,,rule,board appointment
 616329,51cb222449e68e07,14d365d42a8d,drop,,hand,closed session notice that names no incentive or no project
 616414,dad754a68743113a,8ae47021daae,keep,deal,pilot,
+616472,f542248586ddfe22,7a26a753c87b,drop,,rule,board appointment
+616475,fc5562b46a74d094,668560d19e51,drop,,rule,closed session notice that names no incentive
 616720,261c8770f586e0c8,b226005a84cb,drop,,rule,board appointment
 616721,2543b90ececa715f,9d79f49533e2,drop,,hand,closed session notice that names no incentive or no project
 616722,c8d1e6f376469f11,50c09667d30b,drop,,hand,closed session notice that names no incentive or no project
 616723,3c7fd99848eb5f65,6da4de9da64b,drop,,hand,closed session notice that names no incentive or no project
 616724,90f6fc4266365f2e,b3242ecdd123,drop,,hand,closed session notice that names no incentive or no project
 616726,4980352c0768edeb,b86d813b9650,keep,closed_or_code_name,pilot,
-616830,,,keep,district,pilot,
-616894,,,keep,deal,pilot,
-616975,,,keep,deal,pilot,
+616830,1ff0805bbd22e90c,49e42ba65f42,keep,district,hand,
+616831,4e621cdada774cff,e737f3b07c9e,drop,,rule,board appointment
+616833,e6ba97adf0eb1cf2,34de3e748744,drop,,rule,closed session notice that names no incentive
+616894,915487c7bbe18ae5,a51e232a5f8b,keep,deal,same_title,
+616975,915487c7bbe18ae5,3a095d008ecf,keep,deal,hand,
+617028,4e621cdada774cff,e737f3b07c9e,drop,,rule,board appointment
+617030,5954cf1f7e7a22fa,28e961a59dcc,drop,,rule,closed session notice that names no incentive
 617121,a8c2159987982d93,3d5d82b93c3b,drop,,rule,board appointment
+617170,73d0783438505712,5399cd325c56,drop,,rule,board appointment
+617172,fc5562b46a74d094,760c51f2d073,drop,,rule,closed session notice that names no incentive
 617198,1c567c37a4fde185,c14e031c98d5,drop,,pilot,read and left out by the pilot
 617200,35b8557bd1f6cd32,2a0e5619839e,drop,,pilot,read and left out by the pilot
 617234,7c75000bd1ec81dd,cbe5efb6124f,keep,district,pilot,
@@ -1653,27 +1828,39 @@ item_id,title_key,hash,decision,category,by,reason
 617587,38314153231a7e48,a64ee08ce588,keep,district,pilot,
 617592,8c915a774c8e0e1e,f61aefeda260,drop,,hand,closed session notice that names no incentive or no project
 617594,1fc1c6115555e507,7cd072ac9f06,keep,closed_or_code_name,pilot,
+617680,28ce0549044b7c6d,7a0dd5902258,drop,,rule,board appointment
+617682,b89d1cf5facccec6,668dcfc14b3b,drop,,rule,closed session notice that names no incentive
 617734,acd562f2cde3c9fb,68489377f01c,keep,closed_or_code_name,hand,
 617749,3ad23ea2863b7dfa,f92c27e30b24,drop,,hand,closed session notice that names no incentive or no project
-617863,,,keep,closed_or_code_name,pilot,
+617862,28b3525f9b8aa999,c6f888d361e8,drop,,rule,closed session notice that names no incentive
+617863,d27ac063e8e5e63a,470ebc8c4c3c,drop,,rule,closed session notice that names no incentive
+618016,35c97425e490a117,a428202d2e47,drop,,same_title,closed session notice that names no incentive or no project
+618073,0388c13ffbd27f0d,d14161b5815d,drop,,rule,board appointment
+618209,9e0d1d058ac25bee,109e08f7e620,drop,,rule,board appointment
 618314,edcc9bbd286119ec,65cda881d332,drop,,hand,closed session notice that names no incentive or no project
 618315,7f5d297ca08285a0,c69875d5e71b,drop,,hand,closed session notice that names no incentive or no project
 618436,a97921c347779906,8a0a149ba847,keep,closed_or_code_name,pilot,
 618437,6274c8b1e6f24b50,dd867dc40f52,keep,closed_or_code_name,pilot,
-618465,,,keep,closed_or_code_name,pilot,
-618466,,,keep,closed_or_code_name,pilot,
-618488,,,keep,closed_or_code_name,pilot,
-618489,,,keep,closed_or_code_name,pilot,
+618465,73170059f5136219,1334d389f749,keep,closed_or_code_name,hand,
+618466,1b4caefacc63b3a7,19b3a3e1bb36,keep,closed_or_code_name,same_title,
+618488,73170059f5136219,1334d389f749,keep,closed_or_code_name,hand,
+618489,1b4caefacc63b3a7,19b3a3e1bb36,keep,closed_or_code_name,hand,
 618595,9a48bb77d6c61499,762ff2ce1dd4,keep,district,pilot,
 618596,b495afe8e443c904,1cae1f88e436,keep,district,pilot,
 618621,e6bbf8c39d67b61d,d4c3d70e481f,drop,,hand,closed session notice that names no incentive or no project
 618622,35c97425e490a117,a428202d2e47,drop,,hand,closed session notice that names no incentive or no project
-618872,,,keep,district,pilot,
-618873,,,keep,district,pilot,
+618872,7aff1fea4df73827,d1694735d0f0,keep,district,hand,
+618873,a7bb391901b257b3,fac65dc99e64,keep,district,hand,
+618882,236f749b7f0f6daf,998d58cadb33,drop,,rule,closed session notice that names no incentive
+618883,6b238f90bf1b4210,d770ad4ea943,drop,,rule,closed session notice that names no incentive
+618884,20eb2e3605084d87,8d657b976cee,drop,,rule,closed session notice that names no incentive
+618885,a18f9a53f2cfec9f,4be0f4bca1fa,drop,,rule,closed session notice that names no incentive
+618886,556617537838b483,8d1207579d5d,drop,,rule,closed session notice that names no incentive
 619043,e6d7535790ef6c59,c3be8415978e,keep,district,pilot,
 619044,19d3cd6b1f3a9c34,2359177c1720,keep,district,pilot,
 619060,e984fd2bd3c2b603,e03e09f5bc15,drop,,hand,closed session notice that names no incentive or no project
-619331,,,keep,district,pilot,
+619298,e6bbf8c39d67b61d,d4c3d70e481f,drop,,same_title,closed session notice that names no incentive or no project
+619331,c2381f2a1cdbcaac,51f6aa7d37db,keep,district,hand,
 619486,f0cd2930af7d26e5,38b910819b7c,keep,district,pilot,
 619518,29a927a51fb99c80,ba857cfadc04,drop,,hand,closed session notice that names no incentive or no project
 619889,14dbf5c352f74aec,eb5b4a2ee424,keep,district,pilot,
@@ -1702,6 +1889,7 @@ item_id,title_key,hash,decision,category,by,reason
 621304,da9588dc5bd65776,211e528ee283,keep,district,pilot,
 621653,6fac8d54d1b5f0d8,f9e5ddcd0b48,keep,district,pilot,
 621804,6fac8d54d1b5f0d8,37879e99be46,keep,district,pilot,
+622002,7ab833e8443b80b0,252fcd8a9423,drop,,hand,"public project, fund transfer or budget"
 622414,7f2a564ea8989dad,8f26975f65c5,keep,district,pilot,
 622538,6268de93f7c87765,2fd42c99c0dc,keep,district,pilot,
 622539,da0afeeb2925c492,befb2155f8d1,keep,district,pilot,
@@ -1710,15 +1898,18 @@ item_id,title_key,hash,decision,category,by,reason
 623301,d96938e51d33394d,6bd0eaf60b98,drop,,pilot,read and left out by the pilot
 623338,3d86fb93c6980c24,4f3cab8834b8,drop,,pilot,read and left out by the pilot
 623420,d96938e51d33394d,09cb93ea6436,drop,,pilot,read and left out by the pilot
+625155,89caf55c11cd0cab,d81f874ed209,drop,,hand,"public project, fund transfer or budget"
+625760,cd6c4102f6c130e7,739cae5dfe73,drop,,hand,"public project, fund transfer or budget"
 626494,0e03d93c5a08f456,dd284567e5ea,keep,deal,pilot,
 626496,c5d71959fd6c295c,13fed0646652,keep,deal,pilot,
-626952,,,keep,district,pilot,
-626960,,,keep,policy,pilot,
-627056,,,keep,district,pilot,
+626952,bdcffb2c316d9722,87c6a2980180,keep,district,hand,
+626960,6047aa8164008335,16867684f588,keep,policy,hand,
+627056,a8f6757f886a9bb9,efa6e6bea01e,keep,district,hand,
 627266,f78c46fda5b3593c,35acb939009c,keep,closed_or_code_name,hand,
 627421,2071cda28697b1ef,6b7656efd955,keep,closed_or_code_name,hand,
 627491,f07031c0ff76e3a1,581e0489c960,drop,,hand,closed session notice that names no incentive or no project
 627507,f07031c0ff76e3a1,581e0489c960,drop,,hand,closed session notice that names no incentive or no project
+628133,ec2d45f6f04003ef,f1a9656bc6e8,drop,,hand,payment by a public body
 628217,7584040751f413b4,ac285fcb7fe7,keep,deal,pilot,
 629007,f07031c0ff76e3a1,581e0489c960,drop,,hand,closed session notice that names no incentive or no project
 629012,f07031c0ff76e3a1,581e0489c960,drop,,hand,closed session notice that names no incentive or no project
@@ -1747,45 +1938,58 @@ item_id,title_key,hash,decision,category,by,reason
 631220,f07031c0ff76e3a1,581e0489c960,drop,,hand,closed session notice that names no incentive or no project
 631236,2162df5465e2f19e,f35ec1a9f8f2,keep,deal,pilot,
 631414,e50c3499b1b2abe0,b2143fa35ab1,drop,,pilot,read and left out by the pilot
+632213,1e3e7008151ca854,922aa1f17ac0,drop,,same_title,read and left out by the pilot
 632642,e9d36ae42305b815,a1bc327fc532,drop,,pilot,read and left out by the pilot
 632835,1e3e7008151ca854,922aa1f17ac0,drop,,pilot,read and left out by the pilot
-632932,,,keep,district,pilot,
-632933,,,keep,district,pilot,
-632934,,,keep,district,pilot,
-632935,,,keep,district,pilot,
-632987,,,keep,district,pilot,
-632988,,,keep,district,pilot,
-632989,,,keep,district,pilot,
-632990,,,keep,district,pilot,
-632993,,,keep,district,pilot,
-632994,,,keep,district,pilot,
-632995,,,keep,district,pilot,
-632996,,,keep,district,pilot,
-633894,,,keep,district,pilot,
-633933,,,keep,district,pilot,
-633934,,,keep,district,pilot,
-634028,,,keep,district,pilot,
+632929,858283bfd12d2b08,4d0463979921,drop,,hand,board procedure
+632931,413e5502e351b0d3,31da879ecc7e,drop,,rule,report or calendar
+632932,10e8021db0bc1065,fec80e238cd9,keep,district,hand,
+632933,d4db05055924be46,c7e9e773f187,keep,district,hand,
+632934,edb3b53cd5cc9740,922ef169032e,keep,district,hand,
+632935,ded5e0fe173d109a,b2f69b45b31d,keep,district,hand,
+632939,3061f7fb2e702061,3609b4abe9a7,drop,,hand,board procedure
+632987,44bbb577bf99c31b,ef93fd5c7a1e,keep,district,hand,
+632988,6334e90d4a6faf4a,973ef4b84d1b,keep,district,hand,
+632989,88f836f1781e1a60,2552578b6346,keep,district,hand,
+632990,4d60c75ee9b8aab4,284c859e3b22,keep,district,hand,
+632993,7631f014803b7b75,1f4730d90f35,keep,district,hand,
+632994,8e95d5e0f7634e4c,d7a1b5657ec4,keep,district,hand,
+632995,d45e3ff7006c381c,8f7473698d11,keep,district,hand,
+632996,bcde75ec3abde9fb,8e50269cf0ef,keep,district,hand,
+633034,1e3e7008151ca854,922aa1f17ac0,drop,,same_title,read and left out by the pilot
+633894,666b7f36f63a5e06,80e2dcf07308,keep,district,hand,
+633933,80f6ddfbc930e26d,55ecded40da9,keep,district,hand,
+633934,c3bb7e9b7086d229,d57945dc5567,keep,district,hand,
+634026,8cc3e19c523a42a8,9f59e8cfea11,drop,,hand,board procedure
+634028,ad2031a52d38220a,29b612e4426f,keep,district,hand,
+634030,e1e92b071a5e692d,67452bb50af4,drop,,hand,board procedure
 634121,6c45936a4f60982a,f4f37775a88e,keep,policy,pilot,
-635017,,,keep,district,pilot,
-635018,,,keep,district,pilot,
-635070,,,keep,district,pilot,
-635071,,,keep,district,pilot,
-635072,,,keep,district,pilot,
-635481,,,keep,district,pilot,
-635482,,,keep,district,pilot,
+634846,ad3cb4b68d9de159,305839b63b1b,drop,,rule,report or calendar
+635017,9fc6f5f49cfcd858,29c821ccc454,keep,district,hand,
+635018,cd05173cc4f3b4d1,0e1a277dcbc3,keep,district,hand,
+635069,575f969864572563,938b64cda3e9,drop,,hand,"public project, fund transfer or budget"
+635070,24486a29ee4f6eba,02906dff716b,keep,district,hand,
+635071,7cceae00a4c2e08f,65bebaa114e8,keep,district,hand,
+635072,dfac9917d6d90f09,3d9bb4505f41,keep,district,hand,
+635479,11cb8639885db943,6221eaaf09c4,drop,,hand,board procedure
+635481,cdd9b02482f58760,f0fe080587a8,keep,district,hand,
+635482,828078aabca535e7,a47b59cd8e10,keep,district,hand,
+635484,a8000feb19fa1041,f2720658df75,drop,,hand,board procedure
 636007,040268d89f9060f6,a8c34fdbd854,keep,district,pilot,
+636067,2a690a51959e6bd5,4bf0f2018c9e,drop,,hand,report or forecast
 636093,040268d89f9060f6,a8c34fdbd854,keep,district,pilot,
 638351,7bba24e97df568e9,2d75bd781b00,drop,,pilot,read and left out by the pilot
 638656,fae59a3771bd4a15,043d46e91fb5,keep,policy,pilot,
-638813,,,keep,deal,pilot,
-639413,,,keep,deal,pilot,
-640045,,,keep,deal,pilot,
+638813,ef7fd70336af17ed,d2074d42a408,keep,deal,hand,
+639413,d526542139cf0027,dbaab2dc8720,keep,deal,hand,
+640045,03d52e05b540e728,6fc087fa7d54,keep,deal,hand,
 640165,cfd40dffd5c3cdea,db7fc84af4e8,keep,deal,pilot,
 640537,c64d7b1afc70f543,7a58a14fb99b,keep,deal,pilot,
 640545,7f53add4e0d523b1,5681b004d674,drop,,pilot,read and left out by the pilot
 640549,7a9f32099dcbcc93,95cc7085c2fe,keep,closed_or_code_name,pilot,
-640594,,,keep,deal,pilot,
+640594,5b0d116f45e06bc8,d836eeb7beec,keep,deal,hand,
 640795,2ad1c8ec17c59e98,e9d54cb8a0e8,drop,,hand,closed session notice that names no incentive or no project
+640847,50fbe62310b84380,087a5bd461e8,drop,,hand,report or forecast
 640961,46c1f58ce5ad9b53,6fbfbba5839a,keep,deal,pilot,
 641032,f8493e7d86123279,351353d9801c,drop,,rule,report or calendar
 641033,ba1c9131b218710e,4622b856172b,keep,district,pilot,
@@ -1851,10 +2055,12 @@ item_id,title_key,hash,decision,category,by,reason
 649735,adb50d88db25f918,9016051c98d7,keep,deal,hand,
 650059,630d43f8f6ce86d4,4a45d39b1048,keep,deal,pilot,
 650320,204ebab411571584,ec9637aadf6a,keep,deal,pilot,
+652364,dde140c3a44bb24c,7966cff4abe5,drop,,hand,another subject
 652448,58de374fd8cba143,abc26856bccc,drop,,hand,"historic or home improvement relief, property named only by its address"
 652956,d86333a7f5b3be0a,d85e6581e779,drop,,hand,another subject
 656178,43a75de026559cde,5c876482814b,keep,deal,pilot,
 656899,b5b9e75388fabf8b,9d01f8eea3df,keep,deal,hand,
+657827,2bfcb42d0e60d761,1d5e57621744,drop,,hand,another subject
 659101,0db9ae2dd941660a,1da1f3a686fc,keep,district,pilot,
 659790,fd16e880d66b3ae5,0ac6d85dfc76,keep,deal,pilot,
 659791,a40ca2da82610dfe,020ded0ace77,keep,deal,pilot,
@@ -1884,17 +2090,23 @@ item_id,title_key,hash,decision,category,by,reason
 667098,43d285f900ef8146,9dc2c3ee9ed5,drop,,pilot,read and left out by the pilot
 667133,43d285f900ef8146,2c2d36548f66,drop,,pilot,read and left out by the pilot
 668086,ee10ef557766a135,def482901c9d,drop,,hand,"relief for a homeowner, veteran or other private person"
-669463,,,keep,deal,pilot,
+669463,c132b6588ed87dfc,267dcb50d0aa,keep,deal,hand,
 669486,cd28c6cafd0a634e,06a534be2b3a,drop,,hand,"relief for a homeowner, veteran or other private person"
 669580,85d7569222557781,9c17f5bf3ac6,keep,district,pilot,
 670248,05a24302345a8018,9860edf3f6bb,keep,policy,pilot,
 670449,a0abbbc668ba5931,11d58d4fa2a7,keep,policy,pilot,
 672186,434e1399501acfa8,9a57890d0b78,drop,,pilot,read and left out by the pilot
+676029,621b103c6ff402c6,a114550d7e8d,drop,,hand,payment by a public body
 678785,7fa337ee30b82e22,eff67b9e4aeb,drop,,pilot,read and left out by the pilot
+680163,77ccb420f58892b3,f9067ee7f737,drop,,hand,another subject
+680659,e9bf614cfa67bdfb,f95890a3b695,drop,,hand,another subject
 680774,33a276bf960a6f0d,827069760633,drop,,pilot,read and left out by the pilot
 682448,47cf40c059c62e97,d6f8a509ec41,drop,,pilot,read and left out by the pilot
 682449,925ad23729ca8ffb,16eb7d24fdb3,drop,,pilot,read and left out by the pilot
 684695,c04e5c52722c3c29,3ed61a24c361,keep,policy,pilot,
+686611,8e4a3fda088cf3d7,eb911c8d6331,drop,,hand,another subject
+686962,e77ade18fe4b2db9,2c2ff87735f5,drop,,rule,trial program
+686963,e334d0bf9a6da779,73af59e61e21,drop,,rule,trial program
 687522,40151447c6c2e9cd,621b8e995bc1,drop,,rule,trial program
 688891,53d59f6bbb65c78b,6d90efd5367c,drop,,hand,"relief for a homeowner, veteran or other private person"
 688892,79c750d4eb2c40db,cf230c608f4c,drop,,hand,another subject
@@ -1935,13 +2147,14 @@ item_id,title_key,hash,decision,category,by,reason
 694334,221c33849d3fcbba,5eb585ff79d2,drop,,pilot,read and left out by the pilot
 694502,9644b66ead3b81f4,d3e6c10ac1dc,keep,district,pilot,
 695637,ea0a64d19a9194e2,cc11b6d7d628,drop,,pilot,read and left out by the pilot
-695883,,,keep,deal,pilot,
-695884,,,keep,deal,pilot,
+695883,cf1c768f0e1078f4,048c49d88ef3,keep,deal,hand,
+695884,064a6c0653dd04b1,0973d0ca6847,keep,deal,hand,
 697333,13d832f73dbc4d8b,faa8ee25a41d,keep,deal,pilot,
 697334,4bae9a3d9b63c4cc,6a8c2ff22100,keep,deal,pilot,
 697335,e0f1eb9caf1cc170,7ef46e06cb0a,keep,deal,pilot,
 697345,db7ebc3c4f60c471,fbc10753f8e2,keep,deal,pilot,
 697346,ce6512d0584f2615,db2790c86b90,keep,deal,pilot,
+697667,b7853d9d632bb537,21c9564c5a74,drop,,hand,"relief for a homeowner, veteran or other private person"
 698157,221c33849d3fcbba,5eb585ff79d2,drop,,pilot,read and left out by the pilot
 698164,3578704f9f6196dd,02f6fb155d8b,keep,deal,pilot,
 698292,13d832f73dbc4d8b,faa8ee25a41d,keep,deal,pilot,
@@ -1954,16 +2167,24 @@ item_id,title_key,hash,decision,category,by,reason
 699387,8374f8ae1bff6b5f,1360d90122c7,keep,district,pilot,
 699877,c6274c6ed2f0e659,a4d249c4189d,keep,deal,pilot,
 699878,221c33849d3fcbba,5eb585ff79d2,drop,,pilot,read and left out by the pilot
-700155,,,keep,deal,pilot,
+700155,e70a8514329f1e41,133e12e36749,keep,deal,hand,
 700484,3e46017bc498a4ed,f3a4561275f1,keep,deal,pilot,
 700495,f9f16377e138eb90,f3d9baa8c3fd,keep,deal,pilot,
+700572,451927ab85f846cc,0106299d4cee,keep,deal,hand,
+700589,4e87c93216d16034,f3f3529c5948,keep,deal,hand,
 701098,8f15ea1c04008e26,1689feadab43,drop,,pilot,read and left out by the pilot
 701244,9d80b9b152ea4f5a,6e8ad0840ca2,drop,,pilot,read and left out by the pilot
 701790,f9f16377e138eb90,f3d9baa8c3fd,keep,deal,pilot,
 701884,6c7438f749634165,678f9634df13,keep,district,hand,
 701890,3d386a868739f986,43a1d7c2bb37,keep,terminated,hand,
+702489,1373b84fdd2f0c5e,26dd8a6379d8,keep,district,hand,
+702491,2eeec129c20e2635,0ee632a8e2f1,keep,deal,hand,
+702498,dfe5436cd845247f,bd1e27fdf649,keep,deal,hand,
+702500,deb0a8176efacec5,cf710339bea0,keep,deal,hand,
+702502,dcd9c252cbfe1a32,ed95100169ac,keep,deal,hand,
+702506,f61da66291abc5ea,08c48b3599d2,keep,deal,hand,
 702536,d5b96450b4dd8616,bbaffdb19296,keep,deal,pilot,
-702783,,,keep,deal,pilot,
+702783,f9f16377e138eb90,f3d9baa8c3fd,keep,deal,same_title,
 702913,10520885ee6d4240,e78966b634fb,keep,deal,pilot,
 703068,68a2aee489f9e6e7,cd287febe991,keep,deal,pilot,
 703497,e234a4e087dc7aa7,0cd6a1bc6a64,keep,district,pilot,
@@ -1975,15 +2196,18 @@ item_id,title_key,hash,decision,category,by,reason
 704336,118e90e214202a39,9b86f1eb7522,keep,district,hand,
 704337,55104edc9d776de5,1a09dd2d4c20,keep,deal,pilot,
 704340,ea7be7b182a9f38c,fe41f347d9bb,keep,deal,hand,
-704986,,,keep,deal,pilot,
-705009,,,keep,deal,pilot,
-705010,,,keep,deal,pilot,
-705027,,,keep,deal,pilot,
-705028,,,keep,deal,pilot,
+704983,f0ffb1274ed716e9,e8b1d05a5664,drop,,hand,"relief for a homeowner, veteran or other private person"
+704984,3990f2d65e2dfc7f,32cb26dfe2c9,drop,,hand,"relief for a homeowner, veteran or other private person"
+704985,edd506bb9a3a772f,b7eaef5e346b,keep,deal,hand,
+704986,f1efa0ae8688d5c4,7dc7e77bd66f,keep,deal,hand,
+705009,02052a912f1b24d1,04eb77dee0d6,keep,deal,hand,
+705010,c5603088f8a9fe6a,80e4bcc314f2,keep,deal,hand,
+705027,461ee53b5204c84b,d25ff27795db,keep,deal,hand,
+705028,46e580368aed6e06,6a8e299fdb56,keep,deal,hand,
 705120,fe5ef64e3939ba08,d9149021abf2,drop,,pilot,read and left out by the pilot
 705574,b358d28531001b00,f07f5e96abca,keep,deal,pilot,
 705578,9b0783951675f919,e1f9ed1da12b,keep,closed_or_code_name,pilot,
-705662,,,keep,deal,pilot,
+705662,410cfe8291206e9f,896bedb5fc94,keep,deal,same_title,
 705740,7475e5e366d37c43,a16b4a27422d,keep,deal,pilot,
 706449,0020c8341bd7d896,f4368d58b0e0,keep,deal,hand,
 706561,410cfe8291206e9f,896bedb5fc94,keep,deal,pilot,
@@ -1993,12 +2217,12 @@ item_id,title_key,hash,decision,category,by,reason
 706823,7ffb780b339d62e2,9c6f98abb336,keep,district,pilot,
 706944,332875d6980fb6e7,e708f945df3f,keep,deal,pilot,
 706945,ac4e999894d87410,06ae9aaa0283,keep,district,pilot,
-707046,,,keep,deal,pilot,
+707046,03ef70d2e066f3fb,b04ce514d7a6,keep,deal,hand,
 707109,318967987ae1f7ab,a2737c781ba6,keep,deal,pilot,
-707309,,,keep,deal,pilot,
+707309,96654ad780c3208f,43718c70da86,keep,deal,hand,
 707373,5c15188356531fd1,248a6538c051,keep,deal,pilot,
 707385,d0ff6740093a56ed,04aff2b1dabc,keep,deal,pilot,
-707904,,,keep,deal,pilot,
+707904,34573d1decf6db71,602a55de344c,keep,deal,hand,
 708079,ed113739624833f2,34b50116d982,keep,deal,pilot,
 708091,db544fd21b0c5f2c,aa9861f8f912,keep,deal,hand,
 708128,187b6928602055fb,1ffd32ffda5d,keep,district,pilot,
@@ -2006,12 +2230,22 @@ item_id,title_key,hash,decision,category,by,reason
 708282,7314af4917b726bb,606f057be243,keep,deal,pilot,
 708315,7314af4917b726bb,606f057be243,keep,deal,pilot,
 708483,4430e8f067e51d18,f3734e441c2e,keep,deal,hand,
-709329,,,keep,district,pilot,
+709329,33651d752411d2a5,0dfe7bd0ca7b,keep,district,hand,
 709470,d4ac5d0090dead2b,2ad76d6b8b3e,keep,district,pilot,
 709512,9eca968b34e67779,ac40beee5457,keep,policy,hand,
 709526,e4178cca8fbbf5d1,857f7b399799,keep,district,pilot,
 709656,f5e336c0cc086fb7,30ab46d230f7,keep,district,pilot,
+710703,4f2c7efabcaf4d03,a372cca35e2e,keep,deal,hand,
+710933,4d241f8d4e296bcb,6da867f77595,keep,district,hand,
+710934,056284540fe9eeef,da57b32c2797,keep,deal,hand,
+710935,5ec8fbfd7bfd96d5,cd80f53cdb60,keep,deal,hand,
+710938,d4f38156e2f6a8c4,2f20be4ad507,keep,deal,hand,
+710939,5f3b7972ae35df26,550f2939d310,keep,deal,hand,
 711394,a2af250dc67476dd,2c4a8847f313,drop,,hand,"relief for a homeowner, veteran or other private person"
+711463,d8c986b98f9c86f0,586c21831983,keep,deal,hand,
+711464,69cb11f89992c5a8,daa156a4535e,keep,district,hand,
+711465,8bdc6a01cb7fcd63,887b02f14979,keep,terminated,hand,
+712064,a0091b094a3da401,b773a46e8270,keep,deal,hand,
 713849,c1e2ccacc0544613,f397cb5b0018,drop,,rule,federal infrastructure grant
 714425,c5e64d72c67e696f,ef7da027d065,drop,,pilot,read and left out by the pilot
 714477,6cbdb409797e09ba,2b7adb661dfc,keep,deal,pilot,
@@ -2019,21 +2253,24 @@ item_id,title_key,hash,decision,category,by,reason
 715419,a328b67e46f0dd81,946d6e403fdf,drop,,pilot,read and left out by the pilot
 715699,d64aea7b990067b3,efd653de9a1d,drop,,rule,board appointment
 716315,e09d9266391fbe90,c203967c4374,keep,deal,pilot,
-716480,,,keep,deal,pilot,
-717140,,,keep,deal,pilot,
-717163,,,keep,deal,pilot,
+716480,5fcd49a1c0fc9aa9,0494b95fe134,keep,deal,hand,
+717140,87c4624002e87505,d76808489133,keep,deal,hand,
+717163,9ea5c23ceb92e841,7a8b994773b6,keep,deal,hand,
 717291,0eae5f99f1eaa887,77b62b6f25c2,keep,policy,hand,
+717990,a1b3b436eadde2d3,9348a6405296,keep,district,hand,
 718654,7c7ac34a0a9ebf61,f6f4f69e790a,drop,,hand,title does not name an incentive for a development
+718720,1cf11e960787da52,e5e8d35deeb0,drop,,hand,"relief for a homeowner, veteran or other private person"
 719078,70327a9dffe07779,b01ae46855ca,keep,policy,pilot,
 719324,b671fbaa3580182e,04c3ac863b15,keep,nda_rule,pilot,
 719801,f7587aa578c3a57f,809f16a7e95b,drop,,hand,"historic or home improvement relief, property named only by its address"
 720426,933de61065c383f9,eae86f277282,drop,,pilot,read and left out by the pilot
 721526,b671fbaa3580182e,04c3ac863b15,keep,nda_rule,pilot,
-722619,,,keep,deal,pilot,
-722807,,,keep,deal,pilot,
+722619,c52f21d356f1e179,412ef550babb,keep,deal,hand,
+722807,24922ba26d502234,253266ee3789,keep,deal,hand,
 723320,0b768a9cbc111412,57780140dbf5,drop,,pilot,read and left out by the pilot
-723658,,,keep,deal,pilot,
-723675,,,keep,deal,pilot,
+723651,a88f03723a520cd6,cc47487aef45,keep,deal,hand,
+723658,ec7dbe98f13bac57,7e03039d89f5,keep,deal,hand,
+723675,afa6b1e6ef21d0a5,3cbc8191ab4f,keep,deal,hand,
 724228,52f1042dfce55bcb,0d7e2207c6b2,keep,policy,pilot,
 724519,78e714c547f6356d,5e03c18fac53,drop,,pilot,read and left out by the pilot
 724521,5a762152a8cc89f6,e179b7ab857c,drop,,pilot,read and left out by the pilot
@@ -2050,8 +2287,9 @@ item_id,title_key,hash,decision,category,by,reason
 725490,b46e9d69b57d06c5,35240319dcb6,keep,policy,hand,
 727058,dcf00e9ef8b2fd07,8e78c1bcd976,keep,policy,pilot,
 728053,8b51a420006cc2b7,e2c5d87614f4,keep,deal,pilot,
-728174,,,keep,nda_rule,pilot,
-730072,95a056d034c9e68d,efd8cb639c1e,keep,deal,hand,
+728174,2bdb81fcd39f264e,1a0aedf9e4e5,keep,nda_rule,hand,
+730072,95a056d034c9e68d,0a4758f5d1b2,keep,deal,hand,
+730248,346203cb8eb446c4,0593665e697c,drop,,hand,another subject
 734209,9eae4e512ea2d580,28f730708c92,keep,district,pilot,
 734296,9eae4e512ea2d580,28f730708c92,keep,district,pilot,
 734482,a1bde6af005b01bf,b35a3504bc3e,drop,,pilot,read and left out by the pilot
@@ -2060,15 +2298,16 @@ item_id,title_key,hash,decision,category,by,reason
 735588,aac40331ae2c377f,13ffd27343a8,keep,deal,pilot,
 735589,fa427117b009a9b6,37ac7c12cc00,keep,deal,pilot,
 735590,c40c067433dc75f3,e1f3a456191f,drop,,pilot,read and left out by the pilot
-736467,,,keep,terminated,pilot,
-736471,,,keep,deal,pilot,
-736472,,,keep,deal,pilot,
+736467,ec9410b6e7aa9737,5a5891edd7bb,keep,terminated,same_title,
+736471,dfe690b2d924e1a6,f0710b681483,keep,deal,hand,
+736472,078b422a0e4de3fb,077bba58dda6,keep,deal,hand,
 736892,ec9410b6e7aa9737,2af31c6ca332,keep,terminated,pilot,
 737515,7173e30727d93adb,0df6079821d0,keep,deal,pilot,
 737516,117b343069830009,dfd3dfe8a555,drop,,pilot,read and left out by the pilot
 737920,0cbdb348dec56a2e,164eb1bbb474,keep,deal,pilot,
 738684,e6a156e25430c851,ad423454ae93,keep,policy,pilot,
 738685,6baf871e70afd1f0,3c7949e4b4c7,keep,deal,pilot,
+739083,96c99df612350ddc,2a4d7b03cf42,drop,,hand,"public project, fund transfer or budget"
 739150,6baf871e70afd1f0,f5b94e96c1d6,keep,deal,pilot,
 739373,3701c79f40755b2d,0fb92ae5e104,drop,,pilot,read and left out by the pilot
 739527,7294b1bb0928783a,24efc6a53b2f,drop,,pilot,read and left out by the pilot
@@ -2083,6 +2322,7 @@ item_id,title_key,hash,decision,category,by,reason
 741459,8fbbf87f30925e5c,dc10ccafa1fd,drop,,pilot,read and left out by the pilot
 741705,da07e2945e0ddc64,b8a51f6c8d68,drop,,pilot,read and left out by the pilot
 742155,421388aa338d2bac,9df1e6b48097,drop,,pilot,read and left out by the pilot
+742880,0aa220f57c0158f4,eefde02f4c17,drop,,hand,staff or consultant contract
 743093,cd8093d34ee72d00,edd0906617d3,drop,,pilot,read and left out by the pilot
 743107,66ce857b47359a0d,e1b47efc2c70,drop,,pilot,read and left out by the pilot
 743401,2aac2c79046cd6ca,b03605326ac5,keep,district,pilot,
@@ -2095,27 +2335,29 @@ item_id,title_key,hash,decision,category,by,reason
 745004,ab0a479d806cd4b3,f26d4ded7bed,keep,district,pilot,
 745005,cf5b12ef6215284e,3de02363b072,keep,deal,hand,
 745007,8528460d01d4d5ce,74e9f66f02ce,drop,,pilot,read and left out by the pilot
+745585,8ce8cbb8143b52d0,71ec08a5d638,drop,,hand,payment warrant
+745880,663a9725d642fd60,d446f329b666,drop,,hand,payment warrant
 746123,967636a83c91e1c5,f52e9a0cea9c,keep,deal,pilot,
-746227,,,keep,deal,pilot,
-746228,,,keep,deal,pilot,
-746229,,,keep,district,pilot,
-746230,,,keep,district,pilot,
+746227,da558f9b7c0a60ae,7590cbe03e93,keep,deal,hand,
+746228,1707a60ae804e1da,422ac0c9d53a,keep,deal,hand,
+746229,3ab4a62cda36ebf1,4c96b7cf365d,keep,district,hand,
+746230,84917e0913a0d145,90b8d231f228,keep,district,hand,
 746887,b2e4f3055817f928,da100a04f916,keep,deal,pilot,
 747452,e2eb329621546aef,21bc1475a9ff,keep,district,pilot,
 748395,967636a83c91e1c5,f52e9a0cea9c,keep,deal,pilot,
 748734,9661bc3495a1e8f2,26da59d8d764,drop,,pilot,read and left out by the pilot
 748775,40d2030dad4436c9,fa9959e659a4,drop,,pilot,read and left out by the pilot
-748824,,,keep,deal,pilot,
+748824,ec215ea2940fff8f,9209623fac4b,keep,deal,hand,
 748862,55f2414267422e7e,a83972cf426e,drop,,pilot,read and left out by the pilot
 748863,c0866581d1a2f095,ab3ce4f5ab2d,drop,,pilot,read and left out by the pilot
 749308,599df7ec67b53ebb,f6ebc77abedb,keep,deal,pilot,
 750373,e718664623603dc5,60b3f45b7d88,keep,deal,pilot,
 750431,b5b75355c863b714,ad53d210afb4,drop,,pilot,read and left out by the pilot
-752190,,,keep,deal,pilot,
+752190,553c1c69289b9180,80bb58dd1d9d,keep,deal,hand,
 754493,cbcd38f6027b7fdc,9f743c3b6e9b,drop,,pilot,read and left out by the pilot
 754557,cbcd38f6027b7fdc,9f743c3b6e9b,drop,,pilot,read and left out by the pilot
-755399,,,keep,deal,pilot,
-755400,,,keep,deal,pilot,
+755399,b2e6cf8ca0d777bb,ec6e15a1e6ad,keep,deal,hand,
+755400,1203b9b2b287be3b,fa9374d6202b,keep,deal,hand,
 756311,5975e0a0c8ae49c6,28caf19f32fd,keep,deal,pilot,
 756312,fa87562ad1751fa3,d2f70a0b670e,keep,deal,pilot,
 756519,f676d3c0926e1493,18cb88ee641f,drop,,pilot,read and left out by the pilot
@@ -2138,8 +2380,8 @@ item_id,title_key,hash,decision,category,by,reason
 760080,a215c1765d87b030,03dd31edd1f9,keep,deal,pilot,
 760081,820f26359e21f5fb,efc31b241e7f,drop,,pilot,read and left out by the pilot
 760287,9ada256cbd4e2762,67eebe37fed7,keep,deal,pilot,
-760349,,,keep,district,pilot,
-760482,,,keep,district,pilot,
+760349,5f22faa78297d5f9,c18224a3326d,keep,district,hand,
+760482,441b58ea57df0824,1dd83f2471be,keep,district,hand,
 760756,91340e347b56cbf6,98b9ec1e8c4e,drop,,pilot,read and left out by the pilot
 761317,ebd0afb5ba8061fe,d6ef8462f711,drop,,hand,"relief for a homeowner, veteran or other private person"
 761675,2db7c477556192b5,24d258fb632f,keep,district,pilot,
@@ -2148,7 +2390,7 @@ item_id,title_key,hash,decision,category,by,reason
 762237,9b793db71448c271,0c6e83dbd3f3,drop,,hand,"relief for a homeowner, veteran or other private person"
 762351,b97f70ce114823c0,46fbc834b5be,drop,,hand,"relief for a homeowner, veteran or other private person"
 762391,e85bdbf07fd72264,5e160836e776,keep,district,pilot,
-762627,,,keep,district,pilot,
+762627,d5019b6cead48afb,bd4ff2e80b87,keep,district,hand,
 762984,77533b5c7f3150bf,8457a6d80055,drop,,pilot,read and left out by the pilot
 763173,2b4e7153a7d59e3d,cf07b7509512,drop,,pilot,read and left out by the pilot
 763234,01629c3fab1b2332,d7d4a533f470,drop,,hand,"relief for a homeowner, veteran or other private person"
@@ -2157,17 +2399,19 @@ item_id,title_key,hash,decision,category,by,reason
 764153,9b29a3ededeaad7c,e8248c531933,keep,district,pilot,
 764154,334b1b6a7a6d5906,e53207667349,drop,,pilot,read and left out by the pilot
 764455,a7469e6382294747,8d81f3e22cf7,keep,deal,pilot,
+765237,cdefe4e609e18b6e,eeaccb10dd3e,drop,,hand,report or forecast
+766372,9d6a6c912c54f371,949dd3d7357a,drop,,hand,payment by a public body
 766925,0793c43fc7e88732,9472fd54431f,keep,deal,hand,
 766929,ea9e5d8985a504f8,add15d5ad5f3,drop,,pilot,read and left out by the pilot
-767423,,,keep,deal,pilot,
+767423,bc533bb9afdfccde,6bcf0d7c05de,keep,deal,same_title,
 768017,621590c7cb7a6b3a,8984533a2f78,keep,district,pilot,
 768231,e6407fdcd70da3b9,0914d9d392f0,keep,district,pilot,
 768325,6987bfc9e35c3749,0e46899b4052,keep,deal,pilot,
-768653,,,keep,deal,pilot,
+768653,95b1a58d583ad91e,6d31ae49f371,keep,deal,hand,
 769212,b6922be611d89a00,f2022d43345b,keep,deal,pilot,
 769949,28a1d1707a385c22,8e564070bfb2,drop,,pilot,read and left out by the pilot
 770265,bc533bb9afdfccde,6bcf0d7c05de,keep,deal,pilot,
-770398,,,keep,deal,pilot,
+770398,b6922be611d89a00,f2022d43345b,keep,deal,same_title,
 771077,87d8a16634ae8fdd,44b8583388a5,drop,,pilot,read and left out by the pilot
 771381,0761359f3daf25b1,24e55496ae38,keep,deal,pilot,
 771635,c84379c0e713530f,fefb7cda5e72,drop,,hand,"relief for a homeowner, veteran or other private person"
@@ -2177,11 +2421,13 @@ item_id,title_key,hash,decision,category,by,reason
 774127,e443a7409eb5b8bf,4ced96682516,drop,,hand,"relief for a homeowner, veteran or other private person"
 774197,75bd056f6458fc04,088ef91e1716,drop,,pilot,read and left out by the pilot
 775406,c57b2cb8e4f41a26,064b37acf251,keep,policy,pilot,
-775412,,,keep,district,pilot,
+775412,144d745a20649ffc,4195dde5f168,keep,district,hand,
 776553,ebc7bdbc22d7f7ac,4ed0ad1542e8,drop,,hand,another subject
 777020,ec3cb4c02333779f,be45447659f4,drop,,rule,trial program
-777658,,,keep,deal,pilot,
+777658,2473f7d4d75c241e,1663c9a79d73,keep,deal,hand,
+778129,1ede69b2e6cdcaab,1f24ffceeae8,drop,,hand,title does not name an incentive
 778441,a900820dac5bbf21,557ff2b3eafd,drop,,hand,"relief for a homeowner, veteran or other private person"
+778608,faeafbae663411c5,54213141abed,drop,,rule,trial program
 779158,49699af43f61d383,c076749919c4,drop,,pilot,read and left out by the pilot
 780123,88a519901cd2ad3a,f5d168e0c951,drop,,pilot,read and left out by the pilot
 780758,0c649312b00a8b8c,d39a8a904b9a,keep,district,pilot,
@@ -2231,6 +2477,9 @@ item_id,title_key,hash,decision,category,by,reason
 782399,a3e8458b938928f5,9610e18ca10d,keep,deal,pilot,
 783365,36e396889e34674d,0aac3b250869,keep,deal,pilot,
 783366,36e396889e34674d,ef0280432e2c,keep,deal,pilot,
+784165,3be7a837a55601cc,0826faa6255e,drop,,hand,report or forecast
+784278,3be7a837a55601cc,0826faa6255e,drop,,hand,report or forecast
+785643,8c9d7241994f903d,a6518104d120,drop,,hand,approval of minutes
 786968,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 787312,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 787742,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
@@ -2248,6 +2497,8 @@ item_id,title_key,hash,decision,category,by,reason
 791961,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 791962,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 791963,e5b072dc353f3877,78a1f8556848,drop,,pilot,read and left out by the pilot
+791964,687809279c4e4b63,444ca22c5b57,drop,,hand,title does not name an incentive
+792211,687809279c4e4b63,444ca22c5b57,drop,,hand,title does not name an incentive
 792212,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 792543,8daa5c8cea8ca418,081034ada4ca,drop,,pilot,read and left out by the pilot
 792544,a96bf20647e9908b,4110d7ee9ad0,drop,,pilot,read and left out by the pilot
@@ -2274,12 +2525,14 @@ item_id,title_key,hash,decision,category,by,reason
 793611,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 793612,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
 793613,e5b072dc353f3877,40a5811551f1,drop,,pilot,read and left out by the pilot
+794648,8331afb3904750d5,dfc4f3f062fb,drop,,hand,"relief for a homeowner, veteran or other private person"
 794832,9b199a3d9175c0d6,d36fc3146670,drop,,pilot,read and left out by the pilot
 799138,cc3efa00b3ca117a,87ea65dd35f1,keep,deal,hand,
 799646,5021dc5ea612b07d,85a5425e2c66,drop,,pilot,read and left out by the pilot
-799758,,,keep,deal,pilot,
+799758,49dc579af00a54d5,0d6555c7ff4a,keep,deal,hand,
 800102,31ff06f9713a6591,2f425dd94caf,drop,,pilot,read and left out by the pilot
-800683,,,keep,deal,pilot,
+800683,57133269edf9db63,b0562056bae7,keep,deal,hand,
+800690,18c1bb9aadaf7a12,4587706584d8,keep,deal,same_title,
 801177,81f8ff82e6e81ed1,1745a87874d7,drop,,pilot,read and left out by the pilot
 801178,cbb1a86ea9327775,87f2e5309c75,drop,,pilot,read and left out by the pilot
 801231,58c8ddc701b5694d,95702d9b149d,drop,,pilot,read and left out by the pilot
@@ -2289,22 +2542,25 @@ item_id,title_key,hash,decision,category,by,reason
 801851,89ca1b3ed2317e93,25cd0955fc37,keep,district,pilot,
 802032,18c1bb9aadaf7a12,4587706584d8,keep,deal,hand,
 803259,18c1bb9aadaf7a12,bb42cfbffd9a,keep,deal,hand,
-805475,,,keep,policy,pilot,
+805475,c517b0e8a536bdf5,b9f9fd8ba180,keep,policy,hand,
 806394,86304cfc3c3ca35c,8481eaf7f362,keep,district,pilot,
-806773,,,keep,deal,pilot,
-807582,,,keep,deal,pilot,
+806773,63e5d521978cf595,1fb2b015dac2,keep,deal,same_title,
+807582,63e5d521978cf595,1fb2b015dac2,keep,deal,hand,
 808046,e0edc77cff3cb6a0,c6f3692ef5aa,drop,,hand,zoning parking waiver
 808129,274a89739e990591,5986553798e2,drop,,hand,zoning parking waiver
 808405,497c151d868ad73a,3a080a849faf,drop,,hand,zoning parking waiver
 808410,274a89739e990591,4a95e16476db,drop,,hand,zoning parking waiver
-810358,,,keep,closed_or_code_name,pilot,
+809113,9eea14390308f237,6ad8a77f8013,drop,,rule,federal infrastructure grant
+810358,abf35932ae2245f3,4f79eb55befa,keep,closed_or_code_name,same_title,
 810828,41a825a9e7d9ba11,f4072c721fe8,drop,,pilot,read and left out by the pilot
 810881,916645c6d5193cdd,d9d8b58a297e,keep,policy,pilot,
 811314,f55a35b275f4f9e9,28191c4b2dde,keep,policy,pilot,
-811997,,,keep,closed_or_code_name,pilot,
-812007,,,keep,policy,pilot,
-812243,,,keep,closed_or_code_name,pilot,
-812249,,,keep,closed_or_code_name,pilot,
+811997,aff53ac36ab85e34,a47aa752ccd2,keep,closed_or_code_name,hand,
+812007,b45db3a64c9baafe,854f112db2fa,keep,policy,hand,
+812243,abf35932ae2245f3,4f79eb55befa,keep,closed_or_code_name,hand,
+812249,594a37686dee8809,7357388f2334,keep,closed_or_code_name,hand,
+812372,49d32dc90916c8c0,3f52f24cda53,keep,deal,hand,
+812463,393d7f518776b4e0,518dc205e2b4,drop,,hand,"public project, fund transfer or budget"
 813637,dfa62a7575a0bea0,366c534e0c47,keep,deal,pilot,
 814019,c7e8857b5a76013e,c267c321024c,keep,closed_or_code_name,pilot,
 814250,c7e8857b5a76013e,c267c321024c,keep,closed_or_code_name,pilot,
@@ -2317,26 +2573,27 @@ item_id,title_key,hash,decision,category,by,reason
 820624,f4eaca1fe96c0a81,9841a25b4283,keep,district,pilot,
 820625,71edfc53c739f442,f0edac2c933c,keep,deal,pilot,
 820706,efbf2ffbcc1c0188,d4669c0f3133,keep,deal,pilot,
-820868,,,keep,deal,pilot,
+820868,9241a2e14972044a,a67e2ba0b57b,keep,deal,hand,
 820887,8236f3582b3d8f62,99a16fcc30e2,keep,district,pilot,
 821013,d3cb411cd1b5c6b5,f9708f9216ec,keep,district,pilot,
 821014,5b51eb7ebac74dd6,b44c5eb07cc4,keep,deal,pilot,
-821122,,,keep,deal,pilot,
-821509,,,keep,deal,pilot,
+821122,b1e4ca902a64d975,42a5617bfd6e,keep,deal,hand,
+821509,28b72c9764e0b055,4e70e9ccca58,keep,deal,hand,
 821766,943b9e518252ffc6,3a737df70688,drop,,pilot,read and left out by the pilot
 821774,b35d352e594b75d4,f5a3e339a399,drop,,pilot,read and left out by the pilot
 821800,5f5dc7260bc97130,4b72377da3e7,keep,district,pilot,
-821830,,,keep,deal,pilot,
+821830,1b134b2d9f01edb4,c90ce9e253a0,keep,deal,hand,
 821839,aba3bf77d586a230,8be12307d877,keep,deal,pilot,
 821886,db4483c24eb86c14,a054567a7bd4,keep,deal,pilot,
 822063,c9bd9258df29fe63,1e305a9b320e,keep,deal,pilot,
 822103,d93d1268557cfeae,5773b9772dc3,keep,deal,pilot,
 822147,c9bd9258df29fe63,1e305a9b320e,keep,deal,pilot,
-822185,,,keep,deal,pilot,
+822185,1f61c5d11ee07bef,955b07cf48ad,keep,deal,hand,
 822236,d93d1268557cfeae,5773b9772dc3,keep,deal,pilot,
-822268,,,keep,deal,pilot,
+822268,23dd9cf02a230c8e,9770f77883e0,keep,deal,hand,
 822312,7c95d47493934eb6,e7919ba53b2a,keep,deal,pilot,
 822370,9c68c1e8841db91d,466ec1c819f7,keep,deal,pilot,
+822377,a7f82e51d58a94af,18c17f47f8c6,drop,,hand,report or forecast
 822414,abe020b4846d38a2,a4e5f77957df,keep,deal,pilot,
 822575,61f0183937260e77,6fdc9ed85003,drop,,pilot,read and left out by the pilot
 822663,0716c0ee3f0bc781,f057ce1a663d,keep,deal,pilot,
@@ -2346,6 +2603,8 @@ item_id,title_key,hash,decision,category,by,reason
 823038,5c32da3e73ab5c90,7d5c4167333f,drop,,pilot,read and left out by the pilot
 824025,5ac4038d313f3cec,69eda4abe03b,drop,,hand,report or forecast
 824239,3c20a1a5de033fb7,6fbc6d332442,keep,district,pilot,
+824478,8a6671d05acf7e43,add9e01593d0,drop,,hand,title does not name an incentive
+824539,4d110909367acb52,c5b6d2652d98,drop,,rule,board appointment
 824778,3c20a1a5de033fb7,6fbc6d332442,keep,district,pilot,
 824950,a3eefb3d3aab166f,882de85e5c76,drop,,pilot,read and left out by the pilot
 824951,070a82ad916db28a,248070f9e233,drop,,pilot,read and left out by the pilot
@@ -2353,33 +2612,38 @@ item_id,title_key,hash,decision,category,by,reason
 825900,de36b52d3119a3d2,a53fc27361af,keep,terminated,pilot,
 826242,aa652bccbf6d075d,1d4f0c4d9879,keep,policy,pilot,
 826281,c866925a837ec58b,793ae62a04e3,keep,deal,pilot,
+826755,354f7dd38eef2114,f330c59e9b2b,drop,,rule,report or calendar
+828021,d63053af8f849b65,0bbe8a173ce8,drop,,hand,"public project, fund transfer or budget"
 828178,3247a0a271f3c929,8d5ca5f224b4,drop,,pilot,read and left out by the pilot
 828530,18dd04963de561e9,8b8ac5347a1d,keep,deal,hand,
 828812,863036937e87899f,8cbf4d69d7aa,drop,,pilot,read and left out by the pilot
 828891,18dd04963de561e9,a40720d84d4e,keep,deal,hand,
+828985,790c2d2374920274,a1c49db5ac36,drop,,hand,another subject
 829056,2baf9250c72bb3fe,18fe7527322c,drop,,pilot,read and left out by the pilot
 829396,a988cb17a1514915,2f319036a474,keep,policy,pilot,
 829550,499590984cc51fce,a47a69dda212,keep,deal,pilot,
-829600,,,keep,deal,pilot,
-829636,,,keep,district,pilot,
+829600,275464bb78cfbc25,8dc5b17d3860,keep,deal,hand,
+829636,bfa99a09a96c110f,8b761561c248,keep,district,hand,
 829725,250ff8ee065ee3b3,f3a73ce2bb4d,keep,deal,pilot,
-829785,,,keep,district,pilot,
+829785,b27815efa5b96c03,a09542d95acb,keep,district,hand,
 829860,22ab6bc47cb902c4,afcc8ea6f7c5,keep,deal,pilot,
 829861,18dd04963de561e9,fb99171ec9aa,keep,deal,hand,
+830092,93ca76c622c5a791,46d675c7279a,drop,,hand,"public project, fund transfer or budget"
 830225,59f34a4fe1cdcf9b,43c7ca5a955b,drop,,pilot,read and left out by the pilot
 830234,4959388d25e2cf0f,12b5e9259420,drop,,pilot,read and left out by the pilot
 830467,444000e15fb5b991,8b2b5b1e29dd,keep,deal,pilot,
 830468,4bc523c414ef717f,64b5b4081d72,keep,terminated,pilot,
-830728,,,keep,deal,pilot,
+830728,6d8e5e91705ab897,5aa65f171d05,keep,deal,hand,
 830887,18dd04963de561e9,e635059a2cd8,keep,deal,hand,
 830968,1589fccaa1bc1d79,7c3d324d64f8,keep,deal,pilot,
 831061,b02f4248633302ca,b44c4f39e483,keep,deal,pilot,
-831101,,,keep,deal,pilot,
-831128,,,keep,closed_or_code_name,pilot,
+831093,80d722c6b2f36b26,009ca5642a11,drop,,hand,report or forecast
+831101,253092d906689aa9,bf311b74e856,keep,deal,hand,
+831128,b5b83e016bef7ec4,60f5419b9a67,keep,closed_or_code_name,hand,
 831166,1589fccaa1bc1d79,7c3d324d64f8,keep,deal,pilot,
 831174,092d323ce726e21f,6baa9998e7b7,drop,,hand,report or forecast
 831181,aa5e788b5d49ea3d,e3d12bf4ed85,keep,policy,pilot,
-831227,,,keep,deal,pilot,
+831227,16efc19b32490767,f7b1d13991db,keep,deal,hand,
 831360,1589fccaa1bc1d79,7c3d324d64f8,keep,deal,pilot,
 831602,30e7208bbe78bd2a,83fedbedc102,keep,deal,hand,
 831800,30e7208bbe78bd2a,045e0a1f8963,keep,deal,hand,
@@ -2402,12 +2666,25 @@ item_id,title_key,hash,decision,category,by,reason
 833961,dcbf67203f6d449c,efcb68a946dc,keep,closed_or_code_name,pilot,
 834195,f570fbb527b959aa,f17825097ef5,keep,deal,pilot,
 834363,ab3e337dad895054,9cf262519a39,keep,deal,pilot,
-835063,,,keep,deal,pilot,
-835812,d5016405517cf246,10e5d55b0138,drop,,pilot,read and left out by the pilot
+834504,d0cd5cea981202a4,70f7393d6ad8,keep,district,hand,
+834622,c3bdd841d94444b6,0254c86e4ab4,keep,district,hand,
+834853,db3ed199b244366c,5f1e4e230186,keep,district,hand,
+834856,28b5def755bab3c2,df5ba07243b8,keep,district,hand,
+834857,82ef76cadcc10976,24f3566f8d2f,keep,district,hand,
+835060,18ef34d173237ef7,83566bf9b812,keep,district,hand,
+835063,8a73e0eb05c0522a,63a912b7e214,keep,deal,hand,
+835812,b40cb15c5c89ef4b,ab66917b0058,drop,,hand,"relief for a homeowner, veteran or other private person"
 835834,2febd4c38027882f,afb5360af072,keep,closed_or_code_name,pilot,
 835850,2b8542d8badba322,d47944b17d6b,keep,district,pilot,
-835995,d5016405517cf246,10e5d55b0138,drop,,pilot,read and left out by the pilot
+835995,b40cb15c5c89ef4b,ab66917b0058,drop,,hand,"relief for a homeowner, veteran or other private person"
+836100,af905ac9c55d653a,a56a502d395d,drop,,hand,"relief for a homeowner, veteran or other private person"
+836101,3213a2d2d2576c8d,142c2eda4cf1,drop,,hand,"relief for a homeowner, veteran or other private person"
+836102,b8a718e612546286,87c2d00425f0,drop,,hand,"relief for a homeowner, veteran or other private person"
+836103,484c1d38859d7b2a,033325ac377d,drop,,hand,"relief for a homeowner, veteran or other private person"
+836104,5164d9368ef747ab,4e432df9439d,drop,,hand,"relief for a homeowner, veteran or other private person"
+836108,6103f4081c17bc3c,e87b575355ca,keep,policy,hand,
 836184,2febd4c38027882f,afb5360af072,keep,closed_or_code_name,pilot,
+836653,8d320a87fdc6e8ab,b55d259e6819,drop,,hand,another subject
 836660,ee3f94019dc0caa5,8a2bd2a30d61,drop,,pilot,read and left out by the pilot
 836788,7753a5200d343130,399c75787578,keep,closed_or_code_name,pilot,
 836937,4249a04e8bd1a307,3562b64984db,keep,closed_or_code_name,pilot,
@@ -2546,6 +2823,7 @@ item_id,title_key,hash,decision,category,by,reason
 847409,119dcec1c9d490d2,cc7a8396a64d,drop,,pilot,read and left out by the pilot
 847410,1c459d6304bab7cb,ee68f90fb073,drop,,pilot,read and left out by the pilot
 847411,119dcec1c9d490d2,ab475f5d214e,drop,,pilot,read and left out by the pilot
+847962,0fa609202cdc5bc8,46c9f358ed32,drop,,hand,report or forecast
 848010,0fb31cff23df8f43,484ae1ebe5aa,keep,district,pilot,
 848011,8f2f314fddb351f4,bc5dc77e0a16,keep,deal,pilot,
 848012,b4eab5273eba1d33,784121cbf226,keep,district,pilot,
@@ -2558,9 +2836,9 @@ item_id,title_key,hash,decision,category,by,reason
 848261,aca9643a12b9e05a,b5322230aeb6,keep,deal,pilot,
 848262,280d20e3da359e32,ba5f624ad751,keep,deal,pilot,
 848263,8f2f314fddb351f4,e40ccfa66e65,keep,deal,pilot,
-848386,,,keep,district,pilot,
-848387,,,keep,deal,pilot,
-848388,,,keep,deal,pilot,
+848386,a16a53cae9d8733c,cb3c9fa8c2bb,keep,district,hand,
+848387,2349aaf0510b6a9f,c51035df808b,keep,deal,hand,
+848388,a42e810ddd158546,a666e1f22abe,keep,deal,hand,
 848515,9e274738cd32f2de,9a2e82c53fdd,keep,deal,pilot,
 848516,af36a85a5f8a8960,2ad50412fbb3,keep,district,pilot,
 848517,193930e8021e0180,67fcbeb0445a,keep,district,pilot,
@@ -2574,11 +2852,13 @@ item_id,title_key,hash,decision,category,by,reason
 849244,ec5a8bc043cb378c,d49f4009cdca,keep,district,pilot,
 849249,ec5a8bc043cb378c,d49f4009cdca,keep,district,pilot,
 849465,eb7db70957578acc,5a1f82e1c14c,keep,deal,pilot,
-849935,,,keep,deal,pilot,
-850080,,,keep,deal,pilot,
+849801,2482e1cd38343648,4a43eed24425,drop,,hand,"relief for a homeowner, veteran or other private person"
+849802,7f9acd3e0adfbb9b,8c95b5472bde,drop,,hand,"relief for a homeowner, veteran or other private person"
+849935,454175fc6ff10549,8dab6e7df214,keep,deal,hand,
+850080,ef3ccab4eaf4ed51,cb3c8136c3cb,keep,deal,hand,
 850478,75e696b6643eeee5,313f1cbfee32,keep,deal,pilot,
 850897,9aeb87a0b1bcc8ea,953b9d248cea,keep,deal,pilot,
-850985,,,keep,deal,pilot,
+850985,0a7703f49bbb7a34,5b5f3bcf58d9,keep,deal,hand,
 851189,8771b95c2d55fb18,4d9ab770b586,drop,,pilot,read and left out by the pilot
 851472,8771b95c2d55fb18,59e0743ef9be,drop,,pilot,read and left out by the pilot
 851512,9aeb87a0b1bcc8ea,f3ef5232ba2e,keep,deal,pilot,
@@ -2587,8 +2867,10 @@ item_id,title_key,hash,decision,category,by,reason
 852999,ead64dc07f3d2999,3cf2398e385c,drop,,pilot,read and left out by the pilot
 853118,d5409dd3d07583e7,d62015fedb51,keep,deal,pilot,
 853119,32df83643e4ca4b6,5c2e03d68e48,keep,deal,pilot,
+853339,16462ecdb85cc838,7344983aa234,keep,policy,hand,
 853515,45e5fb052ca76a73,e679ccfa10ec,keep,deal,pilot,
 853526,953a8ef2b9b8f0c3,d60bead24692,keep,policy,hand,
+853720,953a8ef2b9b8f0c3,a1c692be6d98,keep,policy,same_title,
 854181,91b109d1bbc7db72,8541a2f5c0f7,drop,,rule,approval of minutes
 854182,6eb9b2365a53dcde,edd726d402e5,drop,,pilot,read and left out by the pilot
 854183,2f342e81877cfbfe,51caafb402fe,drop,,pilot,read and left out by the pilot
@@ -2631,6 +2913,7 @@ item_id,title_key,hash,decision,category,by,reason
 857166,19436978c92e05c7,1b86ecad1a38,keep,district,pilot,
 857167,6060b6b6be2c226f,923c0f14a343,drop,,rule,approval of minutes
 857254,201344de1dfa4dee,cdf39330b4c3,keep,deal,hand,
+857401,201344de1dfa4dee,d0f38b16c199,keep,deal,same_title,
 857451,6f4e31dd0740ce04,2e55fa4675a8,drop,,pilot,read and left out by the pilot
 857452,82a27e2067e79376,8508dcc3fdd5,drop,,rule,approval of minutes
 857622,367ee63b01e21613,273aa95b2ab3,drop,,rule,board appointment
@@ -2647,6 +2930,7 @@ item_id,title_key,hash,decision,category,by,reason
 859784,6aac9c58f9bbd80c,0b917e845f61,keep,nda_rule,pilot,
 859834,1c8e54edd0db5760,13e780762d48,drop,,hand,"relief for a homeowner, veteran or other private person"
 859841,82f673dab58193cc,a9bb14e9cb0b,drop,,hand,"relief for a homeowner, veteran or other private person"
+860129,82f673dab58193cc,a9bb14e9cb0b,drop,,same_title,"relief for a homeowner, veteran or other private person"
 860632,5190ff28be96ce7a,a5fb84413e52,drop,,hand,closed session notice that names no incentive or no project
 860753,5190ff28be96ce7a,a5fb84413e52,drop,,hand,closed session notice that names no incentive or no project
 860792,82f673dab58193cc,a9bb14e9cb0b,drop,,hand,"relief for a homeowner, veteran or other private person"
@@ -2674,7 +2958,8 @@ item_id,title_key,hash,decision,category,by,reason
 865422,48400695b8d57841,b7bf8fc051ff,drop,,pilot,read and left out by the pilot
 865729,62ef215fb116ee72,27bedd0ed9d5,drop,,pilot,read and left out by the pilot
 865777,8fb0e2795f757c2d,70c68c0baf31,drop,,pilot,read and left out by the pilot
-865892,,,keep,district,pilot,
+865892,732157d82f365d54,0be025e3467a,keep,district,hand,
+865893,09f0f076aaff7420,3d4023135fdc,drop,,hand,"relief for a homeowner, veteran or other private person"
 866180,80957d4d2ac8080d,c1df4aa4d5a4,drop,,pilot,read and left out by the pilot
 866230,b87793961ba18b34,173211dbf415,drop,,pilot,read and left out by the pilot
 867396,4bfd4cc60bf59969,7fb22b30f97b,drop,,rule,board appointment
@@ -2693,27 +2978,33 @@ item_id,title_key,hash,decision,category,by,reason
 870746,37bf5edf5b4cb5b1,2af3a79afa25,keep,deal,pilot,
 871088,a5705286d6a12712,ed18e9c8d872,keep,deal,pilot,
 871099,a5705286d6a12712,46ba743756b4,keep,deal,pilot,
+872334,925796e8a26d902d,282b701dd097,keep,district,hand,
+872335,15da9c0b7aa1c5b1,dde7a70c667e,keep,district,hand,
+872336,6ad644004f877fa7,a0f6c249a2e2,keep,district,hand,
 873294,4d92a32357a91703,f11eef293bcc,keep,policy,pilot,
 873767,6e7417aff49f4a63,f8afc347bbde,keep,deal,pilot,
-874053,,,keep,deal,pilot,
+874053,9cef1baff3ce1837,4303793796db,keep,deal,hand,
 874804,ed16a76c25566548,ed92e1086079,keep,district,same_title,
 874805,5ed868bc6b72ce43,66f06362cc78,keep,district,same_title,
 874965,6e7417aff49f4a63,ce5280166567,keep,deal,pilot,
 874971,4d92a32357a91703,f11eef293bcc,keep,policy,pilot,
+875062,6638ba894b3436cc,8542d21515ed,keep,deal,hand,
+875063,04d0d9c1dc4558e4,480fd140691f,keep,deal,hand,
 875331,66b77eb0693733e4,bb18b5890e83,drop,,pilot,read and left out by the pilot
 875351,6e7417aff49f4a63,b81ef6b66eb2,keep,deal,pilot,
 875367,5ed868bc6b72ce43,2f0f49706853,keep,district,pilot,
 875368,ed16a76c25566548,7c1e3fe7ee75,keep,district,pilot,
-875385,e893a13159eea1d8,477b340f4b20,keep,deal,pilot,
+875385,6d64aa21acfc9005,dd4340320964,keep,deal,hand,
 875392,5ddce39b993b447b,efcc54421338,keep,policy,pilot,
 875398,,,keep,policy,pilot,
-876441,e893a13159eea1d8,be2e482e2eee,keep,deal,pilot,
+875789,c7a3bb27675b15b5,4d5fab07fb47,keep,deal,hand,
+876441,6d64aa21acfc9005,f50a4f2d7b67,keep,deal,hand,
 876445,4d92a32357a91703,f11eef293bcc,keep,policy,pilot,
 876643,5ddce39b993b447b,5a138e31ea3d,keep,policy,pilot,
 877060,1f5c88d26b6774f9,0880a5e26171,drop,,pilot,read and left out by the pilot
-877097,e893a13159eea1d8,9fe4b9272128,keep,deal,pilot,
+877097,6d64aa21acfc9005,dd1d4ede4238,keep,deal,hand,
 877109,5ddce39b993b447b,5eeddac3bc82,keep,policy,pilot,
-877139,,,keep,deal,pilot,
+877139,3fe388a251a9fc6c,bca9ea7c13b8,keep,deal,hand,
 877360,1f5c88d26b6774f9,2b4e187f5e9f,drop,,pilot,read and left out by the pilot
 877369,4d92a32357a91703,04b69edfb0b7,keep,policy,pilot,
 877620,1f5c88d26b6774f9,f629484a9a76,drop,,pilot,read and left out by the pilot
@@ -2738,10 +3029,11 @@ item_id,title_key,hash,decision,category,by,reason
 878180,c46d4244f6e19cf5,d5ea17771442,keep,deal,pilot,
 878249,c46d4244f6e19cf5,97f0c21b90b3,keep,deal,pilot,
 878562,2dfb85a741a48034,e374b68a1a60,drop,,pilot,read and left out by the pilot
-878641,,,keep,deal,pilot,
-878642,,,keep,deal,pilot,
+878641,5056ca56c4f2390e,e3fcbcc54b86,keep,deal,hand,
+878642,20f02894a511c964,6a6b7a7efa6c,keep,deal,hand,
 879039,4e40305276eb9d6b,8ce35e2be434,keep,deal,hand,
 879129,07b0fb090605baa5,ba6a418c2972,keep,policy,hand,
+879366,4850d39d7f52ead0,70dbc9091d11,drop,,rule,report or calendar
 879402,af3bd5f422f12591,da2f3d3cf367,drop,,pilot,read and left out by the pilot
 879784,c14f4dd703cf7be4,b3659a51732e,keep,deal,hand,
 879786,43ccf69247f1f3b0,9ec6eb93a46a,keep,deal,pilot,
@@ -2752,8 +3044,8 @@ item_id,title_key,hash,decision,category,by,reason
 880300,5181b413ece4478e,33062bc11162,keep,district,pilot,
 880335,3f9b8c6d19caeb39,4e7ce6e00668,keep,deal,pilot,
 880458,acc081eeb8939a8c,064cdb810585,keep,deal,pilot,
-880650,,,keep,deal,pilot,
-880651,,,keep,deal,pilot,
+880650,a2093ff780f06cfc,2a2c8a84b411,keep,deal,hand,
+880651,4f94d2960165493a,9fbc0687ee7a,keep,deal,hand,
 880846,8304b04ec3d02c2b,0afd9d6b5126,drop,,pilot,read and left out by the pilot
 881115,d136440632a787d4,1a9721ee758a,drop,,pilot,read and left out by the pilot
 881122,ea3db46504bb3bb0,4f498e8dbf5d,keep,policy,pilot,
@@ -2780,8 +3072,8 @@ item_id,title_key,hash,decision,category,by,reason
 882546,a08f9b8194b07204,caf1d45cc3f0,keep,deal,pilot,
 882603,5181b413ece4478e,4ee14257d39b,keep,district,pilot,
 882612,7dd56c45fc1d3440,1a76b318285b,drop,,pilot,read and left out by the pilot
-882799,,,keep,deal,pilot,
-882801,,,keep,deal,pilot,
+882799,fa50984998b3a7e4,16b210e8ba9a,keep,deal,hand,
+882801,b4335cffec247924,7ef44adb1db6,keep,deal,hand,
 882822,becdf1df907f5308,1409c8a01a1a,keep,policy,hand,
 882892,7dd56c45fc1d3440,ded19988c194,drop,,pilot,read and left out by the pilot
 882894,5181b413ece4478e,d61945884018,keep,district,pilot,
@@ -2791,11 +3083,11 @@ item_id,title_key,hash,decision,category,by,reason
 883011,65393760d63fae54,934b3c8edb86,keep,deal,pilot,
 883012,e453afdb7c80f5ff,b657ea66c283,keep,policy,pilot,
 883098,ddaaacfbd4e7fef3,4ce75ec3f67a,keep,deal,pilot,
-883241,,,keep,deal,pilot,
-883242,,,keep,deal,pilot,
-883243,,,keep,deal,pilot,
-883244,,,keep,deal,pilot,
-883366,,,keep,policy,pilot,
+883241,590eead2124d4baa,10d532f3da8e,keep,deal,hand,
+883242,820a60198d4fdd8d,e9860738f341,keep,deal,hand,
+883243,058b09e8f5b08eda,b3774e287a7e,keep,deal,hand,
+883244,2eea3a02ca75cbbe,3a518c277e40,keep,deal,hand,
+883366,6e8e1bc86923818d,0bc2832a13f3,keep,policy,hand,
 883414,ddaaacfbd4e7fef3,9ca17e7cb404,keep,deal,pilot,
 883422,67b2beedfa18c8b2,1c66ef764d8d,drop,,pilot,read and left out by the pilot
 883425,ddaaacfbd4e7fef3,70aba6de3e5a,keep,deal,pilot,
@@ -2859,12 +3151,12 @@ item_id,title_key,hash,decision,category,by,reason
 885289,c1e10f5bda98a1eb,bbe8a2a44bc9,keep,deal,pilot,
 885302,f5410b6301536992,72bf63eb096c,drop,,pilot,read and left out by the pilot
 885321,ab2bf785de78992c,37bfea5253ef,keep,deal,pilot,
-885476,,,keep,district,pilot,
+885476,dffcf927a0d589d8,b18730ac34e5,keep,district,hand,
 885536,6b5496c933931cee,a7e1402d2ba2,keep,district,pilot,
-885718,,,keep,district,pilot,
-885909,,,keep,district,pilot,
-886101,,,keep,deal,pilot,
-886162,,,keep,deal,pilot,
+885718,04c9f7ca54650f10,a605b105740a,keep,district,hand,
+885909,90fe7a09ef12d1d9,be6380817beb,keep,district,hand,
+886101,16f70a9d7b543e11,876831d44956,keep,deal,hand,
+886162,6f8f4b49eacaeca2,dba74e0654bf,keep,deal,hand,
 886203,c2dc41ac0351f3ba,8e2bc377e5cb,drop,,pilot,read and left out by the pilot
 886231,56e6fe82fd97493e,7b6234d45cdc,keep,deal,pilot,
 886232,bda47384740ba0de,861206a29be2,keep,district,pilot,
@@ -2884,37 +3176,43 @@ item_id,title_key,hash,decision,category,by,reason
 886324,f5410b6301536992,c1832c89f956,drop,,pilot,read and left out by the pilot
 886326,ab2bf785de78992c,a672085ec147,keep,deal,pilot,
 886346,3e2f1d2fb136ec21,97390bef7a86,keep,district,pilot,
+886382,2ce3de11d6ee4703,bd644c7d94b4,drop,,hand,"relief for a homeowner, veteran or other private person"
 886504,b59c154e01c48809,4049a95564b1,keep,district,pilot,
-886522,,,keep,district,pilot,
-886523,,,keep,district,pilot,
+886522,1f056a38488ca5e1,da5c05690cad,keep,district,hand,
+886523,7084984f72b13f9a,9d4438d1f149,keep,district,hand,
+886776,2ce3de11d6ee4703,bd644c7d94b4,drop,,hand,"relief for a homeowner, veteran or other private person"
 886879,b59c154e01c48809,4df049a86cd6,keep,district,pilot,
-887123,,,keep,district,pilot,
+887123,c4f08d55c37918c7,6b95f13c17ba,keep,district,hand,
 887360,,,keep,deal,pilot,
+887399,2ce3de11d6ee4703,bd644c7d94b4,drop,,hand,"relief for a homeowner, veteran or other private person"
 887436,cb3df0e454bc7fa6,069442e14fbc,keep,district,pilot,
 887471,e2007743d1dc45ee,653e19084e9a,keep,district,pilot,
-887516,,,keep,district,pilot,
-887783,,,keep,district,pilot,
-887864,,,keep,district,pilot,
+887516,dce6c0378b7b924e,0bf64fc10a2f,keep,district,hand,
+887783,e509bbf7dc76fa8d,a0a75fcbad20,keep,district,hand,
+887864,7405bd366625b5c3,6f55f1adb9d3,keep,district,hand,
+887893,2ce3de11d6ee4703,bd644c7d94b4,drop,,hand,"relief for a homeowner, veteran or other private person"
 887955,2a22a78391b337dc,ee24a736333b,keep,district,pilot,
 887994,096a7fd1846fcb5d,1311c7a3766e,keep,district,pilot,
 887995,ff541957c3f1b999,e2173cfb73b3,keep,district,pilot,
 888184,8361af2b65652cfb,83e0b8b0d645,drop,,pilot,read and left out by the pilot
 888251,f146f4865483e05f,92389145da94,keep,policy,pilot,
-888302,,,keep,district,pilot,
-888399,,,keep,deal,pilot,
+888302,6b58f33299f4dfdc,b4bae68cec23,keep,district,hand,
+888399,67f2406d650f1c04,de2ba06f6579,keep,deal,hand,
 888474,d1e5c0b1f9302d37,17ea2ba3cfa9,keep,deal,pilot,
 888475,c578854009416148,700cf9b09f24,keep,deal,pilot,
-888542,,,keep,district,pilot,
+888542,7832d925e80f31cb,0f54be84ab34,keep,district,hand,
 888575,f146f4865483e05f,aa477ca3f8e5,keep,policy,pilot,
-888736,,,keep,district,pilot,
-888740,,,keep,policy,pilot,
+888736,743563761529b3ab,1a0cca011e84,keep,district,hand,
+888740,6b025737f35f8884,cc4945129e34,keep,policy,hand,
 888760,f146f4865483e05f,f1a716743b79,keep,policy,pilot,
-888858,,,keep,deal,pilot,
-888859,,,keep,deal,pilot,
-888863,,,keep,district,pilot,
+888858,d24480b59d4f3961,153d9c310cc9,keep,deal,hand,
+888859,e4e3a21c562d6951,ed112daebcde,keep,deal,hand,
+888863,1f1d4026c847177e,03d92a83d9f8,keep,district,hand,
+889118,2ce3de11d6ee4703,bd644c7d94b4,drop,,hand,"relief for a homeowner, veteran or other private person"
+889137,4b00381f9faafc2c,10cc757f2bf7,drop,,hand,staff or consultant contract
 889176,0acc1cb52d4506c7,7f4f6257369a,keep,deal,pilot,
 889180,,,keep,deal,pilot,
-889315,,,keep,deal,pilot,
+889315,c967f7c74e35c2d9,06a41c6e687e,keep,deal,hand,
 889401,9cdf81b5fab99bf5,5048b42c06a8,drop,,pilot,read and left out by the pilot
 889403,7a0ab74eefdc9543,ebd7c9103550,keep,deal,pilot,
 889404,868549c62a07f1d3,5e106981e29b,keep,deal,pilot,
@@ -2933,31 +3231,35 @@ item_id,title_key,hash,decision,category,by,reason
 890298,4636630a504d8653,0085dafbc0f9,keep,district,pilot,
 890464,659a6d6bd322b0f4,871b65000e1f,keep,deal,pilot,
 890602,659a6d6bd322b0f4,c97ecf157ab8,keep,deal,pilot,
-890784,,,keep,deal,pilot,
+890784,dec2878f4e067730,2df0f66f983e,keep,deal,hand,
 891471,dced76b90c18d30a,2e7769ca5a93,keep,deal,pilot,
 891473,7c357f407e2d6fd6,35f5c1147ff1,keep,deal,pilot,
 891497,,,keep,policy,pilot,
 891997,6276ae34153d88ca,9ff766591a1b,keep,deal,pilot,
 891998,f0e8086c9e7117bc,a9391a199dd1,keep,deal,pilot,
 892053,f21bb063575880c8,fa0f59e2dcdf,drop,,pilot,read and left out by the pilot
-892160,,,keep,deal,pilot,
+892160,4b8c2e72fd27d3eb,76eb5c17109f,keep,deal,hand,
 892546,f320a6894bab72d7,f0b7d83f3664,drop,,pilot,read and left out by the pilot
-892946,,,keep,deal,pilot,
-893287,,,keep,deal,pilot,
-893485,,,keep,deal,pilot,
+892946,936e44182487cef1,73c188e49107,keep,deal,hand,
+893283,42de126fac7c5f83,9124c07b1df7,drop,,hand,board procedure
+893287,7a5e24e8a26a5b99,a25c4133365b,keep,deal,same_title,
+893485,7a5e24e8a26a5b99,a25c4133365b,keep,deal,hand,
 893762,2d74b62cca146330,d9a323622951,drop,,pilot,read and left out by the pilot
 894041,7f385d194c97b53b,e34b695ffb79,keep,district,pilot,
 894042,23fbfbe0bdbb94d8,11601f994f7f,keep,district,pilot,
-894339,,,keep,deal,pilot,
-894771,,,keep,district,pilot,
-895404,,,keep,deal,pilot,
-895407,,,keep,deal,pilot,
+894332,4941d5e4891bfb97,35fe87c43b4e,drop,,hand,"relief for a homeowner, veteran or other private person"
+894339,c5ffbca301cd50ab,130e0ced318e,keep,deal,hand,
+894771,b7e0db13318b3ca5,01a4371fcdf0,keep,district,hand,
+895395,abf962a7919ecf3b,05f1ab1ec87f,keep,policy,hand,
+895404,d1ffabf37da6b242,e5889b9e13e5,keep,deal,hand,
+895407,b81a09cffa89b72e,88205284701d,keep,deal,hand,
 895605,4e539a4af886974f,6b79835631f6,drop,,pilot,read and left out by the pilot
 895753,edb7be5befd6b344,e24899f43c62,drop,,pilot,read and left out by the pilot
-895764,,,keep,deal,pilot,
+895764,1b9312a9bc0e6931,378d81552562,keep,deal,hand,
 895879,668598308dea3bd3,6fc2a55fd2eb,keep,deal,pilot,
 896727,adb256fbb837683b,262df8ad6c2e,keep,policy,hand,
 896728,dd7586c7f833a1da,847768d5897d,keep,policy,hand,
+896882,abf962a7919ecf3b,05f1ab1ec87f,keep,policy,hand,
 897214,131eb5ae6f3f7a79,65a1920d6f13,keep,deal,pilot,
 897480,e4abd2b62d065d43,e15f31db24a2,keep,deal,pilot,
 897717,1fff70d37fc567e6,4c2484989061,keep,deal,pilot,
@@ -3177,27 +3479,45 @@ item_id,title_key,hash,decision,category,by,reason
 904439,fdce10b3a4cab994,c10380030016,keep,deal,pilot,
 905229,4adb2e7294339630,f544666e8155,drop,,hand,"relief for a homeowner, veteran or other private person"
 905280,4adb2e7294339630,f544666e8155,drop,,hand,"relief for a homeowner, veteran or other private person"
+905298,97fed157aa0e64d8,15bb330eb992,drop,,hand,"relief for a homeowner, veteran or other private person"
 907560,1ece05d5bb114194,a71112f68da4,keep,deal,pilot,
 907561,ee4026249b0e95ba,498d91fd4c3f,keep,deal,pilot,
 907584,79e2d7fa3060e453,d2fd88adc3e1,keep,deal,pilot,
 907585,b30f04ec2a7795c1,40a7a242d8c3,keep,deal,pilot,
-908678,,,keep,deal,pilot,
-909714,,,keep,deal,pilot,
-909963,,,keep,deal,pilot,
+908673,a80712781c80db5d,c57d201c8af4,drop,,hand,report or forecast
+908678,caee20b1197d9ba9,cb16d1155f1b,keep,deal,hand,
+909714,2d0cba67989dc5bf,ab34d8f25f7c,keep,deal,same_title,
+909963,2d0cba67989dc5bf,ab34d8f25f7c,keep,deal,hand,
 910116,73d4b7ba87f3d16e,37804484f4ad,drop,,rule,trial program
 910178,d4d741143579cd8c,f9146bedde7e,drop,,rule,trial program
-911911,,,keep,district,pilot,
+911911,c490a6d42588ae46,8bf81fba4dd7,keep,district,hand,
+911912,12b90b27105eeda6,63a669857cb8,keep,district,hand,
+911913,d91732fd52238b94,d0b7c9cc6965,keep,district,hand,
 912294,d01c12ff1256df7c,01a17c3c51ff,keep,deal,pilot,
-912923,,,keep,district,pilot,
+912923,2a4e3ba0b3cb6f43,a3a25c23cf35,keep,district,hand,
+912924,5b8ece6421e41bc8,b4d3a4a6f749,drop,,hand,another subject
 915310,c96f1ed00f18a885,1be0137e477b,drop,,pilot,read and left out by the pilot
-921076,,,keep,policy,pilot,
-921190,,,keep,policy,pilot,
+921076,37a06c364df4ba65,f71e6d4b46d7,keep,policy,hand,
+921190,26ac1bbdc13572ca,a2673117bfa2,keep,policy,hand,
 921565,810bdf00efd1bcd8,907996fc15a1,keep,closed_or_code_name,pilot,
+921568,034c5b4fbca116fa,79c2a38ea0ac,keep,district,hand,
+921569,87d13c9a56340c83,efd96d6e2e6f,drop,,rule,closed session notice that names no incentive
+921904,b45bb139dd390cb6,8a5d93df2594,drop,,rule,closed session notice that names no incentive
 921920,13f29b5168bb3373,afbb3c3f2f70,drop,,rule,approval of minutes
 921921,c297740d65c8b456,59dea2731606,drop,,rule,approval of minutes
 921922,94f759b33f7ecf71,e72a7c865e15,drop,,rule,approval of minutes
 921923,ac0bdfb8d95dbef7,bba2c62d6f3d,keep,district,pilot,
+922063,4a3e88255d2f4e6d,6c2033603258,drop,,rule,closed session notice that names no incentive
+922228,48b23eb0dd9497e9,c647e4e988aa,drop,,same_title,closed session notice that names no incentive or no project
+922266,a677a739bec5b2e4,28a19e56cd1d,drop,,hand,"public project, fund transfer or budget"
+922267,d172b903000bd000,943837e61ab8,drop,,hand,"public project, fund transfer or budget"
+994905,898ab1b68cf52f6e,3080cdca83d2,drop,,hand,"public project, fund transfer or budget"
+994931,7b755942c62bd092,a000c95fe65b,keep,deal,hand,
+994937,e52c453646762260,7b2d35332f19,drop,,hand,"public project, fund transfer or budget"
+994938,68f71943a90f9840,3d115466e675,drop,,hand,"public project, fund transfer or budget"
 994994,83bc9d9236c7bdfe,047631ff2e0d,keep,district,hand,
+995021,1ad18aca688c1228,9413a8040008,drop,,hand,"public project, fund transfer or budget"
+995129,0629616b1568c395,fe5a520e3a4f,keep,deal,hand,
 995181,9e5b024ad432890f,dbad1a704e59,drop,,hand,"public project, fund transfer or budget"
 995211,68d0ba12e734ff47,73d5bc46543f,drop,,hand,"public project, fund transfer or budget"
 995280,58e03379690fd64b,42cc2161af7c,drop,,hand,"public project, fund transfer or budget"
@@ -3205,6 +3525,7 @@ item_id,title_key,hash,decision,category,by,reason
 995306,e136b9d65d80e753,7755b0dc1dad,keep,district,hand,
 1009163,c726990240bc7b7a,66e8347a3823,drop,,hand,closed session notice that names no incentive or no project
 1009196,c726990240bc7b7a,66e8347a3823,drop,,hand,closed session notice that names no incentive or no project
+1009233,c726990240bc7b7a,66e8347a3823,drop,,same_title,closed session notice that names no incentive or no project
 1009248,c726990240bc7b7a,66e8347a3823,drop,,hand,closed session notice that names no incentive or no project
 1009293,c726990240bc7b7a,66e8347a3823,drop,,hand,closed session notice that names no incentive or no project
 1009318,c726990240bc7b7a,66e8347a3823,drop,,hand,closed session notice that names no incentive or no project
@@ -3222,6 +3543,46 @@ item_id,title_key,hash,decision,category,by,reason
 1012755,a2ab2635a1b6f6bc,05c88edede5b,keep,district,hand,
 1012756,3a8d65840e6d5f88,3c958dd18e12,keep,district,hand,
 1012757,91ec76ca019460ac,17bee4660cb8,keep,district,hand,
+1024763,71d17974ed0c9f4a,470d5fd32020,keep,district,hand,
+1024792,1c3a527f725aa2fd,4306a39be2d9,drop,,hand,another subject
+1024794,4a9bb7ac4c6bb5f6,9ab6c8e512f1,keep,district,hand,
+1024810,becb62f7a9db2ec2,bf6ff8acb614,drop,,rule,board appointment
+1024811,c8ef743d1926a273,17f39c44f442,drop,,rule,board appointment
+1027797,1cae732fe00f9e17,7ca78e6b1fcf,keep,deal,hand,
+1027798,9520a3326c0ed145,dd4cab0acf05,keep,deal,hand,
+1029570,5081690b4bc38881,eeb153661a0c,keep,deal,hand,
+1029574,90e95ba2337a75ab,94ca311665f7,keep,district,hand,
+1029732,c554021018559757,59b5f1b8ea29,drop,,hand,report or forecast
+1030078,1003a67dc0d27366,a5172dbe59d8,keep,deal,hand,
+1030079,6757066e80e2adfc,85cf30a3171a,drop,,hand,"relief for a homeowner, veteran or other private person"
+1032733,639d0bdbf248d356,0b39b98252ad,drop,,rule,closed session notice that names no incentive
+1033200,83c39029b9131a85,bac8f976979b,keep,deal,hand,
+1033213,455f821f2fc31ab6,dd20df999c27,drop,,rule,board appointment
+1033214,b47a3a3c02217842,275ba0dbeeef,drop,,rule,board appointment
+1033215,65ca3a460098ed97,9247347e0afd,drop,,rule,board appointment
+1033216,596626cc56dc3c93,72552b2d8efc,drop,,rule,board appointment
+1033823,8b42dac76d6b03db,1b85a629854f,drop,,hand,staff or consultant contract
+1034418,8fc61dce7d784b1a,983fa0313cca,keep,policy,hand,
+1035677,94ad84afb9228b02,a8325ee92482,drop,,hand,"relief for a homeowner, veteran or other private person"
+1035750,94ad84afb9228b02,a8325ee92482,drop,,hand,"relief for a homeowner, veteran or other private person"
+1036219,74c9c4f810d2ed10,88b66e2385da,keep,deal,hand,
+1036579,f2052bc32fc3de99,aaea50079de5,keep,deal,hand,
+1036580,91318df7f8e7f492,23e761167c09,keep,deal,hand,
+1038283,d5e43c989fa70a3c,bf4b045915b7,keep,closed_or_code_name,hand,
+1038624,52291d997e22f49b,4839af4f486f,keep,district,hand,
+1038625,d2bb5c4d9318724e,9ab1e0047e3e,keep,district,hand,
+1038626,46eb62e0763bf716,c000d17fc8bb,keep,district,hand,
+1039015,82f673dab58193cc,a9bb14e9cb0b,drop,,same_title,"relief for a homeowner, veteran or other private person"
+1040010,e21f2e783ca60901,5acdff2ff471,keep,deal,hand,
+1040018,081acc59e81f5f4f,764d5a708578,keep,deal,hand,
+1040033,0bfcec188d2669a2,6fda852c3cdd,keep,deal,hand,
+1040467,c99ba3ac2304273f,89a1c882a2af,drop,,hand,"public project, fund transfer or budget"
+1041275,f074c60a8d0237e7,a65d0265227f,drop,,rule,board appointment
+1044234,55fef8b61ddc3bd4,5622b484b6ca,keep,policy,hand,
+1044471,8ec63a69b9492122,f85a5b01adae,keep,deal,hand,
+1044877,f8094751b2085d9e,8694cf2d781e,keep,deal,hand,
+1044878,e8ed8c0ad3fc136f,69f8459a4e83,keep,deal,hand,
+1044881,1f0e88248829705c,40b83ca9aaf2,drop,,rule,board appointment
 1045020,3fe2fdee6e763735,0d3f7da662a7,drop,,same_title,read and left out by the pilot
 1045021,3fe2fdee6e763735,a36376403f4a,drop,,same_title,read and left out by the pilot
 1049090,276844070ecb59fc,2ffb12d0d797,keep,district,hand,
@@ -3253,21 +3614,21 @@ item_id,title_key,hash,decision,category,by,reason
 1059135,539481144f54070a,0966162eaece,keep,policy,hand,
 1059141,6fa61d77ca146ad1,85d0908bee0f,keep,policy,hand,
 1059151,041c9d3e74ee3494,3504a7d4cd7b,keep,deal,hand,
-1059188,855637921ba59550,3ef65a704b6e,keep,deal,hand,
-1059194,6fa61d77ca146ad1,e680773bb027,keep,policy,hand,
-1059209,d24bf003bd826ff6,492d17c73bdc,keep,deal,hand,
-1059232,041c9d3e74ee3494,fdd73ccf1344,keep,deal,hand,
+1059188,855637921ba59550,003bb7adc6cc,keep,deal,hand,
+1059194,6fa61d77ca146ad1,642b027596a3,keep,policy,hand,
+1059209,d24bf003bd826ff6,585d5e65c11a,keep,deal,hand,
+1059232,041c9d3e74ee3494,94ae14ce9d2e,keep,deal,hand,
 1059474,0d00deae37526b5a,b937875a1b2c,drop,,hand,only sets a hearing on the policy
 1059476,45a65d862b3e483c,cf41609eb83c,keep,deal,hand,
 1059477,960375f3780ec834,69b4ed505357,drop,,same_title,read and left out by the pilot
 1059520,42a92b839469556d,3779293a4715,drop,,hand,only sets a hearing on the policy
 1059521,cc57c0bb87c5ffd2,b30de29b5cf4,keep,deal,hand,
 1060077,443781dd14ac9fd3,c0fcc20c6347,drop,,hand,"public project, fund transfer or budget"
-1060154,dbf0cb19f81eeb26,d6df852acb75,drop,,hand,"jobs or infrastructure grant, not an incentive"
+1060154,dee7c9943e7e8382,9b012bda03a8,drop,,same_title,"jobs or infrastructure grant, not an incentive"
 1060567,c30526aca17217d8,1c4c462ec62f,drop,,hand,"jobs or infrastructure grant, not an incentive"
-1060966,93a7aae4176e7b84,be47e44caa15,drop,,hand,"public project, fund transfer or budget"
-1060980,f8d8b79a24e6340e,d23dc3e7329f,keep,deal,hand,
-1060984,be2f8aefbfed3017,3be52064b593,drop,,hand,"public project, fund transfer or budget"
+1060966,93a7aae4176e7b84,6889fa9bd24d,drop,,same_title,"public project, fund transfer or budget"
+1060980,f8d8b79a24e6340e,e8f685cdca95,keep,deal,hand,
+1060984,be2f8aefbfed3017,ed148324d993,drop,,same_title,"public project, fund transfer or budget"
 1061003,387baa44eed1e2cf,f27208a7a2b4,drop,,same_title,read and left out by the pilot
 1061235,b55111a996e9cdd4,cd93198932de,drop,,hand,"another meaning of the word (traffic fee, trial program, bond levy abatement)"
 1061255,e271548fad03e7da,1c6d210dcfc2,drop,,hand,"another meaning of the word (traffic fee, trial program, bond levy abatement)"
@@ -3305,7 +3666,26 @@ item_id,title_key,hash,decision,category,by,reason
 1064292,b0b0383eaf956575,b3688d997466,keep,deal,hand,
 1064293,f01f71ab6f8a74a7,afa575eebc8a,keep,deal,hand,
 1064299,a3092d957fb4eeb8,10d8f315fe78,keep,deal,hand,
+1065426,997b3cbc7ec5bfda,a247c0288c03,keep,deal,hand,
+1068207,3d92ac2611d5fad6,291ab3bf62d3,keep,district,hand,
+1072344,ee5111125d84f415,dc0071260e5f,drop,,same_title,closed session notice that names no incentive or no project
+1072346,c726990240bc7b7a,66e8347a3823,drop,,same_title,closed session notice that names no incentive or no project
+1073303,3e3a89f0310ae8b3,fc2edf1d1f12,drop,,rule,closed session notice that names no incentive
+1073628,4c6ff4ed08d47503,52060fc031da,keep,policy,hand,
+1074348,f7e84af215da912b,26f08ed8279f,keep,district,same_title,
+1074349,98bb3ce2c951d979,1fd9e8432c4a,keep,district,same_title,
+1074350,e5eaa6a312b04895,9964d75c4aa7,keep,district,hand,
+1074351,ec6d0d6d94b6f0ec,b00b15123916,keep,deal,same_title,
+1074358,03eb60d0e4ebdb24,c55c7b5a8860,drop,,hand,payment warrant
+1074977,ec5acfedf7b9f97e,36817ad06f3f,keep,district,hand,
+1081334,0243ddb2ecbff9c8,e0e8e57b7b34,keep,closed_or_code_name,hand,
+1081585,d679f3eb854d4869,a16adc9d233d,drop,,hand,"public project, fund transfer or budget"
+1081710,b30ecc89a89bc2c3,36c9e890a17b,keep,policy,hand,
 1096062,65aabe13970b94fa,b94deabfea8e,drop,,hand,"relief for a homeowner, veteran or other private person"
+1096206,b8530ab94edaee22,9511dc02f74b,keep,closed_or_code_name,hand,
+1096728,f9219202f9580552,671406974b06,keep,closed_or_code_name,hand,
+1096835,4c6712c168fc19eb,6991c0757b14,keep,closed_or_code_name,hand,
+1096837,b9b57e0909135b3f,05dee51f31c5,keep,closed_or_code_name,hand,
 1097729,bd65aa0175d3aa2b,3e8c39e6a528,drop,,hand,a report on agreements; no incentive and no rule
 1098025,15a1612c0acdeaaf,7443273b97c6,keep,district,hand,
 1098026,d97f7917cb4bc916,090babe16f8b,keep,deal,hand,
@@ -3349,8 +3729,162 @@ item_id,title_key,hash,decision,category,by,reason
 1100698,9617ff1cdf1d985b,d6efb4af49c1,drop,,hand,"relief for a homeowner, veteran or other private person"
 1100701,69f3581d118ff9aa,d3896d529480,keep,deal,hand,
 1100720,69f3581d118ff9aa,d3896d529480,keep,deal,hand,
+1100794,0641b4ab2e800393,4bba874dcab6,keep,district,hand,
+1100795,0a1136fccfe825d0,91b1c2f93b9a,keep,district,hand,
+1100796,19ebf06cf3c3b246,d82a1e344c37,keep,district,hand,
+1100797,4053c27368b3e582,19b0fce26bed,keep,district,hand,
+1100822,a374159be5133886,3d2958bae4cb,keep,district,hand,
+1100823,c50e725e0a35b17f,cdfecd546a1e,keep,district,hand,
+1100824,6cfa2292db450fb2,538cc718d2cc,keep,district,hand,
+1100825,8704c7bfdc605960,6c837421b2ee,keep,district,hand,
+1101078,0641b4ab2e800393,4bba874dcab6,keep,district,hand,
+1101079,0a1136fccfe825d0,91b1c2f93b9a,keep,district,hand,
+1101080,19ebf06cf3c3b246,d82a1e344c37,keep,district,hand,
+1101081,4053c27368b3e582,19b0fce26bed,keep,district,hand,
+1101110,ef92e63a245de05d,f30c54b71814,keep,district,hand,
+1101111,aabfd18b8ccfd57a,69b8b6cb7e16,keep,district,hand,
+1101112,30f20200f0ab5fff,e6b7d3208e00,keep,district,hand,
+1101113,c28ff3fede32c54e,3b88ebe08b74,keep,district,hand,
+1101114,3d30fa855ff11346,83c961d3ceaa,keep,district,hand,
+1101310,0641b4ab2e800393,4bba874dcab6,keep,district,hand,
+1101311,0a1136fccfe825d0,91b1c2f93b9a,keep,district,hand,
+1101312,19ebf06cf3c3b246,d82a1e344c37,keep,district,hand,
+1101313,4053c27368b3e582,19b0fce26bed,keep,district,hand,
+1102420,9b2da36b3e5252bc,65c72af3b25d,drop,,rule,closed session notice that names no incentive
+1102423,99fe319583dde9ff,1a476ba7f0df,drop,,rule,closed session notice that names no incentive
+1102494,99fe319583dde9ff,1a476ba7f0df,drop,,rule,closed session notice that names no incentive
+1102655,9b2da36b3e5252bc,65c72af3b25d,drop,,rule,closed session notice that names no incentive
+1102656,99fe319583dde9ff,1a476ba7f0df,drop,,rule,closed session notice that names no incentive
+1102706,99fe319583dde9ff,1a476ba7f0df,drop,,rule,closed session notice that names no incentive
+1102722,7096cf9c2e718aff,760dc56c20ed,drop,,hand,closed session notice that names no incentive
+1102803,3f05178c1442b2e1,83a321337321,drop,,hand,closed session notice that names no incentive
+1102806,9b2da36b3e5252bc,65c72af3b25d,drop,,rule,closed session notice that names no incentive
+1102898,9b2da36b3e5252bc,65c72af3b25d,drop,,rule,closed session notice that names no incentive
+1102900,99fe319583dde9ff,1a476ba7f0df,drop,,rule,closed session notice that names no incentive
+1103016,99fe319583dde9ff,1a476ba7f0df,drop,,rule,closed session notice that names no incentive
+1103083,40b60ec16fc7b28f,72fac7847472,drop,,hand,"public project, fund transfer or budget"
+1103091,c3166822920ec3dc,f27e843b12db,keep,deal,hand,
+1103092,5fb475f2cb686383,a2e2e3c04bf5,keep,district,hand,
+1103116,5812475ba14fed9d,f1e4855ca9cb,drop,,rule,board appointment
+1103117,2704a484b96bbb45,94ead323a9d7,drop,,rule,board appointment
+1103283,3f05178c1442b2e1,83a321337321,drop,,hand,closed session notice that names no incentive
+1103303,f585c0b74511c3cd,180faf274617,keep,policy,hand,
+1103317,e9397fbd1c0d72f8,fee5bd6bc091,drop,,hand,approval of minutes
+1103319,a5d8058820781101,b10fa5089a9b,drop,,hand,report or forecast
+1103320,2c43b26e9417140c,70fef474f524,drop,,hand,report or forecast
+1103331,4c7a1d3d6fb2f000,1f803abd41f8,drop,,hand,approval of minutes
+1103334,a5d8058820781101,b10fa5089a9b,drop,,hand,report or forecast
+1103335,2c43b26e9417140c,70fef474f524,drop,,hand,report or forecast
+1103371,6f541108ea2310d0,89a7e539b3c6,drop,,hand,"public project, fund transfer or budget"
+1103410,522df026dcb0624b,21524ea982fa,drop,,hand,approval of minutes
+1103413,a5d8058820781101,b10fa5089a9b,drop,,hand,report or forecast
+1103414,75d4b07459150259,f3902762ac00,drop,,hand,report or forecast
+1103476,6d627ee979aacb90,e03f42f21fe0,drop,,rule,board appointment
+1103510,0349be37012b3fee,9cb15d48b782,keep,district,hand,
+1103564,7a1993ca5dee0c17,594ac3dd3f48,drop,,hand,report or forecast
+1103565,e2ec3bc942821fde,eeb1dc60eddc,drop,,rule,report or calendar
+1103655,3f05178c1442b2e1,83a321337321,drop,,hand,closed session notice that names no incentive
+1103702,b1d4eb69994f9bb6,ac0f7ddb9c20,drop,,hand,report or forecast
+1103703,726e2ca0da39d4de,edf882abfc9e,drop,,rule,report or calendar
+1103753,2adebb0387c18421,e244621355e5,drop,,hand,report or forecast
+1104252,d6636df331803672,600cb6b0e9dc,keep,deal,hand,
+1104253,426ef386469c35ab,583494e7d989,keep,deal,hand,
+1104397,7e314942be1141aa,54e6b1fedef3,drop,,hand,"public project, fund transfer or budget"
+1104551,a0fea16ecc3ebdde,a659aa27732d,keep,deal,hand,
+1104552,8a89f369cce218d6,fed58bd77f72,keep,deal,hand,
+1104620,94a01fc7db9374eb,e35f3b914f71,drop,,hand,staff or consultant contract
+1104621,79c11bff1e4bd0de,dca50f5f10cf,drop,,hand,staff or consultant contract
+1104623,d523619fbe6d2c01,9b0cd315c67c,keep,deal,hand,
+1104659,cfdaab22778467a7,1af5e3985326,drop,,hand,report or forecast
+1104747,e74babdcccb0b38f,3a343ff4758a,keep,deal,hand,
+1104866,fc3a8619d6d0b8ea,339193cc0878,keep,deal,hand,
+1104883,382a1fa6e209203d,d730b3118d05,keep,deal,hand,
+1104884,024d31ac7aea7c0c,ad89c6f13c26,keep,deal,hand,
+1104885,c122026004200b37,d150cad20aad,keep,deal,hand,
+1105280,2be7d54b2e10e9f2,4d8d24f922c0,keep,deal,hand,
+1105547,91309a8b1d231146,0f3eea13454a,keep,deal,hand,
+1105548,23aa2bf1b4d2bd16,2549e0a509a7,keep,deal,hand,
+1105631,91309a8b1d231146,0f3eea13454a,keep,deal,hand,
+1105632,23aa2bf1b4d2bd16,2549e0a509a7,keep,deal,hand,
+1105654,543989e923a81a47,13c9d9b613e3,drop,,hand,"relief for a homeowner, veteran or other private person"
+1105757,69eae4e6e9aca1af,0a46a77ba8a0,keep,deal,hand,
+1105758,1acccf9cd595c28c,c72d60134701,keep,deal,hand,
+1105767,69eae4e6e9aca1af,0a46a77ba8a0,keep,deal,hand,
+1105768,1acccf9cd595c28c,c72d60134701,keep,deal,hand,
 1105978,273cf8cbce685593,833f2e4734ff,keep,deal,hand,
+1106181,5e9a2a0f8d1909f6,d332b8588e3b,keep,district,hand,
+1106182,a6631eb3a316dd6f,a38013b75514,keep,district,hand,
+1106197,2aefd75a22ccd622,990cf6c11c98,drop,,hand,another subject
+1106229,9fc6fee8f9b10966,f50246788a20,drop,,hand,report or forecast
+1106305,d01356c8e2c1c91f,22883dbac861,drop,,hand,staff or consultant contract
 1106497,1bf32b6d6b489ed0,565a5b87482f,keep,deal,hand,
+1106578,6db35a571ad19924,a1d37558a9ba,keep,district,hand,
+1106579,7509bca563d9de45,eef42161b98c,keep,district,hand,
+1106580,fa71364ee124433b,47534776f3db,keep,district,hand,
+1106581,5cb320bc654f5e82,116464d08a6b,keep,district,hand,
+1106582,1e1774026a90a38d,681c9e2dccac,keep,district,hand,
+1106587,1ea7d71dc06d39ab,5d1182c4c4f0,keep,district,hand,
+1106588,80241c4b335fec4c,7fd423cdf765,keep,district,hand,
+1106589,42dbf76c8d1acf24,bedae1b779e0,keep,district,hand,
+1106748,962b3bffddcc482a,9edf1a58ee5e,keep,deal,hand,
+1106760,c4dac5bdcb2066ff,28e582390165,keep,deal,hand,
+1106809,1bc175ff243257aa,7753f52a4471,keep,deal,hand,
+1106983,7c0775020f7c45fe,874598d06649,drop,,hand,report or forecast
+1107059,ac5c694dc51307aa,0318064a5c18,drop,,hand,another subject
+1107269,fdb95684c705a7d6,eff5ad433764,drop,,hand,"public project, fund transfer or budget"
+1107293,fbf80a831bbf6ab7,502bb79d8fda,drop,,hand,"public project, fund transfer or budget"
+1107342,bd00a71a1b09efac,9fc4eea00d09,keep,policy,hand,
+1107344,ff66ea493c90defe,ac007a2af0fd,drop,,hand,title does not name an incentive
+1107714,a1e82f27f2ff66f2,9a62a823ed6b,keep,policy,hand,
+1107732,8f1a98e7db6b102c,75c37bf51cfc,keep,deal,hand,
+1107733,49f728060062f9f7,b46cb0cb0d91,keep,deal,hand,
+1107744,3f22abf4145c18f3,0c989cbf7466,drop,,hand,closed session notice that names no incentive
+1107844,3f22abf4145c18f3,0c989cbf7466,drop,,hand,closed session notice that names no incentive
+1107856,f4316bed183b52e9,3b3b30388a1f,keep,deal,hand,
+1107863,dc2e8c628c937d33,053d6d63affa,keep,policy,hand,
+1107866,4387006ba31e59f1,909e37472a31,keep,deal,hand,
+1107882,68307577f35c65ad,181a29668847,keep,deal,hand,
+1107884,1a44361a022a38d8,f0952d40cb1e,keep,deal,hand,
+1107896,2bb0b0edac15b733,6d98c8e0247e,drop,,hand,title does not name an incentive
+1107901,f8d94f1446be43c2,4065b15f974f,keep,deal,hand,
+1107902,e85f2a809dc00d9a,0bbff3a5a4ad,keep,deal,hand,
+1107903,8da2b9ab71aa9b69,3f687bbd6fe4,keep,deal,hand,
+1107904,1b2321c94773d0cd,d7842473ce12,drop,,rule,closed session notice that names no incentive
+1107951,8bfde375ff9380af,88a96d815d8b,keep,deal,hand,
+1108044,3f47103d0987d100,7dc012fdd4d8,drop,,rule,closed session notice that names no incentive
+1108045,b8ef4c2645aab27e,81bdf9e891fd,drop,,rule,closed session notice that names no incentive
+1108048,3f47103d0987d100,7dc012fdd4d8,drop,,rule,closed session notice that names no incentive
+1108049,b8ef4c2645aab27e,81bdf9e891fd,drop,,rule,closed session notice that names no incentive
+1108060,6289777c34cfdfbe,b870c3404f43,keep,deal,hand,
+1108061,ae24d323c2c356ff,baf8f1b6d219,keep,deal,hand,
+1108062,26a882d919f97c71,df6e72fc0e47,keep,deal,hand,
+1108063,9efde5af184a2296,77c1a4643cb1,keep,deal,hand,
+1108064,1d1d0caa426c20ca,69fb5abbffef,keep,deal,hand,
+1108065,c9166d7caa3fe51a,89e008274244,keep,deal,hand,
+1108094,35419d6fba987c12,3759315b2987,keep,policy,hand,
+1108143,a3de2cab85bf9e41,4557058a35e7,drop,,hand,board appointment
+1108151,37f4667cfad08811,90ed268be9db,keep,deal,hand,
+1108152,2424fe4c18f97276,5d4488dac202,keep,deal,hand,
+1108153,6d37e18b8a1d8000,adb0cad4e819,keep,deal,hand,
+1108155,d4a973be0d359108,1fac58a23421,keep,policy,hand,
+1108175,3f22abf4145c18f3,0c989cbf7466,drop,,hand,closed session notice that names no incentive
+1108376,7f8591cd71a4b8ac,794baadc9a6d,drop,,hand,"relief for a homeowner, veteran or other private person"
+1108688,f7fb3c03e67e607f,b61759e91f12,drop,,rule,closed session notice that names no incentive
+1108717,3fe6c91506d0776b,8448d16439c8,drop,,hand,"relief for a homeowner, veteran or other private person"
+1108758,10f18b2bbc23fa29,b13d8dbd1637,keep,deal,hand,
+1108779,d42d8b2b9465919a,8aed79763a97,keep,deal,hand,
+1109032,6c51c9336c15c474,3b5dae78ddaf,drop,,hand,"relief for a homeowner, veteran or other private person"
+1109187,7801830a14d8f076,1156dd36d94e,keep,deal,hand,
+1109192,c3dcc01261d322ce,9c7cff64c3dc,keep,deal,hand,
+1109258,a48722b8d7e52e75,deecfd44b709,keep,deal,hand,
+1109332,76bc556b0b516377,60dec1087267,drop,,hand,another subject
+1109339,04f0bd73cb939152,7766dbd784de,drop,,hand,closed session notice that names no incentive
+1109450,03e70d8b8e9c7bc0,e83a77360b6d,drop,,hand,"relief for a homeowner, veteran or other private person"
+1109565,a91e9a190e8fc3da,992a81ed3c3b,drop,,hand,board procedure
+1109592,78cbab0caf6be8f1,47c4f0ac43bf,keep,deal,hand,
+1109594,0e6daa38def211b1,4828a469fdae,keep,district,hand,
+1109602,5cde5ca1cb8e7e00,9a3527492f64,drop,,hand,board procedure
+1109787,13d8437cf1136d3b,ce0a4d81e337,drop,,hand,"public project, fund transfer or budget"
 1109994,a7dff6317dd8a2c9,fa037cc51502,keep,deal,hand,
 1110126,6c306c5d08dc7df3,e654ba734db0,drop,,hand,"public project, fund transfer or budget"
 1110134,3bdf791f20df325c,eee18712b2bf,drop,,hand,"public project, fund transfer or budget"
@@ -3378,9 +3912,9 @@ item_id,title_key,hash,decision,category,by,reason
 1111066,7f815d2215ed67ec,5301a01713a6,keep,deal,hand,
 1111067,3422c25d68baf2ba,6376f2228f05,keep,closed_or_code_name,hand,
 1111068,78e7269f79eec410,d8c79fddb56a,keep,deal,hand,
-1111158,203c008ded75cd90,7d4d49c9beaf,keep,closed_or_code_name,hand,
+1111158,83a962ffefb3a257,18bfd5047d70,keep,closed_or_code_name,hand,
 1111159,9b3e74f32514205e,ea67f1415306,drop,,hand,litigation counsel or a letter about an item
-1111968,203c008ded75cd90,7d4d49c9beaf,keep,closed_or_code_name,hand,
+1111968,83a962ffefb3a257,18bfd5047d70,keep,closed_or_code_name,hand,
 1112001,9f5ec2154e0ea4dc,62ad9e28fdd5,keep,deal,hand,
 1112091,8058d46a1e7da09c,2a38a8c716b8,drop,,hand,report or forecast
 1112180,f1b2d5ac6b7b5205,9a8c888c1bcc,keep,deal,hand,
@@ -3419,8 +3953,91 @@ item_id,title_key,hash,decision,category,by,reason
 1117586,d0e067ea01daa34f,e8869b929095,keep,deal,hand,
 1120969,c74610f9b1e217e6,441e34a9318e,drop,,hand,"another meaning of the word (traffic fee, trial program, bond levy abatement)"
 1123456,a1d614db4050e416,c77f0f238053,drop,,hand,"another meaning of the word (traffic fee, trial program, bond levy abatement)"
+1124068,d1ad9e61a28689a9,c744b82b7c8f,keep,district,hand,
+1124422,8d49fec1ee2b3c79,386435cd2337,drop,,hand,title does not name an incentive
+1124517,aa9f45b7ebe90ae9,480888dc4461,keep,district,hand,
+1124522,bf09dcc6411a95b7,e8ff17b920e8,keep,district,hand,
+1124585,420c05f4f46f3d99,3620b8e203e8,keep,district,hand,
+1124589,874c28aa0ae1ca66,8d18a8377ff1,keep,policy,hand,
+1124593,9ebb28c856327689,4ae38d94ea61,keep,deal,hand,
+1125076,7decb976e65304dd,a387c78f746b,drop,,rule,closed session notice that names no incentive
+1125106,7decb976e65304dd,a387c78f746b,drop,,rule,closed session notice that names no incentive
+1125127,1af9351b4f9bcb3a,87ecfbb85b7c,keep,deal,hand,
+1125164,d2a1cae26a9fa0c5,a9ae64bec8ab,keep,deal,hand,
+1125642,bdd6c1cea0c1bde8,ff420dc688cb,keep,nda_rule,hand,
+1125749,af55c5bf49d30c97,10c2c7ee7604,drop,,hand,report or forecast
+1125857,ccdaa8aaeeff3f62,d54f11294340,keep,district,hand,
+1125920,0d2f17abda3c1af3,cf783a11833a,keep,nda_rule,hand,
 1126686,da5e4ecec7a8ca63,eebfe28fd5f4,drop,,hand,infrastructure or another subject
+1127930,44c93397db910808,76742c10791d,keep,deal,hand,
+1127948,44c93397db910808,76742c10791d,keep,deal,hand,
 1128207,5ca8250b1fc89dac,99f74ad68c6f,keep,closed_or_code_name,hand,
+1128359,76c0a600a424885b,2753a1aa4d90,drop,,rule,yearly bond levy abatement
+1128602,6f627ba07328aa7f,799d1d6a2aaf,drop,,hand,"relief for a homeowner, veteran or other private person"
+1128614,ea46f2585851132b,fe3716b57a6e,drop,,hand,"public project, fund transfer or budget"
+1128785,3f3de702d7a8384b,c90e7fc0dc79,drop,,hand,report or forecast
+1128786,f859e06e751cb045,13029ba2b210,keep,deal,hand,
+1128801,f859e06e751cb045,13029ba2b210,keep,deal,hand,
+1128853,05e17039d09335ff,55b3c1209908,drop,,hand,approval of minutes
+1128854,c4832e8beb8c78d5,0a5e03bac2ca,keep,district,hand,
+1128855,83acbae2fab9a6f0,7e6892fbbe93,keep,district,hand,
+1128991,696da0da038d57a0,2db34ad75d08,drop,,hand,"relief for a homeowner, veteran or other private person"
+1128992,fc5da40bef2dd161,46febaf59883,drop,,hand,"relief for a homeowner, veteran or other private person"
+1129036,696da0da038d57a0,2db34ad75d08,drop,,hand,"relief for a homeowner, veteran or other private person"
+1129037,fc5da40bef2dd161,46febaf59883,drop,,hand,"relief for a homeowner, veteran or other private person"
+1129177,dd6f842ee1e68fbe,48a34f663463,drop,,rule,closed session notice that names no incentive
+1129230,791a56639d37b1e9,3d30bb096be8,drop,,rule,closed session notice that names no incentive
+1129259,791a56639d37b1e9,3d30bb096be8,drop,,rule,closed session notice that names no incentive
+1129289,791a56639d37b1e9,3d30bb096be8,drop,,rule,closed session notice that names no incentive
+1129642,b54984480a6840e5,87178c4481ce,drop,,hand,"relief for a homeowner, veteran or other private person"
+1129645,6359cf3029be5ce0,c687d1bdb5f6,drop,,hand,"relief for a homeowner, veteran or other private person"
+1129673,386c9c74098a7026,7a9ca0f1e5f7,keep,district,hand,
+1129818,584c4e2bbad30e69,4ccb61ea2015,drop,,hand,report or forecast
+1129929,f367b10f00c3538c,7666c9602ccc,keep,district,hand,
+1129960,4a50478b29fefb71,6274c1a1df5c,keep,policy,hand,
+1129961,6359cf3029be5ce0,7308d6294923,drop,,hand,"relief for a homeowner, veteran or other private person"
+1130172,33ac9b493abbffe9,b51e4fa933f2,keep,district,hand,
+1130173,1bd19e2e1f1114d3,4099f9d63894,keep,district,hand,
+1130174,59745e59b3cf4667,7343e9f4d6a7,keep,policy,hand,
+1130906,8bbb14a48262e06e,08efdc298ccf,keep,deal,hand,
+1131249,4cda8848ce5c6930,32e29f634a9b,keep,policy,hand,
+1131470,28c52650897c89c3,d4c952ed37ad,drop,,hand,report or forecast
+1131504,14774fa8eed86a01,d63de3812a8e,keep,deal,hand,
+1131731,9076f045305807a8,96a87c420d6b,keep,deal,hand,
+1132071,d4292e95422b673d,9faef32123db,keep,deal,hand,
+1132187,13ff9c7a8114836e,afc04e081452,keep,deal,hand,
+1132596,68a450fbbbd4282f,cd76be39a8a2,keep,district,hand,
+1132597,bcd8e7a7834e2db1,5d1a94f0c7a9,keep,district,hand,
+1132650,a1fcefca5e5ed973,ef3f6969d7be,drop,,hand,report or forecast
+1132855,c052eb648335ffed,cf447c900554,keep,deal,hand,
+1132856,80f2736da59adb24,5452b185dc37,keep,deal,hand,
+1132954,794dcd9023c1b3ea,e4010c452f5d,drop,,hand,report or forecast
+1132955,c72ef0e09a4ce9a0,478f298a8a12,drop,,hand,report or forecast
+1132956,b6d70e50c299601f,5a0e799b4881,drop,,hand,report or forecast
+1132958,b45d51d02a909ace,93502da409a0,drop,,hand,report or forecast
+1133117,70dfdce64d39ea5a,defa4983cbbd,drop,,hand,report or forecast
+1133148,ddba31befff2f0ea,0f1dcceeb20a,keep,deal,hand,
+1133204,51ed627aa657af9f,3b196ce598a8,keep,district,hand,
+1133275,c4ed8ee8660bdfcb,fbdd62e0aac8,keep,district,hand,
+1133349,30008d1adddaf9ad,9a579b3c2efe,keep,district,hand,
+1133365,a75bc533a330a355,a1498f45457d,keep,district,hand,
+1197693,6e35a1f30efc1f65,0fd31ea7992b,drop,,hand,approval of minutes
+1197694,71d806fb3fb5d715,5c453c5384ed,keep,district,hand,
+1197695,879883e678122ff7,042ca65082ab,drop,,hand,board procedure
+1197696,2cbb7776c3362c01,9f759b4cba5c,drop,,rule,board appointment
+1197721,c2932962751ded5d,3c37b83b29f9,keep,district,hand,
+1197722,b46ebc622f5e8e42,e4746bfb507e,drop,,hand,board procedure
+1197723,f8857f307ce9836f,b9dddea9ff43,drop,,rule,board appointment
+1197724,2e9dd4b0b434e2b6,496a8e069e84,drop,,rule,board appointment
+1198048,f8e8f7da5ecd3a7f,8a1096220d5c,keep,closed_or_code_name,hand,
+1198210,4f7da631c990d11f,3666402606ab,drop,,hand,another subject
+1198282,77a5bac5e144ae59,cad2b4f13e3f,keep,deal,hand,
+1198478,6acb0627d0015322,8481557554f9,keep,deal,hand,
+1198556,74bb0fc84d7c5343,d4108c716e1e,keep,deal,hand,
+1198734,7d2279d449f91b5f,4fa79aa20c59,keep,district,hand,
+1198950,ff3d0686ec0aeb41,def1b7d8a59a,drop,,hand,closed session notice that names no incentive
+1198952,7ab794ee819aa9b6,3d6b661c6d46,drop,,rule,closed session notice that names no incentive
+1199107,9df12b7d157c08f1,b470a48a4efd,drop,,hand,report or forecast
 1258205,4347e7caf2bf9a1e,f785f51897d3,keep,policy,hand,
 1258220,4e339b004736665d,1ed374f2ff57,drop,,hand,"public project, fund transfer or budget"
 1258372,05e17891604cee8f,e212060fc5c7,drop,,hand,closed session notice that names no incentive or no project
@@ -3434,3 +4051,10 @@ item_id,title_key,hash,decision,category,by,reason
 1262582,4347e7caf2bf9a1e,8f1bb9a9d5fe,keep,policy,hand,
 1263090,37844543b131b2ec,8d92d1b544d9,keep,deal,hand,
 1264315,7fa132e1280b60cc,72b2646864c4,keep,nda_rule,same_title,
+1266557,9240f5216769efdd,96032615d2a5,keep,deal,hand,
+1266587,5bdd716a0c506276,bae8870553ed,drop,,hand,title does not name an incentive
+1268137,6fa61d77ca146ad1,e8bef8a79073,keep,policy,same_title,
+1268163,d24bf003bd826ff6,5a9dd61529c8,keep,deal,same_title,
+1268164,d24bf003bd826ff6,d226c26ec73b,keep,deal,same_title,
+1268190,041c9d3e74ee3494,8e5a295641ac,keep,deal,same_title,
+1268191,041c9d3e74ee3494,516e17aa782e,keep,deal,same_title,

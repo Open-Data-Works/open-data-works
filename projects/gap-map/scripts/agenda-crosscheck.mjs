@@ -6,26 +6,28 @@
 //
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-crosscheck.mjs
 //       [--limit 5000] [--tenant amarillotx] [--all | --verdict mismatch] [--max-minutes 100]
-//       [--count]
+//       [--ids FILE] [--count]
 //
 // By default only pending meetings are read (no verdict for the current tree, no failure this
-// week); --all re-reads every one. --count lists how many and stops: nothing is asked or written.
+// week); --all re-reads every one. --ids FILE reads only the meetings it lists (ids, one per line),
+// in the file's order, and of those only the ones the api lists as due. --count lists how many and stops: nothing is asked or written.
 //
 // Politely (lib/polite-fetch.mjs): robots.txt before anything else, walls never worked around. All
 // tenants are one vendor's machines, so one request at a time over all of them, MIN_DELAY_MS apart.
-// The first refusal (isCrosscheckRefusal) ends the run. It holds the run marker (exit 3 when another
+// The first refusal (isCrosscheckRefusal) ends the run, and so does a database still busy after
+// withRetry's waits: that meeting stays pending. It holds the run marker (exit 3 when another
 // long run has it) and never works in CROSSCHECK_QUIET_UTC, the hours of the backup and the nightly
 // files. The last line is the report; it starts with PROBLEM (exit 1) when someone has to look.
 // Resume: run it again. A meeting leaves the list once it has a verdict.
 import { execFile } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { adminClient, option } from "./lib/admin.mjs";
 import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
 import { MIN_DELAY_MS, sleep } from "./lib/polite.mjs";
-import { logUncaught, withRetry } from "./lib/retry.mjs";
+import { isOverloaded, logUncaught, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker } from "./lib/run-marker.mjs";
 import {
   AGENDA_CROSSCHECK_VERDICTS,
@@ -34,6 +36,7 @@ import {
   crosscheckReport,
   inCrosscheckQuietHours,
   isCrosscheckRefusal,
+  parseMeetingIds,
 } from "../core/dist/index.js";
 
 const run = promisify(execFile);
@@ -65,6 +68,17 @@ if (tenant !== undefined && !/^[a-z0-9-]{1,63}$/i.test(tenant))
   fail("--tenant must be a tenant name");
 if (verdict !== undefined && !AGENDA_CROSSCHECK_VERDICTS.includes(verdict))
   fail(`--verdict must be one of ${AGENDA_CROSSCHECK_VERDICTS.join(", ")}`);
+const idsFile = option(args, "ids", undefined);
+if (args.includes("--ids") && (idsFile === undefined || idsFile.startsWith("--")))
+  fail("--ids needs a file");
+let ids = null;
+if (idsFile !== undefined) {
+  try {
+    ids = parseMeetingIds(readFileSync(idsFile, "utf8"));
+  } catch (err) {
+    fail(`--ids ${idsFile}: ${err.message}`);
+  }
+}
 const started = Date.now();
 if (inCrosscheckQuietHours(new Date()))
   fail("not started: the backup and the nightly files have the database at this hour");
@@ -72,14 +86,25 @@ if (inCrosscheckQuietHours(new Date()))
 const admin = adminClient(args);
 const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
 
-/** Every meeting to check, in id order. */
+/** The meetings to check: in id order, or with --ids those of the file, in its order. */
 async function meetingsToCheck() {
+  if (!ids) return listDue(limit);
+  const due = new Map((await listDue(Infinity)).map((m) => [m.meetingId, m]));
+  const found = ids.filter((id) => due.has(id)).map((id) => due.get(id));
+  process.stdout.write(
+    `--ids: ${ids.length} listed, ${ids.length - found.length} of them not due\n`,
+  );
+  return found.slice(0, limit);
+}
+
+/** Up to `max` meetings the api lists as due, in id order. */
+async function listDue(max) {
   const rows = [];
   let afterId = 0;
-  while (afterId !== null && rows.length < limit) {
+  while (afterId !== null && rows.length < max) {
     const q = new URLSearchParams({
       after_id: String(afterId),
-      limit: String(Math.min(MAX_CROSSCHECK_PAGE, limit - rows.length)),
+      limit: String(Math.min(MAX_CROSSCHECK_PAGE, max - rows.length)),
       pending: all || verdict ? "0" : "1",
     });
     if (tenant) q.set("tenant", tenant);
@@ -171,14 +196,17 @@ for (const m of meetings) {
   try {
     await post(m, entry, dir);
   } catch (err) {
-    countFailure("script_error");
     process.stderr.write(`meeting ${m.meetingId}: ${err.message}\n`);
+    // Every writer shares the database: going on would keep it busy and lose each meeting we fetch.
+    if (isOverloaded(err)) stopped = "db_busy";
+    else countFailure("script_error");
   }
   if (isCrosscheckRefusal(entry.outcome)) {
     stopped = `refused:${entry.outcome}`;
     process.stderr.write(`refused at meeting ${m.meetingId}, ${entry.finalUrl ?? m.agendaUrl}\n`);
     break;
   }
+  if (stopped) break;
   down = /^(no_answer|robots_unreachable|http_5\d\d)$/.test(entry.outcome) ? down + 1 : 0;
   if (down >= DOWN_TO_STOP) {
     stopped = "vendor_down";

@@ -10,6 +10,7 @@ import {
   USER_REPORT_STATUSES,
   REPORT_OPEN_STATUSES,
   adminReports,
+  isD1Exporting,
   parseReport,
   parseReportUpdate,
   publicReports,
@@ -96,6 +97,7 @@ reportsRoute.post("/", publicLimit("reports", REPORTS_PER_MINUTE, "REPORTS_LIMIT
     });
     return c.json({ status: "received" }, 202);
   } catch (err) {
+    if (isD1Exporting(err)) throw err; // onError says to come back in a few minutes
     log.error("report not stored", { error: err, error_kind: "db" });
     return c.json({ error: "Could not save the report. Try again shortly." }, 500);
   }

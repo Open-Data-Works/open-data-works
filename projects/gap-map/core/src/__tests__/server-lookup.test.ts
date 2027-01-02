@@ -46,6 +46,7 @@ describe("tickServers", () => {
     const { serverOf, stats } = tickServers(fetchImpl);
     expect(await serverOf("tick-ok.example")).toBe("192.0.2");
     expect(await serverOf("tick-bad.example")).toBe(UNKNOWN_SERVER);
+    expect(await serverOf("tick-bad.example")).toBe(UNKNOWN_SERVER);
     expect(stats).toEqual({ serverLookups: 2, serverLookupsFailed: 1 });
   });
 });

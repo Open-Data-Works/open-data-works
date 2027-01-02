@@ -54,7 +54,7 @@ describe("our own masks in the public files", () => {
 
   it("does the same for own-website meetings, in the read the nightly job uses", async () => {
     const db = await seeded();
-    const page = () => defaultReads.page(db, V1_MEETING_PAGES, { state: "TX", after: 0 });
+    const page = () => defaultReads.page(db, V1_MEETING_PAGES, null);
     screen.on = false;
     expect((await page()).rows.length).toBeGreaterThan(0);
     screen.on = true;

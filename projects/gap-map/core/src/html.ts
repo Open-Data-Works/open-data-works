@@ -197,21 +197,23 @@ function anchorText(attrs: string, inner: string): string {
 /** Same as extractOutboundLinks, but keeps each link's first-seen anchor text. */
 export function extractOutboundLinksWithText(html: string, baseUrl: string): OutboundLink[] {
   const seen = new Map<string, string>();
+  for (const { url, text } of outboundAnchors(html, baseUrl))
+    // Keep the first text seen, but let a later labelled copy replace an unlabelled one.
+    if (!seen.has(url) || (!seen.get(url) && text)) seen.set(url, text);
+  return [...seen].map(([url, text]) => ({ url, text }));
+}
+
+/** Every link in page order, an address linked twice twice: a menu's words and the page's own. */
+export function* outboundAnchors(html: string, baseUrl: string): Generator<OutboundLink> {
   const base = pageBaseUrl(html, null, baseUrl);
-  let match: RegExpExecArray | null;
-  ANCHOR_RE.lastIndex = 0;
-  while ((match = ANCHOR_RE.exec(html)) !== null) {
+  for (const match of html.matchAll(ANCHOR_RE)) {
     const attrs = match[1]!;
     const h = ANCHOR_HREF_RE.exec(attrs);
     const href = h && decodeEntities(h[1] ?? h[2] ?? h[3] ?? "");
     if (!href || href.startsWith("#")) continue;
-    const resolved = resolveUrl(href, base);
-    if (!resolved) continue;
-    const text = anchorText(attrs, match[2]!);
-    // Keep the first text seen, but let a later labelled copy replace an unlabelled one.
-    if (!seen.has(resolved) || (!seen.get(resolved) && text)) seen.set(resolved, text);
+    const url = resolveUrl(href, base);
+    if (url) yield { url, text: anchorText(attrs, match[2]!) };
   }
-  return [...seen].map(([url, text]) => ({ url, text }));
 }
 
 /** A document by file extension — shared with category-extraction.ts (budget/

@@ -32,7 +32,9 @@ import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { option } from "./lib/admin.mjs";
+import { serverUseGroup } from "./lib/shared-servers.mjs";
 
+serverUseGroup();
 const args = process.argv.slice(2);
 const here = dirname(fileURLToPath(import.meta.url));
 const crawlScript = option(args, "crawl-script", join(here, "essentials-crawl.mjs"));

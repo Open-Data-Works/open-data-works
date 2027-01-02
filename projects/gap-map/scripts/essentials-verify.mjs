@@ -7,8 +7,8 @@
 //       [--limit 100] [--concurrency 6] [--via container] [--api URL] [--secret-file PATH]
 //   node projects/gap-map/scripts/essentials-verify.mjs --locations locs.tsv --out verify.json
 //       (dry run, no admin key: tab-separated location_id, government_id, candidate, category,
-//        url and optionally website_url per line; nothing is posted, the fetched pages are
-//        written to --out)
+//        url and optionally website_url per line; no result is posted, the fetched pages are
+//        written to --out. A site that refuses it is still written down, for all our readers)
 //   [--skip-ids 1,2,3]   report these locations as no_answer without fetching them (the wave's
 //        watchdog passes the one its probe caught stalling, so a stuck item costs an attempt
 //        instead of hanging every pass; MAX_VERIFY_TRIES attempts make it unreadable)
@@ -37,7 +37,7 @@
 // worked around. Locations on one host are fetched one at a time, hosts in parallel.
 import { readFileSync, writeFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
-import { withoutRefusing } from "./lib/refusing-sites.mjs";
+import { dryRunWrote, withoutRefusing } from "./lib/refusing-sites.mjs";
 import {
   logUncaught,
   retryStats,
@@ -60,6 +60,7 @@ import {
   NO_ROBOTS,
 } from "./lib/polite.mjs";
 import { serverQueue } from "./lib/server-pace.mjs";
+import { shareServers } from "./lib/shared-servers.mjs";
 import { RenderFailed, RenderUnavailable, renderer } from "./lib/render.mjs";
 import {
   MAX_VERIFY_PAGE_CHARS,
@@ -425,7 +426,8 @@ for (const loc of list) {
 }
 const hosts = [...byHost];
 // One host of a server at a time, and the server's pace: many towns' sites can share it.
-const queue = await serverQueue(hosts, ([host]) => host, paceByServer());
+const pace = paceByServer({ share: await shareServers(args) });
+const queue = await serverQueue(hosts, ([host]) => host, pace);
 const dry = Boolean(outFile || locationsFile);
 const call = dry ? null : adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const reports = []; // a dry run keeps everything for the file
@@ -568,7 +570,7 @@ for (const loc of skipped) collect(noAnswerReport(loc));
 
 if (dry) {
   writeFileSync(outFile ?? "essentials-verify.json", JSON.stringify({ via, reports }));
-  process.stderr.write(`wrote ${outFile ?? "essentials-verify.json"} (dry run: nothing posted)\n`);
+  process.stderr.write(`wrote ${outFile ?? "essentials-verify.json"} (${await dryRunWrote()})\n`);
 } else {
   while (buffer.length > 0) enqueuePost(buffer.splice(0, MAX_VERIFY_REPORTS));
   await flushChain;

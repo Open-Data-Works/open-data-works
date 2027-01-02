@@ -148,7 +148,7 @@ describe("iQM2 addresses and pace", () => {
     expect(strictRobotsFailure("iqm2", gone)).toBe("robots_changed");
   });
 
-  it("is loaded for nobody before its hand check", () => {
-    expect(UNCHECKED_MEETING_PLATFORMS).toContain("iqm2");
+  it("is loaded since its hand check passed (docs/audits/iqm2-meetings-check-2026-12-24)", () => {
+    expect(UNCHECKED_MEETING_PLATFORMS).not.toContain("iqm2");
   });
 });

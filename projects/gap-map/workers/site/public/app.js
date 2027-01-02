@@ -28,6 +28,13 @@ const link = (href, text, attrs) =>
 // ── Home ──────────────────────────────────────────────────────────────────────────────────────
 const TYPE_WORD = { county: "County", municipal: "Municipality", township: "Township" };
 const FACT_MS = 7000;
+// The published topic pages (core/src/topics.ts); a site test fails when the two drift.
+const HOME_TOPICS = [
+  ["data-centers", "data centers"],
+  ["tax-breaks", "tax breaks"],
+  ["opioid-settlement-money", "opioid settlement money"],
+  ["police-surveillance-technology", "police surveillance technology"],
+];
 const FADE_MS = 400;
 let stopFacts = () => {};
 
@@ -62,6 +69,16 @@ function home() {
       ),
       results,
       fact,
+      el(
+        "p",
+        { class: "htopics" },
+        "Or see what is on their agendas, by topic: ",
+        ...HOME_TOPICS.flatMap(([slug, text], i) => [
+          i ? ", " : null,
+          el("a", { href: `/topics/${slug}`, text }),
+        ]),
+        ".",
+      ),
     ),
   );
   stopFacts();
@@ -92,7 +109,9 @@ function home() {
           text:
             err.status === 429
               ? "Too many searches. Wait a moment."
-              : "Search is briefly unavailable. Try again.",
+              : err.backup
+                ? "The directory is making its daily backup. Try again in a few minutes."
+                : "Search is briefly unavailable. Try again.",
         }),
       );
     }
@@ -316,7 +335,14 @@ function sectionBody(s, gov) {
                   r.status === "found"
                     ? [
                         link(r.url, "Open"),
-                        r.date ? el("small", { class: "sm", text: ` Confirmed ${r.date}` }) : null,
+                        r.note || r.date
+                          ? el("small", {
+                              class: "sm",
+                              text: r.note
+                                ? ` ${r.note}${r.date ? ` · link seen ${r.date}` : ""}`
+                                : ` Confirmed ${r.date}`,
+                            })
+                          : null,
                       ]
                     : r.category === "Meetings" && gov.meetings_platform
                       ? link(gov.meetings_platform.url, `On ${gov.meetings_platform.name}`)
@@ -557,6 +583,18 @@ function sourceLine(src) {
   return el("li", { text: bits.join(" · ") });
 }
 
+/** Sites we have not read lately (core meetings-summary.ts lateNote), or null. */
+function lateNotes(sources) {
+  const late = sources.filter((x) => x.late_note);
+  if (!late.length) return null;
+  const text = (x) => (sources.length > 1 ? `${x.platform_name}: ${x.late_note}` : x.late_note);
+  return el(
+    "div",
+    { class: "how" },
+    late.map((x) => el("p", {}, el("b", { text: text(x) }))),
+  );
+}
+
 function quietBox(quiet, sources) {
   if (!quiet.length) return null;
   const where = sources.length > 1 ? "on any site we read" : "on its meeting site";
@@ -606,8 +644,9 @@ function meetingsBody(s, gov) {
     {},
     el("p", {
       class: "how",
-      text: `Read from ${sources.length > 1 ? `${sources.length} meeting sites` : "its meeting site"}. We keep every meeting they list and check them again regularly.`,
+      text: `Read from ${sources.length > 1 ? `${sources.length} meeting sites` : "its meeting site"}. We keep every meeting they list${sources.some((x) => x.late_note) ? "" : " and check them again regularly"}.`,
     }),
+    lateNotes(sources),
     shown.map(boardRow),
     rest.length
       ? el(
@@ -845,6 +884,12 @@ function docLinks(m) {
     .flatMap(([t, u], i) => [i === 0 ? null : " · ", link(u, t, { class: "sm" })]);
 }
 
+/** Rows of a platform's calendar that are no meetings (core meeting-notices.ts, CALENDAR_ENTRY_KINDS). */
+const ENTRY_LABELS = {
+  office_closed: "Offices closed, not a meeting",
+  event: "Event, not a meeting",
+};
+
 function meetingTable(rows, withBody) {
   return el(
     "div",
@@ -873,6 +918,9 @@ function meetingTable(rows, withBody) {
               // Also under a board's name: its committees can meet at the same time.
               m.body && m.title && m.title !== m.body
                 ? el("div", { class: "sm", text: m.title })
+                : null,
+              ENTRY_LABELS[m.entry]
+                ? el("div", { class: "sm", text: ENTRY_LABELS[m.entry] })
                 : null,
               docLinks(m),
             ),
@@ -910,6 +958,7 @@ async function meetingsPage(id) {
           class: "lead",
           text: `${plural(p.total, "meeting")} we hold for ${p.name}, by board, newest first.${p.truncated ? " The list stops at the newest; the download has the same limit." : ""}`,
         }),
+        lateNotes(sources),
         sources.length
           ? el(
               "div",
@@ -1061,12 +1110,21 @@ function notFound(err) {
   main.replaceChildren(
     el("h1", {
       class: "page",
-      text: err.status === 404 ? "Government not found" : "Briefly unavailable",
+      text:
+        err.status === 404
+          ? "Government not found"
+          : err.backup
+            ? "Back in a few minutes"
+            : "Briefly unavailable",
     }),
     el(
       "p",
       { class: "lead" },
-      err.status === 404 ? "Check the address, or " : "Try again shortly, or ",
+      err.status === 404
+        ? "Check the address, or "
+        : err.backup
+          ? "The directory is making its daily backup. Try again in a few minutes, or "
+          : "Try again shortly, or ",
       el("a", { href: "/", "data-link": true }, "search by name"),
       ".",
     ),

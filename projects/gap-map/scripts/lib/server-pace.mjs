@@ -33,10 +33,12 @@ export const SERVER_REFUSALS = 2;
  * changes; the host itself when there is no such name. `turn(host, delayMs)` waits until both may
  * be asked. The turn is claimed before the wait, so two callers never ask together.
  * `refused(host)` notes a refusal; `stopped(host)` says whether its server had SERVER_REFUSALS of
- * them. `refusals` ({server: [sites]}) carries those over to the run's next process.
+ * them. `refusals` ({server: [sites]}) carries those over to the run's next process. `share`: the other
+ * runs (shared-servers.mjs); a server they ask too waits as many times longer.
  */
 export function serverPace({
   minDelayMs,
+  share = null,
   refusals = {},
   resolve = addressesOf,
   now = Date.now,
@@ -61,10 +63,12 @@ export function serverPace({
     return servers.get(host);
   };
   const turn = async (host, delayMs = minDelayMs) => {
-    const server = `server ${await serverOf(host)}`;
+    const key = await serverOf(host);
+    const server = `server ${key}`;
+    share?.use(key);
     const at = Math.max(now(), next.get(host) ?? 0, next.get(server) ?? 0);
     next.set(host, at + Math.max(delayMs, minDelayMs));
-    next.set(server, at + minDelayMs);
+    next.set(server, at + minDelayMs * (1 + (share?.others(key) ?? 0)));
     if (at > now()) await wait(at - now());
   };
   const refused = async (host) => {
