@@ -47,7 +47,7 @@ import {
   repoText,
   wilson,
 } from "../core/dist/index.js";
-import { AGENDA_NOT_MATCHED, checkedAddition, startAddition, accuracyOf, assertNewRound, correctedAfter, startFullRead,
+import { descriptionsOf, AGENDA_NOT_MATCHED, checkedAddition, startAddition, accuracyOf, assertNewRound, correctedAfter, startFullRead,
   startSecondCheck,
   incompleteReading, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { maskItem, fetchExport, readExport } from "./lib/trackers-export.mjs";
@@ -204,6 +204,7 @@ async function readStored(ids) {
             sha256: createHash("sha256").update(s.body).digest("hex"),
             text: answerText(s.body),
             votes: votesOf(s.body),
+            descriptions: descriptionsOf(s.body),
             motions: motionsOf(s.body),
             sections: sectionsOf(s.body),
             consent: consentItemsOf(s.body),
@@ -245,7 +246,9 @@ async function build() {
     government_names: names = {},
     minutes_check: minutes,
   } = readJson(join(HOME, "topics.json"));
-  const { rows, lastId, hidden } = buildRows(topic, { mask: repoText, maskBody: repoMeetingName, names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements: all, previous: old.rows, stored: (i) => stored.get(String(i.snapshot_id)) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
+  const { rows, lastId, hidden, described } = buildRows(topic, { mask: repoText, maskBody: repoMeetingName, names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements: all, previous: old.rows, stored: (i) => stored.get(String(i.snapshot_id)) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
+  writeFileSync(join(dir, topic.id, "described.json"), JSON.stringify(described, null, 1));
+  if (described.length) say(`${topic.id}: ${new Set(described.map((d) => d.id)).size} rows name nothing in the title, but their description may: read described.json, then put what the record says (or null) in read_outcomes`); // prettier-ignore
   const ids = new Set(rows.map((r) => r.id));
   const lost = old.rows.filter((r) => !ids.has(r.id)).map((r) => r.id);
   if (lost.length) say(`${topic.id}: ${lost.length} earlier rows are gone, joined to another row or no longer kept: ${lost.slice(0, 20).join(", ")}`); // prettier-ignore

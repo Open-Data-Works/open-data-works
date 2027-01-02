@@ -967,6 +967,7 @@
       "facets": {
         "instrument": {
           "label": "Kind of incentive",
+          "vague": ["Incentive, kind not named"],
           "values": [
             {
               "value": "Texas Chapter 380 or 381 agreement",
